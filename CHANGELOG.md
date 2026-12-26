@@ -4,6 +4,28 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.17.6](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.5...v5.17.6) (2026-12-26)
+
+
+### Fixed
+
+* **add:** let a damaged file stop only the advert that needs it, and say where to read what to do ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **add:** say until when a site asked rolecrawl to wait, and how to go ahead at once ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **direct:** leave a site alone for as long as it asked, in a run, in the watcher and after a restart ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **direct:** look again for a company's own job board when a site could not be asked ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **run:** ask a site for its robots.txt only once the rest that it asked for is over ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** fetch again what a site said when the saved copy is damaged, and not blame the internet connection ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **run:** give up on a site after two minutes, however it spends them ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** keep to a site's pace and rules when an address writes out its usual port ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** never connect to the port of another service, such as email's ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** never fetch from this computer or its own IPv6 network, public addresses included ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** no longer blame your internet connection when the job boards ask for fewer requests ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **run:** take an answer that was cut short for none, and not for a whole page ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** take no more memory than its own size for an answer that comes in tiny pieces ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **status:** keep apart the stops of two computers that share a vault ([#550](https://github.com/sgarciagallego/rolecrawl/issues/550)) ([39e499c](https://github.com/sgarciagallego/rolecrawl/commit/39e499ca6af60c396a497380584cf70ff769d5ba)), refs [#548](https://github.com/sgarciagallego/rolecrawl/issues/548)
+* **status:** name a damaged file, and a job board of your own that no run can read, before a run stops ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **watch:** use your own places.toml as soon as you change it ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+
 ## [5.17.5](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.4...v5.17.5) (2026-12-26)
 
 
