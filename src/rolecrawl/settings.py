@@ -30,13 +30,13 @@ import re
 import sys
 import textwrap
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import permutations
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from . import ai, files, names, places, ui
+from . import ai, files, names, places, sites, ui
 
 REQUIRED = object()  # marks a setting with no default
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -299,7 +299,9 @@ SETTINGS: dict[str, Setting] = {
     "keep_binned_days": S(
         "number", 30, "days that what rolecrawl takes away waits in the bin, before it is deleted for good; 0 keeps it"
     ),
-    "fx_to_usd": S("money", {}, "exchange rate overrides, US dollars per unit, such as { GBP = 1.27 }"),
+    "fx_to_usd": S(
+        "money", {}, "exchange rate overrides, US dollars per unit, such as { GBP = 1.27 }", tuple(places.CURRENCIES)
+    ),
 }
 
 # The settings that shape a CV and letter (theme.py). None is asked for by init, as each default works.
@@ -376,6 +378,7 @@ RENAMED = {
     "title_exclude_frontend": "core_title_exclude",
 }
 OLD = {*RENAMED, "fx_to_gbp", "roles_folder", "runs_folder", "career_dir", "applications_folder"}
+BY_PLACES = ("country", "currency", "fx_to_usd")  # which take only what places.toml, or your copy of it, has
 
 
 NAMED_IN_ALERT = 2  # settings with a mistake that an alert names. It counts the rest
@@ -628,8 +631,8 @@ def _check_money(key: str, value: Any, s: Setting) -> list[str]:
     for code, rate in value.items():
         if code.startswith("_"):
             continue
-        if code not in places.CURRENCIES:
-            problems += _bad(key, s, f"{code!r} is an unknown currency: use one of {', '.join(places.CURRENCIES)}")
+        if code not in s.choices:
+            problems += _bad(key, s, f"{code!r} is an unknown currency: use one of {', '.join(s.choices)}")
         elif isinstance(rate, bool) or not isinstance(rate, int | float) or rate <= 0:
             problems += _bad(key, s, f"the rate for {code} should be a positive number")
     return problems
@@ -664,9 +667,11 @@ def rule_regex(rule: dict[str, Any]) -> re.Pattern[str]:
     return re.compile(rule.get("pattern") or "(?!)", re.I)
 
 
-def problems(raw: dict[str, Any]) -> list[str]:
-    """Every mistake in a config, as sentences. An empty list means it's fine."""
+def problems(raw: dict[str, Any], ref: dict[str, Any] | None = None) -> list[str]:
+    """Every mistake in a config, as sentences. An empty list means it's fine. `ref` is as in places.country."""
     out = []
+    known = ref or {"countries": places.COUNTRIES, "currencies": places.CURRENCIES}
+    named = {"country": known["countries"], "fx_to_usd": known["currencies"]}
     old = sorted(k for k in raw if k in OLD)
     if old:
         out.append(f"old setting names ({', '.join(old)}): run {files.program()} init to update them")
@@ -680,15 +685,14 @@ def problems(raw: dict[str, Any]) -> list[str]:
             if s.default is REQUIRED:
                 out.append(f"{k}: missing ({s.help})")
             continue
-        out += _check(k, raw[k], s)
+        out += _check(k, raw[k], replace(s, choices=tuple(named[k])) if k in named else s)
     days = raw.get("office_days_max", 5)
     if isinstance(days, int) and not 1 <= days <= 5:
         out.append(f"office_days_max: {days} should be 1 to 5")
-    office = {"hybrid", "on-site"} & set(raw.get("work_setup") or [])
-    if office and not [p for p in raw.get("commutable") or [] if str(p).strip()]:
-        out.append(
-            f"commutable: needed for {' and '.join(sorted(office))} roles (places you could reach for office days)"
-        )
+    setups, spots = raw.get("work_setup"), raw.get("commutable") or []  # of another type, _check has said so
+    office = [way for way in ("hybrid", "on-site") if isinstance(setups, list) and way in setups]
+    if office and isinstance(spots, list) and not [p for p in spots if str(p).strip()]:
+        out.append(f"commutable: needed for {' and '.join(office)} roles (places you could reach for office days)")
     for k in (*PRIVATE_URLS, "documents_url", "ai_url"):
         if raw.get(k) and not str(raw[k]).lower().startswith(("http://", "https://")):
             shown = "" if k in PRIVATE_URLS else f"{raw[k]!r} "
@@ -700,8 +704,8 @@ def problems(raw: dict[str, Any]) -> list[str]:
     out += csv_file_problems(raw.get("tracker_csv_file"))
     out += ai_problems(raw)
     cur = raw.get("currency") or ""
-    if cur and str(cur).upper() not in places.CURRENCIES:
-        out.append(f"currency: {cur!r} is unknown: use one of {', '.join(places.CURRENCIES)}")
+    if cur and str(cur).upper() not in known["currencies"]:
+        out.append(f"currency: {cur!r} is unknown: use one of {', '.join(known['currencies'])}")
     return out
 
 
@@ -791,8 +795,6 @@ def address_fault(url: str) -> str:
 
 def corrections(c: dict[str, Any], quote: bool = True) -> list[str]:
     """What to correct in the settings that stops nothing, as sentences. Without `quote`, for a log, no name of yours."""
-    from .common import never_read  # here: common imports this module
-
     older = str(c.get("claude_backend") or "")
     disagree = older and c.get("ai_provider") and ai.OLDER_NAMES.get(older, older) != c["ai_provider"]
     remove = f'claude_backend: not used, as ai_provider is "{c.get("ai_provider")}". Remove the claude_backend line'
@@ -806,7 +808,7 @@ def corrections(c: dict[str, Any], quote: bool = True) -> list[str]:
         f"watchlist: entry {i}{f' ({p["name"]})' if quote else ''} is skipped, as its careers_url is on a site whose "
         "terms ban automated reading. Give the company's own careers page, or move the entry to manual_check"
         for i, p in enumerate(c.get("watchlist") or [], 1)
-        if never_read(str(p["careers_url"]))
+        if sites.never_read(str(p["careers_url"]))
     ]
     return out
 
@@ -1007,9 +1009,9 @@ def resolve(c: dict[str, Any]) -> dict[str, Any]:
     return c
 
 
-def load(raw: dict[str, Any], where: str = "config.toml") -> dict[str, Any]:
+def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check a config and return it with defaults and paths, or stop with every mistake listed."""
-    found = problems(raw)
+    found = problems(raw, ref)
     if found:
         # Built from setting names alone, never from the problems' text, which quotes the values.
         named = sorted({k for k in [*SETTINGS, *raw, *OLD] if any(p.startswith(f"{k}:") for p in found)})
@@ -1019,7 +1021,7 @@ def load(raw: dict[str, Any], where: str = "config.toml") -> dict[str, Any]:
         raise ConfigError(
             f"{where} needs fixing before the pipeline can run:\n"
             + "\n".join(f"  - {p}" for p in found)
-            + f"\nEvery setting is described in {ui.page('configuration.md')}.",
+            + f"\nEvery setting is described in {files.page('configuration.md')}.",
             summary=names.Reason(
                 f"{where} needs fixing before the pipeline can run, in: {', '.join(named) or 'its settings'}. "
                 f"Run {files.program()} init at a terminal to see what is wrong with each.",
@@ -1028,7 +1030,7 @@ def load(raw: dict[str, Any], where: str = "config.toml") -> dict[str, Any]:
             ),
         )
     c = resolve(with_defaults(keep_old_tracker(raw)))
-    # Until the file has employment_types, its own words on employment go to Claude alone (review.employment_terms).
+    # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
     c["employment_unset"] = "employment_types" not in raw
     # Which of LOOK the file has: with none, a master CV with styles of its own prints as it always did.
     c["look_set"] = tuple(k for k in LOOK if k in raw)

@@ -4,6 +4,94 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.17.6](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.5...v5.17.6) (2026-12-26)
+
+
+### Fixed
+
+* **add:** let a damaged file stop only the advert that needs it, and say where to read what to do ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **add:** say until when a site asked rolecrawl to wait, and how to go ahead at once ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **direct:** leave a site alone for as long as it asked, in a run, in the watcher and after a restart ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **direct:** look again for a company's own job board when a site could not be asked ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **discover:** leave a site alone that asked the run for fewer requests ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **draft:** start a draft while the watcher looks at the same role ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **run:** ask a site for its robots.txt only once the rest that it asked for is over ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** fetch again what a site said when the saved copy is damaged, and not blame the internet connection ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **run:** give up on a site after two minutes, however it spends them ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** keep a role whose only low sum may be for relocation ([1acb95b](https://github.com/sgarciagallego/rolecrawl/commit/1acb95bb0203eef7755a537bbca8ac1d8877c214))
+* **run:** keep a role whose pay only says where it starts, such as "from £50,000" ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** keep to a site's pace and rules when an address writes out its usual port ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** let a fully remote role on Teamtailor pass as remote ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** name a mistake in your own places, hosts or market pay list before any work starts ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **run:** never connect to the port of another service, such as email's ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** never fetch from this computer or its own IPv6 network, public addresses included ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** no longer blame your internet connection when the job boards ask for fewer requests ([37f4a2b](https://github.com/sgarciagallego/rolecrawl/commit/37f4a2b4e7561fe074831611d74941be20abbc9d))
+* **run:** read pay by the month or the hour on a company's careers page ([1acb95b](https://github.com/sgarciagallego/rolecrawl/commit/1acb95bb0203eef7755a537bbca8ac1d8877c214))
+* **run:** read the whole advert on Lever and Pinpoint, with the benefits and the closing part ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** review a role once, also when it comes through a job feed first ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** review an advert once when a job feed links to the employer's own page ([1acb95b](https://github.com/sgarciagallego/rolecrawl/commit/1acb95bb0203eef7755a537bbca8ac1d8877c214))
+* **run:** say that a job board refused, and do not take that for a lost connection ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **run:** say what time the pay on Pinpoint and HiBob is for ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** show the pay of a role on Recruitee, and whether it is hybrid or on site ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** show when an advert closes, where its job board says so ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** take an answer that was cut short for none, and not for a whole page ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** take no more memory than its own size for an answer that comes in tiny pieces ([9bba078](https://github.com/sgarciagallego/rolecrawl/commit/9bba078869500eee458243e56b0d5c2dc2197906))
+* **run:** take no sum towards relocation, a sign-on or a referral for the salary ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **run:** tell how long a role on Workday has been open, and in which country it is ([4562b0f](https://github.com/sgarciagallego/rolecrawl/commit/4562b0ff5b130438065b496b7e8eee6a4b367898))
+* **status:** keep apart the stops of two computers that share a vault ([#550](https://github.com/sgarciagallego/rolecrawl/issues/550)) ([39e499c](https://github.com/sgarciagallego/rolecrawl/commit/39e499ca6af60c396a497380584cf70ff769d5ba)), refs [#548](https://github.com/sgarciagallego/rolecrawl/issues/548)
+* **status:** name a damaged file, and a job board of your own that no run can read, before a run stops ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+* **status:** name a saved file that holds nothing of use, or is in another encoding ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **watch:** use a change to any list of your own without a restart ([364d454](https://github.com/sgarciagallego/rolecrawl/commit/364d454e5da8a820930cb2127a6b5de73fb51091))
+* **watch:** use your own places.toml as soon as you change it ([170bd04](https://github.com/sgarciagallego/rolecrawl/commit/170bd04ace23db4a2b879db12b5854c434826346))
+
+## [5.17.5](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.4...v5.17.5) (2026-12-26)
+
+
+### Fixed
+
+* **add:** stop for a damaged file before the AI is paid, and name it on the card ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **direct:** take a link for a company's job board only when it leads to that platform ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **run:** say what is wrong in your own companies.json, and on which line ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **run:** say which line your own country lacks in your places.toml ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **status:** call a stop for a mistaken list over once that list is right, and only where it stopped ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **status:** keep trying the alert about a mistaken list until it reaches you ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **status:** name the folder when your account cannot open the one with your own lists ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+* **status:** send one alert when a run and the watcher meet the same mistake at once ([da7457e](https://github.com/sgarciagallego/rolecrawl/commit/da7457e8abac0a2623f43dc9de622b21f633fe62))
+
+## [5.17.4](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.3...v5.17.4) (2026-12-26)
+
+
+### Fixed
+
+* **status:** say when a mistake in your own list stops a run or the watcher ([#516](https://github.com/sgarciagallego/rolecrawl/issues/516)) ([7b265f9](https://github.com/sgarciagallego/rolecrawl/commit/7b265f970743971db57c1ced5f3994dc86f5d9e7)), refs [#507](https://github.com/sgarciagallego/rolecrawl/issues/507)
+
+## [5.17.3](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.2...v5.17.3) (2026-12-26)
+
+
+### Fixed
+
+* **cli:** stop quietly when nobody reads the rest of an answer ([#513](https://github.com/sgarciagallego/rolecrawl/issues/513)) ([124232a](https://github.com/sgarciagallego/rolecrawl/commit/124232a0da1b353dd2ebddd5262d14ff388c6317)), refs [#510](https://github.com/sgarciagallego/rolecrawl/issues/510)
+* **files:** name a currency's pattern that cannot be searched with, where every command stopped as if by a fault ([4646dc1](https://github.com/sgarciagallego/rolecrawl/commit/4646dc11374f4615a0e79aaea33ab4fa63b9c9b8))
+* **status:** name a mistake in any of your own lists, and show the rest ([4646dc1](https://github.com/sgarciagallego/rolecrawl/commit/4646dc11374f4615a0e79aaea33ab4fa63b9c9b8))
+
+## [5.17.2](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.1...v5.17.2) (2026-12-26)
+
+
+### Fixed
+
+* **figures:** never show a learning or gym budget as the pay ([#491](https://github.com/sgarciagallego/rolecrawl/issues/491)) ([137ac96](https://github.com/sgarciagallego/rolecrawl/commit/137ac966a0ba036acd65d1a1ed033c5d466612b9)), refs [#490](https://github.com/sgarciagallego/rolecrawl/issues/490)
+* **files:** name an entry of your own list that lacks a line or has another form ([8618cd2](https://github.com/sgarciagallego/rolecrawl/commit/8618cd2b94bc7a472be2a3e27a155fe62258c64c))
+* **init:** keep every backup of your settings, even two of the same second ([8618cd2](https://github.com/sgarciagallego/rolecrawl/commit/8618cd2b94bc7a472be2a3e27a155fe62258c64c))
+* **llm:** find a mistake in your own prices before an answer is paid for ([8618cd2](https://github.com/sgarciagallego/rolecrawl/commit/8618cd2b94bc7a472be2a3e27a155fe62258c64c))
+
+## [5.17.1](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.0...v5.17.1) (2026-12-26)
+
+
+### Fixed
+
+* **files:** name the part that is missing from your own copy of a list ([#487](https://github.com/sgarciagallego/rolecrawl/issues/487)) ([1782417](https://github.com/sgarciagallego/rolecrawl/commit/1782417bf54f2d5188fe909e2c38a4775faa3015)), refs [#486](https://github.com/sgarciagallego/rolecrawl/issues/486)
+* **init:** keep what a running watcher saves while init renames cards ([#484](https://github.com/sgarciagallego/rolecrawl/issues/484)) ([7c9ced2](https://github.com/sgarciagallego/rolecrawl/commit/7c9ced27ea7a88ea8ee98fbd098e1e3c02ff334d)), refs [#483](https://github.com/sgarciagallego/rolecrawl/issues/483)
+
 ## [5.17.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.16.4...v5.17.0) (2026-12-26)
 
 

@@ -1,5 +1,5 @@
 <!-- Diátaxis: explanation -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 6 minutes to read
+[Guides](README.md) › [Understand it](README.md#understand-it) · 7 minutes to read
 
 # How it works
 
@@ -64,7 +64,7 @@ The AI reads each advert beside `Evidence.md`, the file that says what you have 
 1. **Do your skills fit?** High, Medium or Low.
 2. **Can you take the job?** That covers where you live, the office days and the kind of employment.
 
-A role goes on your board when the answer to the second is yes, and the first is High or Medium. An advert that does not say where it hires is kept, and its card asks you to check.
+The job goes on your board, as a role, when the answer to the second is yes and the first is High or Medium. An advert that does not say where it hires is kept, and its card asks you to check.
 
 An advert is judged once, and again only if its text changes. If the AI could not judge it, the next run tries again.
 
@@ -97,7 +97,7 @@ Each role that fits becomes a card, with a folder of notes behind it. The notes 
 
 Some AIs cannot be kept off the sites that ban bots. With one of those, [no company is looked up](choosing-an-ai.md#an-ai-that-researches-no-companies).
 
-Later runs look again at the adverts of the roles on your board. A card says so when one was edited or, on most job boards, taken down.
+A role stays on your board when you change a rule or your evidence, with the ratings it has. Later runs look again at its advert. A card says so when one was edited or, on most job boards, taken down.
 
 <a id="drafting"></a>
 <a id="what-happens-to-your-cv"></a>
@@ -120,7 +120,7 @@ Nothing happens to it until you move a card into **To draft**. This then takes 5
 
 An AI can make things up, so a draft is not trusted:
 
-- **Numbers and tools** must be in `Evidence.md` or in your master CV. A program compares them, without an AI.
+- **Numbers and tools** must be in `Evidence.md` or in your master CV. A program compares them, but lets [plain counts under 100](checks.md#the-claim-check) pass.
 - **The limits you gave** are held against both documents, by a second reading that had no part in writing them.
 - **What you lack** is left out of the letter, unless the advert asks. The role's notes tell you, with an answer to have ready.
 
@@ -157,7 +157,7 @@ rolecrawl is free, but the AI may cost something:
 
 Two settings stop it from running away. `max_calls_per_day` ends the day's work at 400 questions to the AI, whichever one you use. `monthly_budget` stops an AI you pay by use at an amount you choose.
 
-When a limit is reached, rolecrawl keeps what was done, tells you, and goes on when it can. The next run also goes on from the finished reviews of one that was stopped. `./rolecrawl status` shows this month's cost.
+When a limit is reached, rolecrawl keeps what was done, tells you, and goes on when it can. The next run also goes on from the finished reviews of one that was stopped. `rolecrawl status` shows this month's cost.
 
 ---
 

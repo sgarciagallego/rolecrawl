@@ -21,7 +21,6 @@ import contextlib
 import copy
 import json
 import logging
-import re
 import socket
 import subprocess
 import sys
@@ -33,41 +32,34 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import ai, binned, changes, direct, export, files, layout, llm, names, places, research, roles, ui
+from . import (
+    ai,
+    binned,
+    changes,
+    direct,
+    evidence_file,
+    export,
+    files,
+    layout,
+    llm,
+    names,
+    places,
+    research,
+    roles,
+    ui,
+    web,
+)
 from . import notify as alerts
 from .changes import set_aside
-from .collect import JOB_FEEDS, collect, network_fault
-from .common import (
-    ALREADY_GOING,
-    DISK_FULL,
-    HUNG_AFTER,
-    LISTINGS,
-    LOGS,
-    REVIEWS,
-    Config,
-    DamagedError,
-    Job,
-    StateBusyError,
-    config,
-    disk_full,
-    end_work,
-    keeps_settings,
-    key,
-    load_state,
-    locked,
-    never_read,
-    read_reviews,
-    save_state,
-    saved,
-    setup_logging,
-    slug_ok,
-    start_work_soon,
-    today,
-    update_state,
-)
+from .collect import collect, network_fault, none_came_in
+from .files import DISK_FULL, disk_full
 from .gate import gate
+from .job_boards import slug_ok
+from .job_feeds import JOB_FEEDS
+from .listings import Job, key
 from .liveness import check as check_live
 from .liveness import tracked_boards
+from .log_lines import setup_logging
 from .pay import pay
 from .publish import (
     declined_twice,
@@ -78,12 +70,28 @@ from .publish import (
     notify,
     publish,
     review_failure,
-    tell_hung_run,
     write_run_note,
-    write_status,
 )
 from .review import KEPT, Kept, review
+from .saved_files import (
+    LISTINGS,
+    LOGS,
+    REVIEWS,
+    DamagedError,
+    StateBusyError,
+    load_state,
+    locked,
+    read_reviews,
+    save_state,
+    saved,
+    today,
+    update_state,
+)
 from .settings import ConfigError
+from .settings_file import Config, config, keeps_settings
+from .sites import never_read
+from .status import correct_lists, tell_hung_run, tell_mistaken_lists, trouble, write_status
+from .work_marks import ALREADY_GOING, HUNG_AFTER, end_work, start_work_soon
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +106,10 @@ SEARCH_SAVES_IN = 15  # seconds a search that Ctrl+C stopped gets to save what i
 
 
 def source_health(health: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Compare today's per-source counts with the last run, and say what broke."""
+    """Compare today's per-source counts with the last run, and say what broke.
+
+    `busy` has each job board whose site asked for fewer requests, and until when it is left alone: 0 for no such time.
+    """
     if not health:
         return {}
     prev = load_state("source_health.json", {})
@@ -127,6 +138,7 @@ def source_health(health: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "went_empty": went_empty,
         "down": down,
         "unread": unread,
+        "busy": {n: boards[n].get("until", 0.0) for n in down if boards[n].get("why") == web.Refusal.BUSY},
         "feeds_down": feeds_down,
         "boards": len(boards),
     }
@@ -326,11 +338,7 @@ def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[s
     if why := network_fault(jobs, health):
         sys.exit(names.Reason(f"{why} Nothing was changed.", names.short(why)))
     if not jobs:
-        why = names.Reason(
-            "No advert came in, though every job board and feed answered. Nothing was changed. Try again later.",
-            "No job board had an advert, which is unusual. The next run tries again.",
-        )
-        sys.exit(why)
+        sys.exit(none_came_in(health))
     files.write_text(LISTINGS / f"{today()}_listings.json", json.dumps(jobs, ensure_ascii=False))
     return jobs, health
 
@@ -407,7 +415,7 @@ def roles_kept_back(n: int) -> str:
 
 
 def decision(job: Job) -> str | None:
-    """Claude's decision on a reviewed listing: include, exclude or error."""
+    """The AI's decision on a reviewed listing: include, exclude or error."""
     found = job["verdict"].get("decision")
     return None if found is None else str(found)
 
@@ -466,20 +474,6 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
         f"{none} No role was added, and the next run tries them again. {fix.format(program=files.program())}",
         f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
     )
-
-
-def unfilled_evidence(cfg: Config) -> list[str]:
-    """The template's [placeholders] still in the evidence file: with these left in, every review judges nothing."""
-    evidence = Path(cfg["evidence_file"])
-    if not evidence.is_file():
-        why = names.Reason(
-            f"evidence_file in config.toml names {ui.short(evidence)}, and there's no file there. {files.program()} init creates one to fill in.",
-            f"Your evidence file is not where config.toml says. {files.program()} init makes a new one.",
-        )
-        sys.exit(why)
-    template = set(re.findall(r"\[[^\]\n]{4,}\]", files.find("templates/Evidence.md").read_text(encoding="utf-8")))
-    yours = files.own_text(evidence)
-    return sorted(p for p in template if p in yours)
 
 
 class AlreadyRunning(SystemExit):
@@ -581,11 +575,34 @@ def report_stop(why: str) -> None:
         "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=why),
         "Status.md": lambda: write_status(cfg, when, problem=first),
     }
+    each_way(ways)
+
+
+def each_way(ways: dict[str, Callable[[], object]]) -> None:
+    """Report a stop, each way that there is. One that fails is logged, and the next is tried all the same."""
     for way, tell in ways.items():
         try:
             tell()
         except (Exception, SystemExit):
-            log.exception("could not report through %s that the run stopped", way)
+            log.exception("could not report the stop through %s", way)
+
+
+def cannot_start(mistakes: dict[str, str]) -> None:
+    """Say, as a stop is said, that no run starts until these lists of your own are right. cli.run ends the command."""
+    args = options()  # first, as --help is answered and a wrong option named whatever your lists hold
+    if args.dry_run or args.no_review or attended():
+        return
+    setup_logging(LOGS / "pipeline.log")
+    if not (cfg := trouble()[0]):
+        return
+    when, until = datetime.now().strftime("%Y-%m-%d %H:%M"), "No run starts until then."
+    each_way(
+        {
+            "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
+            "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
+            "Status.md": lambda: write_status(cfg, when, problem=" ".join(mistakes.values())),
+        }
+    )
 
 
 def run(args: argparse.Namespace) -> None:
@@ -616,14 +633,14 @@ def whole_run(args: argparse.Namespace) -> None:
     seen = set(load_state("seen.json", []))
     fingerprints = changes.load()
     loaded = copy.deepcopy(fingerprints)  # changes.save stores only what this run changes
-    edited = changes.flag_edited(jobs, seen, fingerprints)  # reviewed adverts that changed go back to Claude
+    edited = changes.flag_edited(jobs, seen, fingerprints)  # reviewed adverts that changed go back to the AI
     discards: list[dict[str, Any]] = []
     passed, dropped = gate(jobs, cfg, seen, known_roles(cfg), discards)
     files.write_text(
         LISTINGS / f"{today()}_discards.jsonl", "\n".join(json.dumps(d, ensure_ascii=False) for d in discards)
     )
     batch = passed[: args.limit or cfg["max_reviews_per_run"]]
-    # Board listings: swap in the employer's own posting where there is one, or its text alone (collect.KEEPS_LINK).
+    # Board listings: swap in the employer's own posting where there is one, or its text alone (job_feeds.KEEPS_LINK).
     board_only = direct.resolve(batch) if not (args.source or args.dry_run or args.no_review) else []
     log.info(
         "collected %s adverts, %s passed the rules (%s edited since they were reviewed), %s %s (%.0fs)",
@@ -732,7 +749,7 @@ def make_ready(cfg: Config, args: argparse.Namespace) -> None:
         files.make_dir(folder)
     stop_for_flat_notes(cfg)
     if not args.no_review:
-        stop_for_unfilled_evidence(cfg, then=names.ONCE_FIXED)
+        evidence_file.stop_for_unfilled_evidence(cfg, then=names.ONCE_FIXED)
         llm.stop_if_signed_out(cfg, "review")
     if not args.source:
         stop_without_network(preview=args.dry_run or args.no_review)
@@ -782,19 +799,6 @@ def stop_for_flat_notes(cfg: Config) -> None:
         sys.exit(why)
 
 
-def stop_for_unfilled_evidence(cfg: Config, then: str = "") -> None:
-    """Stop while the evidence file still has three or more of the template's placeholders. `then` ends the alert."""
-    if (left := unfilled_evidence(cfg)) and len(left) >= 3:
-        why = names.Reason(
-            f"{ui.short(Path(cfg['evidence_file']))} still has {len(left)} of the template's placeholders in "
-            f"square brackets, such as {min((p for p in left if len(p) >= 10), key=len, default=left[0])}. Every advert is rated against this file, so "
-            "replace them with your own facts first. While the file is still the template, "
-            f"{files.program()} init --from <your CV> starts it from your CV. Nothing was changed.",
-            f"Your evidence file still has {len(left)} placeholders. Replace them with your own facts. {then}".strip(),
-        )
-        sys.exit(why)
-
-
 def stop_without_network(preview: bool) -> None:
     """Stop when no job board answers. A run that nobody is watching waits for the network first."""
     if why := network_problem(patient=not (attended() or preview)):
@@ -802,7 +806,7 @@ def stop_without_network(preview: bool) -> None:
 
 
 def show_would_review(batch: list[Job]) -> None:
-    """The listings Claude would review, best match first, for a run with --no-review."""
+    """The listings the AI would review, best match first, for a run with --no-review."""
     if not batch:
         ui.say("No advert passed the rules today, so there's nothing to review.")
         return
@@ -832,10 +836,10 @@ def reviews_counted_if_stopped(batch: list[Job], kept: Kept) -> Iterator[None]:
 
 
 def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -> tuple[list[Job], str]:
-    """Have Claude review the batch, then find the pay for each listing it includes.
+    """Have the AI review the batch, then find the pay for each listing it includes.
 
-    Returns the listings reviewed, and why Claude went out of reach partway, or "". Those left are not remembered as
-    seen, so the next run reviews them. The run stops here when Claude reviewed none.
+    Returns the listings reviewed, and why the AI went out of reach partway, or "". Those left are not remembered as
+    seen, so the next run reviews them. The run stops here when the AI reviewed none.
     """
     stopped = ""
     try:
@@ -855,7 +859,7 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
 
 
 def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
-    """What a run says when Claude went out of reach after some of its adverts were reviewed."""
+    """What a run says when the AI went out of reach after some of its adverts were reviewed."""
     done = sum(decision(j) != "error" for j in batch)
     reviewed = f"{done} of {asked} adverts {'was' if done == 1 else 'were'} reviewed"
     return names.Reason(

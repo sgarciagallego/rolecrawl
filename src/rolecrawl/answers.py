@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-from . import common, figures, liveness, places, settings, ui
+from . import figures, files, job_boards, places, settings, sites, ui
 
 # Answers that say there is nothing to give. An optional question is left empty, and one that needs an answer comes again.
 NOTHING = (
@@ -514,7 +514,7 @@ def country(answer: str) -> str:
     also = {word.lower(): name for name, words in places.ALSO_CALLED.items() for word in words}
     if also.get(plain) in places.COUNTRIES:
         return also[plain]
-    shared = {name.lower(): (name, homes) for name, homes in places.SHARED.items()}
+    shared = {name.lower(): (name, homes) for name, homes in places.SHARED_NAMES.items()}
     if plain in shared:
         name, homes = shared[plain]
         *others, last = map(the, homes)
@@ -524,7 +524,7 @@ def country(answer: str) -> str:
     if uncovered := next((name for name in places.ELSEWHERE if name.lower() == plain), ""):
         raise ValueError(
             f"rolecrawl does not cover {uncovered} yet. Ask for it at {ui.ISSUES}/new, or add it yourself in one file: "
-            f"{ui.page('customising.md#reference-lists')}. Ctrl+C stops here and keeps your answers so far."
+            f"{files.page('customising.md#reference-lists')}. Ctrl+C stops here and keeps your answers so far."
         )
     homes = [
         name
@@ -544,7 +544,7 @@ def country(answer: str) -> str:
     near = f" Did you mean {known[close[0]]}?" if close and plain not in NO_SLIPS else ""
     raise ValueError(
         f"There's no entry for {answer!r}.{near} Type the country itself, from the list. If yours is not there, stop "
-        f"with Ctrl+C and add it first: {ui.page('customising.md#reference-lists')}"
+        f"with Ctrl+C and add it first: {files.page('customising.md#reference-lists')}"
     )
 
 
@@ -652,7 +652,7 @@ def _figure(text: str, shortened: bool) -> Decimal | None:
 
 
 def calls(answer: str) -> int:
-    """A whole number of calls to Claude a day."""
+    """A whole number of calls to the AI a day."""
     if not re.fullmatch(r"[0-9]+|[0-9]{1,3}(?:[., ][0-9]{3})+", answer.strip()):  # 1,000 is one, and 1,5 is not
         raise ValueError(f"{answer!r} is not a whole number. Type one such as 400, or 0 for no limit.")
     return int(re.sub(r"[., ]", "", answer))
@@ -858,7 +858,7 @@ def companies(answer: str) -> list[dict[str, str]]:
             names = [*names[1:], ""]
         for name, url in zip(names, [*pages, ""], strict=True):
             if name:
-                out.append({"name": name, "careers_url": "" if common.never_read(url) else url})
+                out.append({"name": name, "careers_url": "" if sites.never_read(url) else url})
             elif url:
                 out.append({"name": _site(url), "careers_url": page(url)})
     return out
@@ -927,7 +927,7 @@ def page(answer: str) -> str:
     if not ADDRESS.fullmatch(text) and not re.fullmatch(r"(?:[\w-]+\.)+[a-z]{2,}", text, re.I):
         raise ValueError(f"{answer!r} is not a page's address. Type one such as https://acme.com/careers.")
     url = _full(text)
-    if common.never_read(url):
+    if sites.never_read(url):
         raise ValueError(
             f"rolecrawl never reads {urlsplit(url).hostname}. Give the company's own careers page, such as "
             "https://acme.com/careers."
@@ -943,7 +943,7 @@ def _full(address: str) -> str:
 
 def _site(url: str) -> str:
     """A company's name from its address: Acme for careers.acme.com, and for its page on a job board."""
-    if board := liveness.board_of(url):
+    if board := job_boards.board_of(url):
         return board["slug"].split("/")[0].split(".")[0].replace("-", " ").title()
     host = re.sub(r"^(?:(?:www|careers?|jobs?)\.)+", "", urlsplit(url).hostname or "")
     return host.split(".")[0].title()

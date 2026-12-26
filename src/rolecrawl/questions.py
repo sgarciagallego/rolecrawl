@@ -19,7 +19,21 @@ from functools import partial
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import answers, asking, choose_ai, common, cv, draft, files, places, schedule, settings, ui
+from . import (
+    answers,
+    asking,
+    choose_ai,
+    cv,
+    demo,
+    draft,
+    files,
+    places,
+    saved_files,
+    settings,
+    settings_file,
+    systems,
+    ui,
+)
 from .verify_claims import TOOLS, tool_re
 
 COMMAS = "Separate several with commas."
@@ -53,7 +67,7 @@ class Setup:
     have: dict[str, Any]
     before: dict[str, Any] = field(default_factory=dict)  # what config.toml holds: nothing in a first setup
     part: str = ""  # the part --only names, or "" for the setup itself
-    how_to_install: Callable[[str], str] = str  # init.hint, for the one program a question may need
+    how_to_install: Callable[[str], str] = str  # systems.hint, for the one program a question may need
     cv: Given | None = None
     name_from: str = ""  # what your name rests on, when you did not type it
     checking: bool = False  # the page to check is on the screen, and a line of it is being changed
@@ -79,7 +93,7 @@ class Setup:
         }
         try:
             # STOPPED_FILE, as a literal for the test of shared files
-            common.save_state("init_answers.json", now, private=True)
+            saved_files.save_state("init_answers.json", now, private=True)
         except OSError as e:
             return e.strerror or type(e).__name__
         return ""
@@ -91,7 +105,7 @@ class Setup:
     def go_on(self) -> None:
         """Take up the answers of a setup that was stopped, when there is one of the same part and it can be read."""
         try:
-            kept = common.load_state(STOPPED_FILE, {})
+            kept = saved_files.load_state(STOPPED_FILE, {})
             if kept["part"] != self.kind or not kept["settings"]:
                 return
             have = {k: answers.setting(k, v) for k, v in kept["settings"].items()}
@@ -113,7 +127,8 @@ class Setup:
         try:
             yield
         except BaseException:  # Ctrl+C, a folder that cannot be written to, or a fault in setup itself
-            print(file=sys.stderr)
+            with contextlib.suppress(OSError):  # Ctrl+C stops a program that reads this too, and the answers are kept
+                print(file=sys.stderr)
             if self.have == self.before:
                 ui.say("Nothing was changed.")
             elif why := self.keep():  # once more: a disk that was full at an answer may have room now
@@ -127,12 +142,14 @@ class Setup:
 def forget() -> None:
     """Take the saved answers away, once config.toml holds them."""
     with contextlib.suppress(OSError):  # the settings are written, so a file left here does no harm
-        common.saved(STOPPED_FILE).unlink(missing_ok=True)
+        saved_files.saved(STOPPED_FILE).unlink(missing_ok=True)
 
 
 def country_of(have: dict[str, Any]) -> dict[str, Any]:
     """What places.py knows about the country in these settings, or about the default one."""
-    return places.COUNTRIES.get(have.get("country") or "", places.COUNTRIES["United Kingdom"])
+    name = have["country"] if have.get("country") in places.COUNTRIES else "United Kingdom"
+    entry = {"locale": "en-GB", "currency": "", **places.COUNTRIES[name]}
+    return entry if have.get("currency") else entry | {"currency": places.own_line(name, "currency")}
 
 
 class Step(NamedTuple):
@@ -175,7 +192,7 @@ def the_cv(s: Setup, answer: str) -> Given | None:
 
 def ask_cv(s: Setup) -> None:
     here, give = "on this computer", "You can drag the file onto this window."
-    if files.in_image():
+    if systems.in_image():
         here, give = "on this server", "Put it in the profile folder beside compose.yaml, then type its name here."
     asking.explain(
         f"rolecrawl reads your CV {here}, and starts your evidence file from its own words. A Word file (.docx) "
@@ -427,7 +444,7 @@ def ask_field(s: Setup) -> None:
 
 def ask_notes(s: Setup) -> None:
     now: str = s.have.get("vault", "")
-    server = files.in_image()
+    server = systems.in_image()
     new = "/vault" if server else "~/Notes"
     last = f"{'Your vault' if server else 'A new folder'}: {new}"
     folders = [now] if now else [*map(ui.short, vaults()), new]
@@ -447,10 +464,15 @@ def ask_notes(s: Setup) -> None:
                     f"Notes in {path} would be lost with the container. Your vault is {new}, so give that, or a folder "
                     "in it."
                 )
-            return path
+            return path if path == now else kept(path)
         if not 1 <= int(text) <= len(folders):
             raise ValueError(f"{text} is not on the list. Type a number from 1 to {len(folders)}, or a folder.")
-        return folders[int(text) - 1]
+        return kept(folders[int(text) - 1])
+
+    def kept(path: str) -> str:
+        if demo.is_in(Path(path).expanduser()):
+            raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
+        return path
 
     asking.explain(
         "Each match is saved as a note. Obsidian, a free app, shows them as cards in columns.",
@@ -472,6 +494,8 @@ def notes_line(s: Setup) -> str:
 def vaults() -> list[Path]:
     """Obsidian's own list of vaults, the open one first and then the last used. It is read, and never written.
 
+    What `demo` made is left out: the tutorial says to delete it, and real notes would go with it.
+
     Obsidian keeps it in its system folder ("Data storage" in its help), and as a Flatpak or a Snap in that one's own.
     """
     home = Path.home()
@@ -491,7 +515,7 @@ def vaults() -> list[Path]:
             found += [(not v.get("open"), -float(v.get("ts") or 0), Path(v["path"])) for v in listed]
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue  # none there, or in a shape this version does not know: the question goes on without it
-    return list(dict.fromkeys(path for _, _, path in sorted(found) if path.is_dir()))
+    return list(dict.fromkeys(path for _, _, path in sorted(found) if path.is_dir() and not demo.is_in(path)))
 
 
 CV_STEP = Step("Your CV", (ask_cv, find_name), cv_line)
@@ -616,7 +640,7 @@ def fill_gaps(s: Setup) -> None:
 def again(s: Setup) -> None:
     """The page to check, for someone who is set up already."""
     more = f"{files.program()} init --only jobs asks about pay and what to leave out, --only skills about your skills"
-    check(s, PAGE, f"The other settings are in {ui.short(common.config_path())}. {more}.")
+    check(s, PAGE, f"The other settings are in {ui.short(settings_file.config_path())}. {more}.")
 
 
 # ---------- what follows from the answers ----------
@@ -656,7 +680,7 @@ def article(words: str) -> str:
 def remembered_cv() -> Path | None:
     """Where the CV you gave last is, or None when none was or the file is damaged."""
     try:
-        return Path(common.load_state(CV_FILE, {})["path"])
+        return Path(saved_files.load_state(CV_FILE, {})["path"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -664,7 +688,7 @@ def remembered_cv() -> Path | None:
 def remember_cv(path: Path) -> None:
     """Keep where your CV is, to offer it later. Its text is never kept there."""
     with contextlib.suppress(OSError):  # it only saves typing
-        common.save_state("cv.json", {"path": str(path.absolute())}, private=True)
+        saved_files.save_state("cv.json", {"path": str(path.absolute())}, private=True)
 
 
 # ---------- with nobody to ask ----------
@@ -694,7 +718,7 @@ def unasked(have: dict[str, Any]) -> dict[str, Any]:
 
 def new(have: dict[str, Any]) -> dict[str, Any]:
     """A first config.toml with these answers, and the default of everything else in it."""
-    files_go = "/profile" if schedule.in_image() else "~/Career"
+    files_go = "/profile" if systems.in_image() else "~/Career"
     return {
         **unasked(have),
         **files.read_toml(files.SHIPPED / "config.example.toml"),
@@ -717,7 +741,7 @@ def defaults() -> dict[str, Any]:
             "job_titles": titles,
             "strengths": titles,
             "field": "software engineering",
-            "vault": "/vault" if schedule.in_image() else "~/Notes",
+            "vault": "/vault" if systems.in_image() else "~/Notes",
         }
     )
 
@@ -737,7 +761,7 @@ def filled_in(raw: dict[str, Any]) -> dict[str, Any]:
         if not raw.get("home"):
             sys.exit(
                 f"{' and '.join(sorted(office)).capitalize()} roles need a place you could get to. Add commutable to "
-                f'{ui.short(common.config_path())}, such as commutable = ["Leeds"], or run {files.program()} init '
+                f'{ui.short(settings_file.config_path())}, such as commutable = ["Leeds"], or run {files.program()} init '
                 "without --defaults to be asked."
             )
         out["commutable"] = answers.towns(answers.nearby(raw["home"]))

@@ -45,7 +45,7 @@ It always gives an address that a private value in your master CV opens, such as
 
 ### Where the letter's shape comes from
 
-The letter's shape follows advice from careers services in the UK and the US, and from some charities, recruiters and careers sites. Conventions differ between countries: length, formality, what goes in the header. Change `prompts/draft-letter.md` to suit where you apply (see [Customising](../customising.md)). Each point below comes from at least one of these sources:
+The letter's shape follows advice from careers services in the UK and the US, and from some charities, recruiters and careers sites. Conventions differ between countries: length, formality, what goes in the header. Change `prompts/draft-letter.md` to suit where you apply (see [Changing the prompts and lists](../customising.md)). Each point below comes from at least one of these sources:
 
 | Point | Sources |
 |---|---|

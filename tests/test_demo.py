@@ -19,7 +19,22 @@ from pathlib import Path
 from typing import Any, NamedTuple
 from unittest import mock
 
-from rolecrawl import ai, check_docs, cli, demo, draft, files, gate, names, places, render, research, review, settings
+from rolecrawl import (
+    ai,
+    cli,
+    demo,
+    draft,
+    files,
+    gate,
+    names,
+    pdf_pages,
+    places,
+    render,
+    research,
+    review,
+    settings,
+    systems,
+)
 from tests.support import FOLDER_VARIABLES, in_the_container, posix_only
 
 SHIPPED = files.SHIPPED / "data" / "demo"
@@ -322,6 +337,16 @@ class DemoFolder(unittest.TestCase):
         note.write_text("Start here: my own list\n", encoding="utf-8")
         self.assertFalse(demo.earlier_demo(note.parent))
 
+    def test_a_demo_without_its_note_is_known_by_its_settings_and_so_is_a_folder_in_it(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        made = root / "demo"
+        (made / demo.ABOUT).mkdir(parents=True)
+        self.assertFalse(demo.is_in(made))
+        (made / demo.ABOUT / "config.toml").touch()
+        self.assertTrue(demo.is_in(made))
+        self.assertTrue(demo.is_in(made / "Mine" / "Job search"))
+        self.assertFalse(demo.is_in(root))
+
     @unittest.skipIf(sys.platform == "win32", "Windows takes any ~name for a folder beside your own")
     def test_the_home_of_someone_who_is_not_there_is_no_crash(self) -> None:
         ran = run_demo(self.home, "--folder", "~nobody-of-that-name/demo")
@@ -366,7 +391,7 @@ class DemoFolder(unittest.TestCase):
     def last_words(self) -> str:
         """What the demo ends with in the container, which keep_apart hides from what comes after it."""
         steps = ("introduce", "set_up", "answered", "run_it", "report", "draft_one", "tidy")
-        here: Any = files.in_image  # the stand-in of in_the_container
+        here: Any = systems.in_image  # the stand-in of in_the_container
         with (
             mock.patch.multiple(demo, **dict.fromkeys(steps, mock.DEFAULT)),
             mock.patch.object(demo, "options", return_value=mock.Mock(folder=str(self.home / "demo"))),
@@ -389,8 +414,10 @@ class DemoFolder(unittest.TestCase):
             self.assertIn("These files go with this container, as it has no folder of yours.", self.last_words())
 
     def test_it_never_runs_once_your_own_folders_were_looked_up(self) -> None:
-        with mock.patch.dict(os.environ), self.assertRaises(RuntimeError):  # the tests have loaded common
-            demo.keep_apart(self.home / "rolecrawl-demo")
+        with mock.patch.dict(os.environ), mock.patch.dict(sys.modules):
+            sys.modules.pop("rolecrawl.web", None)  # as in a process that loaded scratch.py alone
+            with self.assertRaises(RuntimeError):
+                demo.keep_apart(self.home / "rolecrawl-demo")
 
 
 class DemoAlone(unittest.TestCase):
@@ -529,7 +556,7 @@ class PrintedOrNot(unittest.TestCase):
             with (
                 self.subTest(pages=pages),
                 mock.patch.object(render, "to_pdf", side_effect=printed) as to_pdf,
-                mock.patch.object(check_docs, "pdf", return_value=(pages, None)),
+                mock.patch.object(pdf_pages, "pdf", return_value=(pages, None)),
             ):
                 self.assertEqual(demo.why_no_pdf(self.cfg()), why)
                 page = to_pdf.call_args.args[0]

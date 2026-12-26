@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 4 minutes to read
+[Guides](README.md) › [Understand it](README.md#understand-it) · 4 minutes to read
 
 # What stays and what is sent
 

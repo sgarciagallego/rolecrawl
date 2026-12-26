@@ -25,10 +25,32 @@ from pathlib import Path
 from typing import Any
 from urllib import parse
 
-from . import binned, changes, collect, common, files, gate, liveness, names, publish, reasons, roles, status, ui
-from .common import LISTINGS, REVIEWS, Config, Job, key
+from . import (
+    binned,
+    changes,
+    files,
+    gate,
+    index_note,
+    job_boards,
+    listings,
+    liveness,
+    names,
+    one_advert,
+    publish,
+    reasons,
+    roles,
+    saved_files,
+    settings_file,
+    sites,
+    status,
+    ui,
+    yaml_text,
+)
+from .listings import Job, key
 from .run import FIT_RANK, watchlist_boards
+from .saved_files import LISTINGS, REVIEWS
 from .settings import SETTINGS
+from .settings_file import Config
 
 WHOLE = 5  # adverts told of in full; with more, each gets one line
 LISTED = 25  # those lines at a terminal: a longer list is not read. A pipe gets them all, to search
@@ -75,7 +97,7 @@ class Asked:
     def __init__(self, text: str) -> None:
         self.text = " ".join(text.split())
         bare = re.fullmatch(r"[\w-]+(\.[\w-]+)+/\S*", self.text)
-        self.link = f"https://{self.text}" if bare else self.text if common.is_web(self.text) else ""
+        self.link = f"https://{self.text}" if bare else self.text if sites.is_web(self.text) else ""
 
     def fits(self, company: str, title: str = "", links: tuple[str, ...] = ()) -> int:
         """How well an advert fits: BY_LINK, BY_COMPANY or BY_WORDS of its company and title, or 0 for not at all.
@@ -109,7 +131,7 @@ def address(link: str) -> tuple[str, str]:
     """A link's page and its query, without what only says where you came from. The query can be what names the job."""
     try:
         query = [(k, v) for k, v in parse.parse_qsl(parse.urlsplit(link.strip()).query) if not k.startswith("utm_")]
-        page = collect.normalised(link).partition("?")[0]
+        page = one_advert.normalised(link).partition("?")[0]
     except ValueError:  # no address at all, such as http://[
         return link, ""
     return page.partition("://")[2], parse.urlencode(sorted(query))
@@ -125,7 +147,7 @@ def same_page(one: str, other: str) -> int:
     if (page, query) == (other_page, other_query):
         return BY_LINK
     try:
-        ids, other_ids = collect.posting_ids(one), collect.posting_ids(other)
+        ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
     except ValueError:
         return 0
     if ids and other_ids:
@@ -221,7 +243,7 @@ def in_tracker(cfg: Config, asked: Asked) -> Iterator[Tracked]:
         if text is None:
             yield unread(index, roles.name_of(index), asked, "in your archive" if archive in index.parents else "")
             continue
-        role = publish.Role(index, archive in index.parents, text)
+        role = index_note.Role(index, archive in index.parents, text)
         links = (role.get(names.ADVERT.key), liveness.employer_page(text), liveness.found_on(text))
         company, title = role.get("company") or role.name, role.get("role")
         fits = asked.fits(company, title, links)
@@ -231,7 +253,7 @@ def in_tracker(cfg: Config, asked: Asked) -> Iterator[Tracked]:
     cards = roles.stubs(cfg, cloud, slips)
     for card in [*cards, *slips]:
         text = readable(card) or ""
-        advert = liveness.frontmatter(text, names.ADVERT.key)
+        advert = yaml_text.frontmatter(text, names.ADVERT.key)
         yield Tracked(card_fate(card, text), (advert,), set(), asked.fits(card.stem, links=(advert,)))
     for card in cloud:
         yield unread(card, card.stem, asked)
@@ -249,11 +271,11 @@ def unread(note: Path, name: str, asked: Asked, where: str = "") -> Tracked:
     company, _, title = name.partition(", ")
     said = f"Its note is only in the cloud or cannot be read, so no more is known: {ui.short(note)}."
     known = {job_name(company, title), job_name(company, title.rpartition(" - ")[0])}
-    fate = Fate(common.today(), name, where or "in your tracker", [said])
+    fate = Fate(saved_files.today(), name, where or "in your tracker", [said])
     return Tracked(fate, (), known, asked.fits(company, title))
 
 
-def role_fate(role: publish.Role) -> Fate:
+def role_fate(role: index_note.Role) -> Fate:
     """What to say of a role in the tracker."""
     me, day, note = files.program(), role.get("found"), f"Its note: {ui.short(role.index)}."
     if role.archived:
@@ -272,12 +294,12 @@ def role_fate(role: publish.Role) -> Fate:
 
 def card_fate(card: Path, text: str) -> Fate:
     """What to say of a card you added that is no role yet."""
-    at, failed = liveness.frontmatter(text, "status"), liveness.frontmatter(text, names.WHY_FAILED.key)
+    at, failed = yaml_text.frontmatter(text, "status"), yaml_text.frontmatter(text, names.WHY_FAILED.key)
     where = f"a card of yours, at {at}" if at in roles.STUB_STATUSES else "a card of yours, on no column"
     said = [] if at in roles.STUB_STATUSES else [off_the_board(at)]
     if at == names.ADD_FAILED and failed:
         said.append(f"It could not be added: {failed.rstrip('.')}.")
-    return Fate(common.today(), card.stem, where, [*said, f"Its card: {ui.short(card)}."])
+    return Fate(saved_files.today(), card.stem, where, [*said, f"Its card: {ui.short(card)}."])
 
 
 def off_the_board(at: str) -> str:
@@ -404,8 +426,8 @@ class Teller:
 
     def __init__(self, cfg: Config, days: Days) -> None:
         self.cfg, self.days, self.rules = cfg, days, gate.Rules(cfg)
-        self.config = ui.short(common.config_path())
-        self.seen = set(common.load_state("seen.json", []))
+        self.config = ui.short(settings_file.config_path())
+        self.seen = set(saved_files.load_state("seen.json", []))
         self.prints = changes.load()
 
     def fate(self, s: Saved) -> Fate:
@@ -425,7 +447,7 @@ class Teller:
             return f
         else:
             self.dropped(f, s, s.drop)
-        if common.is_web(j["url"]) and not common.never_read(j["url"]):
+        if sites.is_web(j["url"]) and not sites.never_read(j["url"]):
             f.after.append(f"To add this one alone: {files.program()} add {typed(j['url'])}")
         return f
 
@@ -594,7 +616,7 @@ def main() -> None:
     )
     ap.add_argument("advert", nargs="+", metavar="<company or link>", help="a company, words of a title too, or a link")
     args = ap.parse_args()
-    asked, cfg = Asked(" ".join(args.advert)), common.config()
+    asked, cfg = Asked(" ".join(args.advert)), settings_file.config()
     if not squashed(asked.text):
         ap.error("give a company's name or an advert's link")
     roles.stop_without_vault(cfg, preview=True, so="your board could not be looked at")
@@ -602,7 +624,7 @@ def main() -> None:
     days = Days()
     fates = found_for(cfg, asked, days)
     if not fates:
-        sys.exit(collect.printable(never_seen(cfg, asked, days)))
+        sys.exit(listings.printable(never_seen(cfg, asked, days)))
     with ui.result():
         show(asked, fates)
 
@@ -653,7 +675,7 @@ def several(best: int, tracked: list[Tracked], adverts: list[tuple[int, Saved]])
 
 def clean(text: str) -> str:
     """A line without what a stranger's words could do to it: control characters, line breaks and marks of direction."""
-    return files.UNSEEN.sub("", collect.printable(" ".join(text.splitlines())))
+    return files.UNSEEN.sub("", listings.printable(" ".join(text.splitlines())))
 
 
 def say(text: str, indent: str = "") -> None:
@@ -738,14 +760,14 @@ def never_seen(cfg: Config, asked: Asked, days: Days) -> str:
     first, me = min(days.listings, default=""), files.program()
     since = (
         "the adverts of today"
-        if first == common.today()
+        if first == saved_files.today()
         else f"the adverts since {day_words(first).removeprefix('on ')}"
     )
     places = ["your tracker", *([] if asked.link else ["the bin"]), "the AI's verdicts"]
     said = f"Nothing is known of {reasons.quoted(asked.text)}: it is not in {', '.join(places)} or {since if first else 'any saved advert'}.\n"
     said += f"A run saves the adverts it collects for {cfg['keep_run_files_days']} days (keep_run_files_days)"
     said += ". " if first else ", and none are saved now. "
-    if asked.link and common.never_read(asked.link):
+    if asked.link and sites.never_read(asked.link):
         return (
             f"{said}rolecrawl never reads that site. To add this one, give its link on the employer's own site: "
             f"{me} add <link>"
@@ -780,23 +802,27 @@ def every_board(cfg: Config) -> Iterator[tuple[str, dict[str, str]]]:
     for w in cfg.get("watchlist", []):
         for board in watchlist_boards({"watchlist": [w]}):
             yield w.get("name", ""), board
-    for board in common.load_companies():
+    for board in job_boards.load_companies():
         yield board.get("name", ""), board
 
 
 def said_of_boards(boards: list[dict[str, str]], saved: bool) -> str:
     """Which boards runs read, and for a single one what the last run found there."""
-    board = boards[0]
+    can = [b for b in boards if job_boards.readable(b)]
+    board = (can or boards)[0]
     shown = board["slug"] if board["ats"] == "careers" else f"{board['ats']}/{board['slug']}"
-    if len(boards) > 1:
-        return f"Runs read {len(boards)} job boards with a name like it, such as {shown}."
+    if not can:
+        mine = ui.short(saved_files.saved("companies.json"))
+        return f"No run can read {shown} in {mine}. Correct the platform or the name there."
+    if len(can) > 1:
+        return f"Runs read {len(can)} job boards with a name like it, such as {shown}."
     said = f"Every run reads the job board {shown}."
-    last = common.load_state("source_health.json", {}).get(f"{board['ats']}:{board['slug']}")
+    last = saved_files.load_state("source_health.json", {}).get(f"{board['ats']}:{board['slug']}")
     if last and not last["ok"]:
-        return f"{said} It did not answer in the last run."
+        return f"{said} In the last run, it {publish.BOARDS_DID.get(last.get('why', ''), 'did not answer')}."
     if last and (saved or not last["count"]):
         said += f" The last run took {last['count']:,} adverts from it" + (", and none fits." if last["count"] else ".")
-    if f"{board['ats']}:" in liveness.PARTIAL:
+    if f"{board['ats']}:" in job_boards.PARTIAL:
         said += " From there it takes only those with a title like yours (job_titles)."
     return said
 

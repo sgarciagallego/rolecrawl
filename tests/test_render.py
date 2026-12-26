@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import check_docs, files, init, render
+from rolecrawl import files, pdf_pages, render, systems, typefaces
 
 from .support import FOLDER_VARIABLES, LocalServer, browser_or_skip, on_system, posix_only
 
@@ -58,8 +58,8 @@ class Printing(unittest.TestCase):
             except OSError as e:  # Windows without Developer Mode
                 self.skipTest(f"no links here: {e}")
             with mock.patch.object(files, "SHIPPED", link):
-                self.assertIsNotNone(render.beside(Path(tmp), render.FONTS + "Newsreader-Regular.woff2"))
-                self.assertIsNone(render.beside(Path(tmp), render.FONTS + "../themes/base.css"))
+                self.assertIsNotNone(render.beside(Path(tmp), typefaces.FONTS + "Newsreader-Regular.woff2"))
+                self.assertIsNone(render.beside(Path(tmp), typefaces.FONTS + "../themes/base.css"))
 
     def test_secrets_come_from_the_private_file_and_none_is_fine(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -237,11 +237,11 @@ class FindingABrowser(unittest.TestCase):
             ("darwin", "no Chrome, Chromium or Edge found"),
             ("win32", "no Chrome, Chromium or Edge found"),
         ):
-            unknown = mock.patch.object(init, "linux", return_value={})  # Ubuntu, for one, has advice of its own
+            unknown = mock.patch.object(systems, "linux", return_value={})  # Ubuntu, for one, has advice of its own
             with self.subTest(platform), unknown, self.assertRaises(render.RenderError) as stop:
                 self.found(platform)
             self.assertIn(names, str(stop.exception))
-            self.assertIn(init.HINTS[platform]["browser"], str(stop.exception))
+            self.assertIn(systems.HINTS[platform]["browser"], str(stop.exception))
 
 
 class PrintingAnywhere(unittest.TestCase):
@@ -462,7 +462,9 @@ class NoWayOut(unittest.TestCase):
                 mock.patch.object(render, "safe_page", return_value=f"<p>x</p>{away}"),
                 contextlib.suppress(render.RenderError),  # the page it went to is an error, so there may be no PDF
             ):
-                render.to_pdf(page, {"master_cv_path": None, "secrets_file": ""})
+                # Chromium 156 now and then never ends when a page goes elsewhere as it is printed: 6 times in 340
+                # here, and never in 380 for a page that stays. safe_page takes the refresh out of a real draft.
+                render.to_pdf(page, {"master_cv_path": None, "secrets_file": ""}, limit=30)
             server.shutdown()
         self.assertEqual(asked, [])
 
@@ -518,7 +520,7 @@ class PrintingForReal(unittest.TestCase):
             except render.RenderError as e:
                 code = results[-1].returncode if results else "none: it did not start"
                 self.fail(f"{found} printed no PDF (exit code {code}): {e}")
-            pages = check_docs.page_count(pdf)
+            pages = pdf_pages.page_count(pdf)
             self.assertEqual(pages, 1, f"{found} printed a PDF of {pdf.stat().st_size} bytes")
             if shutil.which("pdfinfo"):
                 info = real(

@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import calibrate, common
-from rolecrawl.common import Config
+from rolecrawl import calibrate, saved_files
+from rolecrawl.settings_file import Config
 
 from .support import CFG, fixture_vault, one_day, own_state_folder
 
@@ -60,7 +60,7 @@ class AddedByHand(unittest.TestCase):
 
 class NotDecidedYet(unittest.TestCase):
     def test_a_role_that_is_researched_again_is_no_decision_yet(self) -> None:
-        from rolecrawl.publish import Role
+        from rolecrawl.index_note import Role
 
         def role(name: str, status: str) -> Role:
             text = f'---\nstatus: "{status}"\nskills: "High"\nsource: "ashby"\n---\n'
@@ -71,7 +71,7 @@ class NotDecidedYet(unittest.TestCase):
             self.assertIn("Of the 1 role a run added that you have decided on", calibrate.report(CFG))
 
     def test_a_role_you_asked_to_have_drafted_counts_as_one_you_went_ahead_with(self) -> None:
-        from rolecrawl.publish import Role
+        from rolecrawl.index_note import Role
 
         drafts = [
             Role(Path(status) / "Index.md", False, f'---\nstatus: "{status}"\nskills: "High"\nsource: "ashby"\n---\n')
@@ -158,7 +158,7 @@ class TheCommand(unittest.TestCase):
 
     def test_a_vault_that_is_away_is_named_before_a_tracker_to_make(self) -> None:
         own_state_folder(self)
-        common.save_state("seen.json", ["https://example.com/1"])
+        saved_files.save_state("seen.json", ["https://example.com/1"])
         away = self.cfg["tracker_dir"] / "Notes"
         with self.assertRaises(SystemExit) as stop:
             self.printed(

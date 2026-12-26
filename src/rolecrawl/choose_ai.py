@@ -9,7 +9,7 @@ import os
 from collections.abc import Callable
 from typing import Any
 
-from . import ai, answers, asking, common, files, llm, settings, ui
+from . import ai, answers, asking, files, llm, settings, settings_file, systems, ui
 
 # The ways to have an AI, as a person thinks of them, and the rows that are each.
 GROUPS: tuple[tuple[str, Callable[[ai.Provider], bool]], ...] = (
@@ -47,7 +47,7 @@ def not_ready(row: ai.Provider) -> tuple[str, str]:
             if ai.signed_out(row):
                 return f"{title(row)} is signed out", f"to fix it, {ai.sign_in(row)}"
         except ai.Failed as e:
-            here = "cannot be used in the container" if files.in_image() else "is not on this computer"
+            here = "cannot be used in the container" if systems.in_image() else "is not on this computer"
             lacks = here if e.fault is ai.Fault.MISSING else "cannot be used yet"
             return f"{title(row)} {lacks}", e.detail
     elif needs_key(row) and not has_key(row):
@@ -119,7 +119,7 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
         pick,
         hint="It rates adverts and writes drafts, so it is sent your evidence. A full day is 100 adverts, 10 companies "
         "and 2 applications. Not checked yet means that nobody has tried it on rolecrawl's own test adverts. "
-        f"{ui.page('choosing-an-ai.md')} compares them.",
+        f"{files.page('choosing-an-ai.md')} compares them.",
         told=lambda _typed, picked: f"{title(picked)}.",
     )
     if know := first_know(row):
@@ -158,7 +158,7 @@ SERVER = "host.docker.internal"  # the name compose.yaml gives the server, insid
 def address(typed: str) -> str:
     """Where a server of your own answers, whole."""
     if not typed.lower().startswith(("http://", "https://")):
-        host = SERVER if files.in_image() else "localhost"
+        host = SERVER if systems.in_image() else "localhost"
         raise ValueError(f"Give the whole address, such as http://{host}:11434/v1.")
     if settings.in_the_clear(typed):
         raise ValueError("Use https:// there, or your evidence would cross the internet unencrypted.")
@@ -171,7 +171,7 @@ def ask_server(have: dict[str, Any], row: ai.Provider, same: bool) -> None:
     `same` says that it did the work before, so the settings hold its own address and model.
     """
     now, usual, hint = have.get("ai_url") if same else "", row.url, ""
-    if files.in_image():
+    if systems.in_image():
         usual = usual.replace("localhost", SERVER)
         hint = (
             f"In a container, localhost is the container itself. {SERVER} is this server, and the AI on it has to "
@@ -263,8 +263,8 @@ def keep_key(row: ai.Provider, key: str) -> None:
 def try_out(raw: dict[str, Any]) -> llm.ClaudeError | None:
     """What is wrong when the AI in these settings, which may not be written yet, is asked one short question."""
     cfg = settings.load(raw)
-    common.keep_settings(cfg)
+    settings_file.keep_settings(cfg)
     try:
         return llm.first_question(cfg)
     finally:
-        common.keep_settings(None)
+        settings_file.keep_settings(None)

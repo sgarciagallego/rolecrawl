@@ -101,7 +101,7 @@ SCHEDULED = (CI, "codeql.yml", "scorecard.yml")
 SCHEDULE_DAYS = 15
 AUDIT_WORKFLOW = "audit.yml"
 AUDIT_RUNS = 100  # the most that GitHub lists at once: the platforms audit alone runs every day
-NOT_A_RESULT = ("cancelled", "skipped")  # a push to main cancels CI's scheduled run, and tests the same code
+NOT_A_RESULT = ("cancelled", "skipped")  # someone stopped it, GitHub had no machine for it, or it had nothing to do
 PASSED = ("success", "neutral")
 DEPENDABOT = "dependabot[bot]"
 DEPENDABOT_DAYS = 14
@@ -642,8 +642,8 @@ def run_link(repo: str, run_id: object) -> str:
     return f"[run {int(str(run_id))}]({SERVER}/{repo}/actions/runs/{int(str(run_id))})"
 
 
-def jobs_of(ctx: Context, run: dict[str, Any]) -> list[dict[str, Any]]:
-    return ctx.gh.get_all(f"/repos/{ctx.repo}/actions/runs/{int(run['id'])}/jobs", "jobs")
+def jobs_of(ctx: Context, run: dict[str, Any], **params: object) -> list[dict[str, Any]]:
+    return ctx.gh.get_all(f"/repos/{ctx.repo}/actions/runs/{int(run['id'])}/jobs", "jobs", **params)
 
 
 def failed_on_optional_only(ctx: Context, run: dict[str, Any]) -> bool:
@@ -685,9 +685,9 @@ def check_schedules(ctx: Context) -> list[Finding]:
 def optional_result(job: dict[str, Any]) -> str:
     """How an optional check's job ended, or "" when that says nothing about the code.
 
-    GitHub calls three ends "cancelled": it found no machine, so the job has no steps; a newer push stopped it; or it
-    ran for its whole time limit, which is a failure. Only how long it ran tells the last two apart. A push can also
-    stop the job after its tests failed on the older Python, and that failure counts.
+    GitHub calls three ends "cancelled": it found no machine, so the job has no steps; someone stopped it; or it ran
+    for its whole time limit, which is a failure. Only how long it ran tells the last two apart. Someone can also stop
+    the job after its tests failed on the older Python, and that failure counts.
     """
     conclusion = job.get("conclusion")
     if conclusion == "cancelled" and job.get("steps"):
@@ -710,7 +710,8 @@ def check_optional(ctx: Context) -> list[Finding]:
         if ctx.now - when(r["created_at"]) <= timedelta(days=SCHEDULE_DAYS)
     ]  # unfinished ones too: one job can have failed while another waits for a machine
     for run in sorted(runs, key=lambda r: when(r["created_at"]), reverse=True):
-        for job in jobs_of(ctx, run):
+        # Every try, the newest first: a failure still counts when GitHub had no Mac for the try after it.
+        for job in sorted(jobs_of(ctx, run, filter="all"), key=lambda j: int(j["run_attempt"]), reverse=True):
             if job.get("name") in names and job["name"] not in latest and (result := optional_result(job)):
                 latest[job["name"]] = (result, run["id"])
         if len(latest) == len(names):
@@ -1259,7 +1260,9 @@ class Links:
         if opener is None or robots_opener is None:
             sys.path.insert(0, str(ROOT / "src"))
             # The project's own guarded openers (fetching checklist): public addresses only, no proxy.
-            from rolecrawl.common import NO_REDIRECT_OPENER, OPENER, never_read
+            from rolecrawl.connections import NO_REDIRECT_OPENER
+            from rolecrawl.sites import never_read
+            from rolecrawl.web import OPENER
 
             opener = opener or (lambda r, t: NO_REDIRECT_OPENER.open(r, timeout=t))
             robots_opener = robots_opener or (lambda r, t: OPENER.open(r, timeout=t))
@@ -1398,7 +1401,8 @@ def connection_failure(error: Exception, attempt: int) -> Fetched | None:
     A name that does not resolve, a certificate that fails and a refused connection are findings. Anything
     else, such as a timeout, a reset or a name server that is busy (EAI_AGAIN), is tried again, then listed."""
     reason = getattr(error, "reason", error)
-    reason = getattr(reason, "__cause__", None) or reason  # an UnreachedError, from common.connect_public, wraps it
+    # an UnreachedError, from connections.connect_public, wraps it
+    reason = getattr(reason, "__cause__", None) or reason
     if isinstance(reason, socket.gaierror) and reason.errno != socket.EAI_AGAIN:
         return Fetched(broken="has a name that does not resolve")
     if isinstance(reason, ssl.SSLCertVerificationError):
@@ -1496,11 +1500,22 @@ MORE_A_DAY = {"pinpoint": 15}
 CLOSED = ("smartrecruiters",)
 # Platforms that turn away GitHub's network, and not every person's own: listed, not a finding.
 REFUSES_GITHUB = ("workday",)
-CHANGED = ("not there", "an answer rolecrawl cannot read")  # the reasons that no refusal explains (common.Refusal)
+CHANGED = ("not there", "an answer rolecrawl cannot read")  # the reasons that no refusal explains (web.Refusal)
+# The reasons that say nothing about the form of an answer: a refusal, a request for a rest, or no connection.
+TURNED_AWAY = (
+    "refused to answer",
+    "asked for fewer requests",
+    "robots.txt says no",
+    "its robots.txt could not be read",
+    "not reached",
+)
 # Public careers pages, for the platforms that the registry lists none of, or few. HiBob has only these.
 MORE_BOARDS = {"hibob": ("save-my-exams", "proveai"), "breezy": ("breezy", "testlio", "modus-create")}
 # What an advert should have besides its title and link. A run leaves out one without those, and counts it (left_out).
 ADVERT_PARTS = ("loc", "date", "text")
+# Platforms that a search for new companies reads in a way of its own (`discover.light`), by titles and places alone.
+SEARCHED_APART = ("greenhouse", "personio", "workday")
+SEARCHED_A_DAY = 3  # job boards read on each of them as that search does, of those that gave a run adverts
 NEVER_GIVEN = {"pinpoint": ("date",), "breezy": ("text",)}  # a reader leaves these out, as the platform does
 MOSTLY = 0.5  # a part that fewer of a job board's adverts have is a part that it no longer gives
 
@@ -1514,6 +1529,7 @@ class Reading:
     platforms: tuple[str, ...]
     feeds: tuple[str, ...]
     registry: str = ""  # why the registry of companies could not be read, or what it no longer lists
+    searched: dict[str, list[list[dict[str, Any]]]] = field(default_factory=dict)  # by platform, one for each job board
 
 
 def of_the_day(boards: list[str], day: str, count: int) -> list[str]:
@@ -1543,15 +1559,58 @@ class OneLine(logging.Formatter):
 
 def known_boards() -> tuple[list[dict[str, str]], str]:
     """The registry's job boards, and "". When it fails or has lost a platform: the shipped list's too, and why."""
-    from rolecrawl import common, discover
+    from rolecrawl import discover, job_boards
 
     try:
         listed = discover.registry()
     except SystemExit as e:
-        return common.load_companies(), str(e.code)
+        return job_boards.load_companies(), str(e.code)
     if gone := set(discover.TYPES) - {row["ats"] for row in listed}:
-        return [*listed, *common.load_companies()], f"it lists no job board on {', '.join(sorted(gone))}"
+        return [*listed, *job_boards.load_companies()], f"it lists no job board on {', '.join(sorted(gone))}"
     return listed, ""
+
+
+def placed(adverts: list[dict[str, Any]]) -> bool:
+    """Whether most of a job board's adverts have a place. A company can leave it out of some."""
+    return sum(bool(a.get("loc")) for a in adverts) >= MOSTLY * len(adverts)
+
+
+def as_a_search_reads(
+    boards: list[dict[str, str]], adverts: list[dict[str, Any]], health: dict[str, dict[str, Any]]
+) -> dict[str, list[Any]]:
+    """What a search for new companies gets from job boards that have just given a run every advert, with its place.
+
+    One that turns it away this time is left out: that says nothing about the form of its answers.
+    """
+    from rolecrawl import discover, settings_file
+
+    cfg, found = settings_file.config(), {}
+    for platform in SEARCHED_APART:
+        gave = []
+        for board in (b for b in boards if b["ats"] == platform):
+            h, company = health.get(f"{platform}:{board['slug']}", {}), board["slug"].split("/")[0]
+            if (
+                whole(h)
+                and not h.get("why")
+                and placed([a for a in adverts if (a["src"], a["co"]) == (platform, company)])
+            ):
+                gave.append(board)
+        answers = [searched(discover.light, board, cfg) for board in gave[:SEARCHED_A_DAY]]
+        found[platform] = [a for a in answers if a is not None]
+    return found
+
+
+def searched(
+    light: Callable[..., list[dict[str, Any]]], board: dict[str, str], cfg: Any
+) -> list[dict[str, Any]] | None:
+    """One job board as a search reads it: nothing when it cannot be read that way, None when turned away."""
+    try:
+        return light(board, cfg)
+    except Exception as e:  # noqa: BLE001 - its answer is untrusted, and any fault costs a search this job board
+        why = getattr(e, "why", None)  # what a SourceDownError says of the request
+        logging.getLogger(__name__).warning("%s:%s as a search reads it: %s", *board.values(), why or repr(e))
+        unsure = why == "no answer" and board["ats"] in REFUSES_GITHUB  # it can be how such a platform refuses
+        return None if unsure or why in TURNED_AWAY else []
 
 
 def read_for_real(ctx: Context) -> Reading:
@@ -1564,19 +1623,21 @@ def read_for_real(ctx: Context) -> Reading:
         )
         os.environ.update({"ROLECRAWL_CONFIG": str(ctx.root / "tests" / "config.toml"), "ROLECRAWL_NO_AI": "1"})
         sys.path.insert(0, str(ctx.root / "src"))
-        from rolecrawl import collect, common
+        from rolecrawl import ats, collect, job_feeds, web
 
         log = logging.StreamHandler()
         log.setFormatter(OneLine())
         logging.getLogger().addHandler(log)
         listed, failed = known_boards()
-        boards = boards_to_ask(listed, collect.READERS, ctx.now.strftime("%Y-%m-%d"))
+        boards = boards_to_ask(listed, ats.READERS, ctx.now.strftime("%Y-%m-%d"))
         with mock.patch.object(collect, "load_companies", return_value=boards):
             adverts, health = collect.collect()
-        common.save_robots()  # now, while its folder is there
-        if offline := collect.network_fault(adverts, health):
+        offline = collect.network_fault(adverts, health)
+        apart = {} if offline else as_a_search_reads(boards, adverts, health)
+        web.save_robots()  # now, while its folder is there
+        if offline:
             raise AuditError(str(offline))
-        return Reading(adverts, health, tuple(collect.READERS), collect.JOB_FEEDS, failed)
+        return Reading(adverts, health, tuple(ats.READERS), job_feeds.JOB_FEEDS, failed, apart)
 
 
 def check_platforms(ctx: Context) -> list[Finding]:
@@ -1593,22 +1654,28 @@ def check_platforms(ctx: Context) -> list[Finding]:
         )
     for platform in reading.platforms:
         found += platform_findings(ctx, reading, platform)
+        found += search_findings(platform, reading.searched.get(platform, []))
     for feed in reading.feeds:
         parts = {n: h for n, h in reading.health.items() if n.split(":")[0] == feed}
         lost = sum(h.get("left_out") or 0 for h in parts.values())
         total = {"left_out": lost, "usable": sum(map(whole, parts.values()))}
         ctx.said.append(f"{feed}: {whole(total):,} adverts ({in_counts(parts)})")
         if mostly_left_out(total):
-            found.append(left_out_finding("feed-left-out", feed, parts))
+            found.append(left_out_finding("feed-left-out", feed, parts, code("src/rolecrawl/job_feeds.py")))
         elif not whole(total):
             found.append(
                 Finding(
                     key("feed", feed),
                     f"The job feed {code(feed)} gave no advert: {in_counts(parts)}. Compare its answer with its reader "
-                    "in `src/rolecrawl/collect.py`, and its terms with `docs/data-sources.md`.",
+                    "in `src/rolecrawl/job_feeds.py`, and its terms with `docs/data-sources.md`.",
                 )
             )
     return found
+
+
+def reader(platform: str) -> str:
+    """The file that reads the job boards of a platform."""
+    return code(f"src/rolecrawl/ats_{platform}.py")
 
 
 def whole(health: dict[str, Any]) -> int:
@@ -1622,11 +1689,11 @@ def mostly_left_out(health: dict[str, Any]) -> bool:
     return bool(lost) and lost >= MOSTLY * (whole(health) + lost)
 
 
-def left_out_finding(kind: str, name: str, health: dict[str, dict[str, Any]]) -> Finding:
+def left_out_finding(kind: str, name: str, health: dict[str, dict[str, Any]], read_in: str) -> Finding:
     return Finding(
         key(kind, name),
         f"Most adverts on {code(name)} are left out: {in_counts(health)}. Their title or link is gone, or a part has "
-        "a new form. Compare an answer with its reader in `src/rolecrawl/collect.py`.",
+        f"a new form. Compare an answer with its reader in {read_in}.",
     )
 
 
@@ -1662,14 +1729,14 @@ def platform_findings(ctx: Context, reading: Reading, platform: str) -> list[Fin
         return []
     gave = [h for h in boards.values() if whole(h) or h.get("left_out")]
     if most_boards(sum(map(mostly_left_out, gave)), len(gave)):
-        return [left_out_finding("platform-left-out", platform, boards)]
+        return [left_out_finding("platform-left-out", platform, boards, reader(platform))]
     cut = sum(bool(whole(h) and h.get("why")) for h in boards.values())
     if platform not in REFUSES_GITHUB and most_boards(cut, len(boards)):
         return [
             Finding(
                 key("platform-cut", platform),
                 f"Most job boards on {code(platform)} stop before every advert is read: {in_counts(boards)}. Its reader "
-                "in `src/rolecrawl/collect.py` asks for something more after the first answer. Compare that answer.",
+                f"in {reader(platform)} asks for something more after the first answer. Compare that answer.",
             )
         ]
     if not adverts:
@@ -1678,11 +1745,29 @@ def platform_findings(ctx: Context, reading: Reading, platform: str) -> list[Fin
                 key("platform", platform),
                 f"No advert could be read on {code(platform)}: {in_counts(boards)}. Every user is missing its adverts, "
                 "unless it refuses this network alone. Read one of its job boards from another, such as your own "
-                "machine's. Then fix its reader in `src/rolecrawl/collect.py`, or add it to `CLOSED` or "
+                f"machine's. Then fix its reader in {reader(platform)}, or add it to `CLOSED` or "
                 "`REFUSES_GITHUB` in `scripts/audit.py`.",
             )
         ]
     return parts_lost(platform, adverts)
+
+
+def search_findings(platform: str, boards: list[list[dict[str, Any]]]) -> list[Finding]:
+    """What a search for new companies no longer gets from a platform, though a run still reads it."""
+    placeless = sum(not placed(some) for some in boards)
+    if most_boards(len(boards), len(boards)) and not any(boards):
+        lost = f"gives a search for new companies nothing, on any of {len(boards)} job boards that a run can read"
+    elif most_boards(placeless, len(boards)):
+        lost = f"gives a search for new companies no place for most adverts, on {placeless} of {len(boards)} job boards"
+    else:
+        return []
+    return [
+        Finding(
+            key("platform-search", platform),
+            f"{code(platform)} {lost}. So no new company there is found. Compare an answer with `light` in "
+            "`src/rolecrawl/discover.py`.",
+        )
+    ]
 
 
 def why_unchecked(platform: str, adverts: list[dict[str, Any]], boards: dict[str, dict[str, Any]]) -> str:
@@ -1718,7 +1803,7 @@ def parts_lost(platform: str, adverts: list[dict[str, Any]]) -> list[Finding]:
                 Finding(
                     key("platform-part", platform, part),
                     f"Adverts on {code(platform)} have lost their {code(part)}: on {lost} of {len(by_board)} job "
-                    "boards, under half have one. Compare an answer with its reader in `src/rolecrawl/collect.py`.",
+                    f"boards, under half have one. Compare an answer with its reader in {reader(platform)}.",
                 )
             )
     return found

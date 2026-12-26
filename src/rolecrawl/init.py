@@ -17,10 +17,8 @@ never overwrites an Evidence.md.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import json
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -35,7 +33,6 @@ from . import (
     answers,
     binned,
     calibrate,
-    common,
     cv,
     doctor,
     draft,
@@ -51,70 +48,22 @@ from . import (
     reformat,
     relocate,
     rename,
-    render,
     restructure,
     roles,
+    saved_files,
     schedule,
     settings,
+    settings_file,
+    systems,
     theme,
     tracker,
     ui,
+    vault_files,
 )
-from .common import LEGACY_CONFIG, ROOT
+from .saved_files import ROOT
+from .settings_file import LEGACY_CONFIG
 
 SCHEMA = (files.SHIPPED / "config.schema.json").as_uri()  # for editors: see docs/customising.md
-
-
-# How to install each program rolecrawl can use, by system. Every message that
-# says how to install one reads it from here, through hint().
-HINTS: dict[str, dict[str, str]] = {
-    "linux": {
-        "browser": "sudo dnf install chromium, or sudo apt install chromium; on Ubuntu, Google Chrome from "
-        "https://www.google.com/chrome/",
-        "poppler": "sudo dnf install poppler-utils, or sudo apt install poppler-utils",
-        "node": "sudo dnf install nodejs, or sudo apt install nodejs",
-        "git": "sudo dnf install git, or sudo apt install git",
-    },
-    "darwin": {
-        "browser": "brew install --cask google-chrome, or download Chrome from https://www.google.com/chrome/",
-        "poppler": "brew install poppler",
-        "node": "brew install node",
-        "git": "xcode-select --install, or brew install git",
-    },
-    "win32": {
-        "browser": "winget install Google.Chrome",
-        "poppler": "conda install -c conda-forge poppler, or scoop install poppler",
-        "node": "winget install OpenJS.NodeJS.LTS",
-        "git": "winget install Git.Git",
-    },
-}
-
-
-# The one command on a Linux whose installer is known. HINTS has each way there is, for any other.
-PACKAGES = {
-    "dnf": {"browser": "chromium", "poppler": "poppler-utils", "node": "nodejs", "git": "git"},
-    "apt": {"browser": "chromium", "poppler": "poppler-utils", "node": "nodejs", "git": "git"},
-}
-
-
-def hint(program: str) -> str:
-    """How to install `program` (a key of HINTS' rows) on this system."""
-    if render.system() == "linux":
-        its = linux()
-        ubuntu = "ubuntu" in (its.get("ID", ""), *its.get("ID_LIKE", "").split())  # Mint and others are made from it
-        if program == "browser" and ubuntu:  # its chromium cannot read a hidden folder
-            return "download Google Chrome from https://www.google.com/chrome/"
-        for installer, packages in PACKAGES.items():
-            if shutil.which(installer):
-                return f"sudo {installer} install {packages[program]}"
-    return HINTS[render.system()][program]
-
-
-def linux() -> dict[str, str]:
-    """What this Linux says it is, by os-release(5)."""
-    with contextlib.suppress(OSError):
-        return platform.freedesktop_os_release()
-    return {}
 
 
 def yes(question: str, use_defaults: bool, default: bool = False) -> bool:
@@ -131,9 +80,9 @@ def offer_overlaps(raw: dict[str, Any], d: bool) -> dict[str, Any]:
     if found:
         ui.heading("Employment you accept")
     for o in found:
-        ui.warn(common.overlap_text(o))
+        ui.warn(settings_file.overlap_text(o))
         if o.how != "remove":
-            hint = common.overlap_hint(o)
+            hint = settings_file.overlap_hint(o)
             ui.hint(f"{hint[0].upper()}{hint[1:]}.")
         elif d:
             ui.hint(f"It stays. Run {files.program()} init without --defaults to be asked about it.")
@@ -158,11 +107,9 @@ def say_example(raw: dict[str, Any]) -> None:
 
 
 def backup(path: Path) -> None:
-    """Copy a file aside before changing it. The time as well as the date: a second save the same day keeps the first."""
+    """Copy a file aside before changing it."""
     if path.exists():
-        kept = path.with_name(f"{path.name}.{datetime.now():%Y-%m-%d-%H%M%S}.bak")
-        shutil.copy(path, kept)
-        ui.ok(f"Backed up {path.name} as {kept.name}")
+        ui.ok(f"Backed up {path.name} as {files.keep_copy(path).name}")
 
 
 def save(path: Path, cfg: dict[str, Any]) -> None:
@@ -273,9 +220,9 @@ def point_schema(path: Path) -> None:
         ui.ok(f"Updated the schema line in {ui.short(path)}", "so your editor checks it against this version")
 
 
-def settings_file(d: bool, given: questions.Given | None = None) -> tuple[dict[str, Any], bool, questions.Given | None]:
+def your_settings(d: bool, given: questions.Given | None = None) -> tuple[dict[str, Any], bool, questions.Given | None]:
     """Your checked settings, written when anything changed, whether they existed before, and the CV you gave."""
-    path = common.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
+    path = settings_file.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
     legacy = not path.exists() and LEGACY_CONFIG.exists() and "ROLECRAWL_CONFIG" not in os.environ
     if not path.exists() and not legacy:
         return first_settings(path, d, given)
@@ -296,7 +243,7 @@ def settings_file(d: bool, given: questions.Given | None = None) -> tuple[dict[s
         if d:
             show_settings(held, path)
     raw, changes, whole = existing_config(held, d)
-    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=hint)
+    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=systems.hint)
     if setup:
         with setup.keeping():
             setup.go_on()
@@ -320,10 +267,10 @@ def settings_file(d: bool, given: questions.Given | None = None) -> tuple[dict[s
     for text in settings.corrections(raw):
         ui.warn(text)
     say_example(raw)
-    common.say_one_day(raw)
+    settings_file.say_one_day(raw)
     if legacy:
-        moved = LEGACY_CONFIG.with_name(f"config.json.{datetime.now():%Y-%m-%d-%H%M%S}.bak")
-        LEGACY_CONFIG.rename(moved)
+        moved = files.keep_copy(LEGACY_CONFIG)
+        LEGACY_CONFIG.unlink()
         ui.ok(f"Kept {LEGACY_CONFIG.name} as {moved.name}")
     return raw, True, setup.cv if setup else given
 
@@ -338,7 +285,7 @@ def first_settings(
         raw = questions.defaults()
         write(path, raw, {}, whole=True)
     else:
-        setup = questions.Setup(have={}, how_to_install=hint, cv=given)
+        setup = questions.Setup(have={}, how_to_install=systems.hint, cv=given)
         with setup.keeping():
             questions.first_setup(setup)
             raw = questions.new(setup.have)
@@ -349,7 +296,7 @@ def first_settings(
     ui.say()
     ui.ok(f"Wrote {ui.short(path)}")
     say_example(raw)
-    common.say_one_day(raw, chosen=True)
+    settings_file.say_one_day(raw, chosen=True)
     return raw, False, given
 
 
@@ -365,7 +312,7 @@ def stop_for_problems(
     ui.heading("Your settings need fixing")
     for problem in problems:
         ui.fail(problem)
-    ui.hint(f"Every setting is described in {ui.page('configuration.md')}.")
+    ui.hint(f"Every setting is described in {files.page('configuration.md')}.")
     if (changes or whole) and yes("Save your answers so far anyway?", not ui.interactive(), default=True):
         write(path, raw, changes, whole)
     sys.exit(1)
@@ -383,12 +330,12 @@ def write(path: Path, raw: dict[str, Any], changes: dict[str, Any], whole: bool)
 
 def ask_part(part: str) -> None:
     """Ask the questions of one part (parts.py), and write only what changed."""
-    path = common.config_path()
+    path = settings_file.config_path()
     if not path.exists():
         sys.exit(f"There are no settings at {ui.short(path)} yet. Run {files.program()} init first.")
     raw = files.read_toml(path)
     settings.load(raw, ui.short(path))  # a stop that lists every mistake
-    setup = questions.Setup(have=dict(raw), before=raw, part=part, how_to_install=hint)
+    setup = questions.Setup(have=dict(raw), before=raw, part=part, how_to_install=systems.hint)
     with setup.keeping():
         parts.go_through(setup)
         changes = changed(raw, setup.have)
@@ -481,7 +428,7 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
         "with skills_fit, remote and mission becoming skills, location and values."
     )
     ui.hint(
-        f"The whole Roles folder is copied to {ui.short(common.BACKUPS)} first. Anything you wrote in an Index "
+        f"The whole Roles folder is copied to {ui.short(saved_files.BACKUPS)} first. Anything you wrote in an Index "
         "is kept, under My notes. Until this is done, other commands stop. To undo it afterwards, replace the "
         "Roles folder with the copy."
     )
@@ -515,7 +462,7 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     if board:
         ui.item("The tracker views: the base file, the CSS snippet and .obsidian/types.json, written again")
     ui.hint(
-        f"The Roles folder and the tracker views are copied to {ui.short(common.BACKUPS)} first, with any edits "
+        f"The Roles folder and the tracker views are copied to {ui.short(saved_files.BACKUPS)} first, with any edits "
         "of your own. A card you move meanwhile stays where you put it. Until this is done, other commands "
         "stop, and the watcher waits."
     )
@@ -537,7 +484,7 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     if rename.pending(cfg):  # a card moved to an old name while this ran, from a device that had not synced yet
         ui.warn("A card reached an old status while this ran", f"run {files.program()} init again to rename it")
     else:
-        step = "docker compose up -d" if schedule.in_image() else f"{files.program()} schedule"
+        step = "docker compose up -d" if systems.in_image() else f"{files.program()} schedule"
         ui.hint(f"Run {step} next, so the watcher restarts on this version.")
 
 
@@ -561,11 +508,11 @@ def main() -> None:
     ui.say(ui.paint("rolecrawl setup", ui.BOLD))
     # Read first, so nobody answers questions before a stop
     given = read_cv(args.source) if args.source is not None else None
-    if given and common.config_path().exists():
-        take_cv(common.config(), given)
+    if given and settings_file.config_path().exists():
+        take_cv(settings_file.config(), given)
         return
     move_renamed_folders(d or args.force)  # first: your config.toml may be in one of them
-    raw, existed, given = settings_file(d, given)
+    raw, existed, given = your_settings(d, given)
     cfg = settings.load(raw)
     move_saved_files(d or args.force)
     anew = stop_for_vault_away(cfg, d or args.force)
@@ -635,7 +582,7 @@ def options() -> argparse.Namespace:
     if args.only and (args.source is not None or args.force or args.defaults):
         ap.error("--only asks questions, so it goes without --from, --force and --defaults")
     args.defaults = args.defaults or bool(os.environ.get("ROLECRAWL_NO_INPUT"))  # --no-input: never ask
-    asks = not (args.source is not None and common.config_path().exists())
+    asks = not (args.source is not None and settings_file.config_path().exists())
     if args.only and not ui.interactive():
         sys.exit("There's no terminal to answer questions on. Nothing was changed.")
     if asks and not args.defaults and not ui.interactive():
@@ -664,7 +611,7 @@ def stop_for_vault_away(cfg: dict[str, Any], d: bool) -> bool:
         ui.say()
         ui.warn(f"{e.what}, and rolecrawl has used it before", f"{e.check}, then run {init} again")
         if not yes("Make the tracker's folders there again, with no roles?", d, default=False):
-            moved = f" {e.moved} in {ui.short(common.config_path())}." if e.moved else ""
+            moved = f" {e.moved} in {ui.short(settings_file.config_path())}." if e.moved else ""
             again = f" If you took them away yourself, say yes in {init} at a terminal." if d else ""
             sys.exit(f"The tracker's folders were not made again, so the setup stopped here.{moved}{again}")
         return True
@@ -712,11 +659,11 @@ def move_flat_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
 def make_folders(cfg: dict[str, Any]) -> list[str]:
     """Make the data, state and cache folders and the ones your settings name; the ones that can't be made."""
     ui.heading("Folders")
-    for folder in (common.DATA, common.REVIEWS, common.STATE, common.LOGS, common.LISTINGS):
+    for folder in (saved_files.DATA, saved_files.REVIEWS, saved_files.STATE, saved_files.LOGS, saved_files.LISTINGS):
         files.make_dir(folder)
-    ui.ok(ui.short(common.DATA), "your job boards and the AI's verdicts: back this up")
-    ui.ok(ui.short(common.STATE), "seen adverts, fingerprints, logs")
-    ui.ok(ui.short(common.CACHE), "adverts a run can fetch again")
+    ui.ok(ui.short(saved_files.DATA), "your job boards and the AI's verdicts: back this up")
+    ui.ok(ui.short(saved_files.STATE), "seen adverts, fingerprints, logs")
+    ui.ok(ui.short(saved_files.CACHE), "adverts a run can fetch again")
     folders = [Path(cfg["evidence_file"]).parent, cfg["roles_dir"], cfg["runs_dir"]]
     if cfg["apps_dir"]:
         folders.append(cfg["apps_dir"])
@@ -737,7 +684,7 @@ def read_cv(source: str) -> questions.Given:
     try:
         return questions.Given(path, cv.read(path))
     except cv.NoPopplerError:
-        sys.exit(f"Reading a PDF needs poppler: {hint('poppler')}. Or give the Word file. Nothing was changed.")
+        sys.exit(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file. Nothing was changed.")
     except cv.UnreadableError as e:
         sys.exit(f"{e} Nothing was changed.")
     except OSError as e:
@@ -754,7 +701,9 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
     """Start Evidence.md from the CV's lines, without how to reach you. One you have filled in stays: this goes beside it."""
     kept, left_out = cv.without_contact(lines)
     target = Path(cfg["evidence_file"])
-    where = f"Correct evidence_file in {ui.short(common.config_path())}, then run this again. Nothing was changed."
+    where = (
+        f"Correct evidence_file in {ui.short(settings_file.config_path())}, then run this again. Nothing was changed."
+    )
     if target.is_dir():
         sys.exit(f"{ui.short(target)} is a folder, not Evidence.md itself. {where}")
     if not target.parent.is_dir():
@@ -767,7 +716,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
         while target.exists():
             target, n = target.with_name(f"{beside} {n}.md"), n + 1
     try:
-        common.write_note(target, cv.evidence(kept, name))
+        vault_files.write_note(target, cv.evidence(kept, name))
     except OSError as e:
         sys.exit(
             f"{ui.short(target)} could not be written: {e.strerror}. Make its folder writable, then run this again."
@@ -878,9 +827,9 @@ def say_what_goes(cfg: dict[str, Any]) -> bool:
 def tracker_copy() -> Path:
     """A new folder in backups/ for a copy of the tracker's views, never one that holds an earlier copy."""
     name = f"tracker-{datetime.now():%Y-%m-%d-%H%M%S}"
-    kept, n = common.BACKUPS / name, 2
+    kept, n = saved_files.BACKUPS / name, 2
     while kept.exists():  # two questions answered within a second
-        kept, n = common.BACKUPS / f"{name}-{n}", n + 1
+        kept, n = saved_files.BACKUPS / f"{name}-{n}", n + 1
     files.make_dir(kept)
     return kept
 
@@ -921,7 +870,7 @@ def offer_tracker_views(cfg: dict[str, Any], d: bool) -> None:
             "Rewriting it takes your changes off the board."
         )
     ui.hint(
-        f"Rewriting it keeps a copy of it, the CSS snippet and .obsidian/types.json in {ui.short(common.BACKUPS)} "
+        f"Rewriting it keeps a copy of it, the CSS snippet and .obsidian/types.json in {ui.short(saved_files.BACKUPS)} "
         f"first. It also makes {names.DRAFT_WHEN_ADDED.key} a checkbox property, in every note of the vault."
     )
     goes = tracker.has_follow_up(text)
@@ -971,7 +920,7 @@ def offer_board_colours(cfg: dict[str, Any], d: bool) -> None:
         if tracker.css_is_earlier(css):  # read again: you, or a sync, may have changed it during the question
             tracker.write_css(css)
             ui.ok(f"Wrote {ui.short(css)}", "the board's colours")
-    except OSError as e:
+    except (OSError, SystemExit) as e:  # files.find stops when the folder of your templates cannot be opened
         ui.fail(f"{css.name} could not be read or written", str(e))
 
 
@@ -1023,7 +972,7 @@ def offer_labels(base: Path, d: bool) -> bool:
         return False
     kept = tracker_copy()
     files.write_text(kept / base.name, text)
-    common.write_note(base, tracker.relabelled(text))
+    vault_files.write_note(base, tracker.relabelled(text))
     ui.ok(f"{base.name} has the new labels", f"a copy of it as it was is in {ui.short(kept)}")
     return True
 
@@ -1040,7 +989,7 @@ def offer_board_folder(cfg: dict[str, Any], base: Path, shown: str, d: bool) -> 
         return
     kept = tracker_copy()
     shutil.copy2(base, kept / base.name)
-    common.write_note(base, tracker.showing(base.read_text(encoding="utf-8"), cfg))
+    vault_files.write_note(base, tracker.showing(base.read_text(encoding="utf-8"), cfg))
     ui.ok(f"{base.name} shows {cfg['roles_folder']}", f"a copy of it as it was is in {ui.short(kept)}")
 
 
@@ -1220,7 +1169,7 @@ def offer_clear_properties(cfg: dict[str, Any], d: bool, force: bool) -> Wanted:
             "for certain. rolecrawl reads both."
         )
     ui.hint(
-        f"It covers Roles, Archive and Runs. Each file is copied to {ui.short(common.BACKUPS)} first. Each change is a new "
+        f"It covers Roles, Archive and Runs. Each file is copied to {ui.short(saved_files.BACKUPS)} first. Each change is a new "
         f"revision for a sync tool. A search or another file of your own that names {old} or one of those tags needs changing too."
     )
     if not force and (d or not yes("Change them now?", d, default=True)):
@@ -1252,8 +1201,8 @@ def rename_column(base: Path) -> None:
     try:
         kept = tracker_copy()
         shutil.copy2(base, kept / base.name)
-        with common.note_lock():
-            common.write_note(base, tracker.renamed(base.read_bytes().decode("utf-8")))
+        with saved_files.note_lock():
+            vault_files.write_note(base, tracker.renamed(base.read_bytes().decode("utf-8")))
     except (OSError, ValueError) as e:
         ui.warn(
             f"{base.name} could not be changed, and still names {names.WHY_NOT}",
@@ -1281,7 +1230,7 @@ def offer_remove_headings(cfg: dict[str, Any], d: bool) -> Wanted:
     )
     ui.hint(
         "Taking them out removes that line and the blank line after it, and changes nothing else. It covers Roles, "
-        f"Archive and Runs. Each note is copied to {ui.short(common.BACKUPS)} first. Each change is a new revision for a sync tool."
+        f"Archive and Runs. Each note is copied to {ui.short(saved_files.BACKUPS)} first. Each change is a new revision for a sync tool."
     )
     if others:
         ui.hint(f"{count(len(others), 'note starts', 'notes start')} with another heading, which stays.")
@@ -1299,7 +1248,7 @@ def disk_stop(e: headings.DiskError) -> str:
     )
     again = f"Check the disk has space and can be written to, then run {files.program()} init again."
     if e.note is None:
-        return f"A folder for the copies could not be made in {ui.short(common.BACKUPS)} ({why}), so no note was changed. {again}"
+        return f"A folder for the copies could not be made in {ui.short(saved_files.BACKUPS)} ({why}), so no note was changed. {again}"
     note = ui.short(e.note)
     if e.kept is None:
         return f"{note} could not be copied to the backups folder ({why}), so it was not changed. {before} {again}"
@@ -1431,7 +1380,7 @@ def offer_schedule(cfg: dict[str, Any], d: bool, carried_on: str | None) -> None
     --defaults nothing new is installed, and a schedule already on is kept.
     """
     when = schedule.describe(cfg)
-    if schedule.in_image():
+    if systems.in_image():
         ui.say(f"{when[0].upper()}{when[1:]}. {schedule.IN_IMAGE}")
         return
     if folder := schedule.temporary_copy():
@@ -1503,7 +1452,7 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     master = cfg.get("master_cv_path")
     program = files.program()
     steps = []
-    if not schedule.in_image() and schedule.temporary_copy():
+    if not systems.in_image() and schedule.temporary_copy():
         steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
     evidence = Path(cfg["evidence_file"])
     fill = f"Fill in {ui.short(evidence)}, or start it from your CV: {program} init --from <your CV>"
@@ -1526,14 +1475,14 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     if missing := [k for k in ("elevator_pitch", "personal_values", "personal_interests") if not cfg.get(k)]:
         before.append(
             f"{'Also fill' if before else 'Fill'} in {ui.joined(missing)} in config.toml, so that a letter sounds like "
-            f"you. {ui.page('configuration.md')} describes every setting."
+            f"you. {files.page('configuration.md')} describes every setting."
         )
     steps += [
         *([" ".join(before)] if before else []),
         f"Move a card into {names.TO_DRAFT} to have its CV and cover letter drafted. That needs the board watched: "
         + (
             "docker compose up -d starts the daily run and the watcher."
-            if schedule.in_image()
+            if systems.in_image()
             else f"{program} schedule starts the daily run and the watcher, or run {program} watch yourself."
         ),
     ]

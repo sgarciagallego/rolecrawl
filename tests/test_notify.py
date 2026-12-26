@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import json
 import logging
 import os
@@ -28,25 +29,34 @@ from rolecrawl import (
     ai,
     check_docs,
     collect,
-    common,
     draft,
+    evidence_file,
     files,
     llm,
     names,
     notify,
+    one_advert,
+    pace,
+    pdf_pages,
     publish,
     review,
     roles,
     run,
+    saved_files,
     schedule,
     settings,
+    status,
     undo,
+    unfinished_notes,
+    vault_files,
     watch,
+    web,
+    work_marks,
 )
-from rolecrawl.common import Config
 from rolecrawl.names import Reason, short
+from rolecrawl.settings_file import Config
 
-from .support import CFG, TEST_CONFIG, in_the_container, posix_only
+from .support import CFG, TEST_CONFIG, in_the_container, own_state_folder, posix_only
 
 
 class Alerts(unittest.TestCase):
@@ -91,6 +101,19 @@ class Alerts(unittest.TestCase):
             notify.send(CFG | {"notify_url": "https://example.org/hook"}, "rolecrawl: a draft failed", "Leeds")
         self.assertIn("rolecrawl: a draft failed", logs.output[0])
         self.assertNotIn("Leeds", logs.output[0])
+
+    def test_sending_says_whether_the_message_arrived(self) -> None:
+        url = "https://example.org/hook"
+        for address, answer, arrived in (
+            (url, "", True),
+            (url, None, False),
+            ("", "OK", False),
+            ("no address", "OK", False),
+        ):
+            with self.subTest(address, answer=answer), mock.patch.object(notify, "get", return_value=answer):
+                self.assertIs(notify.post(CFG | {"notify_url": address}, "t", "m"), arrived)
+        os.environ["ROLECRAWL_NO_ALERTS"] = "1"
+        self.assertIs(notify.post(CFG | {"notify_url": url}, "t", "m"), False)
 
     def test_nothing_is_sent_when_nothing_is_set_up(self) -> None:
         with mock.patch.object(notify, "get") as post, mock.patch("shutil.which", return_value=None):
@@ -405,27 +428,27 @@ class StatusNote(unittest.TestCase):
         self.cfg = CFG | {"tracker_dir": Path(self.tmp.name), "run_times": ["10:00"], "monthly_budget": 0}
 
     def test_a_run_that_stops_says_why_and_keeps_the_last_run_that_finished(self) -> None:
-        publish.write_status(self.cfg, "2026-12-20 10:07", added=3)
-        text = publish.write_status(self.cfg, "2026-12-21 10:01", problem="Claude is signed out.").read_text(
+        status.write_status(self.cfg, "2026-12-20 10:07", added=3)
+        text = status.write_status(self.cfg, "2026-12-21 10:01", problem="Claude is signed out.").read_text(
             encoding="utf-8"
         )
         self.assertIn("- **Last run:** 2026-12-20 10:07, 3 roles added", text)
         self.assertIn("- **Last attempt:** 2026-12-21 10:01, stopped: Claude is signed out.", text)
 
     def test_a_reason_that_opens_with_stopped_says_it_once(self) -> None:
-        note = publish.write_status(self.cfg, "2026-12-21 10:01", problem="Stopped partway: the disk is full.")
+        note = status.write_status(self.cfg, "2026-12-21 10:01", problem="Stopped partway: the disk is full.")
         self.assertIn(
             "- **Last attempt:** 2026-12-21 10:01, stopped partway: the disk is full.", note.read_text(encoding="utf-8")
         )
 
     def test_the_next_run_that_finishes_clears_the_failed_attempt(self) -> None:
-        publish.write_status(self.cfg, "2026-12-21 10:01", problem="No network.")
-        text = publish.write_status(self.cfg, "2026-12-22 10:05", added=1).read_text(encoding="utf-8")
+        status.write_status(self.cfg, "2026-12-21 10:01", problem="No network.")
+        text = status.write_status(self.cfg, "2026-12-22 10:05", added=1).read_text(encoding="utf-8")
         self.assertIn("- **Last run:** 2026-12-22 10:05, 1 role added", text)
         self.assertNotIn("- **Last attempt:**", text)
 
     def test_a_first_run_that_stops_says_none_has_finished(self) -> None:
-        text = publish.write_status(self.cfg, "2026-12-21 10:01", problem="No network.").read_text(encoding="utf-8")
+        text = status.write_status(self.cfg, "2026-12-21 10:01", problem="No network.").read_text(encoding="utf-8")
         self.assertIn("- **Last run:** none has finished yet", text)
 
 
@@ -464,7 +487,7 @@ class StoppedRuns(unittest.TestCase):
             mock.patch.object(run, "run", side_effect=stop),
             mock.patch.object(run, "attended", return_value=False),
             mock.patch.object(notify, "desktop", return_value=shown),
-            mock.patch("rolecrawl.common.hung_run", return_value=("", False)),
+            mock.patch("rolecrawl.work_marks.hung_run", return_value=("", False)),
             mock.patch("sys.argv", ["rolecrawl run"]),
             self.assertRaises(type(stop)),
         ):
@@ -544,17 +567,17 @@ class StoppedRuns(unittest.TestCase):
         report.assert_not_called()
 
     def test_an_evidence_file_still_holding_the_template_is_caught(self) -> None:
-        from rolecrawl import files, run
+        from rolecrawl import evidence_file, files
 
         with tempfile.TemporaryDirectory() as tmp:
             evidence = Path(tmp) / "Evidence.md"
             evidence.write_text(files.find("templates/Evidence.md").read_text(encoding="utf-8"), encoding="utf-8")
-            self.assertGreater(len(run.unfilled_evidence(CFG | {"evidence_file": str(evidence)})), 3)
+            self.assertGreater(len(evidence_file.unfilled_evidence(CFG | {"evidence_file": str(evidence)})), 3)
             evidence.write_text(
                 "# Evidence\n\nBuilt the checkout at Acme [see the case study](https://example.org).\n",
                 encoding="utf-8",
             )
-            self.assertEqual(run.unfilled_evidence(CFG | {"evidence_file": str(evidence)}), [])
+            self.assertEqual(evidence_file.unfilled_evidence(CFG | {"evidence_file": str(evidence)}), [])
 
 
 class HelpBeforeSetup(unittest.TestCase):
@@ -587,7 +610,7 @@ class HelpBeforeSetup(unittest.TestCase):
     def test_settings_come_only_from_config_toml_even_for_help(self) -> None:
         import os
 
-        from rolecrawl import common
+        from rolecrawl import settings_file
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -595,27 +618,29 @@ class HelpBeforeSetup(unittest.TestCase):
         ):
             for argv in (["rolecrawl draft", "--help"], ["rolecrawl run"]):
                 with self.subTest(argv=argv), mock.patch("sys.argv", argv), self.assertRaises(SystemExit):
-                    common.config()
+                    settings_file.config()
 
     def test_settings_are_read_once_and_only_when_first_needed(self) -> None:
         import importlib
         import sys
 
         import rolecrawl
-        from rolecrawl import collect
+        from rolecrawl import wanted_jobs
 
         with (
             mock.patch.dict(sys.modules),
-            mock.patch.object(rolecrawl, "collect", collect),  # the package keeps the module every other test uses
-            mock.patch("rolecrawl.common.config", return_value=CFG) as config,
+            mock.patch.object(
+                rolecrawl, "wanted_jobs", wanted_jobs
+            ),  # the package keeps the module every other test uses
+            mock.patch("rolecrawl.settings_file.config", return_value=CFG) as config,
         ):
-            sys.modules.pop("rolecrawl.collect")
-            fresh = importlib.import_module("rolecrawl.collect")
+            sys.modules.pop("rolecrawl.wanted_jobs")
+            fresh = importlib.import_module("rolecrawl.wanted_jobs")
             config.assert_not_called()
             self.assertEqual(fresh.QUERIES, list(CFG["search_terms"]))
             self.assertTrue(fresh.title_ok("Frontend Engineer"))
             config.assert_called_once()
-        self.assertIs(sys.modules["rolecrawl.collect"], collect)
+        self.assertIs(sys.modules["rolecrawl.wanted_jobs"], wanted_jobs)
 
 
 class SettingsReadOnce(unittest.TestCase):
@@ -626,33 +651,39 @@ class SettingsReadOnce(unittest.TestCase):
         import time
 
         import rolecrawl
-        from rolecrawl import check_docs, collect, verify_claims  # loaded, so each can be put back
+        from rolecrawl import check_docs, verify_claims, wanted_jobs  # loaded, so each can be put back
 
         def slow(*_: object) -> dict[str, object]:
             time.sleep(0.05)  # long enough for every thread to arrive while the first is reading
             return CFG
 
-        assert check_docs and collect and verify_claims
-        for name, needed in (("collect", "QUERIES"), ("verify_claims", "NAME"), ("check_docs", "PROSE")):
+        assert check_docs and verify_claims and wanted_jobs
+        for name, load, needed in (
+            ("wanted_jobs", "load", "QUERIES"),
+            ("verify_claims", "_load", "NAME"),
+            ("check_docs", "_load", "PROSE"),
+        ):
             with (
                 self.subTest(name),
                 mock.patch.dict(sys.modules),
                 mock.patch.object(rolecrawl, name, getattr(rolecrawl, name)),
                 mock.patch.object(rolecrawl, "verify_claims", verify_claims),
-                mock.patch.object(rolecrawl, "collect", collect),
+                mock.patch.object(rolecrawl, "wanted_jobs", wanted_jobs),
                 mock.patch.object(rolecrawl, "check_docs", check_docs),
-                mock.patch("rolecrawl.common.config", side_effect=slow) as config,
+                mock.patch("rolecrawl.settings_file.config", side_effect=slow) as config,
             ):
-                for m in ("rolecrawl.check_docs", "rolecrawl.verify_claims", "rolecrawl.collect"):
+                for m in ("rolecrawl.check_docs", "rolecrawl.verify_claims", "rolecrawl.wanted_jobs"):
                     sys.modules.pop(m, None)
                 fresh = importlib.import_module(f"rolecrawl.{name}")
                 seen: list[object] = []
 
-                def use(module: Any, attribute: str, into: list[object]) -> None:
-                    module._load()
+                def use(read: Any, module: Any, attribute: str, into: list[object]) -> None:
+                    read()
                     into.append(vars(module).get(attribute))
 
-                threads = [threading.Thread(target=use, args=(fresh, needed, seen)) for _ in range(4)]
+                threads = [
+                    threading.Thread(target=use, args=(getattr(fresh, load), fresh, needed, seen)) for _ in range(4)
+                ]
                 for t in threads:
                     t.start()
                 for t in threads:
@@ -789,10 +820,10 @@ class EveryAlert(unittest.TestCase):
 
     def of_a_check(self, then: str = "") -> Iterator[str]:
         """Each check before work, which stops a run and holds the cards you add."""
-        yield stop_of(lambda: run.unfilled_evidence(self.cfg))
+        yield stop_of(lambda: evidence_file.unfilled_evidence(self.cfg))
         template = files.find("templates/Evidence.md").read_text(encoding="utf-8")
         files.write_text(Path(self.cfg["evidence_file"]), template)
-        yield stop_of(lambda: run.stop_for_unfilled_evidence(self.cfg, then))
+        yield stop_of(lambda: evidence_file.stop_for_unfilled_evidence(self.cfg, then))
         for many in (1, 12):
             older = [self.cfg["roles_dir"] / f"{YOURS} {n}.md" for n in range(many)]
             for note in older:
@@ -820,11 +851,13 @@ class EveryAlert(unittest.TestCase):
                     yield run.network_problem(patient=True)
         with mock.patch.object(collect, "sources_down", return_value=(1201, 1201)):
             yield collect.network_fault([], {"remotive": {}})
-        with (
-            mock.patch.object(run, "collect", return_value=([], {})),
-            mock.patch.object(run, "network_fault", return_value=""),
-        ):
-            yield stop_of(lambda: run.collect_listings(self.cfg, None))
+        resting = {f"ashby:{n}": {"why": web.Refusal.BUSY, "until": time.time() + 3600} for n in range(1201)}
+        for health in ({}, resting):
+            with (
+                mock.patch.object(run, "collect", return_value=([], health)),
+                mock.patch.object(run, "network_fault", return_value=""),
+            ):
+                yield stop_of(lambda: run.collect_listings(self.cfg, None))
         done = [{"verdict": {"decision": "include"}}] * 120
         for failed in self.of_the_ai():
             with mock.patch.object(run, "review", side_effect=failed):
@@ -841,12 +874,13 @@ class EveryAlert(unittest.TestCase):
 
     def try_each(self) -> dict[str, Callable[[], object]]:
         return {
-            "common.finish_writes": self.cut_notes,
+            "unfinished_notes.finish_writes": self.cut_notes,
             "notify.new_roles": self.new_roles,
             "notify.not_added": self.cards_not_added,
             "notify.drafts_ready": self.drafts_ready,
             "publish.notify": self.ends_of_a_run,
-            "publish.tell_hung_run": self.hung,
+            "status.tell_hung_run": self.hung,
+            "status.tell_mistaken_lists": self.lists_wrong,
             "run.tell_of_stop": self.stops,
             "watch.archive": self.held,
             "watch.check_column": self.columns,
@@ -863,17 +897,21 @@ class EveryAlert(unittest.TestCase):
         }
 
     def cut_notes(self) -> None:
-        saved = common._Saved(self.role().with_name("Application.md"), None, b"words")
+        saved = vault_files.Saved(self.role().with_name("Application.md"), None, b"words")
         for now in ("has changed since", "is not in your vault now", "is not there now"):
             with (
                 mock.patch.object(Path, "home", return_value=self.tmp),
-                mock.patch.object(common, "BACKUPS", self.tmp / ".local/share/rolecrawl/backups"),
-                mock.patch.object(common, "_saved_texts", return_value=[self.tmp / "copy"]),
-                mock.patch.object(common, "_finish_or_log", return_value=common._keep(self.tmp / "copy", saved, now)),
+                mock.patch.object(saved_files, "BACKUPS", self.tmp / ".local/share/rolecrawl/backups"),
+                mock.patch.object(unfinished_notes, "_saved_texts", return_value=[self.tmp / "copy"]),
+                mock.patch.object(
+                    unfinished_notes,
+                    "_finish_or_log",
+                    return_value=unfinished_notes._keep(self.tmp / "copy", saved, now),
+                ),
                 mock.patch.object(files, "read_toml", return_value={"vault": self.cfg["vault"]}),
                 mock.patch.object(settings, "board_in", return_value=self.cfg),
             ):
-                common.finish_writes()
+                unfinished_notes.finish_writes()
 
     def new_roles(self) -> None:
         for n, high in ((1, 0), (1, 1), (1200, 0), (1200, 1), (1200, 1200)):
@@ -888,6 +926,23 @@ class EveryAlert(unittest.TestCase):
             notify.not_added(self.cfg, {ROLE: why})
             notify.not_added(self.cfg, {f"Card {n}": why for n in range(1200)})
         notify.not_added(self.cfg, {"Acme": "one", "Bolt": "another"})
+        for name in saved_files.LOST_WITHOUT:
+            damaged, stub = saved_files.DamagedError(Path(YOURS) / name), self.role(names.ADDING)
+            with mock.patch.object(add, "add_advert", side_effect=damaged):
+                ended = watch.add_card(self.cfg, stub, watch.Card("https://jobs.example/1", "", "", False))
+            self.assertEqual(ended.ended, names.ADD_FAILED)
+            notify.not_added(self.cfg, {ROLE: short(ended.why)})
+        with self.site_rests(), mock.patch.object(run, "stop_for_flat_notes"):
+            resting = add.add_advert(self.cfg, "https://jobs.example/1", dry_run=True)
+        notify.not_added(self.cfg, {ROLE: short(resting.problem)})
+
+    @contextlib.contextmanager
+    def site_rests(self) -> Iterator[None]:
+        with (
+            mock.patch.object(pace, "rests_until", return_value=time.time() + 86400),
+            mock.patch.object(one_advert, "advert", return_value=one_advert.Advert(one_advert.Outcome.NO_ANSWER)),
+        ):
+            yield
 
     def ends_of_a_run(self) -> None:
         added, closed = [self.role(more="skills: High\n")] * 1200, [Path()] * 1200
@@ -896,17 +951,17 @@ class EveryAlert(unittest.TestCase):
             publish.notify(self.cfg, added[:n], stats)
 
     def hung(self) -> None:
-        work = common.start_work("run")
+        work = work_marks.start_work("run")
         assert work is not None
-        self.addCleanup(common.end_work, work)
-        os.utime(common._work_file("run"), (time.time() - common.HUNG_AFTER - 1,) * 2)
-        publish.tell_hung_run(self.cfg, "2026-12-21 10:00")
+        self.addCleanup(work_marks.end_work, work)
+        os.utime(work_marks._work_file("run"), (time.time() - work_marks.HUNG_AFTER - 1,) * 2)
+        status.tell_hung_run(self.cfg, "2026-12-21 10:00")
 
     def stops(self) -> None:
         for why in self.of_a_run():
             run.report_stop(why)
-        damaged = [common.DamagedError(Path(YOURS) / name) for name in (*common.LOST_WITHOUT, "feeds.json")]
-        for error in (*damaged, common.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS)):
+        damaged = [saved_files.DamagedError(Path(YOURS) / name) for name in (*saved_files.LOST_WITHOUT, "feeds.json")]
+        for error in (*damaged, saved_files.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS)):
             with (
                 mock.patch.object(run, "run", side_effect=error),
                 mock.patch("sys.argv", ["run"]),
@@ -922,14 +977,14 @@ class EveryAlert(unittest.TestCase):
     def columns(self) -> None:
         index, self.watcher.no_column.told = self.role(), set()
         with mock.patch.object(self.watcher, "still", return_value=3600.0):
-            for status in ("Shorlisted", "Someday", "", "A status of my own that goes on for very many words"):
-                self.watcher.check_column(index, ROLE, status, index.stat(), time.time())
+            for said in ("Shorlisted", "Someday", "", "A status of my own that goes on for very many words"):
+                self.watcher.check_column(index, ROLE, said, index.stat(), time.time())
 
     def cut_off(self) -> None:
         self.watcher.cut_drafts.add(ROLE)
         self.watcher.draft_again(self.role("Drafting"))
 
-    def plain_failures(self) -> Iterator[common.Plain]:
+    def plain_failures(self) -> Iterator[names.Plain]:
         """Each failure of a draft's checks that its alert can name."""
         page = self.tmp / "CV.html"
         files.write_text(page, "<p>words</p>")
@@ -940,9 +995,9 @@ class EveryAlert(unittest.TestCase):
         os.utime(pdf, (0, 0))
         labels: tuple[Literal["CV", "Cover letter"], ...] = ("CV", "Cover letter")
         for label, pages in product(labels, (None, 12)):
-            with mock.patch.object(check_docs, "pdf", return_value=(pages, "")):
+            with mock.patch.object(pdf_pages, "pdf", return_value=(pages, "")):
                 found += check_docs.check_pdf(pdf, page, 2, label)[1]
-        yield from (each for each in found if isinstance(each, common.Plain))
+        yield from (each for each in found if isinstance(each, names.Plain))
 
     def failed_drafts(self) -> None:
         plain = list(self.plain_failures())
@@ -968,7 +1023,10 @@ class EveryAlert(unittest.TestCase):
     def skipped(self) -> None:
         for broken in (ValueError(YOURS), files.NotTextError(self.role().with_name("Application.md"))):
             self.watcher.unreadable.clear()
-            with mock.patch.object(self.watcher, "card", side_effect=broken):
+            with (
+                mock.patch.object(self.watcher, "card", side_effect=broken),
+                mock.patch.object(self.watcher, "daily_run"),  # else, after 07:00, a real one holds the mark of `hung`
+            ):
                 self.watcher.look()
 
     def waits_for_the_vault(self) -> None:
@@ -984,7 +1042,9 @@ class EveryAlert(unittest.TestCase):
         with mock.patch.object(undo, "_advert", side_effect=files.NotTextError(index.with_name("Application.md"))):
             not_text = (undo._asked(self.cfg, index.parent, index) or {})["short"]
         self.assertTrue(not_text.startswith("Application.md is not UTF-8 text."), not_text)
-        for why in (*reasons(undo), undo.NOT_READ, not_text, *no_web):
+        with self.site_rests():
+            _, resting = undo._advert(index.parent, "---\nadvert: https://jobs.example/1\n---\n")
+        for why in (*reasons(undo), undo.NOT_READ, not_text, short(resting), *no_web):
             self.watcher.tell_not_again(ROLE, why)
 
     def settings_wrong(self) -> None:
@@ -995,6 +1055,24 @@ class EveryAlert(unittest.TestCase):
             self.watcher.tell_settings_wrong(stop_of(partial(settings.load, raw)))
         self.watcher.settings.wrong = ""
         self.watcher.tell_settings_wrong(f"{YOURS}.toml has a mistake in its TOML.")
+
+    def lists_wrong(self) -> None:
+        """One list with a mistake, and all of them at once, as a run and as each watcher say it."""
+        needed = {name: YOURS for name in files.LISTS if name not in ("gap-labels", "models")}
+        for args in (["run"], ["watch"], ["watch", "--runs"]):
+            for mistakes in (*({name: why} for name, why in needed.items()), needed):
+                own_state_folder(self)
+                self.cannot_start(args, mistakes)
+
+    def cannot_start(self, args: list[str], mistakes: dict[str, str]) -> None:
+        module = run if args == ["run"] else watch
+        with (
+            mock.patch("sys.argv", args),
+            mock.patch.object(module, "trouble", return_value=(self.cfg, [])),
+            mock.patch.dict(files.left_out, mistakes),
+            mock.patch.object(files, "own_lists", return_value=list(mistakes)),
+        ):
+            module.cannot_start(mistakes)
 
     def waits_for_the_ai(self) -> None:
         for failed, kind in product(list(self.of_the_ai()), (watch.DRAFTS, watch.FIRST, watch.ADDS)):
@@ -1129,6 +1207,8 @@ class EveryAlert(unittest.TestCase):
         cases: tuple[tuple[Callable[[], object], str, Path], ...] = (
             (lambda: run.report_stop(why), why, status),
             (self.watcher.tell_run_stopped, "pipeline.log shows how far it came.", status),
+            (lambda: self.cannot_start(["run"], {"hosts": f"It has {why}"}), f"stopped: It has {why}", status),
+            (lambda: self.cannot_start(["watch"], {"tools": f"It has {why}"}), f"It has {why}", log),
             (self.hung, f"If it hangs, end process {os.getpid()}, or restart the computer.", status),
             (self.waits_for_the_vault, "If not, the next run is the next one due.", log),
             (waits, why, status),

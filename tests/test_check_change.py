@@ -104,6 +104,7 @@ class Tiers(unittest.TestCase):
             "tests/test_code_health.py",
             "tests/test_audit.py",
             "tests/__init__.py",
+            "tests/no_network.py",
             "requirements/image.txt",
         ):
             with self.subTest(path):
@@ -131,6 +132,11 @@ class Tiers(unittest.TestCase):
     def test_a_feat_across_two_modules_or_in_a_fetching_module_is_ask(self) -> None:
         self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/gate.py", "src/rolecrawl/pay.py")), "Ask")
         self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/collect.py")), "Ask")
+        self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/ats_ashby.py")), "Ask")
+        self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/connections.py")), "Ask")
+        self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/job_boards.py")), "Ask")
+        self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/pace.py")), "Ask")
+        self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/robots.py")), "Ask")
         self.assertEqual(tier_of(change("feat: x", "src/rolecrawl/init.py")), "Ask")
         self.assertEqual(tier_of(change("fix: x", "src/rolecrawl/collect.py")), "Show")
 
@@ -424,10 +430,8 @@ class EveryFile(unittest.TestCase):
                 self.assertEqual(unknown_names(area), [], "give its new name in scripts/areas.toml, or remove it")
 
     def test_a_name_the_code_does_not_have_is_found(self) -> None:
-        area = cc.Area(
-            "x", "x.md", (), calls=("common.get", "common.invented"), defines=("files.replace", "files.invented*")
-        )
-        self.assertEqual(unknown_names(area), ["common.invented", "files.invented*"])
+        area = cc.Area("x", "x.md", (), calls=("web.get", "web.invented"), defines=("files.replace", "files.invented*"))
+        self.assertEqual(unknown_names(area), ["web.invented", "files.invented*"])
 
 
 class TheMap(unittest.TestCase):
@@ -578,7 +582,7 @@ class TheChecklistsAreAnswered(unittest.TestCase):
         )
 
     def test_a_new_request_or_vault_write_in_any_module_touches_its_area(self) -> None:
-        self.assertEqual(self.in_code("", "common.get(url)\n"), ["Fetching and site terms"])
+        self.assertEqual(self.in_code("", "web.get(url)\n"), ["Fetching and site terms"])
         self.assertEqual(self.in_code("", "write_note(path, text)\n"), ["Vault writes and sync safety"])
         self.assertEqual(self.in_code("", "llm.ask(prompt)\n"), ["Prompts and golden cases"])
         self.assertEqual(self.in_code("", "settings.get(key)\n"), [])
@@ -590,7 +594,11 @@ class TheChecklistsAreAnswered(unittest.TestCase):
 
     def test_the_code_that_defines_what_an_area_protects_touches_it(self) -> None:
         for module, code, area in (
-            ("common", "def write_note(path, text):\n    pass\n", "Vault writes and sync safety"),
+            ("vault_files", "def write_note(path, text):\n    pass\n", "Vault writes and sync safety"),
+            ("connections", "def is_public(address):\n    pass\n", "Fetching and site terms"),
+            ("job_boards", "SLUGS = {}\n", "Fetching and site terms"),
+            ("pace", "SLOWER = 4\n", "Fetching and site terms"),
+            ("settings_file", "def config():\n    pass\n", "Settings and migration"),
             ("files", "def replace(src, dst):\n    pass\n", "Vault writes and sync safety"),
             ("names", 'APPLIED = "Applied"\n', "The board, notes and alerts"),
             ("llm", "def writing(prompt):\n    pass\n", "Personal data"),
@@ -608,7 +616,7 @@ class TheChecklistsAreAnswered(unittest.TestCase):
     def test_a_change_beside_a_definition_does_not_touch_its_area(self) -> None:
         before = 'def write_note(path, text):\n    """Save it."""\n    save(path)\n\nX = 1\n'
         after = 'X = 2\n\n# moved\ndef write_note(path, text):\n    """Save the note."""\n    save(path)\n'
-        self.assertEqual(self.in_code(before, after, "src/rolecrawl/common.py"), ["Fetching and site terms"])
+        self.assertEqual(self.in_code(before, after, "src/rolecrawl/vault_files.py"), [])
         self.assertEqual(self.in_code("", "def write_note(path, text):\n    pass\n"), [])  # another module's own
 
     def test_text_that_only_moves_between_modules_is_no_change(self) -> None:

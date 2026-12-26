@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 5 minutes to read
+[Guides](README.md) › [Understand it](README.md#understand-it) · 5 minutes to read
 
 # Data sources and terms
 
@@ -36,7 +36,7 @@ It reads public APIs, public feeds, and careers pages that allow it:
 
 ### How often, and by which address
 
-A run reads the feeds at most every six hours, which is within what each allows. `./rolecrawl collect` leaves them out, and so saves a reading for the run.
+A run reads the feeds at most every six hours, which is within what each allows. `rolecrawl collect` leaves them out, and so saves a reading for the run.
 
 Workday, HiBob and Workable's search are read through the addresses that their own careers pages use. None of the three publishes those for others, so they can change or stop without notice.
 
@@ -46,8 +46,8 @@ Workday, HiBob and Workable's search are read through the addresses that their o
 
 - **It follows robots.txt** ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)), also where a redirect leads.
 - **It spaces its requests out,** more where a site asks. Lever and Workday get one a second.
-- **It waits when told to.** After "too many requests", nothing at that address is read until the time it asks for is over.
-- **It gives up politely.** After a second such answer, or a wait of over a minute, it leaves the site alone.
+- **It waits when told to.** After "too many requests", the program that asked leaves that address until its time is over, a day at most.
+- **It gives up politely.** After a second such answer, or a wait of over a minute, all its programs leave the site alone.
 - **It reads public addresses only.** No link or redirect can lead it to a private one, such as your router's.
 - **It stops at a limit.** An answer over 50 MB, or one that takes over two minutes, counts as none.
 

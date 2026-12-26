@@ -7,7 +7,6 @@ Each command is a module's main(), run with the rest of the arguments, so
 from __future__ import annotations
 
 import codecs
-import contextlib
 import errno
 import importlib
 import io
@@ -16,12 +15,9 @@ import string
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn
+from typing import NoReturn
 
-from . import names, ui
-
-if TYPE_CHECKING:
-    from .common import Config  # never at the start, so --help never reads the settings
+from . import names, systems, ui
 
 # command: (module, function, what it does); {program} is what to type to run rolecrawl
 COMMANDS: dict[str, tuple[str, str, str]] = {
@@ -47,7 +43,7 @@ COMMANDS: dict[str, tuple[str, str, str]] = {
         "main",
         "act on the board: add for To add, draft for To draft, undo for back to Shortlisted, date for Applied, archive for Not applying",
     ),
-    "restore": ("watch", "restore", 'bring an archived role back to the board: {program} restore "Acme"'),
+    "restore": ("restore", "main", 'bring an archived role back to the board: {program} restore "Acme"'),
     "check": ("check_docs", "main", 'check an application\'s CV and cover letter: {program} check "Acme"'),
     "calibrate": ("calibrate", "main", "how the AI's ratings compare with your decisions"),
     "export": (
@@ -76,6 +72,10 @@ CHANGE_NONE = ("preview", "status", "doctor")
 # These change nothing either, and leave a note that was cut short to the next command that writes. They stop for init,
 # as an older layout hides roles from them.
 READ_ONLY = ("why",)
+
+# The commands that the schedule starts, where nobody sees the terminal. With a mistake in a list of your own that one of
+# them needs, it does no work, and the cannot_start() of its module says so where you look for it.
+SCHEDULED = ("run", "watch")
 
 # A deprecated command: what to type instead, and the release that removes it. It still runs, but stays off the
 # command list, and each use warns on stderr (clig.dev, Future-proofing; Terminal output, Deprecating a name).
@@ -217,7 +217,16 @@ def usage() -> str:
 def main(argv: list[str] | None = None) -> None:
     replace_missing()
     replace_unshowable()
-    args = take_global_options(sys.argv[1:] if argv is None else argv)
+    try:
+        carry_out(take_global_options(sys.argv[1:] if argv is None else argv))
+    except ui.ReaderGoneError:  # nobody is there to read a message
+        raise SystemExit(1) from None
+    finally:
+        ui.let_go()
+
+
+def carry_out(args: list[str]) -> None:
+    """Do what was typed after the options that every command takes. Each stop that is no bug says what to do."""
     if not args or args[0] not in ALONE:
         load_env()  # before any command is imported, so everything it starts finds the keys
     if not args or args[0] in ("-h", "--help", "help"):
@@ -246,20 +255,17 @@ def main(argv: list[str] | None = None) -> None:
         ui.error("Stopped.")
         raise SystemExit(130) from None
     except Exception as e:  # a bug: a short message for the person, the whole traceback for whoever fixes it
-        from .common import (  # here: loaded by then, as the command that raised it read the state
-            DISK_FULL,
-            DamagedError,
-            StateBusyError,
-            disk_full,
-        )
+        # Here: loaded by then, as the command that raised it read the state.
+        from . import files
+        from .saved_files import DamagedError, StateBusyError
 
         if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
             ui.error(str(e))
             raise SystemExit(1) from None
-        if disk_full(e):  # not a bug either
-            ui.error(DISK_FULL)
+        if files.disk_full(e):  # not a bug either
+            ui.error(files.DISK_FULL)
             raise SystemExit(1) from None
-        if os.environ.get("ROLECRAWL_DEBUG"):
+        if os.environ.get("ROLECRAWL_DEBUG") or isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
             raise
         if said := outside_fault(e):
             ui.error(said)
@@ -274,14 +280,14 @@ def main(argv: list[str] | None = None) -> None:
 
 def outside_fault(e: Exception) -> str:
     """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other."""
-    from . import common, files
+    from . import files, settings_file
 
     if not isinstance(e, OSError) or not e.filename:
         return ""
     if folder := refused_folder(e):
         return (
             f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
-            f"runs as, or make it writable, then try again. In a container, see {ui.page('deployment.md#folders')}"
+            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}"
         )
     path = Path(os.fsdecode(e.filename))
     if e.errno == errno.EIO:
@@ -289,14 +295,14 @@ def outside_fault(e: Exception) -> str:
             f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again."
         )
     try:
-        vault = Path(str(files.read_toml(common.config_path()).get("vault") or "")).expanduser()
+        vault = Path(str(files.read_toml(settings_file.config_path()).get("vault") or "")).expanduser()
     except (OSError, SystemExit, RuntimeError):
         return ""
     if not vault.is_absolute() or vault not in path.parents:
         return ""
     if isinstance(e, FileNotFoundError):
         return f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again."
-    if e.errno == errno.EBUSY:  # common.NoteChangedError, or a write that was cut off and is not finished yet
+    if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
         return (
             f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
             "Wait a moment, then run it again."
@@ -311,11 +317,11 @@ def outside_fault(e: Exception) -> str:
 
 def refused_folder(e: Exception) -> Path | None:
     """The one of rolecrawl's own folders that this system would not let it write in, if that is what `e` says."""
-    from . import common, files
+    from . import files, saved_files
 
     if not isinstance(e, OSError) or e.errno not in (errno.EACCES, errno.EPERM, errno.EROFS) or not e.filename:
         return None
-    own = (files.user_dir(), common.DATA, common.STATE, common.CACHE)
+    own = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
     path = Path(os.fsdecode(e.filename))
     # A folder that could not be made can be one above them, as /data/state is above /data/state/rolecrawl.
     if not any(path == o or o in path.parents or path in o.parents for o in own):
@@ -351,24 +357,24 @@ def take_global_options(args: list[str]) -> list[str]:
 
 def places() -> dict[str, Callable[[], str]]:
     """What the names in an answer stand for on this computer, each worked out only when an answer holds it."""
-    from . import common, files, settings, tracker
+    from . import files, saved_files, settings, settings_file, tracker
 
     def update() -> str:
         # The whole path in quotes, as ~ is no home folder there. PowerShell runs a path in quotes only after an &.
         python = f'{"& " if sys.platform == "win32" else ""}"{sys.executable}"'
         return UPDATES[files.installed_with()].format(root=ui.short(files.ROOT), python=python)
 
-    def cfg() -> common.Config:
-        path = common.config_path()  # not config(), which also warns about settings that disagree
+    def cfg() -> settings_file.Config:
+        path = settings_file.config_path()  # not config(), which also warns about settings that disagree
         return settings.load(files.read_toml(path), str(path))
 
     return {
         "me": program,
-        "docs": lambda: ui.page(""),
+        "docs": lambda: files.page(""),
         "update": update,
-        "settings": lambda: ui.short(common.config_path()),
+        "settings": lambda: ui.short(settings_file.config_path()),
         "tracker": lambda: ui.short(tracker.base_path(cfg())),
-        "logs": lambda: ui.short(common.LOGS),
+        "logs": lambda: ui.short(saved_files.LOGS),
         # In the container, a folder of the server: a file written anywhere else goes with the container.
         "csv": files.roles_csv,
     }
@@ -378,12 +384,12 @@ def answer(word: str) -> str:
     """What to say to a command typed by guess, with the paths and the steps of this computer, or nothing."""
     if word.startswith(("http://", "https://")):
         return f'To add an advert, run {program()} add "<link>", with its link between the quotes.'
-    from . import common, schedule
+    from . import settings_file
 
-    tables = (GUESSES_IN_IMAGE, GUESSES) if schedule.in_image() else (GUESSES,)
+    tables = (GUESSES_IN_IMAGE, GUESSES) if systems.in_image() else (GUESSES,)
     said = next((said for table in tables for words, said in table.items() if word in words), "")
     held = [field for _, field, _, _ in string.Formatter().parse(said) if field]
-    path = common.config_path()
+    path = settings_file.config_path()
     if not path.is_file() and {"settings", "tracker"}.intersection(held):
         return f"rolecrawl is not set up here yet. {program()} init does that."
     this = places()
@@ -471,7 +477,7 @@ def crash_report(command: str) -> Path:
     from datetime import datetime
 
     from . import files
-    from .common import LOGS
+    from .saved_files import LOGS
 
     files.make_dir(LOGS)
     report = LOGS / f"crash-{datetime.now():%Y-%m-%d-%H%M%S}.log"
@@ -480,7 +486,12 @@ def crash_report(command: str) -> Path:
 
 
 def run(name: str, module: str, function: str, rest: list[str]) -> None:
-    """Start one command, unless older data still needs moving first."""
+    """Start one command, unless older data still needs moving first, or a list of your own that it needs has a mistake."""
+    from . import files
+
+    # These say what is wrong in the list themselves. Any other command stops with the mistake, once it reads the list
+    if name in (*SCHEDULED, "status"):
+        files.leave_out_mistaken_lists()
     if name not in (*ALONE, *CHANGE_NONE):
         make_ready(name, rest)
     # Worked out once, before sys.argv changes: program() reads how this was started from sys.argv[0].
@@ -488,60 +499,12 @@ def run(name: str, module: str, function: str, rest: list[str]) -> None:
     shown = f"{program()} {name}"
     sys.argv = [shown, *rest]
     os.environ["ROLECRAWL_PROG"] = shown  # so each command's --help and usage show how it was started
-    getattr(importlib.import_module(f"{__package__}.{module}"), function)()
-
-
-# Each step that only init can do after an update: what is in the way, and what to run. A command stops for it.
-def to_move() -> tuple[str, str] | None:
-    """Settings or data in the folders of an older version. A run now would start from empty ones: every advert
-    reviewed again, your boards forgotten."""
-    from . import files, relocate  # here and below, not at the top, so --help never reads the settings
-
-    if not relocate.pending():
-        return None
-    where = (
-        f"folders named {files.OLD_APP}"
-        if relocate.renamed()
-        else f"project's {relocate.OLD_STATE.name}/ and {relocate.OLD_RUNS.name}/ folders"
-    )
-    return (
-        f"Your settings or data are still in the {where}, from an older version.",
-        f"Run {program()} init to move them (it shows where first).",
-    )
-
-
-def to_convert(cfg: Config | None = None) -> tuple[str, str] | None:
-    """Role notes in an older layout. A run now would write new roles beside ones that the tracker no longer reads."""
-    from . import restructure
-
-    if not (restructure.pending(cfg, skip_cloud=True) if cfg else restructure.pending_now()):
-        return None
-    return (
-        "Your role notes use an older layout, from before each role had Company and Application notes.",
-        f"Run {program()} init to convert them (it backs them up and asks first).",
-    )
-
-
-def to_rename(cfg: Config | None = None) -> tuple[str, str] | None:
-    """A vault not moved to 5.0.0 yet: its board and its cards still use a name this version has no column for."""
-    from . import rename
-
-    pending = rename.pending_step(cfg, skip_cloud=True) if cfg else rename.pending_now()
-    return ("Your vault still uses a status this version renamed.", rename.message()) if pending else None
-
-
-def init_step(cfg: Config) -> tuple[str, str] | None:
-    """The step that init has left in your vault, for a command that names it and goes on.
-
-    Looked for as the watcher does: a note only in the cloud is left there, and what cannot be read is passed over.
-    """
-    from . import files
-
-    for step in (to_convert, to_rename):
-        with contextlib.suppress(OSError, ValueError, files.InCloud):
-            if said := step(cfg):
-                return said
-    return None
+    command = importlib.import_module(f"{__package__}.{module}")
+    # What was loaded with a list that ships in place of yours never gets to its work: a run would pay for the wrong rules
+    if name in SCHEDULED and (mistakes := files.put_back_lists()):
+        command.cannot_start(mistakes)  # which ends here for --help and a wrong option
+        sys.exit("\n".join(mistakes.values()))
+    getattr(command, function)()
 
 
 def stop_for(step: tuple[str, str] | None) -> None:
@@ -551,17 +514,17 @@ def stop_for(step: tuple[str, str] | None) -> None:
 
 def make_ready(name: str, rest: list[str]) -> None:
     """Finish what a stopped command left, and stop when older data still needs moving."""
-    from . import common, rename, scratch  # here, not at the top, so --help never reads the settings
+    from . import after_update, rename, scratch, unfinished_notes  # here, so --help never reads the settings
 
     scratch.sweep()  # what a print or a check that was killed left behind, a page with your private values above all
     if name != "init":
-        stop_for(to_move())
+        stop_for(after_update.to_move())
     if name not in READ_ONLY and not asks_for_help(rest):
-        common.finish_writes()  # before any note is read, so none is ever read while it is cut short
+        unfinished_notes.finish_writes()  # before any note is read, so none is ever read while it is cut short
     # The watcher waits for init instead, saying so in its log and Status.md: a service would restart it in a loop.
     if name not in ("init", "migrate", "watch"):
-        stop_for(to_convert())
+        stop_for(after_update.to_convert())
     # migrate and tracker go ahead only when init starts them, as its steps; the watcher waits, as above.
     started_by_init = name in ("migrate", "tracker") and os.environ.get(rename.FROM_INIT)
     if name not in ("init", "watch") and not started_by_init:
-        stop_for(to_rename())
+        stop_for(after_update.to_rename())

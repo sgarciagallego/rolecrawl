@@ -1,4 +1,4 @@
-"""Stage 5, publish: write each approved role as a folder of notes the Bases tracker shows.
+"""Stage 5, add: write each approved role as a folder of notes the Bases tracker shows.
 
 Each role gets Index.md (the tracker's note), Ad.md, Company.md, Application.md and Preparation.md
 in its own folder (see roles.py), each with the headings that layout.py gives it. New roles arrive with status "Shortlisted", or "To draft" when
@@ -8,14 +8,12 @@ Existing notes are never overwritten, so statuses and notes you've edited stay a
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
-from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -24,118 +22,43 @@ from urllib.parse import urlsplit
 from . import (
     ai,
     cards,
-    common,
     files,
     gate,
+    index_note,
     layout,
+    listings,
     names,
+    pace,
     places,
     reasons,
     roles,
+    saved_files,
     settings,
-    status,
+    vault_files,
+    web,
     website,
-    yaml_text,
 )
 from . import notify as alerts
 from .changes import set_aside
-from .common import Config, Job, key, locked, note_lock, today
-from .liveness import EMPLOYER_PAGE, FOUND_ON, employer_page, frontmatter
+from .listings import Job, key
+from .liveness import EMPLOYER_PAGE, FOUND_ON, employer_page
 from .notify import desktop
+from .saved_files import locked, note_lock, today
 from .settings import matcher, title_matcher
-from .status import save_status, status_lines
+from .settings_file import Config
+from .yaml_text import frontmatter
 
 log = logging.getLogger(__name__)
 
-# Every role note's properties, in this order: the ones you edit first, then what the role is, then the rest
-# (decision 0039). Notes from the older one-file layout are moved into folders by ./rolecrawl migrate, which
-# keeps their properties as they are.
-PROPERTIES = [
-    "status", names.MOTIVATION.key, names.DEALBREAKER.key, "applied",  # yours to edit
-    "company", "role", "location", "advert", names.WEBSITE.key,   # the role
-    "pay_min", "pay_max", "pay_advertised", "pay_basis",         # pay, a year, in your currency
-    "skills", "values", "confidence", "employment",              # fit and terms
-    "closes", "listing", "advert_changed", "found", "source",    # the advert
-]  # fmt: skip
-# Properties a note gets only once there is something to say: changes.mark_tracked adds this one.
-WHEN_KNOWN = {"advert_changed"}
-DATES = {"found", "closes", "applied", "advert_changed"}
 RATINGS = ("High", "Medium", "Low")
 BY_HAND = "by hand"  # the Index's source for a role you added (add.py); calibrate.py counts these apart
 # What the tracker shows for where a role can be done from, when the review gave only its remote value.
 LOCATION_LABELS = {"Worldwide": "Remote, worldwide", "Unclear": "Remote, country not stated"}
 
 
-def frontmatter_block(props: dict[str, Any]) -> list[str]:
-    """YAML frontmatter lines for a role note, every property in PROPERTIES order.
-
-    Text is JSON-quoted, numbers and booleans bare, dates bare (YYYY-MM-DD), and a
-    missing value is left empty so the property still shows in Obsidian, unless it is in WHEN_KNOWN.
-    """
-    lines = ["---"]
-    for k in PROPERTIES:
-        v = props.get(k)
-        if v is None and k in WHEN_KNOWN:
-            continue
-        if v is None or (v == "" and k in DATES):
-            lines.append(f"{k}:")
-        elif isinstance(v, bool):
-            lines.append(f"{k}: {str(v).lower()}")
-        elif isinstance(v, int) or k in DATES:
-            lines.append(f"{k}: {v}")
-        else:
-            # Templater reads a note's whole text, properties too: "<%" is broken up wherever it came from
-            lines.append(f"{k}: {json.dumps(str(v).replace('<%', '<\\%'), ensure_ascii=False)}")
-    return [*lines, "---", ""]
-
-
-@dataclass(frozen=True)
-class Role:
-    """One tracked role, as its Index note held it when read: a snapshot, never written back."""
-
-    index: Path  # the role's Index.md
-    archived: bool  # whether its folder is in Archive/
-    text: str  # the Index note's text
-
-    @property
-    def name(self) -> str:
-        """The role's name: its folder's."""
-        return roles.name_of(self.index)
-
-    def get(self, key: str) -> str:
-        """One property as the pipeline reads it (liveness.frontmatter): the text after `key: `.
-
-        One optional double quote is dropped at each end. Single quotes and JSON escapes are kept as written.
-        A `status` that Obsidian saved as a list of one is read from the line below, as that status.
-        """
-        return frontmatter(self.text, key)
-
-    def value(self, key: str) -> str:
-        """One property as a person reads it in Obsidian, for the CSV export (files.md, CSV export).
-
-        As yaml_text.read gives it, on one line however it was written. What that cannot read for certain is
-        what the pipeline reads (Role.get), or every line of it as it was typed when there are several.
-        """
-        said = yaml_text.read(self.text, key)
-        if said is not None:
-            return said
-        lines = yaml_text.as_written(self.text, key)
-        return " ".join(lines) if len(lines) > 1 else self.get(key) or "".join(lines)
-
-    @property
-    def dealbreaker(self) -> str:
-        """Why you decided against the role, under the property's name or its earlier one, or both when they differ."""
-        return both_reasons(self.value(names.DEALBREAKER.key), self.value(names.WHY_NOT))
-
-
-def both_reasons(said: str, earlier: str) -> str:
-    """Two reasons on one line, or the first alone when it already says the second."""
-    return said if not earlier or f"; {earlier}; " in f"; {said}; " else "; ".join(filter(None, (said, earlier)))
-
-
 def tracked_roles(
     cfg: Config, archived: bool = True, *, on_error: Callable[[Path, BaseException], None] | None = None
-) -> Iterator[Role]:
+) -> Iterator[index_note.Role]:
     """Every tracked role, in Roles/ by folder name, then with `archived` in Archive/ by folder name.
 
     Each Index note is read only when it is reached, so a caller that stops early reads no further. A note
@@ -143,12 +66,12 @@ def tracked_roles(
     `on_error` passed to it and skipped. So a note never counts as empty, and a role is never tracked twice.
     Only the export passes `on_error`.
 
-    Two readers keep to liveness.frontmatter: liveness.py, which this module imports, so the reverse would be a
+    Two readers keep to yaml_text.frontmatter: liveness.py, which this module imports, so the reverse would be a
     cycle, and changes.mark_tracked, which reads a note and writes it in one step.
     """
     archive = roles.archive_dir(cfg)
     for p, text in roles.read_notes(cfg, archived, on_error):
-        yield Role(p, archive in p.parents, text)
+        yield index_note.Role(p, archive in p.parents, text)
 
 
 def known_roles(cfg: Config) -> set[str]:
@@ -214,7 +137,7 @@ def host_of(url: str) -> str:
 
 
 def company_of(job: Job) -> str:
-    """The company's name from Claude's review when the advert has it too, or the name the advert was collected under.
+    """The company's name from the AI's review when the advert has it too, or the name the advert was collected under.
 
     The collected name counts with the link: a job board's ID, "acmehealth", lets the review's "Acme Health" through,
     and so does one that starts with it, "acmehealthhq". With no name at all, it is the link's host.
@@ -236,7 +159,7 @@ def company_of(job: Job) -> str:
 def website_of(job: Job) -> str:
     """The company's own home page: from the advert, else as the research answered it, or "" when nobody is sure."""
     company, advert = company_of(job), str(job["url"])
-    links = [str(job.get("employer_page") or ""), *(job.get("links") or []), *website.sites(job.get("text") or "")]
+    links = [str(job.get("employer_page") or ""), *(job.get("links") or []), *listings.sites(job.get("text") or "")]
     answer = (job.get("research") or {}).get(names.WEBSITE.key)
     return website.from_links(company, advert, links) or website.from_answer(company, advert, answer)
 
@@ -390,9 +313,17 @@ def place(location: str, more: str) -> str:
     return more if same_place(more, location) and '"' not in more else f"{location}. {more}"
 
 
+def closing_day(job: Job) -> str | None:
+    """The day on which an advert closes, as its job board gives it or the AI found it in the text.
+
+    The earlier one when both do: a board can write the last minute of 31 December as 04:59 the next day, in UTC.
+    """
+    return min(filter(None, (a_date(job.get("closes")), a_date(job["verdict"].get("closes")))), default=None)
+
+
 def closing(job: Job) -> str:
     """When the advert closes and when it was posted, as far as it says."""
-    closes, posted = a_date(job.get("closes")) or a_date(job["verdict"].get("closes")), a_date(job.get("date"))
+    closes, posted = closing_day(job), a_date(job.get("date"))
     said = long_date(closes) if closes else layout.NOT_GIVEN
     if posted:
         return f"{said}. Posted {long_date(posted)}"
@@ -576,26 +507,26 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
         "status": status,
         "listing": "Open",
         "found": today(),
-        "closes": a_date(job.get("closes")) or a_date(v.get("closes")),
+        "closes": closing_day(job),
     }
     says = layout.sentence(v.get("hiring_for") or v.get("what_they_do") or "")
-    head = [*frontmatter_block(props)[:-2], "cssclasses:", f"  - {names.INDEX_CLASS}", "---", ""]
+    head = [*index_note.frontmatter_block(props)[:-2], "cssclasses:", f"  - {names.INDEX_CLASS}", "---", ""]
     top = "\n".join([*head, index_links(job, cfg, name), "", says, ""])
     index = folder / f"{roles.INDEX}.md"
     if index.exists():
         return None
     folder.mkdir(parents=True, exist_ok=True)
     ad = roles.ad_note(job)
-    common.write_note(folder / f"{roles.AD}.md", ad)
+    vault_files.write_note(folder / f"{roles.AD}.md", ad)
     light = layout.from_light(job.get("research") or {})
     company = layout.company_note(props["company"], light, ai.no_web(cfg))
-    common.write_note(folder / f"{roles.COMPANY}.md", company)
-    common.write_note(folder / f"{roles.APPLICATION}.md", layout.application_note(cfg, name))
-    common.write_note(folder / f"{roles.PREPARATION}.md", layout.preparation_note())
+    vault_files.write_note(folder / f"{roles.COMPANY}.md", company)
+    vault_files.write_note(folder / f"{roles.APPLICATION}.md", layout.application_note(cfg, name))
+    vault_files.write_note(folder / f"{roles.PREPARATION}.md", layout.preparation_note())
     text = roles.with_sections(top, index_body(job, roles.link(cfg, name, roles.APPLICATION, roles.APPLICATION)))
     cards.added(name)
     cards.told(name, status, text)
-    common.write_note(index, text)
+    vault_files.write_note(index, text)
     cards.wrote(name, {roles.AD: roles.ad_text(ad)} | layout.marks(roles.COMPANY, company))
     return index
 
@@ -740,7 +671,8 @@ def not_reviewed_list(stats: dict[str, Any]) -> str:
     failed = stats.get("failed") or []
     if not failed:
         return ""
-    errors = f"`{common.REVIEWS.name}/{today()}_reviewed.json`"  # by its name: a full path would go to every device
+    # by its name: a full path would go to every device
+    errors = f"`{saved_files.REVIEWS.name}/{today()}_reviewed.json`"
     where = f"The error for each is in {errors}, in rolecrawl's data folder on the computer that ran this."
     return f"{listed(first_of([f'{advert_link(j)}: {review_failure(j).why}' for j in failed]))}\n\n{where}"
 
@@ -872,28 +804,48 @@ def source_lines(h: dict[str, Any]) -> list[str]:
         for kind, whys in sorted(unread.items(), key=lambda x: (-sum(x[1].values()), x[0])):
             for why, n in sorted(whys.items(), key=lambda x: -x[1]):
                 said = NOT_READ.get(why, "an address or an answer that rolecrawl cannot read.")
+                if why == web.Refusal.BUSY:
+                    said = busy_boards(h, kind) or said
                 lines.append(f"- {names.PLATFORMS.get(kind, kind)}, {n} of {h['by_kind'][kind][0]}: {said}")
         lines.append("")
     return lines
 
 
-# What to say of a job board that was not read, by the reason (common.Refusal)
+def busy_boards(h: dict[str, Any], kind: str) -> str:
+    """The job boards of a platform whose site asked to be left alone, by name, and when they are read again, or ""."""
+    if not (by := rests_over(h, kind)):
+        return ""
+    which = [n.partition(":")[2] for n in h["busy"] if n.partition(":")[0] == kind]
+    more = [f"{len(which) - 20:,} more"] if len(which) > 20 else []
+    all_of = reasons.both([*map(md_text, which[:20]), *more])
+    return f"the site asked for fewer requests. The next run asks first those whose time is over, {by}: {all_of}."
+
+
+def rests_over(h: dict[str, Any], kind: str) -> str:
+    """When the last job board of a platform had its rest, or "" when none rests. Most can be read long before."""
+    until = max((until for n, until in h.get("busy", {}).items() if n.partition(":")[0] == kind), default=0.0)
+    return f"the last at {pace.in_words(until)}" if until else ""
+
+
+# What to say of a job board that was not read, by the reason (web.Refusal)
 NOT_READ = {
-    str(common.Refusal.BUSY): "the site asked for fewer requests. The next run asks these first.",
-    str(common.Refusal.NO_ANSWER): "no answer. The next run asks these first.",
-    str(common.Refusal.ODD): "an answer that rolecrawl cannot read. The next run asks these first.",
-    str(common.Refusal.UNREACHED): "no connection to the site. The next run asks these first.",
-    str(common.Refusal.NO_RULES): "its robots.txt could not be read. The next run asks these first.",
-    str(common.Refusal.GONE): "the job board is not there. The company closed, moved or renamed it.",
-    str(common.Refusal.ROBOTS): "its robots.txt lets no automated reader in, so rolecrawl leaves it alone.",
+    str(web.Refusal.BUSY): "the site asked for fewer requests. The next run asks these first.",
+    str(web.Refusal.NO_ANSWER): "no answer. The next run asks these first.",
+    str(web.Refusal.REFUSED): "the site refused to answer rolecrawl. The next run asks these first.",
+    str(web.Refusal.ODD): "an answer that rolecrawl cannot read. The next run asks these first.",
+    str(web.Refusal.UNREACHED): "no connection to the site. The next run asks these first.",
+    str(web.Refusal.NO_RULES): "its robots.txt could not be read. The next run asks these first.",
+    str(web.Refusal.GONE): "the job board is not there. The company closed, moved or renamed it.",
+    str(web.Refusal.ROBOTS): "its robots.txt lets no automated reader in, so rolecrawl leaves it alone.",
 }
 # The same for Worth knowing, of the reasons that pass: what those job boards did
 BOARDS_DID = {
-    str(common.Refusal.BUSY): "asked for fewer requests",
-    str(common.Refusal.NO_ANSWER): "gave no answer",
-    str(common.Refusal.ODD): "gave an answer that rolecrawl cannot read",
-    str(common.Refusal.UNREACHED): "could not be reached",
-    str(common.Refusal.NO_RULES): "gave no robots.txt that could be read",
+    str(web.Refusal.BUSY): "asked for fewer requests",
+    str(web.Refusal.NO_ANSWER): "gave no answer",
+    str(web.Refusal.REFUSED): "refused to answer",
+    str(web.Refusal.ODD): "gave an answer that rolecrawl cannot read",
+    str(web.Refusal.UNREACHED): "could not be reached",
+    str(web.Refusal.NO_RULES): "gave no robots.txt that could be read",
 }
 MISSED_FROM = 3  # this many job boards of one platform unread, and at least half of them, is a gap in the day's adverts
 
@@ -905,7 +857,7 @@ def platforms_missed(h: dict[str, Any]) -> list[tuple[str, int, int]]:
     """
     missed = []
     for kind, whys in (h.get("unread") or {}).items():
-        n, of = sum(c for why, c in whys.items() if why in common.FOR_NOW), h["by_kind"][kind][0]
+        n, of = sum(c for why, c in whys.items() if why in web.FOR_NOW), h["by_kind"][kind][0]
         if n >= MISSED_FROM and 2 * n >= of:
             missed.append((names.PLATFORMS.get(kind, kind), n, of))
     return sorted(missed, key=lambda m: -m[1])
@@ -920,14 +872,17 @@ def missed(h: dict[str, Any]) -> list[str]:
     """Each platform that was mostly not read, for Worth knowing, as its adverts are missing from the run."""
     points = []
     for platform, n, of in platforms_missed(h):
-        whys = next(w for kind, w in h["unread"].items() if names.PLATFORMS.get(kind, kind) == platform)
-        did = [(BOARDS_DID.get(why, "gave no answer"), c) for why, c in whys.items() if why in common.FOR_NOW]
+        kind, whys = next((k, w) for k, w in h["unread"].items() if names.PLATFORMS.get(k, k) == platform)
+        did = [(BOARDS_DID.get(why, "gave no answer"), c) for why, c in whys.items() if why in web.FOR_NOW]
         did.sort(key=lambda x: -x[1])
         said = did[0][0] if len(did) == 1 else reasons.both([f"{c:,} {what}" for what, c in did])
         which = f"All {n:,} of its job boards" if n == of else f"{n:,} of its {of:,} job boards"
+        again = ", and the next run asks them first."
+        if by := rests_over(h, kind):
+            again = f". The next run asks them first. One whose site asked for a longer wait comes later, {by}."
         points.append(
             f"**{platform} was {'' if n == of else 'mostly '}not read.** {which}{' ' if len(did) == 1 else ': '}{said}. "
-            "Their adverts are missing from this run, and the next run asks them first."
+            f"Their adverts are missing from this run{again}"
         )
     return points
 
@@ -964,7 +919,7 @@ def write_run_note(
     text = roles.with_sections(f"---\ndate: {started:%Y-%m-%d}\n---\n", body)
     with note_lock():  # from finding the name free to writing the note
         p = new_run_note(cfg["runs_dir"], started)
-        common.write_note(p, text)
+        vault_files.write_note(p, text)
     return p
 
 
@@ -1226,91 +1181,9 @@ DROPS_SHOWN, DROPS_READ = (
 PLACES_SHOWN = 10  # among them: a list much longer than this is not read
 
 
-def write_status(
-    cfg: Config,
-    when: str,
-    added: int | None = None,
-    problem: str = "",
-    failed: int = 0,
-    unresearched: Iterable[str] = (),
-    rules: str = "",
-) -> Path:
-    """Record a run in Status.md beside the tracker: one that finished, or an attempt that stopped and why.
-
-    A notification can fail to arrive, so this is the health signal in the place you already
-    look. A run that stops says why here, and a next run in the past says that the runs themselves
-    have stopped. `failed` is how many reviews failed, `unresearched` why companies were not researched, and `rules`
-    what to say when your rules let nothing through.
-    """
-    system, settings_right = status.ask_system(), False
-    with suppress(OSError, ValueError, SystemExit):
-        settings_right = bool(common.read_config())
-    with locked():  # from reading its lines to writing them, so the watcher's lines are never lost
-        lines = status_lines(status.status_file(cfg))
-        if settings_right:  # what the watcher said of them is over
-            lines.pop(status.SETTINGS, None)
-        if added is None:  # this attempt stopped: keep what the last finished run said
-            lines.setdefault(status.LAST_RUN, "none has finished yet")
-            stopped = problem.startswith("Stopped ")  # a problem can open with the word: said once
-            lines[status.LAST_ATTEMPT] = f"{when}, {'s' + problem[1:] if stopped else 'stopped: ' + problem}"
-        else:
-            lines[status.LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
-                f", {reviews_failed(failed)}" if failed else ""
-            )
-            lines[status.LAST_RUN] += "".join(f". {why[0].upper()}{why[1:].rstrip('.')}" for why in unresearched)
-            lines.pop(status.LAST_ATTEMPT, None)
-            lines[status.RULES] = rules
-        return save_status(cfg, lines, system)
-
-
 def reviews_failed(n: int) -> str:
     """ "1 review failed", "2 reviews failed"."""
     return f"{n:,} review{'s' if n != 1 else ''} failed"
-
-
-def tell_hung_run(cfg: Config, when: str) -> bool:
-    """Say in Status.md, and once in an alert, that a run has gone on for too long. Whether one has."""
-    why, first = common.hung_run()
-    if first:
-        alerts.send(cfg, names.ALERT + names.RUN_STOPPED, names.short(why))
-        alerts.heartbeat(cfg, ok=False, detail=why)
-        try:
-            write_status(cfg, when, problem=why)
-        except (OSError, ValueError, common.StateBusyError):
-            log.exception("could not write in the status note that a run goes on for too long")
-    return bool(why)
-
-
-def write_watcher_status(
-    cfg: Config,
-    when: str,
-    drafting: list[str],
-    waiting: str = "",
-    what: str = names.WAITING,
-    settings_wrong: str = "",
-    runs: bool = False,
-) -> Path:
-    """Record in Status.md that the board is being watched, and what is being drafted or why work is waiting.
-
-    `what` says which work waits, in the words of its alert. `settings_wrong` says why a change to config.toml is not in
-    use, and `runs` whether this watcher starts the runs.
-    """
-    system = status.ask_system(watched=True, runs=runs)
-    with locked():  # from reading its lines to writing them, so a run's lines are never lost
-        lines = status_lines(status.status_file(cfg))
-        lines[status.WATCHER] = f"last checked the board at {when}"
-        label = status.WAITS[what]
-        if (label, waiting) != status.waits(lines):  # the same reason keeps the time it was first seen
-            lines |= dict.fromkeys(status.WAITS.values(), "")
-            lines[label] = f"since {when}, {waiting}" if waiting else ""
-        lines[status.DRAFTING] = (
-            f"{', '.join(sorted(drafting))}. A draft usually takes {names.DRAFT_TAKES}." if drafting else ""
-        )
-        lines[status.SETTINGS] = settings_wrong
-        written = save_status(cfg, lines, system, watched=True, runs=runs)
-        with suppress(OSError):  # only to tell it from the watcher of another computer later
-            common.save_state("status.json", {"watcher": when})
-        return written
 
 
 def rated_high(index: Path) -> bool:

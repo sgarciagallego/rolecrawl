@@ -21,7 +21,7 @@ time, start to finish:
 6. If a check fails, draft again with the failures listed, up to twice.
 
 Every draft starts from scratch: an earlier draft for the role is never read, and goes to the bin (binned.py) once
-Claude has written both documents of the new one.
+the AI has written both documents of the new one.
 The reasons for wanting the job that a letter relies on are inferred, so they're listed at
 the top of the Application note's "Reasons to want this job" for you to check.
 """
@@ -50,7 +50,9 @@ from . import (
     layout,
     llm,
     look,
+    master_cv,
     names,
+    page_text,
     places,
     read_back,
     render,
@@ -61,10 +63,14 @@ from . import (
     ui,
     yaml_text,
 )
-from .common import Config, NoteChangedError, change_note, config, disk_full, end_work, keeps_settings, start_work
-from .liveness import frontmatter, set_field
-from .publish import Role
-from .verify_claims import names_a_tool, sources, text_of, years_to_mend
+from .files import disk_full
+from .index_note import Role
+from .page_text import text_of
+from .settings_file import Config, config, keeps_settings
+from .vault_files import NoteChangedError, change_note
+from .verify_claims import names_a_tool, sources, years_to_mend
+from .work_marks import end_work, start_work_soon
+from .yaml_text import frontmatter, set_field
 
 logger = logging.getLogger("draft")
 ATTEMPTS = 3  # the first draft, then up to two more with the failed checks listed
@@ -264,20 +270,10 @@ def other_openings(cfg: Config, folder: Path) -> list[str]:
     out = []
     for other in sorted(roles.documents_folder(cfg, folder.name).parent.glob("*/* - Cover letter (*).html")):
         if other.parent.name != folder.name:
-            paragraphs = letter_paragraphs(other.read_text(encoding="utf-8"))
+            paragraphs = page_text.letter_paragraphs(other.read_text(encoding="utf-8"))
             if paragraphs:
                 out.append(paragraphs[0])
     return out
-
-
-def letter_paragraphs(page: str) -> list[str]:
-    """The paragraphs of a cover letter's HTML as plain text, without the greeting and sign-off."""
-    body = page.split('<div class="letter">', 1)[-1]
-    paras = [
-        html.unescape(re.sub(r"<[^>]+>", "", p)).strip()
-        for p in re.findall(r"(?s)<p(?![^>]*class=\"sig\")[^>]*>(.*?)</p>", body)
-    ]
-    return [p for p in paras if len(p.split()) > 6]
 
 
 def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
@@ -313,7 +309,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
     )
     profile = "\n\n".join(f"## {h}\n\n{application[h]}" for h in layout.PROFILE if application.get(h))
     # The advert is a stranger's words, and pasted text can reach the Ad note: kept in a block it cannot close.
-    # The research is Claude's words from web pages it read, so its two blocks are built the same way.
+    # The research is the AI's words from web pages it read, so its two blocks are built the same way.
     this = (
         f"{outside('advert', advert[:20000])}\n\n{files.DATA.format('advert')}\n\n"
         f"{outside('application_notes', prepared)}\n\n{outside('company', profile)}"
@@ -324,7 +320,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
 
 
 # The blocks the drafting and checking prompts are made of, and the parts of draft-letter.md. None may open or close inside text you did not write,
-# in any spelling Claude could take for it, with a full-width less-than sign (U+FF1C) too.
+# in any spelling the AI could take for it, with a full-width less-than sign (U+FF1C) too.
 BLOCKS = re.compile(
     r"[<\uff1c](\s*/?\s*(?:about_them|evidence|master_cv|guide|advert|application_notes|company|my[\s_-]?notes"
     r"|other_openings|wants|letter|cv|task|structure|gaps|examples?|rules|answer|your_answer)\b)",
@@ -349,7 +345,7 @@ def my_notes(index: str) -> str:
     """What you wrote under "My notes" in a role's Index, without the line a new note starts with.
 
     Read from below the last line that is that heading and nothing else: it is the Index's last section, and
-    text Claude wrote above it could hold the same words, to pass itself off as yours.
+    text the AI wrote above it could hold the same words, to pass itself off as yours.
     """
     parts = re.split(rf"(?m)^## {re.escape(roles.MY_NOTES)}[ \t]*$", index)
     text = parts[-1] if len(parts) > 1 else ""
@@ -405,7 +401,7 @@ def letter_html(cfg: Config, company: str, letter: dict[str, Any], role: str = "
     """The cover letter's page: your master CV's header and the look that is set, then the letter."""
     name = cfg["applicant_name"]
     title = f"{name}, Cover letter ({company})"
-    master = render.master_html(cfg)
+    master = master_cv.master_html(cfg)
     try:
         head, _ = master_parts(cfg)
         head = re.sub(r"(?is)<title>.*?</title>", f"<title>{html.escape(title)}</title>", head, count=1)
@@ -429,7 +425,7 @@ def cv_html(cfg: Config, company: str, body: str) -> str:
     title = f"{cfg['applicant_name']}, CV ({company})"
     head = re.sub(r"(?is)<title>.*?</title>", f"<title>{html.escape(title)}</title>", head, count=1)
     # Cleaned as it's saved, not only as it's printed: you open this file, and a server may show it.
-    master = render.master_html(cfg)
+    master = master_cv.master_html(cfg)
     return theme.dressed(head, cfg, master) + safe_html.cleaned(body.strip(), master) + "\n</body>\n</html>\n"
 
 
@@ -461,7 +457,7 @@ def read_coverage(
 ) -> tuple[dict[str, str | None], dict[str, Any]]:
     """One reading: each want's answer (None when the reading left it out), and the whole answer."""
     listed = "\n".join(f"{i}. {w}" for i, w in enumerate(wants, 1))
-    # The wants come from research and the letter from Claude: neither may end its block and answer for the reading.
+    # The wants come from research and the letter from the AI: neither may end its block and answer for the reading.
     blocks = [outside("wants", listed), outside("letter", "\n".join(paragraphs))]
     if work:
         blocks.insert(0, work.blocks())  # the long part first, as Anthropic's prompting guide asks
@@ -653,11 +649,10 @@ def shown(page: str) -> str:
 
     An address in that text gives way to the link's: "you.example" may be all that a link to you.example/work shows.
     """
-    from .check_docs import INLINE  # here, as draft does, so importing draft stays light
 
     page = re.sub(r"(?is)<!--.*?-->|<(style|script|head)\b.*?</\1>", " ", page)
     page = LINK.sub(lambda a: f" {a[1]} {ADDRESS.sub(lambda _: a[1], a[2])} {a[1]} ", page)
-    page = re.sub(rf"(?i)</?(?:{INLINE})\b[^>]*>", "", re.sub(r"\s+", " ", page))
+    page = re.sub(rf"(?i)</?(?:{page_text.INLINE})\b[^>]*>", "", re.sub(r"\s+", " ", page))
     return html.unescape(re.sub(r"<[^>]*>", "\n", page))
 
 
@@ -695,7 +690,7 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
     text = shown(letter.read_text(encoding="utf-8").split('<div class="letter">', 1)[-1])
     given = {same_address(a[0]) for a in ADDRESS.finditer(text)}
     bad = []
-    for address, word in work_places(render.master_html(cfg), render.asked_for(cfg)):
+    for address, word in work_places(master_cv.master_html(cfg), render.asked_for(cfg)):
         missing = [address] if same_address(address) not in given else []
         missing += [f"[{word}]"] if f"[{word}]" not in text else []
         if missing:
@@ -884,7 +879,7 @@ def print_both(cv: Path, letter: Path, cfg: Config) -> list[str]:
     A letter longer than its pages may hold in words is not: running over is what has it written shorter.
     """
     said = []
-    words = sum(len(p.split()) for p in letter_paragraphs(letter.read_text(encoding="utf-8")))
+    words = sum(len(p.split()) for p in page_text.letter_paragraphs(letter.read_text(encoding="utf-8")))
     for label, page, most in (("CV", cv, cfg["cv_pages"]), ("Cover letter", letter, cfg["letter_pages"])):
         if page == letter and words > WORDS_A_PAGE * most:
             render.to_pdf(page, cfg)
@@ -998,7 +993,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
 
     for attempt in range(ATTEMPTS):
         first = attempt == 0
-        new: dict[Path, str] = {}  # what Claude writes, held until it has written all it was asked for
+        new: dict[Path, str] = {}  # what the AI writes, held until it has written all it was asked for
         failed = {name: [b for b in content_failures(out.bad) if b.startswith(name)] for name in ("Cover letter", "CV")}
         if first or not letter_path.exists() or failed["Cover letter"]:
             letter, new[letter_path] = written(
@@ -1019,7 +1014,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
             files.write_text(page, text)
         out.fitted = print_both(cv_path, letter_path, cfg) if printed else []
         out.bad, out.warn = check_docs.check(cv_path.parent, (cv_path, letter_path), printed)
-        paragraphs = letter_paragraphs(letter_path.read_text(encoding="utf-8"))
+        paragraphs = page_text.letter_paragraphs(letter_path.read_text(encoding="utf-8"))
         out.bad += (
             repeats(paragraphs, openings)
             + echoes(paragraphs, letter_rules, f"{same}\n{this}")
@@ -1210,7 +1205,7 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
 def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     """Draft a role's documents and move its card: to Ready to apply, or to Draft failed with the reason logged.
 
-    When no draft can be written right now (Claude isn't signed in, a usage limit, the budget),
+    When no draft can be written right now (the AI isn't signed in, a usage limit, the budget),
     the card goes back into To draft and the outcome says why, so it's drafted later, not failed. When the vault goes
     away meanwhile, the card cannot be moved, and the outcome says so in `away`.
     """
@@ -1252,7 +1247,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
 
 
 def work_name(folder: Path) -> str:
-    """What the draft of a role is called in common.start_work, for the command and the watcher alike."""
+    """What the draft of a role is called in work_marks.start_work, for the command and the watcher alike."""
     return f"draft {folder.name}"
 
 
@@ -1312,7 +1307,7 @@ def main() -> None:
     text = files.note_text(index)
     was = frontmatter(text, "status")
     try:  # before the card leaves that column, and with it the only sign that you applied
-        if was in binned.SENT or folder.name in binned.unmarked():
+        if was in names.SENT or folder.name in binned.unmarked():
             binned.mark(cfg, folder.name)
     except OSError as e:
         sys.exit(binned.not_marked(cfg, folder, e, "nothing was drafted"))
@@ -1321,7 +1316,7 @@ def main() -> None:
         stop_if_it_cannot_start(cfg, folder, text)
     except (DraftError, llm.ClaudeError, SystemExit) as e:
         sys.exit(f"Nothing was drafted: {said(e).rstrip('.')}." + (f" The card stays in {was}." if was else ""))
-    if (work := start_work(work_name(folder))) is None:
+    if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
             sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")
         sys.exit(

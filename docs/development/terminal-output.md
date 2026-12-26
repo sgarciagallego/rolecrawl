@@ -13,7 +13,7 @@ clig.dev's basics: "The primary output for your command should go to `stdout`" a
 - **A command's result goes to stdout:** the report it was asked for, a list, a path, lines to copy. Write it inside `with ui.result():`, where the same helpers write to stdout, or one plain line at a time with `ui.out(text)`. [Commands](../commands.md#output-and-exit-codes) lists each command's result. A list puts one record on each line, so another program can read it.
 - **A command whose job is to change something has no result:** what it did is a message. `git` does the same: "Switched to branch" is on stderr.
 - **Logs** (`logging`) go to stderr. In a terminal a line is just the message, with `!` for a warning and `✗` for an error. It has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the date, level and module, as it does in `pipeline.log` and `watch.log`.
-- **No log line is written twice.** `run` and `watch` also write their own log file, unless stderr already goes to it (`common.same_file`). So a Windows task, which redirects nothing, still leaves a log.
+- **No log line is written twice.** `run` and `watch` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log.
 - **A stream may be missing.** Under `pythonw.exe`, which runs the watcher on Windows, Python has no stdout or stderr. `cli.replace_missing` puts a stream that goes nowhere in its place, before anything is printed.
 - **Threads print no result.** Work done in parallel hands its results back to the main thread, which prints them. A thread may log a warning, as one whole line.
 - **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `item`, `step`, `pairs` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
@@ -63,7 +63,7 @@ A crash is a fault in rolecrawl. Its traceback goes to a file, which the message
 | Code | Means |
 |---|---|
 | 0 | Done |
-| 1 | Stopped with a message. When the program that reads a result closes it early, as `head` does, `export` stops with 1 and no message |
+| 1 | Stopped with a message. With no message when the program that reads the output closes it early, as `head` does (`ui.writing`) |
 | 2 | The command line was wrong, such as an unknown command (as argparse does) |
 | 130 | Stopped with Ctrl+C or Ctrl+D, with no traceback (128 plus SIGINT's number, as shells report it) |
 
@@ -71,7 +71,7 @@ A new code goes here and in [Commands](../commands.md#output-and-exit-codes), wh
 
 Write every message as the [documentation standard](documentation.md#style) asks, with no negative contractions: "cannot", "never" or "no file there", not "can't" or "isn't". A test reads every string in the code, so a message that uses one fails it (`Messages` in `tests/test_documentation.py`).
 
-A message names a file by the path it really has, from `files.py`, never by a typed `~/.config` path. It differs on Windows, and with `ROLECRAWL_HOME`. A message that says how to install a program takes the words from `init.hint(program)`. It gives one command where the system is known (`init.PACKAGES`), and otherwise the ways in `init.HINTS`.
+A message names a file by the path it really has, from `files.py`, never by a typed `~/.config` path. It differs on Windows, and with `ROLECRAWL_HOME`. A message that says how to install a program takes the words from `systems.hint(program)`. It gives one command where the system is known (`systems.PACKAGES`), and otherwise the ways in `systems.HINTS`.
 
 Name the program with `files.program()`, never by typing `./rolecrawl` into a message. It gives `rolecrawl` for a copy installed with pipx or pip, and `./rolecrawl` in a clone, or `python rolecrawl` in a clone on Windows. In the container it gives `docker compose run --rm rolecrawl`, which is typed on the server. The same test checks. Text written into a file that outlives the command follows these rules:
 
@@ -82,7 +82,7 @@ Name the program with `files.program()`, never by typing `./rolecrawl` into a me
 | A setting's help, which `config.example.toml` and `config.schema.json` are built from | In words, such as "the schedule command", as a generated file cannot know how you installed it |
 | The systemd units and the cron line | Never: they start `python3 -m rolecrawl`, which works for both |
 
-Docstrings, comments and the docs keep `./rolecrawl`, as [Commands](../commands.md) says.
+Docstrings, comments and the pages for contributors keep `./rolecrawl`, as they are read in a clone. The pages for users say `rolecrawl` ([Steps that stand on their own](documentation.md#steps-that-stand-on-their-own)).
 
 `-h`, `--help`, `help <command>`, `-V`, `--version` and `version` print to stdout and exit 0, as the [GNU coding standards](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html) ask. A command's help leads with its examples, then its options, then the web addresses of the docs, of [Fixing problems](../troubleshooting.md) and of the issues. `./rolecrawl` alone lists the commands in groups, by when someone needs them, with `demo`, `init` and `run` first and the same three addresses last. A new command joins a group in `GROUPS`, below `COMMANDS` in `cli.py`. A command in no group is not listed, and a test fails.
 
@@ -203,7 +203,7 @@ A setting that only the user can answer goes in one of these places, and a test 
 | The six, `questions.SIX` | What no advert can be found or rated without. Adding a seventh needs a design note |
 | `--only jobs`, in `parts.PARTS` | What drops an advert, which is easier to say after seeing a list |
 | `--only skills`, in `parts.PARTS` | How to weigh the evidence, which is easier to say after seeing ratings |
-| `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Configuration](../configuration.md) describes it |
+| `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Settings](../configuration.md) describes it |
 
 <a id="checking-a-change"></a>
 

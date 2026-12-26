@@ -17,6 +17,8 @@ Use this for any change to Python or shell code, and to its tests. Ruff, mypy an
   Source: PEP 257, 'The one-line docstring should NOT be a "signature" reiterating the function/method parameters' ([PEP 257](https://raw.githubusercontent.com/python/peps/main/peps/pep-0257.rst)).
 - [ ] **New state that changes is passed along or held by an object, not in a module's global.** Where a global is the right choice, such as a cache, a comment says why.
   Source: Google's Python style guide, "Avoid mutable global state" ([Google](https://raw.githubusercontent.com/google/styleguide/gh-pages/pyguide.md)).
+- [ ] **Code that moves to another module takes its checks with it.** The new module is in each area of `scripts/areas.toml` that the old one was in because of that code, or `defines` there names it. It is in the [code map](../pipeline.md#the-code) too. `FETCHING` in `scripts/check_change.py` names it when it fetches, or says what may be fetched. So does a skill in `.agents/skills/` that named the old one for that code. No test sees one of these that is missing.
+  Source: project rule, [decision 0075](../decisions/0075-moved-code-keeps-its-checks.md).
 - [ ] **Another program is started by the path `files.program_path` finds.**
   Source: project rule, [Linux, macOS and Windows](../standards.md#linux-macos-and-windows).
 - [ ] **It works on Linux, macOS and Windows,** or the page on their differences says where it does not.
@@ -37,6 +39,10 @@ Use this for any change to Python or shell code, and to its tests. Ruff, mypy an
 - [ ] **A test expects what each system really gives.** The command in a message comes from `files.program()`, and two paths are compared after `Path.resolve()`. A stand-in program names the encoding of each file it opens. [How to see it on Linux](../releases-and-ci.md#see-a-failure-of-another-system-on-linux) has a command for each.
   Source: project rule, [Linux, macOS and Windows](../standards.md#linux-macos-and-windows).
 - [ ] **A test that waits for another program fails as soon as that program ends early,** and says so. Otherwise it waits until the whole job is stopped, and nothing after it is tested.
+  Source: project rule.
+- [ ] **A test that waits for another of its threads does so through `wait_for`,** in `tests/support.py`. It waits up to two minutes, then fails that test and says why. A CI machine can need more than 5 seconds for one step, and a stand-in that goes on too early fails the next test instead.
+  Source: project rule.
+- [ ] **A test with a time limit gives it at least 0.05 seconds.** The clock of Python 3.12 on Windows moves in steps of about 0.016 seconds. A shorter limit can be over before the test has begun.
   Source: project rule.
 - [ ] **A refactor starts with tests that pin what the code does,** and they pass unchanged after it.
   Source: project rule, [Standards](../standards.md#code).

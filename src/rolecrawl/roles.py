@@ -30,8 +30,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
 
-from . import files, names, ui
-from .common import Config, Job, config_path, saved, today
+from . import cards, files, names, ui, yaml_text
+from .listings import Job
+from .saved_files import saved, today
+from .settings_file import Config, config_path
 
 INDEX, AD, COMPANY, APPLICATION, PREPARATION = "Index", "Ad", "Company", "Application", "Preparation"
 NOTES = (INDEX, AD, COMPANY, APPLICATION, PREPARATION)
@@ -129,7 +131,7 @@ _NO_DOCUMENTS = re.compile(
     rf"^None yet\. Moving the role to (?:{names.TO_DRAFT}|Generate) drafts the CV and cover letter\.\s*"
 )
 _DOCUMENT_LINK = re.compile(r"- (?:\[(?P<file>.+)\]\(<(?P<url>.+)>\)|\[\[(?P<path>.+)\|(?P<note>.+)\]\])\s*")
-# What inert() makes harmless in text an advert or Claude wrote, before it goes into a note. Each matches only when
+# What inert() makes harmless in text an advert or the AI wrote, before it goes into a note. Each matches only when
 # an even number of backslashes comes before it, so "\\![](...)" is still caught: there the backslash is escaped.
 _UNESCAPED = r"(?<!\\)((?:\\\\)*)"
 _WEB = r"(?:https?://|mailto:)"  # what a link may go to; the rest (obsidian://, file:, javascript:, &#…;) is escaped
@@ -148,7 +150,7 @@ _INLINE_QUERY = re.compile(_UNESCAPED + r"`(?=\s*\$?=)")  # Dataview's inline qu
 
 
 def inert(text: str, headings: bool = True) -> str:
-    """Markdown an advert or Claude wrote, with what Obsidian would load, embed or run made plain text.
+    """Markdown an advert or the AI wrote, with what Obsidian would load, embed or run made plain text.
 
     Remote images, embeds of other notes, HTML, links to anything but a web page or an email address,
     Dataview's inline queries and Templater's commands are escaped, so they show as the characters
@@ -390,8 +392,6 @@ def board_is_there(cfg: Config) -> bool:
     or a tracker folder with another name. It had something when a role is known, or when a run has remembered adverts,
     as each run writes a note in the tracker folder. init makes a new Roles/ when you took it away yourself.
     """
-    from . import cards  # here: it imports this module
-
     vault, folder = Path(cfg["vault"]), Path(cfg["roles_dir"])
     has_run = saved("seen.json").exists()
     connect = "If it is on a drive or a synced folder, connect it"
@@ -534,45 +534,6 @@ def left_if_gone(cfg: Config) -> Iterator[None]:
         board_is_there(cfg)  # raises when it is the vault that has gone
 
 
-def restore(cfg: Config, name: str) -> Path:
-    """Bring an archived role back to the board, as Shortlisted. `name` is, or uniquely contains, its folder's name."""
-    from . import binned, cards  # here: they import this module
-    from .draft import set_status
-    from .liveness import frontmatter
-
-    hits = [d for d in sorted(archive_dir(cfg).glob("*")) if d.is_dir() and name.lower() in d.name.lower()]
-    exact = [d for d in hits if d.name.lower() == name.lower()]
-    if not (exact or len(hits) == 1):
-        raise ui.no_match(name, hits, archive_dir(cfg), "archived role")
-    folder = (exact or hits)[0]
-    target = Path(cfg["roles_dir"]) / folder.name
-    if target.exists():
-        raise SystemExit(
-            f"Your tracker's Roles folder already has {folder.name}, so the archived one cannot be restored over it. "
-            "Rename or remove one of the two folders, then restore again."
-        )
-    index = folder / f"{INDEX}.md"
-    text = files.note_text(index)
-    was = frontmatter(text, "status")
-    try:  # out of Archive, nothing else says that you may have applied for it
-        binned.mark_restored(cfg, folder)
-    except OSError as e:
-        raise SystemExit(binned.not_marked(cfg, folder, e, "the role was not restored")) from e
-    cards.restored(folder.name, text)
-    # The status first: back on the board as Not applying, it would be archived again within seconds.
-    if not set_status(index, names.SHORTLISTED, only_from=was):
-        raise SystemExit(f"{folder.name} changed while it was being restored. Run the command again.")
-    try:
-        move(folder, target)
-    except BusyError:
-        set_status(index, was, only_from=names.SHORTLISTED)  # it stays archived, so it keeps the status it had
-        raise SystemExit(
-            f"{folder.name} could not be moved back: a file in it is open in another program. "
-            f"Close it and run {files.program()} restore again."
-        ) from None
-    return target
-
-
 class BusyError(Exception):
     """A role's folder could not be moved, because another program holds a file in it."""
 
@@ -638,18 +599,14 @@ UNTITLED = re.compile(r"Untitled(?: \d+)?")  # the names Obsidian gives a new no
 
 def is_stub(text: str) -> bool:
     """Whether a note is a card you add: one whose status is To add, Adding, Add failed or Added."""
-    from .liveness import frontmatter  # here: liveness imports this module
-
-    return text.startswith("---\n") and frontmatter(text, "status") in STUB_STATUSES
+    return text.startswith("---\n") and yaml_text.frontmatter(text, "status") in STUB_STATUSES
 
 
 def is_slip(text: str) -> bool:
     """Whether a note is a card you add whose status is none of the board's, such as "To ad"."""
-    from .liveness import frontmatter  # here: liveness imports this module
-
-    status = frontmatter(text, "status")
+    status = yaml_text.frontmatter(text, "status")
     known = names.current(status) in (*names.STATUSES, *STUB_STATUSES)
-    return bool(text.startswith("---\n") and status and not known and frontmatter(text, names.ADVERT.key))
+    return bool(text.startswith("---\n") and status and not known and yaml_text.frontmatter(text, names.ADVERT.key))
 
 
 def stubs(cfg: Config, cloud: list[Path] | None = None, slips: list[Path] | None = None) -> list[Path]:
@@ -730,7 +687,7 @@ def ad_note_again(note: str, text: str) -> str:
 
 
 def shaped(job: Job) -> str:
-    """An advert's text with its headings and lists in Markdown (collect.shape), as a person reads it."""
+    """An advert's text with its headings and lists in Markdown (listings.shape), as a person reads it."""
     text = str(job.get("text") or "").strip()
     lines, shape = text.split("\n"), str(job.get("shape") or "")
     if len(shape) != len(lines):
@@ -817,7 +774,7 @@ def light_sections(research: dict[str, Any]) -> dict[str, str]:
         if isinstance(value, list):
             value = "\n".join(f"- {v}" for v in value[:12])
         if value:
-            out[heading] = inert(str(value))  # Claude's words, steered by the pages it read
+            out[heading] = inert(str(value))  # the AI's words, steered by the pages it read
     return out
 
 

@@ -17,7 +17,7 @@ An AI reads a stranger's advert beside your evidence. So it has to clear all fiv
 
 Test a program against a stand-in for its server that asks it for a shell command. The option that looks right is often not the one that works. For a service, the first two hold when no tool is sent with the question.
 
-It may research companies only if it can be kept off every site in `common.NEVER_READ` and `common.NEVER_READ_NAMES`.
+It may research companies only if it can be kept off every site in `sites.NEVER_READ` and `sites.NEVER_READ_NAMES`.
 
 <a id="what-to-write"></a>
 
@@ -127,7 +127,7 @@ No test starts an AI or reaches the network. `ROLECRAWL_NO_AI` is set for every 
 ## ✅ Finish it
 
 1. Run `python3 scripts/build_reference.py`, which puts the new choice in the settings template and its schema.
-2. Add the AI to `ai_provider` in [Configuration](../configuration.md#how-the-ai-reviews), and its keys to [Environment variables](../commands.md#environment-variables).
+2. Add the AI to `ai_provider` in [Settings](../configuration.md#how-the-ai-reviews), and its keys to [Environment variables](../commands.md#environment-variables).
 3. Give it a part in [The AIs, one by one](../ais.md), with the same lines as the others. Give it a row in [the table that compares them](../choosing-an-ai.md#choose-in-a-minute) too.
 4. Add its limits to the [threat model](threat-model.md).
 5. Run the golden cases with it. Until all nine come out right three times in a row, both pages say "no" under "Checked". The result counts for that model alone. Then set `checked` in its row.

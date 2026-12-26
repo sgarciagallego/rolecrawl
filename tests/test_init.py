@@ -21,7 +21,6 @@ from rolecrawl import (
     binned,
     cards,
     changes,
-    common,
     cv,
     doctor,
     draft,
@@ -32,8 +31,12 @@ from rolecrawl import (
     migrate,
     questions,
     roles,
+    saved_files,
     settings,
+    settings_file,
+    systems,
     ui,
+    vault_files,
 )
 
 from .support import (
@@ -120,13 +123,13 @@ class SettingsStep(unittest.TestCase):
 
         said = io.StringIO()
         with (
-            mock.patch("rolecrawl.common.config_path", return_value=self.path),
+            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
             mock.patch("rolecrawl.ui.ask", side_effect=answer),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
             contextlib.redirect_stderr(said),
         ):
             try:
-                init.settings_file(d)
+                init.your_settings(d)
             except SystemExit as e:
                 said.write(f"\nexit {e.code}")
         return said.getvalue()
@@ -155,8 +158,11 @@ class MadeUpPerson(SettingsStep):
     def test_defaults_still_writes_settings_and_says_whose_they_are(self) -> None:
         self.path.unlink(missing_ok=True)
         said = io.StringIO()
-        with mock.patch("rolecrawl.common.config_path", return_value=self.path), contextlib.redirect_stderr(said):
-            raw, existed, _ = init.settings_file(True)
+        with (
+            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
+            contextlib.redirect_stderr(said),
+        ):
+            raw, existed, _ = init.your_settings(True)
         self.assertEqual((raw["applicant_name"], raw["country"], existed), ("Alex Example", "United Kingdom", False))
         self.assertEqual(settings.problems(files.read_toml(self.path)), [])
         self.assertIn("These settings are about a made-up person, Alex Example", " ".join(said.getvalue().split()))
@@ -201,9 +207,9 @@ class FromYourCv(unittest.TestCase):
         with (
             mock.patch("sys.argv", ["rolecrawl init", *options]),
             mock.patch("rolecrawl.ui.interactive", return_value=False),
-            mock.patch.object(common, "config_path", return_value=self.settings),
-            mock.patch.object(common, "config", return_value=CFG | {"evidence_file": str(self.evidence)}),
-            mock.patch.object(init, "settings_file", side_effect=AssertionError("asked for settings")),
+            mock.patch.object(settings_file, "config_path", return_value=self.settings),
+            mock.patch.object(settings_file, "config", return_value=CFG | {"evidence_file": str(self.evidence)}),
+            mock.patch.object(init, "your_settings", side_effect=AssertionError("asked for settings")),
             contextlib.redirect_stderr(said),
         ):
             try:
@@ -253,7 +259,7 @@ class FromYourCv(unittest.TestCase):
         (self.folder / "CV.pdf").write_bytes(b"%PDF-1.4")
         with mock.patch("rolecrawl.files.program_path", return_value=None):
             said, code = self.run_init("--from", str(self.folder / "CV.pdf"))
-        self.assertIn(f"Reading a PDF needs poppler: {init.hint('poppler')}. Or give the Word file.", str(code))
+        self.assertIn(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file.", str(code))
         self.assertEqual(said, "rolecrawl setup")
         self.assertEqual(self.evidence.read_text(encoding="utf-8"), "Mine.")
 
@@ -418,10 +424,10 @@ class Setup(unittest.TestCase):
         from rolecrawl import schedule
 
         unit = "StandardOutput=append:%h/.local/state/rolecrawl/logs/pipeline.log"
-        out = schedule.render_unit(unit, common.ROOT, "python3", Path.home() / "state" / "logs")
+        out = schedule.render_unit(unit, saved_files.ROOT, "python3", Path.home() / "state" / "logs")
         self.assertEqual(out, "StandardOutput=append:%h/state/logs/pipeline.log")
         cron = schedule.cron_line({"run_days": "daily", "run_times": ["07:00"]}, "python3")
-        self.assertIn(f">> {common.LOGS / 'pipeline.log'} 2>&1", cron[0])
+        self.assertIn(f">> {saved_files.LOGS / 'pipeline.log'} 2>&1", cron[0])
         shipped = (schedule.UNITS / "rolecrawl.service").read_text(encoding="utf-8")
         self.assertIn(schedule.DEFAULT_LOGS, shipped)
         self.assertNotIn("runs/", shipped)
@@ -430,7 +436,7 @@ class Setup(unittest.TestCase):
         from rolecrawl import schedule
 
         name = "agentic-job-scout.service"
-        old = schedule.render_as_before(schedule.PREVIOUS[name][0], common.ROOT, sys.executable, schedule.OLD_LOGS)
+        old = schedule.render_as_before(schedule.PREVIOUS[name][0], saved_files.ROOT, sys.executable, schedule.OLD_LOGS)
         self.assertIn(old, schedule.generated(name, schedule.OLD_LOGS))
 
     @posix_only("systemd units are written with POSIX paths")
@@ -451,7 +457,9 @@ class Setup(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(schedule, "USER_UNITS", Path(tmp)):
             units = Path(tmp)
-            generated = schedule.render_as_before(schedule.OLD_FAILED, common.ROOT, sys.executable, schedule.OLD_LOGS)
+            generated = schedule.render_as_before(
+                schedule.OLD_FAILED, saved_files.ROOT, sys.executable, schedule.OLD_LOGS
+            )
             (units / "agentic-job-scout-failed.service").write_text(generated, encoding="utf-8")
             (units / "agentic-job-scout.service").write_text("[Service]\nExecStart=/my/own/thing\n", encoding="utf-8")
             (units / "agentic-job-scout.timer").write_text("[Timer]\n", encoding="utf-8")
@@ -545,7 +553,7 @@ class Setup(unittest.TestCase):
 
         shipped = (schedule.UNITS / "rolecrawl.service").read_text(encoding="utf-8")
         installed = Path("/opt/venv/lib/python3.12/site-packages")
-        unit = schedule.render_unit(shipped, common.ROOT, "/opt/venv/bin/python", code=installed)
+        unit = schedule.render_unit(shipped, saved_files.ROOT, "/opt/venv/bin/python", code=installed)
         self.assertIn('ExecStart="/opt/venv/bin/python" -m rolecrawl run', unit)
         self.assertIn(f'Environment="PYTHONPATH={installed}"', unit)
         self.assertNotIn("scout run", unit.replace("rolecrawl run", ""))
@@ -644,19 +652,29 @@ class Setup(unittest.TestCase):
             )
             self.assertIn("tracked:Acme, Engineer - UK", saved.call_args.args[0])
 
-    def test_config_backups_on_the_same_day_are_all_kept(self) -> None:
+    def test_every_backup_of_your_settings_is_kept_even_those_of_the_same_second(self) -> None:
         from rolecrawl import init
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.print"):
-            path = Path(tmp) / "config.toml"
-            path.write_text("v = 1\n", encoding="utf-8")
-            init.backup(path)
-            path.write_text("v = 2\n", encoding="utf-8")
-            with mock.patch.object(init, "datetime") as clock:
-                clock.now.return_value = __import__("datetime").datetime(2099, 1, 1, 9, 0, 1)
-                init.backup(path)
-            backups = sorted(p.read_text(encoding="utf-8") for p in Path(tmp).glob("config.toml.*.bak"))
-        self.assertEqual(backups, ["v = 1\n", "v = 2\n"])
+            path, texts = Path(tmp) / "config.toml", [f"v = {n}\n" for n in range(4)]
+            now = datetime(2099, 1, 1, 9, 0, 1)
+            with mock.patch.object(files, "datetime", mock.Mock(now=lambda: now)):
+                for text in texts:
+                    path.write_text(text, encoding="utf-8")
+                    path.chmod(0o600)
+                    init.backup(path)
+            kept = {p.name: p for p in Path(tmp).glob("*.bak")}
+            named = [f"config.toml.2099-01-01-090001{again}.bak" for again in ("", "-2", "-3", "-4")]
+            self.assertEqual([kept[name].read_text(encoding="utf-8") for name in named], texts)
+            self.assertEqual({p.stat().st_mode for p in kept.values()}, {path.stat().st_mode})  # as private as it was
+
+    def test_a_setting_that_init_changes_is_on_the_disk_before_it_goes_on(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.print"):
+            path, held = Path(tmp) / "config.toml", []
+            path.write_text("salary_floor = 1\n", encoding="utf-8")
+            with mock.patch.object(os, "fsync", side_effect=lambda _: held.append(files.read_text(path))):
+                init.update(path, {}, {"salary_floor": 2})
+            self.assertEqual(held[-1:], ["salary_floor = 2\n"])
 
     def test_removed_characters_leave_no_double_spaces(self) -> None:
         from rolecrawl import roles
@@ -760,7 +778,7 @@ class PlugAndPlay(unittest.TestCase):
         self.assertEqual([f for f in fails if "1.000" in f], [])
 
     def test_the_same_role_in_another_country_or_region_is_one_role(self) -> None:
-        from rolecrawl.common import key
+        from rolecrawl.listings import key
 
         base = key({"co": "Acme", "title": "Frontend Engineer"})
         for title in ("Frontend Engineer - Germany", "Frontend Engineer (Remote, APAC)", "Frontend Engineer, Canada"):
@@ -825,7 +843,7 @@ class SetupHarness:
 
         fakes = {
             "move_renamed_folders": (init, t.fake("move_renamed_folders")),
-            "settings_file": (init, t.fake("settings_file", ({"raw": True}, self.existed, self.given))),
+            "your_settings": (init, t.fake("your_settings", ({"raw": True}, self.existed, self.given))),
             "first_look": (init, t.fake("first_look", False)),
             "move_saved_files": (init, t.fake("move_saved_files")),
             "convert_role_notes": (init, t.fake("convert_role_notes")),
@@ -852,7 +870,7 @@ class SetupHarness:
             "python_for": (schedule, t.fake("schedule.python_for", "/usr/bin/python3")),
             "describe": (schedule, t.fake("schedule.describe", "runs every day at 07:00")),
             "cron_line": (schedule, t.fake("schedule.cron_line", ["0 7 * * * run", "* * * * * watch"])),
-            "config_path": (common, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
+            "config_path": (settings_file, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
         }
         state = self.home / ".local/state/rolecrawl"
         folders = {
@@ -867,7 +885,7 @@ class SetupHarness:
             for name, (module, fake) in fakes.items():
                 stack.enter_context(mock.patch.object(module, name, fake))
             for name, folder in folders.items():
-                stack.enter_context(mock.patch.object(common, name, folder))
+                stack.enter_context(mock.patch.object(saved_files, name, folder))
             stack.enter_context(mock.patch("subprocess.run", side_effect=run_command))
             stack.enter_context(mock.patch.object(init, "_said", set()))  # each run of init is a process of its own
             stack.enter_context(mock.patch("shutil.which", return_value="/bin/x" if self.systemctl else None))
@@ -993,7 +1011,7 @@ class SetupSteps(unittest.TestCase):
     def test_setup_given_your_cv_starts_evidence_from_it_in_place_of_the_template(self) -> None:
         source = Path(self.enterContext(tempfile.TemporaryDirectory()), "CV.txt")
         source.write_text("Led 4 people at Acme in Berlin.\n" * 6, encoding="utf-8")
-        with mock.patch.object(common, "write_note", files.write_text):  # its state folder is not made here
+        with mock.patch.object(vault_files, "write_note", files.write_text):  # its state folder is not made here
             given = questions.Given(source, cv.read(source))
             s = self.setup("--defaults", "--from", str(source), given=given)
         self.assertIsNone(s.stop)
@@ -1035,7 +1053,7 @@ class SetupSteps(unittest.TestCase):
         fakes["load"].assert_called_once_with({"raw": True})
         fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)
         fakes["move_renamed_folders"].assert_called_once_with(True)
-        fakes["settings_file"].assert_called_once_with(True, None)
+        fakes["your_settings"].assert_called_once_with(True, None)
         fakes["move_saved_files"].assert_called_once_with(True)
         fakes["convert_role_notes"].assert_called_once_with(s.cfg, True, False)  # --defaults, without --force
         fakes["rename_statuses"].assert_called_once_with(s.cfg, True, False)
@@ -1323,9 +1341,8 @@ class SetupSteps(unittest.TestCase):
         )
 
     def test_in_the_image_setup_offers_no_schedule_and_names_what_starts_the_runs(self) -> None:
-        from rolecrawl import schedule
 
-        with mock.patch.object(schedule, "in_image", return_value=True):
+        with mock.patch.object(systems, "in_image", return_value=True):
             s = self.setup(existed=True)
         self.assertFalse([e for e in s.trace.events if e.startswith("ask Run it on a schedule")])
         self.assertNotIn("call schedule.install", s.trace.events)
@@ -1431,7 +1448,13 @@ class NextSteps(unittest.TestCase):
     """The list at the end of setup, for someone who has done some of it in an earlier setup."""
 
     def said(self, page: str | None, **words: Any) -> str:
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()) as said:
+        from rolecrawl import schedule
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(schedule, "temporary_copy", return_value=None),  # even when the clone is in /tmp
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
             master = Path(folder) / "my-cv.html"
             if page is not None:
                 master.write_text(page, encoding="utf-8")
@@ -1451,7 +1474,7 @@ class NextSteps(unittest.TestCase):
         self.assertIn("which each CV is chosen from. 6. Move a card", self.said(blank, **words))
 
 
-SETTINGS_STEPS = ["call move_renamed_folders", "call settings_file", "call settings.load", "call move_saved_files"]
+SETTINGS_STEPS = ["call move_renamed_folders", "call your_settings", "call settings.load", "call move_saved_files"]
 ASKING = [
     "call interactive",
     "print rolecrawl setup",
@@ -1866,7 +1889,7 @@ class OutOfDateTrackerViews(unittest.TestCase):
         self.base = self.cfg["tracker_dir"] / tracker.BASE
         self.backups = self.root / "backups"
         for patch in (
-            mock.patch.object(common, "BACKUPS", self.backups),
+            mock.patch.object(saved_files, "BACKUPS", self.backups),
             mock.patch("rolecrawl.init.write_tracker_views"),
             mock.patch("rolecrawl.init._said", set[str]()),
             mock.patch("rolecrawl.init.ui.say"),
@@ -1939,6 +1962,19 @@ class OutOfDateTrackerViews(unittest.TestCase):
                 init.offer_board_colours(self.cfg, defaults)
                 self.assertEqual(yes.called, asked)
                 self.assertEqual(css.read_text(encoding="utf-8"), then)
+
+    def test_init_goes_on_when_the_folder_of_your_own_templates_cannot_be_opened(self) -> None:
+        from rolecrawl import init
+
+        css = self.tracker.paths(self.cfg)[1]
+        css.parent.mkdir(parents=True)
+        css.write_text("mine", encoding="utf-8")
+        with (
+            mock.patch.object(files, "find", side_effect=SystemExit("templates cannot be opened")),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            init.offer_board_colours(self.cfg, d=False)
+        self.assertIn("templates cannot be opened", said.getvalue())
 
     def test_the_note_with_every_status_is_offered_to_a_board_that_has_none(self) -> None:
         from rolecrawl import init
@@ -2316,7 +2352,7 @@ class ForScripts(unittest.TestCase):
             mock.patch("sys.argv", ["init", "--force"]),
             mock.patch("rolecrawl.ui.interactive", return_value=True),
             mock.patch.object(init, "move_renamed_folders", side_effect=moves.append),
-            mock.patch.object(init, "settings_file", side_effect=StopError),
+            mock.patch.object(init, "your_settings", side_effect=StopError),
             contextlib.redirect_stderr(io.StringIO()),
             self.assertRaises(StopError),
         ):
@@ -2363,7 +2399,7 @@ class VaultAway(unittest.TestCase):
         self.assertEqual(self.stops(d=True), "")
 
     def test_a_vault_that_was_used_is_made_again_only_when_you_say_so(self) -> None:
-        common.save_state("seen.json", ["https://example.com/1"])
+        saved_files.save_state("seen.json", ["https://example.com/1"])
         self.assertIn("folders were not made again, so the setup stopped here. If you moved it, change ", self.stops())
         self.assertIn(f"Your vault is not at {self.vault}, and rolecrawl has used it before", self.said)
         self.assertIn(f"say yes in {files.program()} init at a terminal.", self.stops(d=True))
@@ -2564,22 +2600,22 @@ class InstallHints(unittest.TestCase):
     """Each system is told how to install a program its own way, from one table."""
 
     def test_every_system_has_a_hint_for_every_program(self) -> None:
-        from rolecrawl import init
+        from rolecrawl import systems
 
-        self.assertEqual(set(init.HINTS), {"linux", "darwin", "win32"})
-        programs = {system: set(hints) for system, hints in init.HINTS.items()}
+        self.assertEqual(set(systems.HINTS), {"linux", "darwin", "win32"})
+        programs = {system: set(hints) for system, hints in systems.HINTS.items()}
         self.assertEqual(programs["darwin"], programs["linux"])
         self.assertEqual(programs["win32"], programs["linux"])
 
     def test_the_hint_is_this_systems_and_any_other_unix_gets_linuxs(self) -> None:
-        from rolecrawl import init
+        from rolecrawl import systems
 
         nothing = mock.patch("shutil.which", return_value=None)
         for platform, system in (("linux", "linux"), ("darwin", "darwin"), ("win32", "win32"), ("freebsd14", "linux")):
             with self.subTest(platform), nothing, mock.patch.object(sys, "platform", platform):
-                self.assertEqual(init.hint("poppler"), init.HINTS[system]["poppler"])
-        self.assertIn("brew install poppler", init.HINTS["darwin"]["poppler"])
-        self.assertNotIn("dnf", " ".join(init.HINTS["darwin"].values()) + " ".join(init.HINTS["win32"].values()))
+                self.assertEqual(systems.hint("poppler"), systems.HINTS[system]["poppler"])
+        self.assertIn("brew install poppler", systems.HINTS["darwin"]["poppler"])
+        self.assertNotIn("dnf", " ".join(systems.HINTS["darwin"].values()) + " ".join(systems.HINTS["win32"].values()))
 
     def test_settings_saved_in_another_encoding_are_left_as_they_are_with_how_to_save_them(self) -> None:
         from rolecrawl import init
@@ -2589,11 +2625,11 @@ class InstallHints(unittest.TestCase):
             path.write_bytes('#:schema of-an-earlier-version.json\napplicant_name = "Zoë"\n'.encode("latin-1"))
             before = path.read_bytes()
             with (
-                mock.patch.object(common, "config_path", return_value=path),
+                mock.patch.object(settings_file, "config_path", return_value=path),
                 contextlib.redirect_stderr(io.StringIO()),
                 self.assertRaises(SystemExit) as stop,
             ):
-                init.settings_file(True)
+                init.your_settings(True)
             self.assertIn("UTF-8", str(stop.exception))
             self.assertEqual(path.read_bytes(), before)
 
@@ -2604,13 +2640,13 @@ class InstallHints(unittest.TestCase):
             ("debian", "apt", "sudo apt install chromium", "sudo apt install poppler-utils"),
             ("ubuntu", "apt", "Google Chrome from https://www.google.com/chrome/", "sudo apt install poppler-utils"),
             ("zorin", "apt", "Google Chrome from https://www.google.com/chrome/", "sudo apt install poppler-utils"),
-            ("arch", "pacman", init.HINTS["linux"]["browser"], init.HINTS["linux"]["poppler"]),
+            ("arch", "pacman", systems.HINTS["linux"]["browser"], systems.HINTS["linux"]["poppler"]),
         ):
             with (
                 self.subTest(distro),
                 mock.patch.object(sys, "platform", "linux"),
-                mock.patch.object(init, "linux", return_value={"ID": distro} | made_from.get(distro, {})),
+                mock.patch.object(systems, "linux", return_value={"ID": distro} | made_from.get(distro, {})),
                 mock.patch("shutil.which", side_effect=lambda name, there=there: name if name == there else None),
             ):
-                self.assertIn(browser, init.hint("browser"))
-                self.assertEqual(init.hint("poppler"), poppler)
+                self.assertIn(browser, systems.hint("browser"))
+                self.assertEqual(systems.hint("poppler"), poppler)

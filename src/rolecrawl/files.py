@@ -2,7 +2,7 @@
 
 Everything someone might want to change without touching the code is a plain file:
 
-- prompts/*.md: what Claude is asked. Markdown, with TOML front matter between `+++` lines
+- prompts/*.md: what the AI is asked. Markdown, with TOML front matter between `+++` lines
   that describes the prompt and lists its {{placeholders}}.
 - data/*.toml: reference lists, such as countries, currencies and the tools the claim check
   knows. TOML, with comments.
@@ -14,7 +14,7 @@ your settings folder (app_dir("config"): ~/.config/rolecrawl/ on Linux and macOS
 used instead of the shipped file, and updating the code never overwrites it. Your settings,
 config.toml, live in that folder too.
 
-This module imports only ui.py from the package, for how a path is shown in a message, so any module can use it.
+This module imports only ai.py, names.py, systems.py and ui.py from the package, so nearly any module can use it.
 """
 
 from __future__ import annotations
@@ -24,19 +24,20 @@ import glob
 import importlib
 import importlib.resources
 import json
+import math
 import os
 import re
 import shutil
 import sys
 import time
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import IO, Any
 
-from . import ai, names, ui
+from . import ai, names, systems, ui
 
 # The files that ship with the code: prompts/, data/, templates/, systemd/, images/ and the settings
 # template and schema, inside the package so a wheel carries them (the PyPA's advice for package data).
@@ -44,6 +45,11 @@ SHIPPED = Path(str(importlib.resources.files(__package__ or "rolecrawl")))
 # A clone's top folder, src/rolecrawl/ being two levels down. Only a clone has one that
 # matters: it's where older versions kept config.json, state/ and runs/.
 ROOT = SHIPPED.parents[1]
+
+
+def page(name: str) -> str:
+    """Where to read a page of docs/: the file in a clone, or its web address, as pip and pipx install no docs."""
+    return f"docs/{name}" if (ROOT / "docs").is_dir() else ui.PAGES + name
 
 
 def command(*args: str) -> tuple[list[str], dict[str, str]]:
@@ -82,15 +88,6 @@ def cmd_only(name: str, path: str | None = None) -> str:
     return ""
 
 
-def in_image() -> bool:
-    """Whether this is rolecrawl's own container, where watch --runs starts the runs and nothing can be installed.
-
-    Told by the state folder the Dockerfile sets, together with the file Docker or Podman leaves in a container.
-    """
-    marked = any(Path(p).exists() for p in ("/.dockerenv", "/run/.containerenv"))
-    return marked and os.environ.get("XDG_STATE_HOME") == "/data/state"
-
-
 IN_IMAGE = "docker compose run --rm rolecrawl"  # what you type on the server, beside compose.yaml
 # The folders of the container, as compose.yaml mounts them, and where each one is on the server.
 ON_SERVER = {
@@ -105,7 +102,7 @@ ON_SERVER = {
 def on_server(path: Path) -> str:
     """Where a file of the container is on the server, as a sentence. "" anywhere else, where its path says it."""
     top = "/".join(path.parts[:2]).replace("//", "/")
-    if not (in_image() and top in ON_SERVER and shared_with_server(path)):
+    if not (systems.in_image() and top in ON_SERVER and shared_with_server(path)):
         return ""
     return f"On the server, {top} is {ON_SERVER[top]}."
 
@@ -135,12 +132,12 @@ ROLES_CSV = "~/Documents/roles.csv"  # what the help gives as the file of `expor
 
 def roles_csv() -> str:
     """A file to give export's --output. In the container, one in a folder of the server's."""
-    return "/documents/roles.csv" if in_image() else ROLES_CSV
+    return "/documents/roles.csv" if systems.in_image() else ROLES_CSV
 
 
 def keep_watching() -> str:
     """What keeps the board watched, as a command to type. In the container, compose.yaml starts the watcher."""
-    return "docker compose up -d" if in_image() else f"{program()} watch"
+    return "docker compose up -d" if systems.in_image() else f"{program()} watch"
 
 
 def program() -> str:
@@ -155,7 +152,7 @@ def program() -> str:
     """
     if known := os.environ.get("ROLECRAWL_PROGRAM"):  # worked out when the command started (see cli.run)
         return known
-    if in_image():
+    if systems.in_image():
         return IN_IMAGE
     started, launcher = Path(sys.argv[0]), ROOT / "rolecrawl"
     if started.name == "rolecrawl" and started.resolve() != launcher.resolve():
@@ -256,7 +253,7 @@ def windows_dir(kind: str, xdg_variable: str) -> Path:
 
     When the variable is unset or relative, the profile's AppData\\Roaming or AppData\\Local stands in, as
     Windows sets them. Without a profile either, it stops, so nothing lands under the current folder. Each kind
-    has a folder of its own, because common.SAVED_IN sends files of different kinds to different places.
+    has a folder of its own, because saved_files.SAVED_IN sends files of different kinds to different places.
     """
     roaming = kind == "config"
     variable = "APPDATA" if roaming else "LOCALAPPDATA"
@@ -423,7 +420,7 @@ def write_text(path: Path, text: str, flush: bool = False) -> None:
     code page and CRLF. Every file rolecrawl writes goes through here, so a note synced between Windows
     and Linux never differs only in its encoding or line endings. Reading needs no help: text mode reads
     CRLF as LF everywhere. The write is in place, as decision 0002 keeps it for notes. A file in the vault goes
-    through common.write_note, which calls this with `flush`, so the text is on the disk when it returns.
+    through vault_files.write_note, which calls this with `flush`, so the text is on the disk when it returns.
     """
     if not flush:
         path.write_text(text, encoding="utf-8", newline="\n")
@@ -478,6 +475,20 @@ def put_back(path: Path, before: bytes) -> bool:
         return path.read_bytes() == before
     except OSError:
         return False
+
+
+def keep_copy(path: Path) -> Path:
+    """Copy a file under a dated name beside it, before it changes. Never over an earlier copy, even of the same second."""
+    stamp, n = f"{path.name}.{datetime.now():%Y-%m-%d-%H%M%S}", 1
+    while True:
+        kept = path.with_name(f"{stamp}-{n}.bak" if n > 1 else f"{stamp}.bak")
+        try:
+            kept.touch(mode=0o600, exist_ok=False)  # the name is taken from here on, by this copy alone
+        except FileExistsError:
+            n += 1
+            continue
+        shutil.copy(path, kept)
+        return kept
 
 
 def make_dir(path: Path) -> Path:
@@ -537,6 +548,17 @@ def write_whole(path: Path, text: str, private: bool = False) -> None:
         tmp.touch(mode=0o600)
     write_text(tmp, text, flush=True)
     replace(tmp, path)  # waits a moment if another program has the file open, as Windows refuses then
+
+
+DISK_FULL = names.Reason(
+    "The disk is full, so this stopped. Free some space, then run it again.",
+    "The disk is full. Free some space, and the next run catches up.",
+)
+
+
+def disk_full(e: BaseException | None) -> bool:
+    """Whether an error is the system refusing a write for want of room: a full disk, or your quota on it."""
+    return isinstance(e, OSError) and e.errno in (errno.ENOSPC, errno.EDQUOT)
 
 
 def held_here() -> bool:
@@ -774,8 +796,16 @@ def read_text(path: Path, errors: str = "strict") -> str:
 
 
 def find(relative: str) -> Path:
-    """Your copy of a shipped file if you have one, otherwise the shipped file."""
+    """Your copy of a shipped file if you have one, otherwise the shipped file. A stop when nobody can tell."""
     mine = user_dir() / relative
+    try:
+        mine.stat()  # as is_file() no longer tells from Python 3.14 on that the folder cannot be opened
+    except (FileNotFoundError, NotADirectoryError):
+        return SHIPPED / relative
+    except OSError as e:  # such as a network drive that is away, so the shipped file would hide yours
+        no_access = isinstance(e, PermissionError)
+        so = "Give your account access to that folder." if no_access else "Check the drive or the link that it is on."
+        raise SystemExit(f"{ui.short(mine.parent)} cannot be opened: {e.strerror}. {so}") from e
     return mine if mine.is_file() else SHIPPED / relative
 
 
@@ -808,6 +838,9 @@ _TOML_WORDS = (
 )
 
 
+NOTICED = "That was noticed"  # starts the sentence on where a mistake showed, which is no fix (status.in_two)
+
+
 def _toml_reads(lines: list[str]) -> bool:
     """Whether these lines are TOML with no mistake, and end where a setting does."""
     try:
@@ -837,7 +870,7 @@ def toml_mistake(text: str, e: tomllib.TOMLDecodeError, above: int = 0) -> str:
         lacks = "a closing bracket, a comma or a quote"
         if first == last:
             return f"a mistake {on}: the list there lacks {lacks}."
-        return f"a mistake in the list that starts on line {start}: it lacks {lacks}. That was noticed {on}."
+        return f"a mistake in the list that starts on line {start}: it lacks {lacks}. {NOTICED} {on}."
     if first < last and not (place and place[1]):  # a text left open runs to the end of the file
         on = f"in the {'list' if is_list else 'setting'} that starts on line {start}"
     words = next((ours for theirs, ours in _TOML_WORDS if theirs.match(what)), "")
@@ -863,9 +896,207 @@ def parse_toml(path: Path, text: str, above: int = 0) -> dict[str, Any]:
         raise SystemExit(f"{ui.short(path)} has {toml_mistake(text, e, above)}") from e
 
 
+def _form(part: object) -> str:
+    """The form of a part of a list, with {} for its name: [{}] as TOML has a table, [[{}]] for one of several."""
+    if isinstance(part, dict):
+        return "[{}]"
+    if isinstance(part, list):
+        return "[[{}]]" if part and all(isinstance(one, dict) for one in part) else "{} as a list"
+    return "{} as one value"
+
+
+# The parts that rolecrawl cannot do without in each list of data/. Only those that a list has had from its first
+# version, as your copy can be older than the others.
+NEEDED = {
+    "gap-labels": ("gaps", "same_tool"),
+    "hosts": ("default_gap", "max_gap", "gaps", "feeds"),
+    "market-pay": ("country", "currency", "min_salaries", "pages"),
+    "places": ("anywhere", "regions", "currencies", "countries"),
+    "tools": ("tools",),
+}
+# The lists of data/ that reference() reads, your own copy first. rolecrawl reads any other file there as it ships.
+LISTS = (*NEEDED, "models")
+# What each entry of these tables needs, by the same rule: what is read of every country, and not of your own alone.
+IN_EACH = {
+    "countries": ("code", "places", "region", "short"),
+    "currencies": ("pattern", "symbol", "usd"),
+    "documented_apis": ("host", "path"),
+    "pages": ("page", "titles"),
+}
+
+
+def _in_table(part: str, mine: dict[str, Any], shipped: dict[str, Any]) -> Iterator[str]:
+    """What is wrong in the entries of a table: one in another form than those that ship, or one that lacks a line."""
+    forms = {_form(entry) for entry in shipped.values()}
+    needed = IN_EACH.get(part, ())
+    right = next(iter(shipped.values())) if needed else {}
+    for name, entry in mine.items():
+        at = f"{part}.{toml_key(name)}"
+        if isinstance(entry, str | int | float) and any(isinstance(e, int | float) for e in shipped.values()):
+            if not _a_number(entry):
+                yield f"{at} that is no number"
+            continue
+        if part == "gaps" and isinstance(entry, str):  # a gap label's words can be one text, as in your settings
+            continue
+        if forms and _form(entry) not in forms:
+            yield f"{_form(entry)} in place of {min(forms)}".format(at, at)
+        elif isinstance(entry, list) and not _alike(entry, next(iter(shipped.values()))):
+            yield f"{at} that is no {_KINDS[list]}"
+        elif lacks := [line for line in needed if line not in entry]:
+            yield f"no line for {ui.joined(lacks)} in [{at}]"
+        elif odd := [line for line in needed if not _alike(entry[line], right[line])]:
+            yield f"{ui.joined([f'{line} that is no {_KINDS[type(right[line])]}' for line in odd])} in [{at}]"
+        elif part == "currencies" and not name.isidentifier():
+            yield f"a code that is not letters alone in [{at}]"
+        elif part == "currencies" and not _fits_a_figure(name, entry["pattern"]):
+            yield f"a pattern that is no regular expression in [{at}]"
+        elif part == "dates" and not _writes_a_date(name, mine):
+            yield f"a form or months that give no date in [{at}]"
+
+
+_KINDS = {str: "text", list: "list of texts", int: "number", float: "number"}  # what a line of IN_EACH can hold
+
+
+def _alike(mine: object, theirs: object) -> bool:
+    """Whether your part or line holds what the shipped one does: a text, a number, or a list of texts, of lists or of tables."""
+    if isinstance(theirs, list):
+        return isinstance(mine, list) and all(_alike(one, theirs[0] if theirs else "") for one in mine)
+    return isinstance(mine, type(theirs)) if isinstance(theirs, str | dict) else type(mine) in (int, float)
+
+
+def _a_number(value: Any) -> bool:
+    """Whether rolecrawl can count with this: a number from 0, or a text that holds one."""
+    try:
+        return 0 <= float(value) < math.inf
+    except (TypeError, ValueError):
+        return False
+
+
+def _fits_a_figure(code: str, pattern: str) -> bool:
+    """Whether figures.py can look for this pattern: there it stands several times, in groups named after the code."""
+    try:
+        re.compile(pattern)
+        re.compile("|".join(f"(?P<{code}{i}>{code}|{pattern})" for i in range(2)))
+    except (re.error, OverflowError, RecursionError):
+        return False
+    return True
+
+
+def _writes_a_date(code: str, dates: dict[str, Any]) -> bool:
+    """Whether places.long_date can write a date of each month in this language, whose region takes what it lacks from it."""
+    known = {name.lower(): entry for name, entry in dates.items() if isinstance(entry, dict)}
+    entry = known.get(code.lower().split("-")[0], {}) | known[code.lower()]
+    months = entry.get("months", [])
+    if not _alike(months, [""]) or len(months) != 12:
+        return False
+    try:
+        return all(str(entry["form"]).format(day=1, month=month, year=2026) for month in months)
+    except (LookupError, ValueError, AttributeError, TypeError):  # no form, or one with another name in it
+        return False
+
+
+# Your own lists that this command goes on without, and what is wrong in each. Kept here, as most modules read their
+# list while they load, when nothing can be passed to them.
+left_out: dict[str, str] = {}
+_lent: set[str] = set()  # those of them whose shipped list has been asked for since, so something may work with it
+
+
 def reference(name: str) -> dict[str, Any]:
-    """data/<name>.toml, or your copy of it."""
-    return read_toml(find(f"data/{name}.toml"))
+    """data/<name>.toml, or your copy of it. A stop names what a copy lacks of NEEDED, and what has another form there."""
+    original = SHIPPED / f"data/{name}.toml"
+    if name in left_out:
+        _lent.add(name)
+    path = original if name in left_out else find(f"data/{name}.toml")
+    if path == original:
+        return read_toml(original)
+    mine = read_toml(path)
+    shipped = read_toml(original)
+    wrong = []
+    for part, theirs in shipped.items():
+        form, yours = _form(theirs), mine.get(part)
+        if part not in mine:
+            if part in NEEDED.get(name, ()):
+                wrong.append(f"no {form if form.startswith('[') else 'line for {}'}".format(part))
+        elif _form(yours) != form and not (yours == [] and isinstance(theirs, list)):  # a list can be empty
+            wrong.append(f"{_form(yours)} in place of {form}".format(part, part))
+        elif isinstance(theirs, list) and not _alike(yours, theirs):
+            wrong.append(f"{part} that is no {_KINDS[list]}")
+        elif isinstance(theirs, int | float) and not _a_number(yours):
+            wrong.append(f"{part} that is no number")
+        elif isinstance(theirs, list):
+            lines = IN_EACH.get(part, ())
+            if odd := [n for n in lines if not all(_alike(one.get(n), theirs[0][n]) for one in yours or ())]:
+                wrong.append(f"no right line for {ui.joined(odd)} in an entry of [[{part}]]")
+        elif isinstance(theirs, dict) and part != "prices":  # llm.prices checks those of the AI in use alone
+            wrong += _in_table(part, mine[part], theirs)
+    if wrong:
+        raise SystemExit(
+            f"{ui.short(path)} has {ui.joined(wrong)}. Write {'it' if len(wrong) == 1 else 'them'} as in "
+            f"{ui.short(original)}, or delete your copy to use that file instead."
+        )
+    return mine
+
+
+def own_lists() -> list[str]:
+    """Each of LISTS that you have your own copy of, looked for as reference() does, whatever case a folder shows it in."""
+
+    def yours(name: str) -> bool:
+        try:
+            return find(f"data/{name}.toml") != SHIPPED / f"data/{name}.toml"
+        except SystemExit:  # its folder cannot be opened, which list_problems says
+            return True
+
+    return [name for name in LISTS if yours(name)]
+
+
+def what_stops(rel: str, look: Callable[[], Iterable[str]]) -> list[str]:
+    """The mistakes that `look` finds in your own copy of a shipped file, or what stopped it from reading the file.
+
+    It raises nothing, whatever the file holds, so what only names a mistake never ends for one.
+    """
+    path = ui.short(user_dir() / rel)
+    try:
+        return list(look())
+    except SystemExit as e:
+        return [str(e)]
+    except OSError as e:
+        return [f"{path} cannot be read: {e.strerror}"]
+    except Exception as e:  # noqa: BLE001 - a run or a look of the watcher goes on, and the mistake is still named
+        what = f"{path} has something in it that rolecrawl cannot read ({type(e).__name__})."
+        return [f"{what} Compare it with {ui.short(SHIPPED / rel)}, or delete your copy to use that file instead."]
+
+
+def list_problems(name: str) -> list[str]:
+    """What stops rolecrawl from reading a list, your own copy when you have one: [] when nothing does."""
+
+    def read() -> list[str]:
+        reference(name)
+        return []
+
+    return [left_out[name]] if name in left_out else what_stops(f"data/{name}.toml", read)
+
+
+def leave_out_mistaken_lists() -> None:
+    """Read the shipped list in place of each of yours that has a mistake, for a command that names them.
+
+    To be called before anything else of rolecrawl is loaded: most lists are read then, and a mistake stops the command.
+    One that does more than name them asks put_back_lists() before it does any of it.
+    """
+    for name in own_lists():
+        if found := list_problems(name):
+            left_out[name] = found[0]
+
+
+def put_back_lists() -> dict[str, str]:
+    """What is wrong in each list whose shipped copy was asked for in place of yours. The others are yours again.
+
+    What is loaded by now can hold the shipped copy of those it gives. So a command does no work unless it gives none.
+    """
+    for name in left_out.keys() - _lent:
+        del left_out[name]
+    # One for all that say the same, as they do when their folder cannot be opened
+    first = {why: name for name, why in reversed(left_out.items())}
+    return {name: why for name, why in left_out.items() if first[why] == name}
 
 
 # ---------- prompts ----------
@@ -881,7 +1112,7 @@ def prompt_file(name: str, shipped: bool = False) -> tuple[dict[str, Any], str]:
     m = FRONT.match(text)
     if not m:
         raise SystemExit(
-            f"{ui.short(path)} should start with front matter between +++ lines (see {ui.page('customising.md#prompts')})"
+            f"{ui.short(path)} should start with front matter between +++ lines (see {page('customising.md#prompts')})"
         )
     return parse_toml(path, m.group(1), above=1), text[m.end() :].strip() + "\n"
 
@@ -891,7 +1122,7 @@ def prompt(name: str, /, **values: str) -> str:
 
     Every placeholder must be listed under [placeholders] in the front matter, and every
     listed one must be given, so a typo in an edited prompt stops with a clear message
-    instead of sending Claude a literal {{nmae}}.
+    instead of sending the AI a literal {{nmae}}.
     """
     meta, body = prompt_file(name)
     declared = set(meta.get("placeholders", {}))
@@ -1012,18 +1243,19 @@ def set_toml(text: str, updates: dict[str, Any], place: Place | None = None) -> 
     return "\n".join(lines) + "\n"
 
 
-EDITABLE = ("prompts", "data", "templates")
+EDITABLE = ("prompts", "templates")  # and the LISTS of data/
 
 
 def overrides() -> list[str]:
-    """The shipped files you have your own copy of, as paths such as prompts/review.md."""
+    """The shipped files that rolecrawl reads your own copy of, as paths such as prompts/review.md."""
     mine = user_dir()
-    return sorted(
+    others = [
         p.relative_to(mine).as_posix()  # / on every system: init matches prompts/ in it
         for folder in EDITABLE
         for p in (mine / folder).glob("*")
         if p.is_file() and (SHIPPED / p.relative_to(mine)).is_file()
-    )
+    ]
+    return sorted([*(f"data/{name}.toml" for name in own_lists()), *others])
 
 
 def prompt_problems(name: str) -> list[str]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import unittest
 from datetime import date
@@ -28,6 +29,42 @@ class Countries(unittest.TestCase):
         )
         self.assertEqual(len(gate([us_job], us, set(), set())[0]), 1)
         self.assertEqual(len(gate([dict(us_job)], de, set(), set())[0]), 0)
+
+    def test_a_country_that_you_added_needs_a_line_only_where_no_other_answer_does(self) -> None:
+        kenya: dict[str, Any] = {"code": "KE", "short": "Kenya", "region": "Europe", "places": ["Nairobi"]}
+        at_home = {"country": "Kenya"}
+        with mock.patch.dict(places.COUNTRIES, Kenya=kenya):
+            for cfg, lacks in ((at_home, "eu"), (at_home | {"currency": "USD"}, "eu")):
+                with self.assertRaisesRegex(
+                    SystemExit, rf"places\.toml has no line for {lacks} in \[countries\.Kenya\]"
+                ):
+                    places.country(cfg)
+            kenya["eu"] = False
+            with self.assertRaisesRegex(
+                SystemExit, r"has no line for currency in \[countries\.Kenya\]\. Write it as in "
+            ):
+                places.country(at_home)
+            self.assertEqual(places.country(at_home | {"currency": "USD"})["currency"], "USD")
+            kenya["currency"] = "EUR"
+            home = places.country(at_home)
+            self.assertEqual((home["currency"], home["jobicy"]), ("EUR", ""))  # Jobicy is then asked for every country
+            self.assertEqual(places.country({})["name"], "United Kingdom")
+
+    def test_a_region_or_a_currency_that_your_list_has_not_is_a_stop_that_names_your_file(self) -> None:
+        right: dict[str, Any] = {"code": "KE", "short": "Kenya", "region": "Europe", "places": ["Nairobi"]}
+        right |= {"eu": False, "currency": "eur"}
+        with mock.patch.dict(places.COUNTRIES, Kenya=right):
+            self.assertEqual(places.country({"country": "Kenya"})["currency"], "EUR")
+            for line, wrong, says in (
+                ("region", "Atlantis", "region 'Atlantis'. Add it there, or correct the region of 'Kenya'."),
+                ("currency", "KES", "currency 'KES'. Add it there, or choose another with "),
+            ):
+                with (
+                    self.subTest(line),
+                    mock.patch.dict(right, {line: wrong}),
+                    self.assertRaisesRegex(SystemExit, rf"places\.toml has no {re.escape(says)}"),
+                ):
+                    places.country({"country": "Kenya"})
 
     def test_place_names_ending_in_a_dot(self) -> None:
         us = CFG | {"country": "United States", "locations_ok": [], "locations_blocked": []}
@@ -219,7 +256,7 @@ class RemotePlaces(unittest.TestCase):
         self.assertEqual(drops("Canada", "You must be based in London."), {})
 
     def test_every_shared_name_is_listed_for_one_of_its_countries(self) -> None:
-        for name, owners in places.SHARED.items():
+        for name, owners in places.SHARED_NAMES.items():
             with self.subTest(name):
                 self.assertLessEqual(set(owners), set(places.COUNTRIES))
                 self.assertGreater(len(owners), 1)
@@ -241,11 +278,10 @@ class RemotePlaces(unittest.TestCase):
         self.assertEqual(len(gate([listing(loc="Remote", text=text)], CFG, set(), set())[0]), 1)
 
     def test_your_copy_of_places_without_the_newer_lists_uses_the_shipped_ones(self) -> None:
-        with mock.patch.object(places, "_REF", {}):
-            self.assertIn("Kenya", places.names("elsewhere"))
-            self.assertIn("Ohio", places.names("states")["United States"])
-        with mock.patch.object(places, "_REF", {"elsewhere": ["Atlantis"]}):
-            self.assertEqual(places.names("elsewhere"), ["Atlantis"])
+        made = places.tables({"currencies": {}})
+        self.assertIn("Kenya", made["ELSEWHERE"])
+        self.assertIn("Ohio", made["STATES"]["United States"])
+        self.assertEqual(places.tables({"currencies": {}, "elsewhere": ["Atlantis"]})["ELSEWHERE"], ["Atlantis"])
 
 
 class Languages(unittest.TestCase):
@@ -291,6 +327,6 @@ class Languages(unittest.TestCase):
             )
             mine = files.reference("places")
             self.assertNotIn("en-GB", mine["languages"])  # a copy made before the table, plus one of its own
-            names = places.languages(mine)
+            names = places.tables(mine)["LANGUAGES"]
         self.assertEqual(names["en-GB"], "British English")
         self.assertEqual(names["en-ZA"], "South African English")

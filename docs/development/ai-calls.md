@@ -43,7 +43,7 @@ With an AI paid by use, every answer's token counts are also priced from `data/m
 - The month's total reaches `monthly_budget`. Every further call is refused until next month.
 - The AI answers that the account is out of credit, or that a limit on use or spending is reached.
 
-So does anything else that would fail every advert, such as a sign-in that ran out or a computer that is offline.
+So does anything else that would fail every advert, such as a sign-in that ran out or a computer that is offline. A mistake in your own copy of the prices stops a run before it asks the AI anything.
 
 A run stopped this way while reviewing starts no other review, and waits for those under way. It adds the roles found so far and remembers only the adverts it reviewed. Then it stops, says how many were reviewed, and sends the alert. The next run reviews the rest.
 
@@ -53,7 +53,7 @@ Reviews still under way when a run is killed are paid for again. So is company r
 
 `./rolecrawl status` shows what this month has cost so far. `Status.md` shows it too, as it was when the note was last written.
 
-The total is this program's own count. Set a spend limit on the site of your AI's maker as well, such as the Claude Console. That also covers anything else using the key. The prices in `data/models.toml` are a copy, dated in the file. A model with no price there is counted at the price of the dearest one, so a budget stops early and never late. The log says so once. Put a price that moved in your own copy ([Customising](../customising.md#your-own-prices)).
+The total is this program's own count. Set a spend limit on the site of your AI's maker as well, such as the Claude Console. That also covers anything else using the key. The prices in `data/models.toml` are a copy, dated in the file. A model with no price there is counted at the price of the dearest one, so a budget stops early and never late. The log says so once. Put a price that moved in your own copy ([Changing the prompts and lists](../customising.md#your-own-prices)).
 
 When Claude declines a question asked with a key, another Claude model can answer it in the same call. Both are paid for, and each is counted at its own price.
 

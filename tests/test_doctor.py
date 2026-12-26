@@ -19,26 +19,29 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import (
+    after_update,
     ai,
     ai_claude_code,
     ai_http,
     ai_program,
     cli,
-    common,
     doctor,
     draft,
     files,
-    init,
     names,
     render,
     research,
     roles,
     run,
+    saved_files,
     schedule,
     settings,
+    settings_file,
     status,
+    systems,
     tracker,
     ui,
+    work_marks,
 )
 from rolecrawl.doctor import ASIDE, FINE, LOOK, WRONG
 
@@ -83,7 +86,7 @@ class Fixture(Standing):
             (render, "browser", lambda: "/usr/bin/chromium"),
             (ai_program, "check_version", lambda _: None),
             (render, "to_pdf", lambda source, _cfg, **_: source),
-            (init, "linux", lambda: {"ID": "fedora", "NAME": "Fedora Linux", "VERSION_ID": "45"}),
+            (systems, "linux", lambda: {"ID": "fedora", "NAME": "Fedora Linux", "VERSION_ID": "45"}),
         ):
             self.enterContext(mock.patch.object(target, attribute, value))
         self.enterContext(mock.patch("shutil.which", side_effect=self.which))
@@ -208,7 +211,12 @@ class TheScreen(Fixture):
     def test_it_ends_in_time_when_nothing_answers(self) -> None:
         never = threading.Event()
         self.addCleanup(never.set)
-        hangs: Any = {"side_effect": lambda *_, **__: never.wait()}
+
+        def hang(*_: object, **__: object) -> None:
+            never.wait()
+            raise SystemExit  # as the stand-ins are gone by then, and the real browser would print a page
+
+        hangs: Any = {"side_effect": hang}
         with (
             mock.patch.object(run, "reachable", **hangs),
             mock.patch.object(ai_program, "find", **hangs),
@@ -251,7 +259,7 @@ class TheScreen(Fixture):
 
 class FindJobs(Fixture):
     def test_with_no_settings_it_names_init_and_tries_the_network(self) -> None:
-        with mock.patch.object(common, "config_path", return_value=self.root / "none.toml"):
+        with mock.patch.object(settings_file, "config_path", return_value=self.root / "none.toml"):
             said, code = self.doctor(trouble=status.trouble())
             with mock.patch.object(run, "reachable", return_value=False):
                 offline, _ = self.doctor(trouble=status.trouble())
@@ -271,14 +279,16 @@ class FindJobs(Fixture):
 
     def test_a_step_from_an_older_version_without_settings_is_no_new_setup(self) -> None:
         step = status.Problem("Setup", "Your settings are in config.json.", "Run rolecrawl init.")
-        with mock.patch.object(common, "config_path", return_value=self.root / "none.toml"):
+        with mock.patch.object(settings_file, "config_path", return_value=self.root / "none.toml"):
             self.assertEqual(doctor.look(None, [step])[0][1][0].text, "an update left a step for init")
 
     def test_a_step_that_init_has_left_is_a_failure(self) -> None:
         step = status.Problem("Setup", "Your role notes use an older layout.", "Run rolecrawl init.")
         first = doctor.look(self.cfg, [step])[0][1][0]
         self.assertEqual((first.mark, first.text, first.fix), (WRONG, "an update left a step for init", step.fix))
-        with mock.patch.object(cli, "init_step", return_value=("Your notes use old names.", "Run rolecrawl init.")):
+        with mock.patch.object(
+            after_update, "init_step", return_value=("Your notes use old names.", "Run rolecrawl init.")
+        ):
             self.assertEqual(self.the_one(WRONG).said, "your notes use old names")
 
     def test_it_runs_when_most_commands_stop_for_init(self) -> None:
@@ -294,7 +304,7 @@ class FindJobs(Fixture):
         self.assertEqual(apart, ["the disk with rolecrawl's files is full", "the disk with your vault is full"])
 
     def test_folders_that_cannot_be_written_to_are_named_in_one_line(self) -> None:
-        with mock.patch.object(doctor, "can_write", side_effect=lambda folder: folder != common.CACHE):
+        with mock.patch.object(doctor, "can_write", side_effect=lambda folder: folder != saved_files.CACHE):
             self.assertEqual(self.the_one(WRONG).text, "rolecrawl cannot write to its cache folder")
         with mock.patch.object(doctor, "can_write", return_value=False):
             self.assertEqual(self.the_one(WRONG).text, "rolecrawl cannot write to its data, state and cache folders")
@@ -437,16 +447,30 @@ class RateThem(Fixture):
             (found,) = doctor.own_copies()
             self.assertIn("is saved in another encoding", found.each[0])
             with mock.patch.object(files, "read_text", side_effect=PermissionError(13, "Permission denied")):
-                self.assertIn("review.md cannot be read: Permission denied", doctor.mistakes_in("prompts/review.md")[0])
+                self.assertIn("review.md cannot be read: Permission denied", status.mistakes_in("prompts/review.md")[0])
             self.assertEqual(doctor.copies_to_mend(), ["your copy of prompts/review.md"])
             (mine / "prompts" / "review.md").unlink()
             (mine / "data").mkdir()
-            for name, said in (("models.toml", "models.toml has a mistake on line 1"), ("companies.json", "line 1")):
-                files.write_text(mine / "data" / name, '{"')
+            for name, text, said in (
+                ("models.toml", '{"', "models.toml has a mistake on line 1"),
+                ("models.toml", 'prices = ["a"]', "prices as a list in place of [prices]"),
+                (
+                    "models.toml",
+                    '[prices.openai]\n"a-model" = { input = "2.0" }',
+                    "is not a number, for a-model of openai",
+                ),
+                ("gap-labels.toml", "[gaps]\n", "gap-labels.toml has no [same_tool]"),
+            ):
+                files.write_text(mine / "data" / name, text)
                 (found,) = doctor.own_copies()
                 self.assertEqual((found.mark, found.text), (WRONG, f"your own copy of data/{name} has a mistake"))
                 self.assertIn(said, found.each[0])
+                (same,) = status.mistaken_lists()
+                self.assertEqual(status.in_two(found.each[0])[0], same.what)
+                self.assertIn(same.fix, (found.fix, status.in_two(found.each[0])[1]))
                 (mine / "data" / name).unlink()
+            files.write_text(mine / "data" / "companies.json", '{"')  # which rolecrawl reads only as it ships
+            self.assertEqual(doctor.own_copies(), [])
 
     def test_your_old_research_deep_prompt_is_named_with_what_replaced_it_and_left_in_place(self) -> None:
         old = self.root / research.OLD_DEEP_PROMPT
@@ -607,7 +631,7 @@ class EveryDay(Fixture):
         self.not_scheduled()
         self.system = NOTHING_SET_UP._replace(watcher=True)  # as compose.yaml starts it
         with (
-            mock.patch.object(schedule, "in_image", return_value=True),
+            mock.patch.object(systems, "in_image", return_value=True),
             mock.patch.object(render, "browser", side_effect=render.RenderError("none")),
             mock.patch.object(schedule, "cron_runs", side_effect=AssertionError),
         ):
@@ -754,7 +778,7 @@ class ForABugReport(Fixture):
             mock.patch.object(files, "read_env", return_value=({"ANTHROPIC_API_KEY": "fake-key-corvette"}, [])),
             mock.patch.object(schedule, "cron_runs", return_value=[f"0 7 * * * {self.home}/rolecrawl run"]),
             mock.patch.object(doctor, "can_write", return_value=False),
-            mock.patch.object(common, "long_run", return_value=(NOW.timestamp() - 90_000, 4711)),
+            mock.patch.object(work_marks, "long_run", return_value=(NOW.timestamp() - 90_000, 4711)),
         ):
             for groups in ((self.cfg, [problem]), (self.cfg, [])):
                 said = self.report(groups)
@@ -830,7 +854,7 @@ class AtTheEndOfSetup(Fixture):
 
         def begin() -> bool:
             if going := next(begins, True):
-                self.work = self.work or common.start_work("watcher")
+                self.work = self.work or work_marks.start_work("watcher")
             return going
 
         with (
@@ -845,7 +869,7 @@ class AtTheEndOfSetup(Fixture):
         self.not_scheduled()
         self.system = NOTHING_SET_UP._replace(watcher=True)
         with (
-            mock.patch.object(schedule, "in_image", return_value=True),
+            mock.patch.object(systems, "in_image", return_value=True),
             contextlib.redirect_stderr(io.StringIO()) as out,
         ):
             self.assertEqual(doctor.at_the_end_of_init(self.cfg), [])

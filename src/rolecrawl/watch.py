@@ -41,12 +41,13 @@ A note is left alone until it has been still for a few seconds, so a sync tool h
 writing it. Your own moves always win: a status is only changed if it is still the one the
 work started from.
 
-When config.toml or the key file changes, it reads both again once no card is being worked on.
-While config.toml has a mistake it keeps the settings from before, and tells you.
+When config.toml, your places.toml or the key file changes, it reads them again once no card is being
+worked on. While one of the first two has a mistake it keeps the settings from before, and tells you.
 """
 
 from __future__ import annotations
 
+import argparse
 import logging
 import os
 import re
@@ -59,7 +60,9 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from . import (
@@ -67,52 +70,49 @@ from . import (
     binned,
     cards,
     check_docs,
-    collect,
     draft,
+    evidence_file,
+    figures,
     files,
+    listings,
     llm,
     names,
     notify,
+    pace,
+    pay,
+    places,
     rename,
     restructure,
     roles,
     run,
+    settings,
     spent,
     ui,
     undo,
     verify_claims,
+    wanted_jobs,
     yaml_text,
 )
-from .collect import Outcome, text_helps
-from .common import (
-    HUNG_AFTER,
-    LOGS,
-    Config,
-    DamagedError,
-    Plain,
-    StateBusyError,
-    change_note,
-    config,
-    config_path,
-    end_work,
-    finish_writes,
-    forget_closed_sites,
-    forget_work,
-    keep_settings,
-    load_state,
-    note_lock,
-    read_config,
-    save_state,
-    setup_logging,
-    start_work,
-    start_work_soon,
-    work_on,
-)
-from .liveness import frontmatter, set_field
-from .names import Reason, short
-from .publish import tell_hung_run, write_status, write_watcher_status
+from .log_lines import setup_logging
+from .names import Plain, Reason, short
+from .one_advert import Outcome, text_helps
+from .saved_files import LOGS, DamagedError, StateBusyError, load_state, note_lock, save_state
 from .schedule import day_list, slots
-from .status import no_column_why
+from .settings_file import Config, config, config_path, keep_settings, read_config
+from .status import (
+    no_column_why,
+    tell_hung_run,
+    tell_mistaken_lists,
+    trouble,
+    write_no_start,
+    write_status,
+    write_watcher_status,
+)
+from .unfinished_notes import finish_writes
+from .vault_files import change_note
+from .web import forget_closed_sites
+from .work_marks import HUNG_AFTER, end_work, forget_work, start_work, start_work_soon, work_on
+from .yaml_text import frontmatter, set_field
 
 log = logging.getLogger("watch")
 POLL = 2.0  # seconds between looks at the board
@@ -122,13 +122,14 @@ SAY_IT_WAITS = 10 * 60.0  # seconds new research waits for its notes, a held fil
 AWAY_FOR = 10 * 60.0  # seconds the vault is away before you are told that a run waits for it
 DATE_AGAIN = 60.0  # seconds before it is tried again to write the day you applied in a note
 KNOWN_WITHIN = 60 * 60.0  # seconds that forgetting the roles that are gone waits for a card nothing is known of
+JUDGE_AGAIN = 60.0  # seconds before settings with a mistake are read again, though no file has another time or size
 SETTLE = 3.0  # a note changed more recently than this may still be syncing, and config.toml may still be being saved
 NO_COLUMN_AFTER = 60.0  # seconds a card has a status that no column has before you are told, as you may be typing it
 ARCHIVE_AFTER = (
     60.0  # a card stays in Not applying this long before its role is archived, so a slip can be dragged back
 )
 TELL_BY = 10 * 60.0  # seconds after which you are told of cards that could not be added, though others still are
-PAUSE = 30 * 60  # seconds to hold new drafts and adds after Claude couldn't be reached, before asking it again
+PAUSE = 30 * 60  # seconds to hold new drafts and adds after the AI couldn't be reached, before asking it again
 QUOTED = re.compile(r" \(.*\)", re.DOTALL)  # in a reason: when a limit resets, which changes, or the name of a command
 # The work that waits for the AI, each kind apart, and the steps it goes through, for the models it asks (llm.chosen).
 # Claude's plans have limits for one family of models: with Opus at its limit, a card is still added with Sonnet.
@@ -154,7 +155,7 @@ TO_ADD, ADDING, ADD_FAILED, ADDED = names.TO_ADD, names.ADDING, names.ADD_FAILED
 STAY = {names.DRAFT_WAITING: TO_DRAFT, names.ADD_WAITING: TO_ADD}
 SHORTLISTED = names.SHORTLISTED
 
-# What a stub's why_failed says, in fixed words that quote nothing from the advert or from Claude.
+# What a stub's why_failed says, in fixed words that quote nothing from the advert or from the AI.
 # The short form of each is what an alert says after the card's name.
 NO_LINK = Reason(
     f"Paste the advert's link into {names.ADVERT.label}. Paste its text below if the page cannot be read.",
@@ -179,8 +180,9 @@ INTERRUPTED = Reason(
 )
 CARD_SAYS = "the card says why."  # of a reason that watch.json has from a rolecrawl that saved no short form of it
 PASTE = f" Paste the advert's text below the properties, then move the card back into {TO_ADD}."
+OR_WAIT = f" To go ahead now, {PASTE[1].lower()}{PASTE[2:]} Or wait until then, and move it back."
 ONCE_REACHED = f" Then move the card back into {TO_ADD}."
-# A busy lock is tried again at the next look, but each try repeats Claude's review and research before it
+# A busy lock is tried again at the next look, but each try repeats the AI's review and research before it
 # meets the lock. So a card that meets it this many times in a row fails.
 BUSY_LIMIT = 3
 # A role's folder Windows refuses to move this long, by the watcher's own clock, is held for good: a file left open,
@@ -224,14 +226,14 @@ def failed_in_short(out: draft.Outcome) -> str:
 
 @dataclass
 class Wait:
-    """One kind of work that waits for Claude."""
+    """One kind of work that waits for the AI."""
 
     until: float = 0.0  # no new work of this kind before it
     for_the_day: bool = False  # whether that is for the day's limit of calls, which a raised limit ends
-    why: str = ""  # for the status note, until Claude answers again
+    why: str = ""  # for the status note, until the AI answers again
     # The reason you were last told, until this work ends or no card needs it, so one that lasts for days is told once
     told: str = ""
-    asked: Future[llm.UnavailableError | None] | None = None  # whether Claude answers, asked when a pause is over
+    asked: Future[llm.UnavailableError | None] | None = None  # whether the AI answers, asked when a pause is over
 
 
 class Watcher:
@@ -482,19 +484,25 @@ class Watcher:
     # ---------- your settings, when they change ----------
 
     def new_settings(self) -> None:
-        """Use config.toml and the key file as they are now, once one has changed and no card is being worked on.
+        """Use config.toml, your own LISTS and the key file as they are now, once one has changed and no card is worked on.
 
         No other card is started while they wait, or it would be made with settings you have replaced. With a mistake
-        in config.toml the settings from before stay in use, which Status.md and one alert say.
+        in config.toml or a list all that was in use stays, which Status.md and one alert say at once, and no run
+        starts until it is right.
         """
         if not self.settings.changed(self.clock()):
             return
         try:
-            cfg = read_config()
+            cfg, tables = as_they_are()
         except (OSError, ValueError, SystemExit) as e:
+            saved = self.settings.waiting  # or else the same files are only read again
             self.settings.taken()
-            self.tell_settings_wrong(getattr(e, "summary", str(e)))  # which quotes nothing of yours
+            self.settings.judged = self.clock()
+            self.tell_settings_wrong(getattr(e, "summary", str(e)), saved)  # which quotes nothing of yours
             return
+        if self.settings.wrong:  # a run that waited for this reads them for itself, so it need not wait for the work
+            log.info("your settings have no mistake any more")
+            self.settings.wrong = ""
         if self.drafting or self.adding or self.again:
             if not self.settings.said_wait:
                 log.info(
@@ -502,13 +510,14 @@ class Watcher:
                     "started until then"
                 )
             self.settings.said_wait = True
+            self.settings.read = []  # not in use yet, also when a mistake went without another time or size
             return
         self.settings.taken()
-        if self.settings.wrong:
-            log.info("config.toml has no mistake any more")
-            self.settings.wrong = ""
         before, self.settings.keys = self.settings.keys, self.keys_now()
-        if cfg != self.cfg or self.settings.keys != before:
+        moved = any(vars(module).get(name) != table for module, made in tables for name, table in made.items())
+        if moved or cfg != self.cfg or self.settings.keys != before:
+            for module, made in tables:
+                vars(module).update(made)
             self.use(cfg)
 
     def keys_now(self) -> dict[str, str]:
@@ -522,7 +531,7 @@ class Watcher:
         """Work with these settings from now on, as a watcher that is started again would."""
         before, self.cfg = self.cfg, cfg
         keep_settings(cfg)
-        for module in (collect, check_docs, verify_claims):
+        for module in (wanted_jobs, check_docs, verify_claims):
             module.forget_settings()
         log.info("Your settings changed, and are in use from now on.")
         if cfg.get("draft_workers") != before.get("draft_workers"):
@@ -540,18 +549,22 @@ class Watcher:
         self.unchecked.clear()
         self.shown = None
 
-    def tell_settings_wrong(self, why: str) -> None:
-        """Say in the log, in Status.md and in one alert that config.toml cannot be used, in words that quote none of it."""
-        first = not self.settings.wrong
+    def tell_settings_wrong(self, why: str, saved: bool = True) -> None:
+        """Say in the log, in Status.md and in one alert that your settings cannot be used, in words that quote none.
+
+        The log has it once for each time that you `saved` them, and when the reason is another one.
+        """
+        first, said = not self.settings.wrong, self.settings.wrong
         self.settings.wrong = (
             "Your last change is not in use, and the settings from before still are. The runs stop until it is put "
             f"right. {why}"
         )
-        log.warning("%s", self.settings.wrong)
+        if saved or self.settings.wrong != said:
+            log.warning("%s", self.settings.wrong)
         if first:
-            other = (
-                "Your last change to config.toml cannot be used. No run starts until it is right. Status.md says why."
-            )
+            folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
+            file = next((f"{name}.toml" for name in LISTS if f"{name}.toml" in why), folder)
+            other = f"Your last change to {file} cannot be used. No run starts until it is right. Status.md says why."
             notify.send(self.cfg, names.ALERT + names.SETTINGS_WRONG, short(why, other))
 
     def show(self) -> None:
@@ -621,7 +634,7 @@ class Watcher:
         back = self.moved_back(index, name, status, text, st, now)
         self.fill_in_applied(index, name, st, now)
         self.check_column(index, name, status, st, now)
-        if cards.again(name)[1] is not None:  # Claude has answered, and the notes do not have it yet
+        if cards.again(name)[1] is not None:  # the AI has answered, and the notes do not have it yet
             self.research_again(index, name, status)
             # A held file holds up no other move than a draft, which would use the research from before
             if name not in self.again_at or status in (TO_ADD, ADDING, TO_DRAFT):
@@ -937,7 +950,7 @@ class Watcher:
         """
         never = float("-inf")
         again = self.unmarked.get(name, never)
-        if (status not in binned.SENT and name not in self.unmarked) or self.clock() < again:
+        if (status not in names.SENT and name not in self.unmarked) or self.clock() < again:
             return
         try:
             binned.mark(self.cfg, name)
@@ -1109,8 +1122,11 @@ class Watcher:
         self.save(from_old=self.from_old)
 
     def save(self, **changes: Any) -> None:
-        """Change what watch.json holds, one thread at a time."""
-        with self.saving:
+        """Change what watch.json holds, one thread at a time, and never while init changes it too (rename.apply).
+
+        `saving` is always taken first, and never by code that holds the state lock, so the two never wait on each other.
+        """
+        with self.saving, note_lock():
             save_state("watch.json", watch_state() | changes)
 
     def archive(self, folder: Path) -> None:
@@ -1175,7 +1191,7 @@ class Watcher:
         log.info("%s: edited draft %s", folder.name, "passes" if out.ok else f"fails: {failed(out)}")
 
     def finished(self) -> None:
-        """Report each draft that has ended: tell you about a failure, and pause once if Claude can't be reached."""
+        """Report each draft that has ended: tell you about a failure, and pause once if the AI can't be reached."""
         for name, future in list(self.drafting.items()):
             if not future.done():
                 continue
@@ -1257,7 +1273,7 @@ class Watcher:
         return True
 
     def wait_for_claude(self, kind: str, why: str, for_the_day: bool = False) -> None:
-        """Hold new work of this kind for PAUSE: Claude is out of reach. Said once for each reason, however long it lasts.
+        """Hold new work of this kind for PAUSE: the AI is out of reach. Said once for each reason, however long it lasts.
 
         For the day's limit of calls (`for_the_day`, from the error's type), every kind is held until
         midnight instead, so the limit is never tried again every half hour.
@@ -1278,7 +1294,7 @@ class Watcher:
         notify.send(self.cfg, names.ALERT + what, f"{short(why, llm.COULD_NOT)} {then}")
 
     def held_back(self) -> tuple[str, str]:
-        """Which work waits for Claude, in the words of its alert, and why. The reason is empty while none does."""
+        """Which work waits for the AI, in the words of its alert, and why. The reason is empty while none does."""
         now = time.time()
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
@@ -1286,7 +1302,7 @@ class Watcher:
         return what, " ".join(dict.fromkeys(held.values()))
 
     def out_of_reach(self, kind: str) -> bool:
-        """Whether a card has to wait for Claude: during a pause, and after it until a short question is answered.
+        """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.
 
         The question comes before any card is moved. So while a limit lasts for days, the vault is left alone.
         """
@@ -1303,12 +1319,12 @@ class Watcher:
         return True
 
     def answered(self) -> None:
-        """Start work again once Claude has answered its question, or hold it for another PAUSE."""
+        """Start work again once the AI has answered its question, or hold it for another PAUSE."""
         adds = self.adding or self.again  # these two take turns
         at_work = {DRAFTS: self.drafting, FIRST: self.drafting, ADDS: adds, AGAIN: adds}
         for kind, wait in self.waits.items():
             if wait.asked is None:
-                if time.time() >= wait.until and not at_work[kind]:  # no card needed Claude for it at this look
+                if time.time() >= wait.until and not at_work[kind]:  # no card needed the AI for it at this look
                     wait.why = wait.told = ""
                 continue
             if not wait.asked.done():
@@ -1321,7 +1337,7 @@ class Watcher:
             wait.why = ""
 
     def worked(self, kind: str) -> None:
-        """Forget the reason you were told, as Claude did its part. During a pause it stays: that work began before it."""
+        """Forget the reason you were told, as the AI did its part. During a pause it stays: that work began before it."""
         if time.time() >= self.waits[kind].until:
             self.waits[kind].told = ""
 
@@ -1484,7 +1500,7 @@ class Watcher:
     def start_adding(self, stub: Path, text: str) -> None:
         """Move a settled stub to Adding and add it, or to Add failed when it gives no link.
 
-        It waits while another stub is added, while Claude is out of reach, and while a check before
+        It waits while another stub is added, while the AI is out of reach, and while a check before
         work stops, which it says once in an alert.
         """
         advert = advert_of(text)
@@ -1497,7 +1513,7 @@ class Watcher:
             return
         try:
             run.stop_for_flat_notes(self.cfg)
-            run.stop_for_unfilled_evidence(self.cfg)
+            evidence_file.stop_for_unfilled_evidence(self.cfg)
         except SystemExit as e:
             self.wait_to_add(e.code)
             return
@@ -1575,18 +1591,18 @@ class Watcher:
                 self.save(not_added=why)
 
     def finished_adding(self) -> None:
-        """Report the add that has ended, if it has: an alert for a failure, a pause for Claude."""
+        """Report the add that has ended, if it has: an alert for a failure, a pause for the AI."""
         if self.adding is None or not self.adding[1].done():
             return
         stub, future = self.adding
         self.adding = None
         try:
             out = future.result()
-        except BaseException:  # it may have paid for Claude's review, so it fails rather than being tried again
+        except BaseException:  # it may have paid for the AI's review, so it fails rather than being tried again
             log.exception("adding %s ended without a result", stub.name)
             out = end(stub, ADD_FAILED, UNEXPECTED)
         self.owe(stub.name, out.due and out.due | {"advert": self.adding_advert, "told": out.ended == ADD_FAILED})
-        if out.ended in (BUSY, STOPPED, AWAY):  # each can come after Claude's review, which is paid for: counted
+        if out.ended in (BUSY, STOPPED, AWAY):  # each can come after the AI's review, which is paid for: counted
             self.busy[stub] = self.busy.get(stub, 0) + 1
         else:  # a success, another failure or an outage ends a run of busy locks and stops
             self.busy.pop(stub, None)
@@ -1755,8 +1771,35 @@ def draft_pool(cfg: Config) -> ThreadPoolExecutor:
     return ThreadPoolExecutor(workers(cfg), thread_name_prefix="draft")
 
 
+# The lists of your own that a card needs. Of the others, models.toml is read at each use, and gap-labels.toml is for
+# calibrate alone.
+LISTS = ("hosts", "market-pay", "places", "tools")
+
+
+def as_they_are() -> tuple[Config, list[tuple[ModuleType, dict[str, Any]]]]:
+    """config.toml as it is now, and what each module makes of your LISTS. Nothing of it is in use yet.
+
+    A mistake in any raises, also when places.toml only lacks what the country in config.toml needs.
+    """
+    of_places = places.tables(ref := places.read())
+    try:
+        cfg = read_config(ref)
+    except settings.ConfigError:
+        with suppress(settings.ConfigError):  # right by the tables in use? Then places.toml has lost what it names
+            places.country(read_config(), ref)
+        raise
+    places.country(cfg, ref)
+    return cfg, [
+        (places, of_places),
+        *((module, module.tables(of_places)) for module in (figures, listings)),
+        (pace, {"HOSTS": files.reference("hosts")}),
+        (pay, {"_MARKET": files.reference("market-pay")}),
+        (verify_claims, verify_claims.tables(files.reference("tools"))),
+    ]
+
+
 class SettingsFiles:
-    """config.toml and the key file as the watcher last read them, to see when one has changed.
+    """config.toml, your own LISTS and the key file as the watcher last read them, to see when one has changed.
 
     Made before config.toml is first read, so a change made while the watcher starts is seen.
     """
@@ -1765,6 +1808,7 @@ class SettingsFiles:
         self.read = self.last = self.stamps()  # when the settings were taken from them, and at the last look
         self.since = 0.0  # when, by the watcher's clock, they were first seen as they were at the last look
         self.keys = files.read_env(files.env_file())[0] or {}  # what the key file held
+        self.judged = 0.0  # when, by the watcher's clock, a mistake was last found in them
         self.said_wait = False  # whether the log says that this change waits for the work in progress
         self.wrong = ""  # why config.toml as it is now cannot be used, for Status.md
 
@@ -1772,7 +1816,8 @@ class SettingsFiles:
     def stamps() -> list[tuple[int, int] | None]:
         """The time and size of each, or None for one that is not there."""
         found: list[tuple[int, int] | None] = []
-        for path in (config_path(), files.env_file()):
+        lists = (files.user_dir() / "data" / f"{name}.toml" for name in LISTS)
+        for path in (config_path(), *lists, files.env_file()):
             try:
                 st = path.stat()
             except OSError:
@@ -1787,10 +1832,15 @@ class SettingsFiles:
         return self.last != self.read
 
     def changed(self, clock: float) -> bool:
-        """Whether one has changed since it was read, and both have been still for SETTLE: one may be half saved."""
+        """Whether one has changed since it was read, and all have been still for SETTLE: one may be half saved.
+
+        After a mistake they count as changed once in JUDGE_AGAIN too. A file that could not be read for a moment, or
+        whose rights you put right, has the time and size that it had.
+        """
         if (now := self.stamps()) != self.last:
             self.last, self.since = now, clock
-        return self.waiting and clock - self.since >= SETTLE
+        again = bool(self.wrong) and clock - self.judged >= JUDGE_AGAIN
+        return (self.waiting or again) and clock - self.since >= SETTLE
 
     def settling(self, clock: float) -> bool:
         """Whether one changed a moment ago, and may be half saved."""
@@ -1961,7 +2011,7 @@ def add_card(
     Runs in the adding pool. The stub's new status and its properties go in one write, and only
     while it is still in Adding, so a card you moved meanwhile stays where you put it. `busy_before`
     is how many times in a row it met a busy lock or a stop: at BUSY_LIMIT it fails instead of going back.
-    `reviewed` is called once Claude's review is paid for, and `spend` with the role's Index note, before the card is
+    `reviewed` is called once the AI's review is paid for, and `spend` with the role's Index note, before the card is
     moved to Added.
     """
     forget_closed_sites()  # the watcher runs for weeks, and each add is a new try
@@ -1979,7 +2029,11 @@ def add_card(
     except files.PathTooLong as e:  # Windows cannot hold the role's folder: trying again would change nothing
         log.error("adding %s stopped: %s", stub.name, e.code)
         return end(stub, ADD_FAILED, TOO_LONG)  # in fixed words: the path names the role, and holds backslashes
-    except SystemExit as e:  # a check before work made again, or a stop after Claude's review
+    except DamagedError as e:  # its words say which saved file, and what to do. A property cannot hold a backslash
+        log.error("adding %s stopped: %s", stub.name, e)
+        why = f"{e} Then move the card back into {TO_ADD}.".replace("\\", "/")
+        return end(stub, ADD_FAILED, Reason(why, f"{e.short} The card says what to do."))
+    except SystemExit as e:  # a check before work made again, or a stop after the AI's review
         if busy_before + 1 >= BUSY_LIMIT:  # it may come after the review, so it is not tried without end
             log.error("adding %s stopped %d times in a row: %s", stub.name, BUSY_LIMIT, e.code)
             return end(stub, ADD_FAILED, CHECK_STOPPED)
@@ -1996,7 +2050,8 @@ def add_card(
         return end(stub, ADDED, f"{r.outcome}: {r.index.parent.name}", {names.ADDED_LINK.key: link})
     problem = r.problem or UNEXPECTED
     if text_helps(r.read) and not card.text:
-        problem = Reason(problem + PASTE, short(problem))  # pasting the text of a page nobody could read gets round it
+        # pasting the text of a page nobody could read gets round it
+        problem = Reason(problem + (OR_WAIT if r.resting else PASTE), short(problem))
     elif r.read == Outcome.UNREACHED:
         problem = Reason(problem + ONCE_REACHED, short(problem))
     return end(stub, ADD_FAILED, problem)
@@ -2047,7 +2102,7 @@ def back_to_to_add(stub: Path, ended: str, why: str) -> AddEnded:
     """Put a stub back in To add, unchanged but for its status, and say why.
 
     When the card was moved or renamed meanwhile it is left as it is, and `ended` still says why the
-    work stopped, so a Claude outage pauses adding whatever became of the card.
+    work stopped, so an outage of the AI pauses adding whatever became of the card.
     """
     try:
         if draft.set_status(stub, TO_ADD, only_from=ADDING):
@@ -2058,20 +2113,6 @@ def back_to_to_add(stub: Path, ended: str, why: str) -> AddEnded:
     except (OSError, ValueError):  # left in Adding: a later look puts it back, and this try still counts
         log.exception("%s could not be put back in %s; trying again", stub.name, TO_ADD)
     return AddEnded(ended, why)
-
-
-def restore() -> None:
-    """./rolecrawl restore "<Company>": bring a role back from Archive/ to the board, as Shortlisted."""
-    ap = ui.parser(
-        f"Bring a role you moved to {NOT_APPLYING} back to the board, as {names.SHORTLISTED}.",
-        [f'{files.program()} restore "Acme"'],
-    )
-    ap.add_argument("role", help="a company's name, or any unique part of the archived role's folder name")
-    args = ap.parse_args()
-    cfg = config()
-    roles.stop_without_vault(cfg)
-    target = roles.restore(cfg, args.role)
-    ui.ok(f"Restored {target.name}", f"it's back on the board under {names.SHORTLISTED}")
 
 
 def beat(runs: bool, looked: float = 0.0) -> None:
@@ -2094,7 +2135,8 @@ def last_look() -> float:
         return 0.0
 
 
-def main() -> None:
+def options() -> argparse.Namespace:
+    """The watcher's options from the command line."""
     ap = ui.parser(
         __doc__.splitlines()[0],
         [
@@ -2104,9 +2146,26 @@ def main() -> None:
     )
     ap.add_argument("--runs", action="store_true", help="also start the daily run at run_times")
     ap.add_argument("--once", action="store_true", help="look once, wait for the work that starts, then stop")
-    args = ap.parse_args()
+    return ap.parse_args()
+
+
+def cannot_start(mistakes: dict[str, str]) -> None:
+    """Say that nothing watches the board until these lists of your own are right. cli.run ends the command."""
+    args = options()  # first, as in run.cannot_start
+    if run.attended():
+        return
+    setup_logging(LOGS / "watch.log")
+    if cfg := trouble()[0]:
+        until = f"Nothing acts on your cards{', and no run starts,' if args.runs else ''} until then."
+        alert = partial(tell_mistaken_lists, cfg, mistakes, until)
+        run.each_way({"an alert": alert, "Status.md": partial(write_no_start, cfg, mistakes)})
+
+
+def main() -> None:
+    args = options()
     setup_logging(LOGS / "watch.log")
     read = SettingsFiles()
+    read.read = []  # your LISTS were read while the modules loaded, so the first look reads all of them again
     cfg = config()
     if (work := start_work_soon("watcher")) is None:
         sys.exit(

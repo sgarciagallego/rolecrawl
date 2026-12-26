@@ -1,4 +1,4 @@
-"""Stage 2, gate: drop listings that break a hard rule, then rank the rest for review.
+"""Stage 2, filter: drop listings that break a hard rule, then rank the rest for review.
 
 No AI here, so this stage is cheap and repeatable. It only drops a listing when a rule is
 clear from the title, location or advert text. Judging must-haves against the evidence is
@@ -16,15 +16,16 @@ from itertools import islice
 from typing import Any
 
 from . import figures, places
-from .common import Config, Job, key
+from .listings import Job, key
 from .settings import NEVER, each_regex, kinds_named, matcher, plain, title_matcher, words_regex
+from .settings_file import Config
 
 # Full-time in plain() words. "Full or part time" is both.
 FULL_TIME = re.compile(r"\bfull(?: ?time| (?:or |and |\| )?part ?time)\b|\btemps (?:plein|complet)\b")
 # Other words that a job board's field has for permanent. Outside it, "unlimited" is mostly about holiday.
 ALSO_PERMANENT = re.compile(r"\b(?:perm|unlimited|indefinite|open ended)\b")
 # The one way an advert's text names this job's terms for sure: a kind just before a word for the job, or its IR35
-# status. "Our interns", "a smart contract", pay by the day and pay by the hour are left for Claude to judge.
+# status. "Our interns", "a smart contract", pay by the day and pay by the hour are left for the AI to judge.
 TERMS = re.compile(
     r"(?<!smart )\b(?:(?P<kind>permanent|contract|freelance|fixed[- ]term|part[- ]time) "
     r"(?:role|position|contract|basis|engagement)|(?:inside|outside) ir35)\b",
@@ -48,6 +49,7 @@ REMOTE_ANYWHERE = ("remote", "anywhere", "worldwide", "work from home", "distrib
 REMOTE_PLACE = re.compile(r"remote|work(?:ing)? from home|\bwfh\b|\bhome-?office\b|t[e\u00e9]l[e\u00e9]travail", re.I)
 HYBRID = re.compile(r"\bhybrid\b|on-?site", re.I)
 ONSITE = re.compile(r"on-?site|in[- ]office|office[- ]based|in[- ]person", re.I)
+EITHER_WAY = re.compile(r"\bhybrid(?: or |\s?/\s?)on-?site\b|\bon-?site(?: or |\s?/\s?)hybrid\b", re.I)
 NUMBER = r"([1-5]|one|two|three|four|five)"
 # "3 days a week in the office", "in the office two days per week", "2 days a week on-site"
 OFFICE_DAYS = re.compile(
@@ -503,7 +505,12 @@ def in_reach(loc: str, r: Rules) -> bool:
 
 
 def office_way(loc: str) -> str:
-    """What a location says of the days in an office, by the word that work_setup has for it, or "" when nothing."""
+    """What a location says of the days in an office, by the word that work_setup has for it.
+
+    It is "" when it says nothing, or offers both ways, as then nobody who takes one of them should lose the role.
+    """
+    if EITHER_WAY.search(loc):
+        return ""
     if re.search(r"\bhybrid\b", loc, re.I):
         return "hybrid"
     return "on-site" if ONSITE.search(loc) else ""
@@ -543,8 +550,8 @@ def other_employment(j: Job, accepted: set[str]) -> set[str]:
     """The kinds of employment that the advert surely names, when you accept none of them (employment_types).
 
     The board's field comes first. The text is read when the field names no kind of contract, or lists full-time as a
-    choice of its own ("Full-time, Contract"), which is often a permanent job. Anything less sure passes, and Claude
-    reads it next. The title is left to Claude too: "Contract Automation" can be what the job is about.
+    choice of its own ("Full-time, Contract"), which is often a permanent job. Anything less sure passes, and the AI
+    reads it next. The title is left to the AI too: "Contract Automation" can be what the job is about.
     """
     field, text = ALSO_PERMANENT.sub("permanent", plain(j["employment"])), j["text"]
     named = kinds_named(field)

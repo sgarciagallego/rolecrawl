@@ -32,9 +32,11 @@ from types import ModuleType
 from typing import Any
 from unittest import mock
 
-from rolecrawl import common, files
+from rolecrawl import connections, files, job_boards, job_feeds, web
+from rolecrawl.sources import SourceDownError
+from tests.support import CFG
 
-from .support import section
+from .support import SAVED, platform_board, saved_answers, section
 
 
 def load() -> ModuleType:
@@ -64,12 +66,15 @@ def run(run_id: int, conclusion: str | None, days: float, status: str = "complet
 MAC = "Tests on macos-latest"
 
 
-def job(name: str, conclusion: str | None, started: bool = True, minutes: float = 2) -> dict[str, Any]:
+def job(
+    name: str, conclusion: str | None, started: bool = True, minutes: float = 2, attempt: int = 1
+) -> dict[str, Any]:
     """A job as GitHub lists it. One that never had a machine has no steps, as in the runs GitHub cancelled itself."""
     steps = [{"name": "Set up job", "status": "completed", "conclusion": "success"}] if started else []
     return {
         "name": name,
         "conclusion": conclusion,
+        "run_attempt": attempt,
         "steps": steps,
         "started_at": ago(1),
         "completed_at": ago(1 - minutes / (24 * 60)) if conclusion else None,
@@ -185,7 +190,11 @@ class FakeGitHub:
 
     def get_all(self, path: str, key: str | None = None, **params: object) -> list[Any]:
         answer = self.get(path, **params)
-        return list(answer[key] if key else answer)
+        found = list(answer[key] if key else answer)
+        if key == "jobs" and params.get("filter") != "all":  # GitHub then gives those of the last try alone
+            last = max((j.get("run_attempt", 1) for j in found), default=1)
+            return [j for j in found if j.get("run_attempt", 1) == last]
+        return found
 
     def outside(self, url: str, headers: dict[str, str] | None = None, *, text: bool = False) -> Any:
         self.calls.append(("OUTSIDE", url, headers))
@@ -431,8 +440,11 @@ class RepositoryAudit(unittest.TestCase):
         assert found, f"ci.yml has no job {name}, whose steps this test reads: give it the job's new name"
         return re.split(r"(?m)^      - ", found[0])
 
-    def limits(self, name: str) -> tuple[int, int, list[int]]:
-        """Of a job that runs the tests: its own minutes, the seconds a file of tests has, and each step's minutes."""
+    def limits(self, name: str) -> tuple[int, list[tuple[int, int, bool]]]:
+        """Of a job that runs the tests: its own minutes, and what each step that runs them has.
+
+        That is its minutes, the seconds of a process of tests, and whether one process runs the whole suite there.
+        """
         top, *steps = self.steps(name)
 
         def limit(of: str, where: str) -> int:
@@ -440,8 +452,12 @@ class RepositoryAudit(unittest.TestCase):
             assert value, f"ci.yml: set {of} to a number in {name}, and for each of its steps that runs the tests"
             return int(value[1])
 
-        tests = [limit("timeout-minutes", step) for step in steps if "run_tests.py" in step]
-        return limit("timeout-minutes", top), limit("ROLECRAWL_TEST_WATCHDOG", top), tests
+        watchdog = "ROLECRAWL_TEST_WATCHDOG"
+        return limit("timeout-minutes", top), [
+            (limit("timeout-minutes", step), limit(watchdog, step if watchdog in step else top), "-m unittest" in step)
+            for step in steps
+            if "run_tests.py" in step or "-m unittest" in step
+        ]
 
     def test_the_tests_run_on_macos_on_the_pythons_they_run_on_for_windows(self) -> None:
         windows = re.search(r"python: \[(.*)\]", self.steps("test-windows")[0])
@@ -461,29 +477,34 @@ class RepositoryAudit(unittest.TestCase):
 
     def test_the_tests_on_a_slow_runner_have_time_to_end(self) -> None:
         # The limit is for one file of tests. The longest took 145 seconds with nothing beside it, and the same code
-        # can take half as long again on one runner as on another.
-        for name in ("test-windows", "test-macos"):
-            with self.subTest(name):
-                self.assertGreaterEqual(
-                    self.limits(name)[1],
-                    600,
-                    f"ci.yml: set ROLECRAWL_TEST_WATCHDOG to 600 or more in {name}, or a slow runner is stopped "
-                    "though no test hangs",
-                )
+        # can take half as long again on one runner as on another. The whole suite in one process takes 5 to 7 minutes.
+        for name in ("test", "test-windows", "test-macos"):
+            for _, seconds, one_process in self.limits(name)[1]:
+                least = 900 if one_process else 600
+                with self.subTest(name, one_process=one_process):
+                    self.assertGreaterEqual(
+                        seconds,
+                        least,
+                        f"ci.yml: set ROLECRAWL_TEST_WATCHDOG to {least} or more in {name}, or a slow runner is stopped "
+                        "though no test hangs",
+                    )
 
     def test_a_test_that_hangs_is_named_well_before_ci_stops_the_step_or_the_job(self) -> None:
-        for name in ("test-windows", "test-macos"):
-            minutes, watchdog, steps = self.limits(name)
+        for name in ("test", "test-windows", "test-macos"):
+            minutes, steps = self.limits(name)
             with self.subTest(name):
-                self.assertGreaterEqual(
-                    min(steps) * 60,
-                    watchdog * 2,
-                    f"ci.yml: each step of {name} that runs the tests needs a timeout-minutes of twice "
-                    "ROLECRAWL_TEST_WATCHDOG or more, so a file that starts last and hangs is still named",
-                )
+                for step, seconds, one_process in steps:
+                    self.assertGreaterEqual(
+                        step * 60,
+                        seconds + 180 if one_process else seconds * 2,
+                        f"ci.yml: each step of {name} that runs the tests needs a timeout-minutes of twice "
+                        "ROLECRAWL_TEST_WATCHDOG or more, so a file that starts last and hangs is still named. A step "
+                        "that runs them in one process needs 3 minutes more than it",
+                    )
+                each = [step for step, _, _ in steps]
                 self.assertGreaterEqual(
                     minutes,
-                    sum(steps) + 3,
+                    (max(each) if name == "test" else sum(each)) + 3,  # each Python on Linux runs one of its steps
                     f"ci.yml: the timeout-minutes of {name} needs to be 3 minutes or more above those of its steps "
                     "that run the tests. For macOS, OPTIONAL_MINUTES in scripts/audit.py is the same number",
                 )
@@ -515,6 +536,16 @@ class RepositoryAudit(unittest.TestCase):
 
     def test_a_macos_failure_that_a_later_run_passes_gives_no_finding(self) -> None:
         self.assertEqual(self.ci_runs((run(25, "success", 1), a_mac()), (run(24, "failure", 4), a_mac("failure"))), {})
+
+    def test_a_macos_failure_stays_a_finding_when_the_next_try_of_that_run_had_no_mac(self) -> None:
+        jobs = [job(MAC, "failure"), job(MAC, "cancelled", started=False, attempt=2)]
+        for order in (jobs, jobs[::-1]):  # GitHub does not say which try it lists first
+            found = self.ci_runs((run(24, "failure", 1), {"jobs": order}), (run(11, "success", 8), a_mac()))
+            self.assertEqual(list(found), ["optional:Tests%20on%20macos-latest:failed"])
+
+    def test_a_macos_failure_that_the_next_try_of_that_run_passes_gives_no_finding(self) -> None:
+        jobs = {"jobs": [job(MAC, "failure"), job(MAC, "success", attempt=2)]}
+        self.assertEqual(self.ci_runs((run(24, "success", 1), jobs)), {})
 
     def test_no_mac_in_fifteen_days_is_a_finding(self) -> None:
         waited = (run(24, "failure", 1), a_mac("cancelled", started=False))
@@ -1270,8 +1301,9 @@ def unreached(cause: OSError) -> urllib.error.URLError:
 
     with mock.patch.object(socket, "getaddrinfo", look_up), mock.patch.object(socket, "socket") as made:
         made.return_value.connect.side_effect = cause
+        made.return_value.__enter__.return_value = made.return_value
         try:
-            common.connect_public(("example.com", 443))
+            connections.connect_public(("example.com", 443))
         except OSError as e:
             return urllib.error.URLError(e)
     raise AssertionError("connect_public made a connection")
@@ -1550,6 +1582,15 @@ class PlatformsAudit(unittest.TestCase):
         self.assertEqual(sorted(found), ["feed:remotive", "platform:ashby", "platform:lever"])
         self.assertIn("1 of 1 `not there`", found["platform:ashby"])
         self.assertIn("6 of 6 `answered with no advert`", found["platform:lever"])
+        self.assertIn("its reader in `src/rolecrawl/ats_lever.py`", found["platform:lever"])
+        self.assertIn(f"`src/rolecrawl/{Path(job_feeds.__file__).name}`", found["feed:remotive"])
+
+    def test_a_finding_names_a_file_that_reads_the_platform(self) -> None:
+        from rolecrawl import ats
+
+        for platform in ats.READERS:
+            with self.subTest(platform):
+                self.assertTrue((files.ROOT / audit.reader(platform).strip("`")).is_file())
 
     def test_job_boards_that_stop_partway_are_a_finding_when_most_do(self) -> None:
         """As when a second answer that a reader needs is gone: the adverts that did come in would hide it."""
@@ -1573,14 +1614,11 @@ class PlatformsAudit(unittest.TestCase):
 
     def test_what_each_reader_gives_today_is_no_finding(self) -> None:
         """Else a part that a platform never gave would be a finding every day."""
-        from tests.test_collect import BOARD_LISTINGS
-
-        for platform, listings in BOARD_LISTINGS.items():
+        for platform in SAVED:
+            listings, _ = platform_board(platform, saved_answers(platform))
+            assert isinstance(listings, list), listings
             boards = [f"b{n}" for n in range(3)]
-            dated = (
-                {"date": "2026-12-01"} if platform == "workday" else {}
-            )  # a real answer has a day, and the saved not
-            adverts = [{**listing, **dated, "co": b} for b in boards for listing in listings]
+            adverts = [{**listing, "co": b} for b in boards for listing in listings]
             health = {f"{platform}:{b}": {"count": len(listings), "ok": True} for b in boards}
             with self.subTest(platform):
                 expected = [f"platform-open:{platform}"] if platform in audit.CLOSED else []
@@ -1592,6 +1630,7 @@ class PlatformsAudit(unittest.TestCase):
         found = self.found([], {"ashby:a": lost, "ashby:b": lost, "remotive": lost})
         self.assertEqual(sorted(found), ["feed-left-out:remotive", "platform-left-out:ashby"])
         self.assertIn("2 of 2 `answered with adverts it could not read`", found["platform-left-out:ashby"])
+        self.assertIn(f"`src/rolecrawl/{Path(job_feeds.__file__).name}`", found["feed-left-out:remotive"])
         self.assertIn("remotive: 0 adverts", self.ctx.said[-1])
         some = {"count": 66, "ok": True, "left_out": 34, "usable": 66}
         health = {"ashby:a": some, "ashby:b": lost, "ashby:c": some, "ashby:d": lost, "ashby:e": some}
@@ -1606,10 +1645,10 @@ class PlatformsAudit(unittest.TestCase):
         self.assertEqual(list(found), ["platform-open:smartrecruiters"])
 
     def test_a_platform_that_refuses_githubs_network_is_listed_unless_its_answer_changed(self) -> None:
-        refused = {"count": 0, "ok": False, "why": str(common.Refusal.BUSY)}
+        refused = {"count": 0, "ok": False, "why": str(web.Refusal.BUSY)}
         self.assertEqual(self.found([], {"workday:a": refused, "workday:b": {"count": 0, "ok": True}}), {})
         self.assertIn("workday: it can refuse GitHub's network", self.ctx.unchecked[0])
-        self.assertEqual(audit.CHANGED, (common.Refusal.GONE, common.Refusal.ODD))
+        self.assertEqual(audit.CHANGED, (web.Refusal.GONE, web.Refusal.ODD))
         for why in audit.CHANGED:
             changed = {"count": 0, "ok": False, "why": why}
             with self.subTest(why):
@@ -1623,6 +1662,84 @@ class PlatformsAudit(unittest.TestCase):
         silent = {"count": 0, "ok": False, "why": "no answer"}
         self.assertEqual(self.found([], {"hibob:a": silent, "hibob:b": empty}), {})  # one answered: its form is known
         self.assertEqual(list(self.found([], {"hibob:a": silent, "hibob:b": silent})), ["platform:hibob"])
+
+    def test_a_platform_that_gives_a_search_no_place_or_nothing_is_a_finding_though_a_run_reads_it(self) -> None:
+        health = {"greenhouse:a": {"count": 1, "ok": True}}
+        whole, placeless = [advert("greenhouse")] * 2, [advert("greenhouse") | {"loc": ""}] * 2
+        for boards, said in (
+            ([whole, whole, whole], None),
+            ([whole, whole, placeless], None),  # one company can leave its places out
+            ([whole, [], []], None),  # one was read, so its form is known
+            ([placeless], None),
+            ([], None),
+            ([whole, placeless, placeless], "no place for most adverts, on 2 of 3 job boards"),
+            ([[], [], []], "nothing, on any of 3 job boards that a run can read"),
+        ):
+            with self.subTest(said, boards=len(boards)):
+                found = self.found([advert("greenhouse")], health, searched={"greenhouse": boards})
+                self.assertEqual(list(found), ["platform-search:greenhouse"] if said else [])
+                self.assertIn(said or "", "".join(found.values()))
+
+    def test_a_search_is_tried_on_job_boards_that_gave_a_run_every_advert_with_its_place(self) -> None:
+        from rolecrawl import discover
+
+        slugs = {"ashby": "b{}", "greenhouse": "b{}", "workday": "b{}/wd3/Jobs"}
+        boards = [{"ats": ats, "slug": slug.format(n)} for ats, slug in slugs.items() for n in range(6)]
+        health: dict[str, dict[str, Any]] = {f"{b['ats']}:{b['slug']}": {"count": 2, "ok": True} for b in boards}
+        busy = {"count": 0, "ok": False, "why": "asked for fewer requests"}
+        health |= {"greenhouse:b0": {"count": 0, "ok": True}, "workday:b0/wd3/Jobs": busy}
+        health["workday:b1/wd3/Jobs"] = busy | {"count": 9}  # it gave some adverts, then asked for a rest
+        adverts = [advert(b["ats"], co=b["slug"].split("/")[0]) for b in boards for _ in range(2)]
+        for a in adverts:
+            a["loc"] = "" if (a["src"], a["co"]) in {("greenhouse", "b1"), ("workday", "b2")} else a["loc"]
+        fails = {
+            "b2": SourceDownError("https://a.example", why=web.Refusal.BUSY),
+            "b3": KeyError("title"),
+            "b5/wd3/Jobs": SourceDownError("https://a.example", why=web.Refusal.NO_ANSWER),
+        }
+
+        def reads(board: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            if fault := fails.get(board["slug"]):
+                raise fault
+            return [advert(board["ats"])]
+
+        light = mock.Mock(side_effect=reads)
+        with mock.patch.object(discover, "light", light), self.assertLogs("audit", "WARNING") as said:
+            found = audit.as_a_search_reads(boards, adverts, health)
+        self.assertEqual(len(said.output), len(fails))
+        asked = [call.args[0]["slug"] for call in light.call_args_list]
+        self.assertEqual(asked, ["b2", "b3", "b4", "b3/wd3/Jobs", "b4/wd3/Jobs", "b5/wd3/Jobs"])
+        read = {platform: [len(some) for some in answers] for platform, answers in found.items()}
+        self.assertEqual(read, {"greenhouse": [0, 1], "personio": [], "workday": [1, 1]})
+
+    def test_a_job_board_that_turns_a_search_away_says_nothing_and_any_other_fault_counts(self) -> None:
+        why = web.Refusal
+        away = {why.REFUSED, why.BUSY, why.ROBOTS, why.NO_RULES, why.UNREACHED}
+        for platform, says_nothing in (("greenhouse", away), ("workday", away | {why.NO_ANSWER})):
+            for reason in {*why} - {why.NONE}:
+                light = mock.Mock(side_effect=SourceDownError("https://a.example", why=reason))
+                with self.subTest(reason, platform=platform), self.assertLogs("audit", "WARNING") as said:
+                    read = audit.searched(light, {"ats": platform, "slug": "acme"}, {})
+                    self.assertEqual(read, None if reason in says_nothing else [])
+                    self.assertIn(f"{platform}:acme as a search reads it: {reason}", said.output[0])
+
+    def test_each_platform_that_a_search_reads_in_its_own_way_is_tried_that_way(self) -> None:
+        from rolecrawl import ats, discover
+
+        with mock.patch.object(discover, "board", return_value="as a run") as board:
+            for platform in set(ats.READERS) - set(audit.SEARCHED_APART):
+                slug = "acme"
+                self.assertEqual(discover.light({"ats": platform, "slug": slug}, {}), "as a run", platform)
+            for platform in audit.SEARCHED_APART:
+                slug = "acme/wd5/Jobs" if platform == "workday" else "acme"
+                with (
+                    self.subTest(platform),
+                    mock.patch.object(discover, "workday_search", return_value=[]),
+                    mock.patch.object(discover, "must_list", return_value={"jobs": []}),
+                    mock.patch.object(discover, "personio_feed", return_value=[]),
+                ):
+                    self.assertEqual(discover.light({"ats": platform, "slug": slug}, {"search_terms": ["dev"]}), [])
+            self.assertEqual(board.call_count, len(ats.READERS) - len(audit.SEARCHED_APART))
 
     def test_a_platform_with_no_known_job_board_is_listed_and_not_called_down(self) -> None:
         reading = audit.Reading([], {}, ("pinpoint",), (), registry="it lists no job board on pinpoint")
@@ -1645,11 +1762,11 @@ class PlatformsAudit(unittest.TestCase):
         self.assertEqual(asked, {"ashby": 6, "pinpoint": 15, "hibob": 2})
 
     def test_every_platform_has_a_job_board_to_ask_when_the_registry_is_read(self) -> None:
-        from rolecrawl import collect, discover
+        from rolecrawl import ats, discover
 
         listed = {*discover.TYPES, *audit.MORE_BOARDS}
-        self.assertEqual(set(collect.READERS) - listed, set())
-        self.assertLessEqual({*audit.CLOSED, *audit.REFUSES_GITHUB, *audit.MORE_A_DAY}, set(collect.READERS))
+        self.assertEqual(set(ats.READERS) - listed, set())
+        self.assertLessEqual({*audit.CLOSED, *audit.REFUSES_GITHUB, *audit.MORE_A_DAY}, set(ats.READERS))
 
     def test_a_reading_leaves_the_persons_own_folders_and_settings_alone(self) -> None:
         """It runs in a process of its own, as the job does, with no name that resolves and no git."""
@@ -1687,12 +1804,48 @@ print(json.dumps([said, [os.environ.get(name) for name in ("GITHUB_TOKEN", "ROLE
         self.assertEqual(kept, [None, None])
         self.assertIn("log: a redirect to x.example ::error::forged", done.stderr.splitlines())
 
+    def test_a_reading_holds_what_a_search_gets_too(self) -> None:
+        """In a process of its own as well, as a reading changes the environment. Only the fetching is replaced."""
+        script = f"""
+import json, sys
+from datetime import UTC, datetime
+
+sys.path.insert(0, {str(files.ROOT / "scripts")!r})
+import audit
+
+def boards():
+    from rolecrawl import collect, discover
+    advert = dict(src="greenhouse", co="acme", title="Nurse", url="https://x.example/1", loc="Leeds")
+    collect.collect = lambda: ([advert], {{"greenhouse:acme": dict(count=1, ok=True)}})
+    discover.light = lambda board, cfg: [dict(title=board["slug"], loc=cfg["search_terms"][0])]
+    return [dict(ats="greenhouse", slug="acme")], ""
+
+audit.known_boards = boards
+print(json.dumps(audit.read_for_real(audit.Context("o/r", None, datetime(2026, 12, 21, tzinfo=UTC))).searched))
+"""
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "ROLECRAWL_"))}
+        with tempfile.TemporaryDirectory() as home:
+            done = subprocess.run(
+                [sys.executable, "-I", "-c", script],
+                env={**env, "HOME": home, "PATH": ""},
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=60,
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(list(Path(home).iterdir()), [])
+        term = CFG["search_terms"][0]
+        read = {"greenhouse": [[{"title": "acme", "loc": term}]], "personio": [], "workday": []}
+        self.assertEqual(json.loads(done.stdout), read)
+
     def test_a_registry_that_fails_or_lost_a_platform_is_said_and_the_shipped_list_is_asked(self) -> None:
         from rolecrawl import discover
 
         shipped = [{"ats": "ashby", "slug": "shipped"}]
         whole = [{"ats": ats, "slug": "listed"} for ats in discover.TYPES]
-        with mock.patch.object(common, "load_companies", return_value=shipped):
+        with mock.patch.object(job_boards, "load_companies", return_value=shipped):
             for answer, said, listed in (
                 (whole, "", whole),
                 (whole[1:], f"it lists no job board on {whole[0]['ats']}", [*whole[1:], *shipped]),

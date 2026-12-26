@@ -15,9 +15,18 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import binned, common, files, roles, settings, ui
+from rolecrawl import binned, files, restore, roles, saved_files, settings, ui
 
-from .support import CFG, held_files, index_note, only_in_cloud, own_state_folder, posix_only, windows_only
+from .support import (
+    CFG,
+    PATIENCE,
+    held_files,
+    index_note,
+    only_in_cloud,
+    own_state_folder,
+    posix_only,
+    windows_only,
+)
 
 ROLE = "Acme, Engineer - UK"
 WHAT = "CV and cover letter"
@@ -97,6 +106,15 @@ class PuttingInTheBin(BinCase):
         self.assertIn(f"Job search/Roles/{ROLE}\n", about)
         self.assertIn("- Alex Example - Acme.html\n- Alex Example - Acme.pdf\n", about)
 
+    def test_about_this_is_on_the_disk_before_the_first_file_moves(self) -> None:
+        # Without it, a computer that loses its power can keep the files in the bin and not what says where they were.
+        item, steps = self.bin / ROLE / ITEM, []
+        with mock.patch.object(
+            os, "fsync", side_effect=lambda _: steps.append((self.tree(item), files.read_text(item / binned.ABOUT)))
+        ):
+            self.put()
+        self.assertEqual(steps[:1], [([binned.ABOUT], files.read_text(item / binned.ABOUT))])
+
     def test_a_file_that_was_not_in_the_role_s_folder_is_put_back_to_the_one_it_was_in(self) -> None:
         card = self.root / "Roles" / "Acme.md"
         self.write(card, "a card")
@@ -174,14 +192,14 @@ class PuttingInTheBin(BinCase):
         ready = threading.Barrier(len(old))
 
         def put(p: Path) -> None:
-            ready.wait(10)
+            ready.wait(PATIENCE)
             made.append(binned.put(self.cfg, self.docs, WHAT, WHY, [p]).folder)
 
         threads = [threading.Thread(target=put, args=(p,)) for p in old]
         for t in threads:
             t.start()
         for t in threads:
-            t.join(20)
+            t.join(PATIENCE)
         self.assertEqual(len(set(made)), 8)
         self.assertEqual(sorted(p.name for p in self.bin.rglob("*.html")), [f"{n}.html" for n in range(8)])
 
@@ -446,7 +464,7 @@ class Emptying(BinCase):
                 self.look_twice()
                 self.assertEqual(item.exists(), not goes)
                 shutil.rmtree(self.bin, ignore_errors=True)
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
 
     def test_a_number_of_days_that_is_none_deletes_nothing(self) -> None:
         item = self.put()
@@ -510,10 +528,10 @@ class Emptying(BinCase):
     def test_a_busy_lock_or_a_full_disk_deletes_nothing_and_never_stops_the_caller(self) -> None:
         item = self.put()
         self.look("2027-06-01")
-        for e in (common.StateBusyError("busy"), OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))):
+        for e in (saved_files.StateBusyError("busy"), OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))):
             with (
                 self.subTest(e),
-                mock.patch.object(common, "update_state", side_effect=e),
+                mock.patch.object(saved_files, "update_state", side_effect=e),
                 self.assertLogs("bin", "WARNING"),
             ):
                 self.look("2027-06-02")
@@ -559,7 +577,7 @@ class NeverDeleted(BinCase):
             with self.subTest(name):
                 self.clock = datetime.fromisoformat(BINNED)
                 shutil.rmtree(self.bin)
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
                 item = self.put("a.html")
                 (item / binned.ABOUT).write_bytes(text)
                 self.assert_kept(item / "a.html")
@@ -574,7 +592,7 @@ class NeverDeleted(BinCase):
         for name in new_names:
             with self.subTest(name):
                 self.clock = datetime.fromisoformat(BINNED)
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
                 target = self.bin / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 self.put("a.html").rename(target)
@@ -619,7 +637,7 @@ class NeverDeleted(BinCase):
         for swap in (".bin", ROLE, ITEM, "a.html", binned.ABOUT):
             with self.subTest(swap):
                 self.clock = datetime.fromisoformat(BINNED)
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
                 item = self.put("a.html")
                 place = next(p for p in (item / "a.html", item / binned.ABOUT, item, *item.parents) if p.name == swap)
                 place.rename(real)
@@ -642,7 +660,7 @@ class NeverDeleted(BinCase):
         for swap in (".bin", ROLE, ITEM):
             with self.subTest(swap):
                 self.clock = datetime.fromisoformat(BINNED)
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
                 item = self.put("a.html")
                 place = next(p for p in (item, *item.parents) if p.name == swap)
                 place.rename(real)
@@ -737,11 +755,11 @@ class TheClock(BinCase):
         item = self.put()
         for damaged in ("{", "[]", '{"looked": 5}', '{"looked": "2026-99-99"}', '"2026-12-01"', "null"):
             with self.subTest(damaged):
-                files.write_text(common.saved(binned.LOOKS), damaged)
+                files.write_text(saved_files.saved(binned.LOOKS), damaged)
                 self.look("2027-06-01")
                 self.assertTrue(item.is_dir())
-                common.saved(binned.LOOKS).unlink(missing_ok=True)
-        files.write_text(common.saved(binned.LOOKS), "{")
+                saved_files.saved(binned.LOOKS).unlink(missing_ok=True)
+        files.write_text(saved_files.saved(binned.LOOKS), "{")
         self.look("2027-06-01")
         self.look_twice("2027-06-02")
         self.assertFalse(item.exists())
@@ -774,6 +792,13 @@ class RolesYouAppliedFor(BinCase):
         files.write_text(path, "a line of your own")
         binned.mark(self.cfg, ROLE)
         self.assertEqual(path.read_text(encoding="utf-8"), "a line of your own")
+
+    def test_the_mark_is_on_the_disk_when_marking_returns(self) -> None:
+        held: list[str] = []
+        path = self.docs / ".applied"
+        with mock.patch.object(os, "fsync", side_effect=lambda _: held.append(files.read_text(path))):
+            binned.mark(self.cfg, ROLE)
+        self.assertEqual(held, [binned.MARKED])
 
     def test_one_that_a_full_disk_left_empty_counts_and_is_written_again(self) -> None:
         path = self.docs / ".applied"
@@ -815,16 +840,16 @@ class RolesYouAppliedFor(BinCase):
         return mock.patch.object(files, "write_text", write_text)
 
     def test_a_mark_the_watcher_still_owes_counts_and_a_damaged_list_of_them_stops_nothing(self) -> None:
-        self.addCleanup(common.saved("watch.json").unlink, missing_ok=True)
-        common.save_state("watch.json", {"unmarked": [ROLE, 3]})
+        self.addCleanup(saved_files.saved("watch.json").unlink, missing_ok=True)
+        saved_files.save_state("watch.json", {"unmarked": [ROLE, 3]})
         self.assertEqual(binned.unmarked(), {ROLE})
         self.assertTrue(self.sent())
         self.assertFalse(self.sent("Another"))
         for damage in ("", "{", "null", "[]", '{"unmarked": 3}', '{"unmarked": {"a": 1}}'):
-            files.write_text(common.saved("watch.json"), damage)
+            files.write_text(saved_files.saved("watch.json"), damage)
             self.assertEqual(binned.unmarked(), set(), damage)
             self.assertFalse(self.sent(), damage)
-        with mock.patch.object(common, "load_state", side_effect=PermissionError(13, "Permission denied")):
+        with mock.patch.object(saved_files, "load_state", side_effect=PermissionError(13, "Permission denied")):
             self.assertTrue(self.sent())
 
     def test_a_restored_role_is_marked_before_it_leaves_archive_or_stays_there(self) -> None:
@@ -832,11 +857,11 @@ class RolesYouAppliedFor(BinCase):
         archived = roles.archive(self.cfg, self.docs)
         before = (archived / "Index.md").read_bytes()
         with self.refusing(archived), self.assertRaises(SystemExit) as stop:
-            roles.restore(self.cfg, ROLE)
+            restore.restore(self.cfg, ROLE)
         self.assertIn(f"Archive/{ROLE}/.applied could not be written: Permission denied.", str(stop.exception))
         self.assertIn("so the role was not restored", str(stop.exception))
         self.assertEqual((archived / "Index.md").read_bytes(), before)
-        roles.restore(self.cfg, ROLE)
+        restore.restore(self.cfg, ROLE)
         self.assertTrue(self.sent())
 
     def test_a_second_role_of_a_name_leaves_archive_with_the_documents_of_the_first_marked(self) -> None:
@@ -847,7 +872,7 @@ class RolesYouAppliedFor(BinCase):
         archived = self.root / "Archive" / f"{ROLE} (2026-11-02)"
         archived.mkdir(parents=True)
         files.write_text(archived / "Index.md", index_note(heading="x", status=' "Not applying"'))
-        roles.restore(self.cfg, archived.name)
+        restore.restore(self.cfg, archived.name)
         self.assertTrue(self.sent())
         self.assertTrue(self.sent(archived.name))
 
@@ -855,7 +880,7 @@ class RolesYouAppliedFor(BinCase):
         archived = self.root / "Archive" / f"{ROLE} (2026-11-02)"
         archived.mkdir(parents=True)
         files.write_text(archived / "Index.md", index_note(heading="x", status=' "Not applying"'))
-        roles.restore(self.cfg, archived.name)
+        restore.restore(self.cfg, archived.name)
         self.assertTrue(self.sent(archived.name))
         self.assertFalse(self.sent())
 
@@ -868,7 +893,7 @@ class RolesYouAppliedFor(BinCase):
         archived = roles.archive(self.cfg, self.docs)
         self.assertTrue((archived / ".applied").exists())
         self.assertFalse(self.docs.exists())
-        roles.restore(self.cfg, ROLE)
+        restore.restore(self.cfg, ROLE)
         self.assertTrue(self.sent())
 
     def test_the_mark_from_before_documents_dir_was_set_still_counts(self) -> None:
@@ -905,10 +930,10 @@ class RolesYouAppliedFor(BinCase):
                 self.assertTrue(self.sent())
 
     def test_bin_json_holds_nothing_but_the_day(self) -> None:
-        common.save_state(binned.LOOKS, {"looked": "2026-12-22", "sent": [ROLE]})
+        saved_files.save_state(binned.LOOKS, {"looked": "2026-12-22", "sent": [ROLE]})
         self.put()
         self.look("2026-12-24")
-        self.assertEqual(common.load_state(binned.LOOKS, {}), {"looked": "2026-12-24"})
+        self.assertEqual(saved_files.load_state(binned.LOOKS, {}), {"looked": "2026-12-24"})
 
     def test_the_mark_is_never_taken_for_a_document(self) -> None:
         self.document()

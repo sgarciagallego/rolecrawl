@@ -23,8 +23,25 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import add, ai, cli, draft, files, llm, names, notify, publish, run, settings, tracker, ui, watch
-from rolecrawl.common import plain
+from rolecrawl import (
+    add,
+    ai,
+    cli,
+    draft,
+    files,
+    llm,
+    names,
+    notify,
+    publish,
+    restore,
+    run,
+    settings,
+    status,
+    tracker,
+    ui,
+    watch,
+)
+from rolecrawl.names import plain
 
 from .support import CFG
 from .test_documentation import outside_code, shipped_messages
@@ -64,7 +81,7 @@ def helps() -> dict[str, Any]:
     return {
         "add": parser_of(add.options, "rolecrawl add"),
         "watch": parser_of(watch.main, "rolecrawl watch"),
-        "restore": parser_of(watch.restore, "rolecrawl restore"),
+        "restore": parser_of(restore.main, "rolecrawl restore"),
     }
 
 
@@ -130,7 +147,7 @@ def alerts(roles: Path) -> list[list[str]]:
 
 def waiting_line(tracker_dir: Path) -> str:
     """The line of Status.md that says why drafting and adding wait."""
-    note = publish.write_watcher_status(
+    note = status.write_watcher_status(
         CFG | {"tracker_dir": tracker_dir / "waiting"}, "2026-12-21 10:00", [], "Claude cannot be reached."
     )
     return next(line for line in note.read_text(encoding="utf-8").splitlines() if "waiting" in line)
@@ -310,3 +327,15 @@ class HowLongADraftTakes(unittest.TestCase):
     def test_no_message_has_the_time_written_out_a_second_time(self) -> None:
         said = [(where, line) for where, line, text in shipped_messages() if self.TIME.search(text)]
         self.assertEqual([where for where, _ in said], ["names.py"], said)
+
+
+class PlainFailures(unittest.TestCase):
+    def test_a_plain_failure_takes_only_whole_numbers(self) -> None:
+        self.assertEqual(names.plain("CV", "{} pages, expected at most {}", 3, 2), "CV: 3 pages, expected at most 2")
+        self.assertIsInstance(names.plain("Cover letter", "no PDF next to the HTML"), names.Plain)
+        few = names.plain("Cover letter", "{} pages", 2, 1, short="{what} has {} pages, and may have {}")
+        self.assertEqual(
+            few.short, "the cover letter has 2 pages, and may have 1. Its Application note says what to fix."
+        )
+        with self.assertRaises(TypeError):
+            names.plain("CV", "{}", "a line of your letter")  # type: ignore[arg-type]  # the point of the test

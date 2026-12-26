@@ -12,7 +12,7 @@ The new research is ready before the old goes. Of the notes it was in, only the 
 are taken. Any other may hold words of yours, so it stays in its note, under "Earlier research". The notes of a role from
 before decision 0067 are in another layout, and stay in it.
 
-Asking Claude is what costs, so everything that can stop the work is tried before it. What comes of asking is kept in
+Asking the AI is what costs, so everything that can stop the work is tried before it. What comes of asking is kept in
 cards.json until the notes have it, whatever happens to them meanwhile.
 """
 
@@ -30,30 +30,35 @@ from . import (
     ai,
     binned,
     cards,
-    collect,
-    common,
     draft,
     files,
+    index_note,
     layout,
     llm,
     names,
+    one_advert,
+    pace,
     places,
     publish,
     research,
     roles,
+    vault_files,
     website,
 )
-from .add import READ_PROBLEMS
-from .collect import Outcome
-from .common import Config, Job, note_lock
-from .liveness import employer_page, frontmatter
+from .add import READ_PROBLEMS, asked_to_wait
+from .listings import Job
+from .liveness import employer_page
 from .names import Reason
+from .one_advert import Outcome
+from .saved_files import note_lock
+from .settings_file import Config
+from .yaml_text import frontmatter
 
 log = logging.getLogger("watch")
 UNDO_AFTER = 60.0  # seconds a card stays where it was moved back to before anything is undone, so a slip can be mended
 PASTED = "pasted"  # an Ad note's `source` when you gave the advert's text yourself
 # Where a card at To add goes back to when it is not certain that you moved it there. A role was never at To add before.
-STAYS = (names.SHORTLISTED, *cards.DRAFTED, *binned.SENT)
+STAYS = (names.SHORTLISTED, *cards.DRAFTED, *names.SENT)
 NOT_CERTAIN = "rolecrawl was not certain that you moved it"
 
 # Why a company was not researched again, in fixed words, each with what an alert says after the role's name.
@@ -193,7 +198,7 @@ def _log(cfg: Config, folder: Path, line: str, letter_gone: bool = False) -> boo
         return text if there else roles.log_line(text, line)
 
     try:
-        common.change_note(path, logged, make=True)
+        vault_files.change_note(path, logged, make=True)
     except (OSError, ValueError, SystemExit) as e:
         log.warning("the Log of %s could not be written: %s", folder.name, e)
         return False
@@ -214,9 +219,9 @@ class Ended:
 
 DONE = "done"  # the notes have the new research
 KEPT = "kept"  # the old research stays, for the reason given
-PAUSED = "paused"  # Claude is out of reach, so the card waits at To add
+PAUSED = "paused"  # the AI is out of reach, so the card waits at To add
 WAITS = "waits"  # the notes cannot take what came of it yet: the watcher tries again, with no second call
-MOVED = "moved"  # you moved the card or the role before Claude was asked, or deleted it, so there is nothing to do
+MOVED = "moved"  # you moved the card or the role before the AI was asked, or deleted it, so there is nothing to do
 
 
 @dataclass
@@ -233,7 +238,7 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     """Research the company of a role at Adding again, and move its card on.
 
     A card you moved meanwhile stays where you put it, and still gets the new research, as that is paid for. What came
-    of asking Claude, a failure too, is kept until the notes and the card have it. So a vault that goes away, a full
+    of asking the AI, a failure too, is kept until the notes and the card have it. So a vault that goes away, a full
     disk or a stop never has it asked twice.
     """
     name, index = folder.name, folder / f"{roles.INDEX}.md"
@@ -243,7 +248,7 @@ def research_again(cfg: Config, folder: Path) -> Ended:
         if answer is None:
             about = _about(folder, index)
             answer = _asked(cfg, folder, index)
-    except FileNotFoundError:  # the role or the vault went away before Claude was asked
+    except FileNotFoundError:  # the role or the vault went away before the AI was asked
         answer = None
     except llm.UnavailableError as e:
         cards.ended(name)  # first, as it was never asked
@@ -288,7 +293,7 @@ def _about(folder: Path, index: Path) -> list[str]:
 
 
 def cut_off(role: str) -> None:
-    """Have the try end that a stopped watcher left while Claude was being asked: it may be paid for, so no second one."""
+    """Have the try end that a stopped watcher left while the AI was being asked: it may be paid for, so no second one."""
     cards.answered(role, _stays(CUT_OFF))
 
 
@@ -308,7 +313,7 @@ def _why(e: BaseException) -> str:
         return e.summary
     if not isinstance(e, OSError):
         return str(e)
-    if common.disk_full(e):
+    if files.disk_full(e):
         return "The disk is full."
     name = Path(str(e.filename)).name if e.filename else "One of its notes"
     held = " Another program may have it open." if isinstance(e, PermissionError) else ""
@@ -324,9 +329,9 @@ def _stays(why: str, in_full: str = "") -> dict[str, Any]:
 
 
 def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
-    """Claude's new research of a role, or _stays() with the reason for none. None when you have moved the card since."""
+    """The AI's new research of a role, or _stays() with the reason for none. None when you have moved the card since."""
     text = files.note_text(index)
-    try:  # before Claude is paid: whether the notes can be read and written again, and the old research moved
+    try:  # before the AI is paid: whether the notes can be read and written again, and the old research moved
         advert, why = _advert(folder, text)
         if advert is None:
             return _stays(why)
@@ -359,7 +364,7 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
 
 
 def _filed(cfg: Config, folder: Path, index: Path, answer: Mapping[str, Any]) -> Ended:
-    """Put what came of asking Claude in the role's notes, and move its card on."""
+    """Put what came of asking the AI in the role's notes, and move its card on."""
     site = ""
     if why := answer.get("stays"):
         files.note_text(index)  # a role that is away is logged once it is back
@@ -384,7 +389,7 @@ def _advert(folder: Path, index: str) -> tuple[Job | None, str]:
 
     An advert you pasted is taken from the Ad note: its page is one rolecrawl could not read.
     """
-    role = publish.Role(folder / f"{roles.INDEX}.md", False, index)
+    role = index_note.Role(folder / f"{roles.INDEX}.md", False, index)
     link = frontmatter(index, names.ADVERT.key)
     job: Job = {"co": role.value("company") or folder.name, "title": role.value("role"), "url": link}
     ad = folder / f"{roles.AD}.md"
@@ -393,8 +398,12 @@ def _advert(folder: Path, index: str) -> tuple[Job | None, str]:
         return job | {"src": PASTED, "text": roles.ad_text(note)}, ""
     if not (page := employer_page(index) or link):
         return None, NO_ADVERT
-    found = collect.advert(page, company=job["co"])
+    pace.refused_by()  # what an earlier advert left there
+    found = one_advert.advert(page, company=job["co"])
     if found.outcome != Outcome.FOUND or found.job is None:
+        if wait := asked_to_wait():
+            back = f"Then move the card into {names.TO_ADD} to try again."
+            return None, Reason(f"This {wait} {back}", f"its {wait} {back}")
         gone = found.outcome in (Outcome.NO_POSTING, Outcome.NO_ANSWER)
         again = f" {ONCE_MORE}" if found.outcome == Outcome.UNREACHED else ""
         why = f"{MAY_HAVE_CLOSED if gone else ''}{READ_PROBLEMS[found.outcome]}{again}"
@@ -470,7 +479,7 @@ def _in_format(cfg: Config, folder: Path, index: str, found: dict[str, Any], not
         path = folder / f"{note}.md"
         return path, files.note_text(path) if path.is_file() else ""
 
-    company = publish.Role(folder / f"{roles.INDEX}.md", False, index).value("company") or folder.name
+    company = index_note.Role(folder / f"{roles.INDEX}.md", False, index).value("company") or folder.name
     profile, had = now(roles.COMPANY)
     prepared, was = now(roles.PREPARATION)
     for path, renewed in (
@@ -497,7 +506,7 @@ def _company(folder: Path, found: dict[str, Any], notes: _Notes) -> None:
     yours = [h for h in roles.COMPANY_SECTIONS if h in left]
     notes.yours |= bool(yours)
     without = roles.with_sections(top, left) if old else ""
-    # A section of yours moves under EARLIER even when Claude found nothing for it: it is about research that is gone
+    # A section of yours moves under EARLIER even when the AI found nothing for it: it is about research that is gone
     new = dict.fromkeys(yours, "") | layout.light_in_earlier_sections(found)
     notes.new[path] = roles.company_note(new, "light", existing=without)
 
@@ -537,7 +546,7 @@ def _ad(cfg: Config, folder: Path, index: str, advert: str, notes: _Notes) -> No
     old = files.note_text(path) if path.is_file() else ""
     if not advert.strip() or not old:
         return
-    role = publish.Role(path, False, index)
+    role = index_note.Role(path, False, index)
     title = roles.title_line(role.value("company"), role.value("role"))
     now, before = roles.ad_note_again(old, advert), roles.without_title(old, title)
     if cards.same_words(roles.ad_text(now), roles.ad_text(before)):

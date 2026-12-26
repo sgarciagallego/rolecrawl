@@ -25,7 +25,9 @@ from typing import Any
 from urllib.parse import quote, unquote
 
 from . import cards, files, names, roles, yaml_text
-from .common import Config, change_note, note_lock, today
+from .saved_files import note_lock, today
+from .settings_file import Config
+from .vault_files import change_note
 
 RUN = "Run"  # stands for the note of a run, which is named by its date
 # Index

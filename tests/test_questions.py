@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import asking, choose_ai, common, cv, files, init, parts, questions, settings, ui
+from rolecrawl import asking, choose_ai, cv, demo, files, init, parts, places, questions, saved_files, settings, ui
 
 from .support import TEST_CONFIG, in_the_container, own_home, posix_only
 
@@ -38,8 +38,10 @@ class Session(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.path = self.root / "settings" / "config.toml"
-        self.enterContext(mock.patch.dict(common.SAVED_IN, {questions.STOPPED_FILE: self.root, "cv.json": self.root}))
-        self.enterContext(mock.patch("rolecrawl.common.config_path", return_value=self.path))
+        self.enterContext(
+            mock.patch.dict(saved_files.SAVED_IN, {questions.STOPPED_FILE: self.root, "cv.json": self.root})
+        )
+        self.enterContext(mock.patch("rolecrawl.settings_file.config_path", return_value=self.path))
         self.enterContext(own_home(self.root / "home"))  # the page to check looks at the evidence file
         # Never the name on the account that runs the tests, the country its clock is set to, or its own vaults.
         self.account = self.enterContext(mock.patch.object(questions, "account_name", return_value="Sam Lee"))
@@ -79,7 +81,7 @@ class Session(unittest.TestCase):
                 if part:
                     init.ask_part(part)
                 else:
-                    self.given = init.settings_file(False)[2]
+                    self.given = init.your_settings(False)[2]
             except KeyboardInterrupt:
                 said.write("stopped")
         return " ".join(said.getvalue().split())
@@ -138,6 +140,24 @@ class SixQuestions(Session):
         self.answer(self.ANSWERS)
         self.assertNotIn(TOWNS, self.questions())
 
+    def test_a_country_that_you_added_without_a_locale_or_a_currency_is_no_crash(self) -> None:
+        kenya: dict[str, Any] = {"code": "KE", "short": "Kenya", "region": "Europe", "places": ["Nairobi"], "eu": False}
+        with mock.patch.dict(places.COUNTRIES, Kenya=kenya):
+            with self.assertRaisesRegex(SystemExit, r"no line for currency in \[countries\.Kenya\]"):
+                self.answer(self.ANSWERS | {COUNTRY: ["Kenya"]})
+            kenya["currency"] = "EUR"
+            have = {"country": "Kenya", "job_titles": ["data engineer"], "applicant_name": "Jo Lee"}
+            self.assertEqual(questions.worked_out(have)["locale"], "en-GB")
+
+    def test_a_country_that_you_added_needs_no_currency_when_your_settings_name_one(self) -> None:
+        kenya: dict[str, Any] = {"code": "KE", "short": "Kenya", "region": "Europe", "places": ["Nairobi"], "eu": False}
+        with mock.patch.dict(places.COUNTRIES, Kenya=kenya):
+            setup = questions.Setup(have={"country": "Kenya", "currency": "EUR"})
+            self.assertEqual(setup.country["places"], ["Nairobi"])
+            with mock.patch.object(asking, "ask", side_effect=lambda _label, now, *_a, **_k: now):  # Enter keeps it
+                parts.ask_currency(setup)
+            self.assertEqual(setup.have["currency"], "EUR")
+
     def test_part_time_needs_a_kind_of_contract_beside_it(self) -> None:
         said = self.answer(self.ANSWERS | {KINDS: ["4", "1, 4"]})
         self.assertIn("Pick the kind of contract too", said)
@@ -155,6 +175,22 @@ class SixQuestions(Session):
         said = self.answer(self.ANSWERS | {"Where should your matches go?": ["9", "2"]})
         self.assertIn("9 is not on the list. Type a number from 1 to 3, or a folder.", said)
         self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Old")
+
+    def test_the_demo_and_a_folder_in_it_are_refused_as_the_vault(self) -> None:
+        made, mine = self.root / "rolecrawl-demo", self.root / "Mine"
+        made.mkdir()
+        (made / demo.START).write_text(demo.shipped(demo.START), encoding="utf-8")
+        said = self.answer(
+            self.ANSWERS | {"Where should your matches go?": [str(made), str(made / "In it"), str(mine)]}
+        )
+        self.assertEqual(said.count("The demo is there, which you delete once you have seen it."), 2)
+        self.assertEqual(Path(self.set()["vault"]).expanduser(), mine)
+
+    def test_the_new_folder_is_refused_when_a_demo_was_made_there(self) -> None:
+        with mock.patch.object(demo, "is_in", side_effect=lambda folder: folder.name == "Notes"):
+            said = self.answer(self.ANSWERS | {"Where should your matches go?": ["1", str(self.root / "Mine")]})
+        self.assertIn("The demo is there", said)
+        self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Mine")
 
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_only_a_folder_of_the_server_is_taken_as_the_vault(self) -> None:
@@ -292,6 +328,14 @@ class SetUpAlready(Session):
         self.assertIn("Every setting checks out", said)
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_enter_keeps_the_vault_in_use_even_when_it_is_the_demo(self) -> None:
+        now = self.set()["vault"]
+        with mock.patch.object(demo, "is_in", return_value=True):
+            said = self.answer({CHECK: ["8", "yes"]})
+        self.assertIn(("Where should your matches go?", now), self.asked)
+        self.assertNotIn("The demo is there", said)
+        self.assertEqual(self.set()["vault"], now)
+
     def test_the_files_of_an_earlier_setup_stand_in_for_a_cv_it_was_never_given(self) -> None:
         evidence, master = self.root / "My evidence.md", self.root / "my-cv.html"
         yours = {"evidence_file": str(evidence), "master_cv": str(master)}
@@ -361,12 +405,12 @@ class StoppedSetup(Session):
         self.assertIn("Going on from the setup you stopped", said)
         self.assertEqual(self.asked[0], (WAYS, "2"))  # a question that was half answered is asked again, as it stands
         self.assertEqual((self.set()["country"], self.set()["work_setup"]), ("Spain", ["hybrid"]))
-        self.assertFalse(common.saved(questions.STOPPED_FILE).exists())
+        self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
 
     def test_the_cv_is_read_again_and_asked_for_when_it_has_gone(self) -> None:
         typed = {"Where is your CV?": [str(self.cv)]}
         self.answer(typed, stop_at=COUNTRY)
-        self.assertNotIn("Cared for", common.saved(questions.STOPPED_FILE).read_text(encoding="utf-8"))
+        self.assertNotIn("Cared for", saved_files.saved(questions.STOPPED_FILE).read_text(encoding="utf-8"))
         self.answer({}, stop_at=TITLES)
         self.assertEqual(self.asked[-1], (TITLES, "Nurse"))
         self.cv.unlink()
@@ -381,7 +425,7 @@ class StoppedSetup(Session):
     @posix_only("Windows has no such rights")
     def test_the_answers_and_the_settings_are_readable_only_by_you(self) -> None:
         self.answer({TITLES: ["data engineer"]}, stop_at=CHECK)
-        self.assertEqual(common.saved(questions.STOPPED_FILE).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(saved_files.saved(questions.STOPPED_FILE).stat().st_mode & 0o777, 0o600)
         self.answer({})
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
@@ -392,7 +436,7 @@ class StoppedSetup(Session):
             json.dumps({"Which country do you live in?": "Spain"}),
             '{"part": "first", "settings": 3}',
         ):
-            common.saved(questions.STOPPED_FILE).write_text(text, encoding="utf-8")
+            saved_files.saved(questions.STOPPED_FILE).write_text(text, encoding="utf-8")
             with self.subTest(text):
                 self.answer({TITLES: ["data engineer"]})
                 self.assertEqual(self.set()["country"], "Ireland")
@@ -400,7 +444,7 @@ class StoppedSetup(Session):
 
     def test_answers_of_one_part_are_not_taken_up_by_another(self) -> None:
         self.answer({COUNTRY: ["Spain"]}, stop_at=WAYS)
-        kept = json.loads(common.saved(questions.STOPPED_FILE).read_text(encoding="utf-8"))
+        kept = json.loads(saved_files.saved(questions.STOPPED_FILE).read_text(encoding="utf-8"))
         for part, before, taken in (("", {}, "Spain"), ("jobs", {}, None), ("", {"country": "Peru"}, None)):
             setup = questions.Setup(have={}, before=before, part=part)
             with self.subTest(part=part, before=before), contextlib.redirect_stderr(io.StringIO()):
@@ -409,7 +453,7 @@ class StoppedSetup(Session):
         self.assertEqual(kept["part"], "first")
 
     def test_answers_that_cannot_be_kept_stop_no_question_and_are_said_to_be_lost(self) -> None:
-        with mock.patch.object(common, "save_state", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+        with mock.patch.object(saved_files, "save_state", side_effect=OSError(errno.ENOSPC, "No space left on device")):
             said = self.answer({}, stop_at=TITLES)
         self.assertIn("Your answers could not be kept (No space left on device), and nothing was changed", said)
 
@@ -483,9 +527,11 @@ class Reachable(unittest.TestCase):
 class VaultList(unittest.TestCase):
     def test_obsidians_own_list_is_read_with_the_open_vault_first(self) -> None:
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        for name in ("a", "b"):
+        for name in ("a", "b", "demo"):
             (home / name).mkdir()
+        (home / "demo" / demo.START).write_text(demo.shipped(demo.START), encoding="utf-8")
         listed = {
+            "0": {"path": str(home / "demo"), "ts": 10, "open": True},  # deleted once seen, so never offered
             "1": {"path": str(home / "a"), "ts": 5},
             "2": {"path": str(home / "b"), "ts": 1, "open": True},
             "3": {"path": str(home / "gone"), "ts": 9},

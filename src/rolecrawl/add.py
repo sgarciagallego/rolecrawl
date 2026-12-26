@@ -4,7 +4,7 @@ Usage:
   ./rolecrawl add <link> [<link> ...]   add each advert as a role under Shortlisted
   ./rolecrawl add --draft <link>        add it at To draft, the column for drafting, so the watcher drafts it
   ./rolecrawl add --text FILE <link>    use the advert's text from FILE when the page cannot be read
-  ./rolecrawl add --dry-run <link>      fetch it and apply the rules only: nothing sent to Claude or written
+  ./rolecrawl add --dry-run <link>      fetch it and apply the rules only: nothing sent to the AI or written
   ./rolecrawl add -                     read the links from stdin, one a line
 
 A hand-added advert is always published, even where a run would have left it out: its Index note
@@ -28,13 +28,16 @@ from pathlib import Path
 from . import (
     cards,
     changes,
-    collect,
     direct,
+    evidence_file,
     files,
     gate,
+    job_boards,
     liveness,
     llm,
     names,
+    one_advert,
+    pace,
     places,
     publish,
     reasons,
@@ -44,23 +47,15 @@ from . import (
     tracker,
     ui,
 )
-from .collect import Outcome, Route
-from .common import (
-    MAX_BODY,
-    REVIEWS,
-    Config,
-    Job,
-    StateBusyError,
-    config,
-    keeps_settings,
-    key,
-    locked,
-    setup_logging,
-    update_state,
-)
+from .connections import MAX_BODY
+from .listings import Job, key
+from .log_lines import setup_logging
 from .names import Reason
+from .one_advert import Outcome, Route
 from .pay import pay
 from .review import review
+from .saved_files import REVIEWS, StateBusyError, load_state, locked, update_state
+from .settings_file import Config, config, keeps_settings
 
 log = logging.getLogger(__name__)
 
@@ -150,7 +145,8 @@ class Result:
     or was already tracked. `problem` says why it failed, in fixed words that quote nothing. For a tracked role it is
     SAME_LINK, as what you gave differs from its advert, or SAME_TITLE, as it may be another employer's. `read` is how
     reading the advert ended, so a caller can ask for its text. `would_drop` names the rules and thresholds
-    a run would have left it out by, and `because` says the same in words.
+    a run would have left it out by, and `because` says the same in words. `resting` is for a site that asked to be left
+    alone, so waiting helps too.
     """
 
     outcome: str
@@ -160,6 +156,13 @@ class Result:
     would_drop: list[str] = field(default_factory=list)
     because: list[str] = field(default_factory=list)
     archived: bool = False
+    resting: bool = False
+
+
+def asked_to_wait() -> str:
+    """What to say of an advert whose site is left alone, or "". It can be its job board's, though its page was read."""
+    until = pace.rests_until(pace.refused_by())
+    return f"site asked rolecrawl to wait until {pace.in_words(until)}." if until else ""
 
 
 def add_advert(
@@ -174,17 +177,21 @@ def add_advert(
     """Fetch one advert, run the stages for it and publish it as a role, whatever a run would have made of it.
 
     In order: the checks before work; reading the advert; the duplicate check; the gate's rules; with
-    `dry_run`, a stop there. Then Claude's review, the run's thresholds, the pay and light research, and,
+    `dry_run`, a stop there. Then the AI's review, the run's thresholds, the pay and light research, and,
     under the state lock, the role's notes, the listings seen, the advert's fingerprint, the day's
-    verdicts and the board. Raises llm.UnavailableError when Claude is out of reach, with nothing
+    verdicts and the board. Raises llm.UnavailableError when the AI is out of reach, with nothing
     remembered, and StateBusyError when the lock stays busy. A stop before work raises SystemExit.
-    `reviewed` is called once Claude's review is paid for.
+    `reviewed` is called once the AI's review is paid for.
     """
     run.stop_for_flat_notes(cfg)
     if not dry_run:
-        run.stop_for_unfilled_evidence(cfg)
-    found = collect.advert(url, text, company)
+        evidence_file.stop_for_unfilled_evidence(cfg)
+    pace.refused_by()  # what an earlier advert left there
+    found = one_advert.advert(url, text, company)
     if found.outcome != Outcome.FOUND or found.job is None:
+        if wait := asked_to_wait():
+            why = Reason(f"This {wait}", f"its {wait} Paste the advert's text, or wait until then. Then {BACK}.")
+            return Result(FAILED, problem=why, read=found.outcome, resting=True)
         return Result(FAILED, problem=READ_PROBLEMS[found.outcome], read=found.outcome)
     j, given = found.job, url.strip()
     j["by_hand"] = True
@@ -194,6 +201,11 @@ def add_advert(
     if dry_run:
         return Result(WOULD_ADD, read=found.outcome, would_drop=list(j["would_drop"]), because=broke)
     roles.board_can_be_written(cfg)  # reading the advert took a while, and the review is paid for
+    load_state("seen.json", [])  # one of these that is damaged stops it here too, before the AI is paid
+    if found.route != Route.PASTED:  # as in remember, so that no advert waits for a file that it does not need
+        load_state("fingerprints.json", {})
+    if found.board:
+        job_boards.load_companies()
     review([j], cfg)  # llm.UnavailableError goes up to the caller: nothing is remembered
     reviewed()
     if run.decision(j) not in ("include", "exclude"):
@@ -211,7 +223,7 @@ def add_advert(
     return Result(ADDED, index, read=found.outcome, would_drop=list(j["would_drop"]), because=because)
 
 
-def tracked(cfg: Config, index: Path | None, found: collect.Advert, given: str, company: str) -> Result:
+def tracked(cfg: Config, index: Path | None, found: one_advert.Advert, given: str, company: str) -> Result:
     """The result for a role the tracker has already, with where its Index note is and whether it is archived."""
     # A role with this very link comes first: one that only shares its title may be another employer's
     j = found.job or {}
@@ -247,7 +259,7 @@ def has_pasted(index: Path, link: str, text: str) -> bool:
     """Whether the Ad note of a role holds the text you pasted into a card with this link. No text is always there."""
     if not text.strip():
         return True
-    j = collect.advert(link, text).job  # nothing is fetched, as the text is given
+    j = one_advert.advert(link, text).job  # nothing is fetched, as the text is given
     return j is not None and has_advert(index, j)
 
 
@@ -294,7 +306,7 @@ def gate_it(j: Job, cfg: Config, others: list[Job]) -> list[str]:
             gate.where_doubt(e, rules),
             gate.location_reason(e, rules),
         )
-        for e in collect.entries_of(j, others) or [j]
+        for e in one_advert.entries_of(j, others) or [j]
     ]
     broke, j["where_doubt"], _ = min(judged, key=lambda e: (3 if e[2] else 2) if e[0] else bool(e[1]))
     gate.requirements(j, rules)  # off_stack and years, whichever rule broke
@@ -324,7 +336,7 @@ def research_it(j: Job, cfg: Config) -> None:
     """Light research for the one role, then what it found about where the employer hires.
 
     max_research_per_run caps a run, not an add. research.closed_to_home is never called: it would
-    replace Claude's reason, which the note shows as the skills reason. The finding goes in would_drop.
+    replace the AI's reason, which the note shows as the skills reason. The finding goes in would_drop.
     """
     for problem in research.research_jobs([j], cfg | {"max_research_per_run": 1}):
         log.warning("%s", problem)
@@ -338,7 +350,7 @@ def research_it(j: Job, cfg: Config) -> None:
         )
 
 
-def remember(j: Job, given: str, found: collect.Advert) -> None:
+def remember(j: Job, given: str, found: one_advert.Advert) -> None:
     """What a run remembers of a role it reviewed: the listings seen, the fingerprint, the verdict and the board.
 
     Called under the state lock, just after the role's notes are written. Pasted text keeps no
@@ -439,8 +451,10 @@ def tell(url: str, r: Result) -> None:
     """What happened to one advert, on stderr: the problem and its fix, or where the role is."""
     if r.outcome == FAILED:
         fix = " Then run this again." if r.read == Outcome.UNREACHED else ""
-        if collect.text_helps(r.read):
+        if one_advert.text_helps(r.read):
             fix = f" Give its text with {names.TEXT_OPTION} FILE."
+        if r.resting:
+            fix = f" To go ahead now, give the advert's text with {names.TEXT_OPTION} FILE, or run this again then."
         log.error("%s: %s%s", url, r.problem, fix)
     elif r.outcome == TRACKED and r.index:
         restore = (
@@ -482,7 +496,7 @@ def main() -> None:
     board_hint(cfg)
     run.stop_for_flat_notes(cfg)  # a stop before any address is tried, so stdout stays empty
     if not dry_run:
-        run.stop_for_unfilled_evidence(cfg)
+        evidence_file.stop_for_unfilled_evidence(cfg)
         llm.stop_if_signed_out(cfg, "review")
     failed = 0
     for n, url in enumerate(urls):

@@ -2,8 +2,7 @@
 # what the hooks can't cover: each supported Python, a wheel installed outside the clone, and every
 # commit message in a pull request. Also weekly, as pip runs its CI, so main is tested when nothing
 # has changed: a new runner image or a Python point release can break it with no commit
-# (docs/development/decisions/0015). A push to main cancels a scheduled run through the concurrency
-# group, and tests the same code. The repository audit reports a scheduled run that failed.
+# (docs/development/decisions/0015). The repository audit reports a scheduled run that failed.
 # Every job here is a required check but for the tests on macOS (OPTIONAL_CHECKS in scripts/audit.py).
 name: CI
 
@@ -17,8 +16,10 @@ on:
 permissions:
   contents: read # every job only reads the code
 
+# A newer push to a pull request stops its older run. Each run on main has a group of its own, so it always finishes:
+# GitHub marks the commit of a run that was stopped as failed (decision 0072).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -41,10 +42,13 @@ jobs:
   test:
     name: Tests on Python ${{ matrix.python }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25 # as for Windows below, which says what each limit is for
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.13", "3.14", "3.15"] # requires-python is >=3.12
+    env:
+      ROLECRAWL_TEST_WATCHDOG: "600"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,8 +64,12 @@ jobs:
         run: |
           python scripts/run_tests.py --coverage
           coverage combine --quiet
+        timeout-minutes: 20
       - if: matrix.python == '3.15'
         run: coverage run -m unittest
+        env:
+          ROLECRAWL_TEST_WATCHDOG: "900" # for the whole suite, which takes 5 to 7 minutes, and more on a slow machine
+        timeout-minutes: 20
       # It fails if coverage falls under the floor in pyproject.toml, which only ever goes up (ratchet it when
       # the figure rises).
       - run: coverage report
@@ -157,11 +165,11 @@ jobs:
         run: |
           rolecrawl --help
           python - <<'EOF'
-          from rolecrawl import common, files, places
+          from rolecrawl import files, job_boards, pace, places  # pace reads data/hosts.toml as it loads
           for name in ("review", "research", "research-web", "research-writing"):
               meta, _ = files.prompt_file(name)
               files.prompt(name, **{key: "x" for key in meta["placeholders"]})
-          assert places.COUNTRIES and common.COMPANIES.is_file()
+          assert places.COUNTRIES and job_boards.COMPANIES.is_file()
           for path in ("templates/Evidence.md", "templates/job-tracker.css", "config.example.toml", "config.schema.json"):
               assert files.find(path).is_file(), path
           print("every shipped file is in the wheel")
@@ -192,11 +200,11 @@ jobs:
         run: |
           rolecrawl.exe --help
           python - <<'EOF'
-          from rolecrawl import common, files, places
+          from rolecrawl import files, job_boards, pace, places  # pace reads data/hosts.toml as it loads
           for name in ("review", "research", "research-web", "research-writing"):
               meta, _ = files.prompt_file(name)
               files.prompt(name, **{key: "x" for key in meta["placeholders"]})
-          assert places.COUNTRIES and common.COMPANIES.is_file()
+          assert places.COUNTRIES and job_boards.COMPANIES.is_file()
           for path in ("templates/Evidence.md", "templates/job-tracker.css", "config.example.toml", "config.schema.json"):
               assert files.find(path).is_file(), path
           print("every shipped file is in the wheel")

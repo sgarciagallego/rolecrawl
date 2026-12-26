@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -21,19 +22,29 @@ from rolecrawl import (
     calibrate,
     changes,
     collect,
-    common,
     direct,
+    evidence_file,
+    files,
     gate,
+    job_boards,
     layout,
+    listings,
     liveness,
     llm,
+    names,
+    one_advert,
+    pace,
+    pay,
     publish,
     research,
     roles,
     run,
+    saved_files,
+    status,
+    web,
 )
-from rolecrawl.collect import Advert, Outcome, Route
-from rolecrawl.common import StateBusyError, today
+from rolecrawl.one_advert import Advert, Outcome, Route
+from rolecrawl.saved_files import StateBusyError, today
 
 from .support import CFG, Trace, nothing_slow_under_the_lock, one_day, own_state_folder
 from .test_tracker import as_obsidian_saves
@@ -100,30 +111,30 @@ RESULT_LINE = re.compile(r"^(added|already tracked|would add|failed|skipped)\t[^
 
 
 def board_advert(url: str = BOARD_URL, title: str = "Frontend Engineer", **over: Any) -> Advert:
-    """What collect.advert gives for a posting on a job board rolecrawl reads."""
-    job = collect.job("ashby", "acme", title, "United Kingdom (Remote)", "", url, text=TEXT) | over
+    """What one_advert.advert gives for a posting on a job board rolecrawl reads."""
+    job = listings.job("ashby", "acme", title, "United Kingdom (Remote)", "", url, text=TEXT) | over
     return Advert(Outcome.FOUND, job, Route.BOARD, [], {"ats": "ashby", "slug": "acme"})
 
 
 def job_in(loc: str, text: str, pay: str = "") -> Any:
     """The entry for one place, as a job board gives it that lists a job once for each."""
-    return collect.job("workable", "acme", "Frontend Engineer", loc, "", BOARD_URL, pay, text=text)
+    return listings.job("workable", "acme", "Frontend Engineer", loc, "", BOARD_URL, pay, text=text)
 
 
 def page_advert(url: str = PAGE_URL, **over: Any) -> Advert:
-    """What collect.advert gives for a page with JobPosting markup, on no job board rolecrawl reads."""
-    job = collect.job("careers", "Acme", "Frontend Engineer", "United Kingdom (Remote)", "", url, text=TEXT) | over
+    """What one_advert.advert gives for a page with JobPosting markup, on no job board rolecrawl reads."""
+    job = listings.job("careers", "Acme", "Frontend Engineer", "United Kingdom (Remote)", "", url, text=TEXT) | over
     return Advert(Outcome.FOUND, job, Route.CAREERS)
 
 
 def pasted_advert(url: str = PAGE_URL) -> Advert:
-    """What collect.advert gives for pasted text: no location, and nothing fetched."""
+    """What one_advert.advert gives for pasted text: no location, and nothing fetched."""
     return Advert(
-        Outcome.FOUND, collect.job("pasted", "Acme", "Frontend Engineer", "", "", url, text=TEXT), Route.PASTED
+        Outcome.FOUND, listings.job("pasted", "Acme", "Frontend Engineer", "", "", url, text=TEXT), Route.PASTED
     )
 
 
-REAL_ADVERT = collect.advert  # kept before the tests stand in for it
+REAL_ADVERT = one_advert.advert  # kept before the tests stand in for it
 
 
 class Added(unittest.TestCase):
@@ -155,8 +166,8 @@ class Added(unittest.TestCase):
             mock.patch.object(add, "review", side_effect=self.review),
             mock.patch.object(add, "pay", return_value=PAY),
             mock.patch.object(research, "light", side_effect=lambda *_a, **_k: dict(self.research)),
-            mock.patch.object(collect, "advert", side_effect=self.read),
-            mock.patch.object(common, "COMPANIES", self.root / "shipped-companies.json"),
+            mock.patch.object(one_advert, "advert", side_effect=self.read),
+            mock.patch.object(job_boards, "COMPANIES", self.root / "shipped-companies.json"),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -193,7 +204,7 @@ class Added(unittest.TestCase):
         return roles.sections(self.index_text(r))[1][layout.CHECK]
 
     def seen(self) -> list[str]:
-        return list(common.load_state("seen.json", []))
+        return list(saved_files.load_state("seen.json", []))
 
     def command(self, *argv: str, stdin: str = "") -> tuple[int, str, str]:
         """Run `add` as the command line would: its exit code, stdout and stderr."""
@@ -238,13 +249,95 @@ class PaidFor(Added):
         self.assertEqual(told, [1])
 
 
+class ADamagedFile(Added):
+    """A saved file that is damaged stops an add before the AI is paid, as each of them is written after that."""
+
+    def test_nothing_is_paid_for_when_a_file_that_is_saved_after_the_review_is_damaged(self) -> None:
+        self.cfg["roles_dir"].mkdir(parents=True)
+        for name in ("companies.json", "seen.json", "fingerprints.json"):
+            path = saved_files.saved(name)
+            files.write_text(path, '["half')
+            with self.subTest(name), self.assertRaisesRegex(saved_files.DamagedError, name):
+                self.add_advert()
+            path.unlink()
+        self.assertEqual(self.reviewed, [])
+        self.assertEqual(self.add_advert().outcome, add.ADDED)
+
+    def test_one_that_the_advert_does_not_need_stops_nothing(self) -> None:
+        self.cfg["roles_dir"].mkdir(parents=True)
+        self.adverts = {PAGE_URL: pasted_advert()}  # on no job board, and without a fingerprint
+        for name in ("companies.json", "fingerprints.json"):
+            files.write_text(saved_files.saved(name), '["half')
+        self.assertEqual(self.add_advert(PAGE_URL).outcome, add.ADDED)
+
+    def test_one_that_only_the_estimate_of_the_pay_reads_stops_nothing_either(self) -> None:
+        self.cfg["roles_dir"].mkdir(parents=True)
+        for name in ("robots.json", "market_pay.json"):
+            files.write_text(saved_files.saved(name), '["half')
+        self.adverts = {PAGE_URL: pasted_advert()}  # which names no pay
+        with (
+            mock.patch.object(add, "pay", pay.pay),
+            mock.patch.dict(web._robots, clear=True),
+            mock.patch.object(web, "_fetch_robots", return_value=("", 503)) as asked,
+            self.assertLogs("rolecrawl.saved_files", "WARNING"),
+        ):
+            self.assertEqual(self.add_advert(PAGE_URL).outcome, add.ADDED)
+        asked.assert_called()
+
+
+class ASiteThatRests(Added):
+    """An advert on a site that is left alone says until when, and how to add it now (decision 0077)."""
+
+    def test_the_time_is_said_whichever_page_was_read_in_place_of_the_job_board(self) -> None:
+        def turned_away(*_: Any) -> Advert:
+            pace.note_refused_by("api.example")
+            return Advert(outcome)
+
+        now = datetime(2026, 12, 26, 14)
+        for outcome, rest, when in (
+            (
+                Outcome.NO_ANSWER,
+                4 * 3600 + 45 * 60 - 20,
+                "18:45 on 26 December",
+            ),  # up to the whole minute, and never before the time
+            (Outcome.NO_POSTING, 86400, "14:00 on 27 December"),
+        ):
+            with (
+                self.subTest(outcome),
+                mock.patch("time.time", now.timestamp),
+                mock.patch.object(one_advert, "advert", side_effect=turned_away),
+                mock.patch.object(pace, "rests_until", lambda hosts, r=rest: now.timestamp() + r if hosts else 0.0),
+                self.assertLogs("rolecrawl.add", "ERROR") as said,
+            ):
+                pace.note_refused_by("other.example")  # by an advert before this one
+                r = self.add_advert()
+                add.tell(BOARD_URL, r)
+                self.assertEqual((r.outcome, r.read), (add.FAILED, outcome))
+                self.assertIn(
+                    f"{BOARD_URL}: This site asked rolecrawl to wait until {when}. To go ahead now, give the advert's "
+                    "text with --text FILE, or run this again then.",
+                    said.output[0],
+                )
+                self.assertEqual(
+                    names.short(r.problem),
+                    f"its site asked rolecrawl to wait until {when}. "
+                    "Paste the advert's text, or wait until then. Then move the card back into To add.",
+                )
+
+    def test_a_page_that_gave_no_answer_on_a_site_that_never_refused_says_so_as_before(self) -> None:
+        self.adverts[BOARD_URL] = Advert(Outcome.NO_ANSWER)
+        pace.note_refused_by("busy.example")  # by an advert before this one
+        with mock.patch.object(pace, "rests_until", lambda hosts: 1.8e9 if hosts else 0.0):
+            self.assertEqual(self.add_advert().problem, add.READ_PROBLEMS[Outcome.NO_ANSWER])
+
+
 class TheStages(Added):
     """`add.add_advert` runs its stages in order, and none of the steps that belong to a run."""
 
     NEVER = (
         (publish, "write_run_note"),
         (run, "report_run"),
-        (publish, "write_status"),
+        (status, "write_status"),
         (publish, "notify"),
         (calibrate, "report"),
         (research, "closed_to_home"),
@@ -262,8 +355,8 @@ class TheStages(Added):
         trace = Trace()
         steps = [
             (run, "stop_for_flat_notes"),
-            (run, "stop_for_unfilled_evidence"),
-            (collect, "advert"),
+            (evidence_file, "stop_for_unfilled_evidence"),
+            (one_advert, "advert"),
             (publish, "tracked_as"),
             (gate, "broken"),
             (add, "review"),
@@ -287,11 +380,11 @@ class TheStages(Added):
 
     def test_nothing_slow_runs_while_the_state_lock_is_held(self) -> None:
         held: list[tuple[str, bool]] = []
-        for target, name in ((add, "review"), (add, "pay"), (collect, "advert"), (research, "light")):
+        for target, name in ((add, "review"), (add, "pay"), (one_advert, "advert"), (research, "light")):
             real = getattr(target, name)
 
             def spy(*args: Any, _name: str = name, _real: Any = real, **kwargs: Any) -> Any:
-                held.append((_name, common.holding_lock()))
+                held.append((_name, saved_files.holding_lock()))
                 return _real(*args, **kwargs)
 
             patch = mock.patch.object(target, name, side_effect=spy)
@@ -426,7 +519,7 @@ class VaultAway(Added):
             "tracker_dir": self.vault / "Job search",
             "roles_dir": self.vault / "Job search" / "Roles",
         }
-        common.save_state("seen.json", ["https://example.com/old"])
+        saved_files.save_state("seen.json", ["https://example.com/old"])
 
     def test_nothing_is_read_asked_or_made(self) -> None:
         for options in ((), ("--dry-run",)):
@@ -438,13 +531,13 @@ class VaultAway(Added):
 
     def test_a_vault_that_goes_while_the_advert_is_read_stops_the_command_before_anything_is_paid_for(self) -> None:
         self.cfg["roles_dir"].mkdir(parents=True)
-        found = collect.advert(BOARD_URL)
+        found = one_advert.advert(BOARD_URL)
 
         def read(*_: Any) -> Advert:
             shutil.rmtree(self.vault)
             return found
 
-        with mock.patch.object(collect, "advert", side_effect=read):
+        with mock.patch.object(one_advert, "advert", side_effect=read):
             code, _, err = self.command(BOARD_URL)
         self.assertEqual(code, 1)
         self.assertIn(f"so nothing was added for {BOARD_URL}", err)
@@ -458,7 +551,7 @@ class VaultAway(Added):
         self.assertEqual(code, 1)
         self.assertIn(f"so nothing was added for {BOARD_URL} or any link after it.", err)
         self.assertFalse(self.vault.exists())
-        self.assertEqual(common.load_state("seen.json", []), ["https://example.com/old"])
+        self.assertEqual(saved_files.load_state("seen.json", []), ["https://example.com/old"])
 
 
 class OnceAPlace(Added):
@@ -469,8 +562,8 @@ class OnceAPlace(Added):
     def listed(self, *entries: tuple[str, str], text: str = "We use React.", route: Route = Route.BOARD) -> add.Result:
         """The result for an advert with one entry for each place and pay, held against what a run keeps of them."""
         listed = [job_in(loc, text, pay) for loc, pay in entries]
-        other = collect.job("workable", "acme", "Web Developer", "UK (Remote)", "", BOARD_URL + "9", text=text)
-        job = collect.pick(BOARD_URL, [*listed, other])
+        other = listings.job("workable", "acme", "Web Developer", "UK (Remote)", "", BOARD_URL + "9", text=text)
+        job = one_advert.pick(BOARD_URL, [*listed, other])
         self.adverts[BOARD_URL] = Advert(Outcome.FOUND, job, route, [*listed, other])
         kept, dropped = gate.gate([dict(j) for j in listed], self.cfg, set(), set())
         r = self.add_advert()
@@ -567,7 +660,7 @@ class Duplicates(Added):
         self.assertEqual((passed, dropped), ([], {"already seen": 1}))
 
     def test_an_advert_a_run_reviewed_and_left_out_is_added_again(self) -> None:
-        common.update_state("seen.json", lambda _: [BOARD_URL], [])
+        saved_files.update_state("seen.json", lambda _: [BOARD_URL], [])
         self.cfg["roles_dir"].mkdir(parents=True)
         r = self.add_advert()
         self.assertEqual(r.outcome, add.ADDED)
@@ -579,7 +672,7 @@ class Duplicates(Added):
             text.write_text(f"Frontend Engineer\n{TEXT}", encoding="utf-8")
             first, second = "https://jobs.example/1", "https://jobs.example/2"
             self.verdict["company_name"] = ""
-            with mock.patch.object(collect, "advert", REAL_ADVERT):
+            with mock.patch.object(one_advert, "advert", REAL_ADVERT):
                 self.assertTrue(self.command("--text", str(text), first)[1].startswith("added\t"))
                 code, out, err = self.command("--text", str(text), second)
                 self.assertEqual((code, out.split("\t")[0], len(self.reviewed)), (0, "already tracked", 1))
@@ -602,7 +695,7 @@ class Duplicates(Added):
             (PAGE_URL, PAGE_URL, "Frontend Engineer"),
             (BOARD_URL, f"{BOARD_URL}?utm=x", "Backend Engineer"),  # a link on a job board is normalised
         ):
-            with self.subTest(link), mock.patch.object(collect, "advert", REAL_ADVERT):
+            with self.subTest(link), mock.patch.object(one_advert, "advert", REAL_ADVERT):
                 first = self.add_advert(link, text=f"{title}\n\n{TEXT}", company="Acme")
                 self.assertEqual(first.outcome, add.ADDED)
                 before = self.files_now()
@@ -613,7 +706,7 @@ class Duplicates(Added):
                 self.assertEqual(self.files_now(), before)
 
     def test_the_same_advert_with_other_words_round_it_is_never_said_to_be_another(self) -> None:
-        with mock.patch.object(collect, "advert", REAL_ADVERT):
+        with mock.patch.object(one_advert, "advert", REAL_ADVERT):
             self.add_advert(PAGE_URL, text=f"Frontend Engineer\n{TEXT}", company="Acme")
             given = self.root / "advert.txt"
             given.write_text(f"Frontend Engineer\nShare this job\n{TEXT}\nApply now", encoding="utf-8")
@@ -626,7 +719,7 @@ class Duplicates(Added):
 
     def test_an_advert_with_no_link_of_its_own_is_added_with_a_word_after_its_page_s_link(self) -> None:
         page = "https://acme.example/careers"
-        with mock.patch.object(collect, "advert", REAL_ADVERT):
+        with mock.patch.object(one_advert, "advert", REAL_ADVERT):
             first = self.add_advert(page, text=f"Frontend Engineer\n{TEXT}", company="Acme")
             other = f"Product Designer\n{TEXT}"
             self.assertEqual(self.add_advert(page, text=other, company="Acme").problem, add.SAME_LINK)
@@ -663,7 +756,7 @@ class AddedBefore(Added):
         return index
 
     def before(self, role: str) -> add.Result:
-        with mock.patch.object(collect, "advert", side_effect=AssertionError("read")):
+        with mock.patch.object(one_advert, "advert", side_effect=AssertionError("read")):
             return add.added_before(self.cfg, BOARD_URL, role)
 
     def test_the_role_is_known_by_its_link_when_you_renamed_its_folder(self) -> None:
@@ -693,8 +786,8 @@ class AddedBefore(Added):
 
     def test_other_text_than_the_role_s_advert_is_said_to_be_another_one(self) -> None:
         code = "```python\nprint(1)\n```"
-        advert = f"Frontend Engineer\n<b>{TEXT}</b> R&amp;D\n{code}\n{'word ' * (common.MAX_ADVERT // 5)}the end"
-        with mock.patch.object(collect, "advert", REAL_ADVERT):
+        advert = f"Frontend Engineer\n<b>{TEXT}</b> R&amp;D\n{code}\n{'word ' * (listings.MAX_ADVERT // 5)}the end"
+        with mock.patch.object(one_advert, "advert", REAL_ADVERT):
             index = self.add_advert(PAGE_URL, text=advert, company="Acme").index
             assert index is not None
             for text, problem in (("", ""), (advert, ""), ("Designer\nDraw.", add.SAME_LINK)):
@@ -707,7 +800,7 @@ class Companies(Added):
     """A company is added to your list only from a job board rolecrawl reads, and only once."""
 
     def companies(self) -> list[dict[str, str]]:
-        return list(common.load_state("companies.json", []))
+        return list(saved_files.load_state("companies.json", []))
 
     def test_a_board_is_added_once_for_two_adverts_on_it(self) -> None:
         self.adverts["https://jobs.ashbyhq.com/acme/3333-4444"] = board_advert(
@@ -814,7 +907,7 @@ class TheCommand(Added):
     def test_text_from_a_file_reaches_the_reader(self) -> None:
         pasted = self.root / "advert.txt"
         pasted.write_text("Frontend Engineer\n\n" + TEXT, encoding="utf-8")
-        with mock.patch.object(collect, "advert", side_effect=lambda url, *_: pasted_advert(url)) as read:
+        with mock.patch.object(one_advert, "advert", side_effect=lambda url, *_: pasted_advert(url)) as read:
             code, _, _ = self.command("--text", str(pasted), "--company", "Acme", PAGE_URL)
         self.assertEqual(code, 0)
         self.assertEqual(read.call_args.args, (PAGE_URL, "Frontend Engineer\n\n" + TEXT, "Acme"))
@@ -822,7 +915,7 @@ class TheCommand(Added):
     def test_a_title_pasted_as_a_heading_is_plain_text_wherever_it_goes(self) -> None:
         pasted = self.root / "advert.txt"
         pasted.write_text(f"## Senior Platform Engineer\n\n## About the role\n\n{TEXT}\n", encoding="utf-8")
-        with mock.patch.object(collect, "advert", REAL_ADVERT):
+        with mock.patch.object(one_advert, "advert", REAL_ADVERT):
             code, out, _ = self.command("--text", str(pasted), "--company", "Acme", PAGE_URL)
         self.assertEqual(code, 0)
         role = Path(out.strip().split("\t")[1]).parent
@@ -836,7 +929,7 @@ class TheCommand(Added):
         self.assertIn("acme|senior platform engineer", self.seen())
 
     def test_text_from_stdin_reaches_the_reader(self) -> None:
-        with mock.patch.object(collect, "advert", side_effect=lambda url, *_: pasted_advert(url)) as read:
+        with mock.patch.object(one_advert, "advert", side_effect=lambda url, *_: pasted_advert(url)) as read:
             code, _, _ = self.command("--text", "-", PAGE_URL, stdin="Frontend Engineer\n" + TEXT)
         self.assertEqual(code, 0)
         self.assertEqual(read.call_args.args[1], "Frontend Engineer\n" + TEXT)

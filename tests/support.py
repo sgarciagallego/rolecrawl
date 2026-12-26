@@ -1,4 +1,4 @@
-"""What the test modules share: the golden cases, the test settings and a listing to start from.
+"""What the test modules share: the golden cases, the test settings, a listing to start from and the watcher's boards.
 
 The golden cases in tests/golden.json are real adverts with known answers. Add one whenever
 the pipeline gets a role wrong: copy the listing from ~/.cache/rolecrawl/listings/<date>_listings.json
@@ -14,6 +14,7 @@ import hashlib
 import http.client
 import http.server
 import io
+import ipaddress
 import json
 import logging
 import math
@@ -28,21 +29,52 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import traceback
 import unittest
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import Future, wait
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import ai, ai_http, ai_program, cards, common, files, llm, render, roles, schedule
-from rolecrawl.common import config
-from rolecrawl.status import System
+from rolecrawl import (
+    ai,
+    ai_http,
+    ai_program,
+    ats_workday,
+    binned,
+    cards,
+    connections,
+    draft,
+    files,
+    layout,
+    llm,
+    notify,
+    one_advert,
+    pace,
+    publish,
+    render,
+    research,
+    roles,
+    saved_files,
+    sources,
+    systems,
+    undo,
+    watch,
+    web,
+    work_marks,
+)
+from rolecrawl import ats as platforms
+from rolecrawl.index_note import Role
+from rolecrawl.listings import Job
+from rolecrawl.settings_file import config
+from rolecrawl.status import System, status_lines, waits
 
 GOLDEN = json.loads((Path(__file__).parent / "golden.json").read_text(encoding="utf-8"))
 
@@ -510,19 +542,9 @@ def closed_port() -> int:
         return int(s.getsockname()[1])
 
 
-def only_here(address: tuple[str, int], *args: Any, **kwargs: Any) -> socket.socket:
-    """socket.create_connection, for this computer alone: no test may reach an AI, whatever address it has."""
-    if address[0] != "127.0.0.1":
-        raise AssertionError(f"a test tried to reach {address[0]}")
-    return CREATE_CONNECTION(address, *args, **kwargs)
-
-
-CREATE_CONNECTION = socket.create_connection
-
-
 @contextlib.contextmanager
 def replaying(*replies: Reply) -> Iterator[Replay]:
-    """A `Replay` that is answering, with no proxy, no other address in reach, and every wait noted in place of made."""
+    """A `Replay` that is answering, with no proxy, and every wait noted in place of made."""
     replay = Replay(*replies)
     clock = SimpleNamespace(monotonic=time.monotonic, sleep=replay.waits.append)
     threading.Thread(target=replay.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
@@ -530,7 +552,6 @@ def replaying(*replies: Reply) -> Iterator[Replay]:
         with (
             ai_allowed(),
             mock.patch.object(ai_http, "time", clock),
-            mock.patch.object(socket, "create_connection", only_here),
             mock.patch.object(urllib.request, "getproxies", dict),
         ):
             yield replay
@@ -852,7 +873,7 @@ class ProgramRules:
     def test_an_answer_comes_through_to_the_review_and_is_counted_at_no_cost(self: Any) -> None:
         with mock.patch.object(llm, "calls_limit", return_value=9):  # the settings are out of reach in here
             self.assertTrue(self.ask(through=llm._ask))
-        counted = common.load_state("usage.json", {})[llm.month()]
+        counted = saved_files.load_state("usage.json", {})[llm.month()]
         self.assertEqual((counted["calls"], counted["usd"]), (1, 0.0))
 
     def test_nothing_of_yours_is_in_an_argument_an_error_or_the_log(self: Any) -> None:
@@ -958,8 +979,7 @@ def claude_answers(test: unittest.TestCase) -> mock.Mock:
 def in_the_container(*mounted: str) -> Iterator[None]:
     """As rolecrawl's own image has it: these folders are the server's, and nothing written elsewhere stays."""
     with (
-        mock.patch.object(files, "in_image", return_value=True),
-        mock.patch.object(schedule, "in_image", return_value=True),
+        mock.patch.object(systems, "in_image", return_value=True),
         mock.patch.object(files, "program", return_value=files.IN_IMAGE),
         mock.patch.object(files, "mounts", return_value={"/", "/etc/hosts", *mounted}),
     ):
@@ -972,24 +992,29 @@ def own_home(folder: Path) -> contextlib.AbstractContextManager[Any]:
 
 
 def forget_sites() -> None:
-    """Empty what common remembers of the sites it asked: their rules, turns, refusals and pace."""
+    """Empty what web and pace remember of the sites they asked: their rules, turns, refusals and pace."""
     for kept in (
-        common._robots,
-        common._robots_until,
-        common._robots_turns,
-        common._robots_unsaved,
-        common._next_slot,
-        common._slowed,
-        common._paused,
-        common._left,
-        common._not_before,
-        common._refused_in_a_row,
+        web._robots,
+        web._robots_until,
+        web._robots_led_to,
+        web._robots_turns,
+        web._robots_unsaved,
+        pace._next_slot,
+        pace._slowed,
+        pace._paused,
+        pace._left,
+        pace._not_before,
+        pace._refused_in_a_row,
+        pace._rests,
     ):
         kept.clear()
-    common._robots_saved_at = -math.inf
-    common._least_gap = 0.0  # what a search for new companies sets for its whole process
-    common._robots_file = (None, {})
-    common._last_fetch = threading.local()  # why the last page asked for gave none
+    pace._rests_read = ()
+    saved_files.saved(pace.RESTS).unlink(missing_ok=True)
+    web._robots_saved_at = -math.inf
+    pace._least_gap = 0.0  # what a search for new companies sets for its whole process
+    web._robots_file = (None, {})
+    web._last_fetch = threading.local()  # why the last page asked for gave none
+    pace._my_turns = type(pace._my_turns)()  # which sites turned this thread away, for each thread as before
 
 
 def own_state_folder(test: unittest.TestCase) -> Path:
@@ -997,8 +1022,8 @@ def own_state_folder(test: unittest.TestCase) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="rolecrawl-state-"))
     test.addCleanup(shutil.rmtree, tmp, True)
     patches: tuple[Any, ...] = (
-        mock.patch.object(common, "STATE", tmp),
-        mock.patch.dict(common.SAVED_IN, dict.fromkeys(common.SAVED_IN, tmp)),
+        mock.patch.object(saved_files, "STATE", tmp),
+        mock.patch.dict(saved_files.SAVED_IN, dict.fromkeys(saved_files.SAVED_IN, tmp)),
         mock.patch.object(cards, "_held", {}),
         mock.patch.object(cards, "_lost", {}),
         mock.patch.object(cards, "_refused", threading.Event()),
@@ -1009,14 +1034,37 @@ def own_state_folder(test: unittest.TestCase) -> Path:
     return tmp
 
 
+# Seconds a test waits for another of its own threads: far more than the slowest machine needs, and far less than a whole
+# file of tests may take (ROLECRAWL_TEST_WATCHDOG).
+PATIENCE = 120.0
+
+
+def wait_for(event: threading.Event) -> None:
+    """Wait until another thread of the test sets this event. If it never does, fail, rather than go on too early."""
+    if not event.wait(PATIENCE):
+        event.set()  # the test has failed, so nobody else need wait as long
+        raise AssertionError(f"another thread of this test did not get there in {PATIENCE:.0f} seconds")
+
+
+def no_wait_for_the_disk(test: unittest.TestCase) -> None:
+    """Let the system put what this test writes on the disk when it likes, as only a power cut could tell.
+
+    A test on a board saves up to thousands of small files, and to wait for each one took most of its time. Those of
+    write_note in test_vault_files.py, and of the bin in test_binned.py, still wait.
+    """
+    patch = mock.patch.object(os, "fsync")
+    patch.start()
+    test.addCleanup(patch.stop)
+
+
 @contextlib.contextmanager
 def one_day(*modules: Any) -> Iterator[None]:
     """Hold today's date, so that midnight never falls between two readings of it in one test.
 
-    common.today() gives the held one, and so does `date.today()` in each of `modules` that asks for it itself.
+    saved_files.today() gives the held one, and so does `date.today()` in each of `modules` that asks for it itself.
     """
     with contextlib.ExitStack() as stack:
-        for module in (common, *modules):
+        for module in (saved_files, *modules):
             held = stack.enter_context(mock.patch.object(module, "date", wraps=date))
             held.today.return_value = date(2026, 12, 21)
         yield
@@ -1043,7 +1091,7 @@ def second_writer_after(target: Any, attribute: str, second: Callable[[], Any]) 
     with mock.patch.object(target, attribute, side_effect=read):
         yield
     for thread in started:
-        thread.join(10)
+        thread.join(PATIENCE)
 
 
 @contextlib.contextmanager
@@ -1057,7 +1105,7 @@ def nothing_slow_under_the_lock() -> Iterator[list[str]]:
 
     def refuse(name: str) -> Callable[..., Any]:
         def slow(*_args: Any, **_kwargs: Any) -> Any:
-            if common.holding_lock():
+            if saved_files.holding_lock():
                 tried.append(name)
             raise OSError(f"{name} is refused in tests")
 
@@ -1066,7 +1114,7 @@ def nothing_slow_under_the_lock() -> Iterator[list[str]]:
     real_sleep = time.sleep
 
     def sleep(seconds: float) -> None:
-        if common.holding_lock():
+        if saved_files.holding_lock():
             tried.append("time.sleep")
         real_sleep(seconds)
 
@@ -1248,14 +1296,13 @@ def scheduling_on(
 @contextlib.contextmanager
 def watcher_at_work() -> Iterator[None]:
     """Hold the watcher's lock, as a live one does."""
-    from rolecrawl import common
 
-    work = common.start_work("watcher")
+    work = work_marks.start_work("watcher")
     assert work is not None
     try:
         yield
     finally:
-        common.end_work(work)
+        work_marks.end_work(work)
 
 
 def section(markdown: str, words: str) -> str:
@@ -1267,3 +1314,664 @@ def section(markdown: str, words: str) -> str:
     if not start:
         raise AssertionError(f"no ## heading says {words!r}")
     return re.split(r'^(?:<a id="[^"]+"></a>\n+)*## ', markdown[start.end() :], maxsplit=1, flags=re.M)[0]
+
+
+# ---------- a board with a role on it, for the tests of moves, research and the watcher ----------
+
+ROLE = "Acme, Engineer - UK"
+CV, LETTER = "Alex Example - Acme", "Alex Example - Cover letter (Acme)"
+DRAFTED = [f"{CV}.html", f"{CV}.pdf", f"{LETTER}.html", f"{LETTER}.pdf"]
+ADVERT = "We build maps for hospitals. You will write TypeScript with two designers."
+LINK = "https://jobs.example.com/acme/1"
+WANTED = "| 1 | TypeScript | Three years of it | Strong |"
+OLD: dict[str, Any] = {
+    "what_it_does": "Old mission.",
+    "news": ["Old news."],
+    "values_fit": "Medium",
+    "open_to_home": "Yes",
+}
+NEW: dict[str, Any] = {
+    "what_it_does": "New mission",
+    "news": ["New news."],
+    "values_fit": "Medium",
+    "open_to_home": "Yes",
+}
+MINUTE = undo.UNDO_AFTER
+
+
+def posting(text: str = ADVERT, **more: Any) -> one_advert.Advert:
+    """The advert as collect reads it from its page."""
+    job = {"src": "careers", "co": "acme-board-id", "title": "Engineer", "url": LINK, "text": text} | more
+    return one_advert.Advert(one_advert.Outcome.FOUND, job, one_advert.Route.CAREERS)
+
+
+def ended(ends: threading.Event) -> Callable[..., draft.Outcome]:
+    """A draft that goes on until this event."""
+    return lambda *_: draft.Outcome() if ends.wait() else draft.Outcome(bad=["never"])
+
+
+class Board(unittest.TestCase):
+    """A board with a clock to set, one role with research and a draft, and Claude and the web played by stand-ins."""
+
+    EARLIER = False  # whether its roles have the layout from before decision 0067, as one nobody has moved does
+
+    def setUp(self) -> None:
+        self.prepared = roles.APPLICATION if self.EARLIER else roles.PREPARATION  # the note with what they want most
+        self.reason = roles.REASONS if self.EARLIER else layout.REASON
+        self.researched = sorted(f"{note}.md" for note in (roles.COMPANY, self.prepared))  # the notes research fills
+        self.culture = "Culture" if self.EARLIER else layout.mark(roles.COMPANY, layout.WORKING)  # as cards.json has it
+        tmp = Path(tempfile.mkdtemp(prefix="rolecrawl-undo-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        own_state_folder(self)
+        no_wait_for_the_disk(self)
+        self.root = tmp / "Job search"
+        for name in ("watch", "cards"):  # what is logged is asserted where it matters, and is no part of the output
+            quiet = logging.NullHandler()
+            logging.getLogger(name).addHandler(quiet)
+            self.addCleanup(logging.getLogger(name).removeHandler, quiet)
+        self.cfg: dict[str, Any] = CFG | {
+            "vault": str(tmp),
+            "tracker_dir": self.root,
+            "roles_dir": self.root / "Roles",
+            "roles_folder": "Job search/Roles",
+            "apps_dir": None,
+            "keep_binned_days": 30,
+            "applicant_name": "Alex Example",
+        }
+        self.now = time.time()
+        self.claude = self.stand_in(research, "light", return_value=dict(NEW))
+        self.web = self.stand_in(one_advert, "advert", return_value=posting())
+        self.alert = self.stand_in(notify, "send")
+        claude_answers(self)
+        self.stand_in(time, "time", side_effect=lambda: self.now)
+        self.stand_in(binned, "now", side_effect=lambda: datetime.fromtimestamp(self.now))
+        self.stand_in(files, "write_text", side_effect=self.write_as_the_disk_does(files.write_text))
+        self.stand_in(watch, "config", return_value=self.cfg)
+        self.watcher = self.start()
+
+    def stand_in(self, where: Any, name: str, **answer: Any) -> mock.Mock:
+        patch = mock.patch.object(where, name, **answer)
+        self.addCleanup(patch.stop)
+        made: mock.Mock = patch.start()
+        return made
+
+    def write_as_the_disk_does(self, write: Callable[..., None]) -> Callable[..., None]:
+        """A note that rolecrawl writes gets a time a moment after the one cards.told() kept just before."""
+
+        def written(path: Path, text: str, flush: bool = False) -> None:
+            write(path, text, flush=flush)
+            if flush:  # asked for by each write of a note, in vault_files and unfinished_notes
+                self.dated(path, 0.1)
+
+        return written
+
+    def start(self) -> watch.Watcher:
+        """A watcher that has just started, with its clock on the test's."""
+        w = watch.Watcher(self.cfg)
+        w.clock = lambda: self.now
+        self.addCleanup(w.pool.shutdown)
+        self.addCleanup(w.add_pool.shutdown)
+        return w
+
+    # ---------- the role ----------
+
+    def role(
+        self, status: str, name: str = ROLE, documents: bool = True, deep: bool = True, typed: bool = True, **props: str
+    ) -> Path:
+        """A role as rolecrawl writes it: published with light research, then researched in depth and drafted.
+
+        With `typed`, you have written in its note since.
+        """
+        job = {
+            "src": "ashby", "co": "Acme", "title": "Engineer", "url": LINK, "text": ADVERT, "research": dict(OLD),
+            "verdict": {
+                "decision": "include", "remote": "UK", "skills_fit": "High", "values": "Medium", "reason": "Good.",
+                "hiring_for": "Maps.", "gaps": "", "open_to_home": "Yes",
+            },
+            "pay_info": {"pay_min": 60000, "pay_max": 70000, "pay_basis": "Advertised", "pay_advertised": "£60k", "detail": "d"},
+        }  # fmt: skip
+        with mock.patch.object(publish, "note_name", return_value=name):
+            index = publish.write_note(job, self.cfg, status)
+        assert index is not None
+        if self.EARLIER:
+            earlier_layout(self.cfg, index, layout.light_in_earlier_sections(OLD))
+        if deep:
+            found = {h: f"Deep {h}." for h in research.WEB_SECTIONS} | {h: f"Prepared {h}." for h in roles.PREPARED}
+            found |= {layout.GLANCE: "- **What it does:** Deep Mission.", layout.WORKING: "Deep Culture."}
+            found[roles.WANT] = f"| # | Want | Evidence | Strength |\n|---|---|---|---|\n{WANTED}"
+            with (
+                mock.patch.object(research, "config", return_value=self.cfg),
+                mock.patch.object(research, "find_role", return_value=index.parent),
+                mock.patch.object(research, "read_evidence", return_value="evidence"),
+                mock.patch.object(research, "find_out", return_value=found),
+                mock.patch.object(research, "write_up", return_value={}),
+            ):
+                research.deep(name)
+            for home in {self.root, self.cfg["apps_dir"]} - {None}:  # the light research that this replaced
+                shutil.rmtree(home / ".bin" / name, ignore_errors=True)
+                with contextlib.suppress(OSError):
+                    (home / ".bin").rmdir()
+        if documents:
+            for document in DRAFTED:
+                files.write_text(index.parent / document, f"the {document}")
+                self.dated(index.parent / document, -3600)
+            draft.record(self.cfg, index.parent, draft.Outcome(reasons=["They map hospitals"]))
+        if not typed:
+            return index
+        text = index.read_text(encoding="utf-8").replace(roles.YOUR_NOTES, "I met their designer.")
+        text = text.replace('motivation: ""', "motivation:").replace("motivation:", 'motivation: "Maps save lives"')
+        for key, value in props.items():
+            text = re.sub(rf"(?m)^{key}:.*$", f"{key}: {value}", text)
+        files.write_text(index, text)
+        self.dated(index, -600)
+        return index
+
+    def dated(self, path: Path, after: float) -> None:
+        """Give a file a time this many seconds after now, or before it."""
+        os.utime(path, (self.now + after,) * 2)
+
+    def then_drag(self, index: Path, to: str) -> Callable[..., dict[str, str]]:
+        """Claude's research, during which you move the card."""
+
+        def answer(*_: Any) -> dict[str, str]:
+            self.drag(index, to)
+            return dict(NEW)
+
+        return answer
+
+    def drag(self, index: Path, to: str, edit: Callable[[str], str] = str) -> None:
+        """Move a card as Obsidian does: the note is saved at once, with the quotes round its properties gone."""
+        text = re.sub(r'(?m)^(\w+): "([^"]*)"$', r"\1: \2", index.read_text(encoding="utf-8"))
+        text = edit(re.sub(r"(?m)^status:.*$", f"status: {to}", text))
+        files.write_text(index, text)
+        self.dated(index, 0)
+
+    def wait(self, seconds: float) -> None:
+        """Let time pass, with a look at the board every two seconds as the watcher takes them."""
+        for _ in range(int(seconds // watch.POLL)):
+            self.now += watch.POLL
+            self.look()
+
+    def look(self) -> None:
+        if self.cfg["roles_dir"].is_dir() or not cards.any_known():
+            self.assertTrue(self.watcher.look())
+        else:  # its roles are away, as a disk that is taken out has them
+            self.assertRaises(roles.VaultAwayError, self.watcher.look)
+        self.watcher.add_pool.submit(int).result()  # what a look gave to the pools has ended
+        wait(self.watcher.drafting.values())
+        wait([kind.asked for kind in self.watcher.waits.values() if kind.asked])
+
+    def moved_back(self, index: Path, to: str, edit: Callable[[str], str] = str) -> None:
+        """The watcher has seen the card where it is, then you move it, and well over a minute passes."""
+        self.wait(6)
+        self.drag(index, to, edit)
+        self.wait(MINUTE + 10)
+
+    # ---------- what became of it ----------
+
+    def note(self, index: Path, name: str = roles.APPLICATION) -> str:
+        return (index.parent / f"{name}.md").read_text(encoding="utf-8")
+
+    def status(self, index: Path) -> str:
+        return Role(index, False, index.read_text(encoding="utf-8")).value("status")
+
+    def log_of(self, index: Path) -> str:
+        """The Log of its Application note, without the dates, in the words of the earlier layout."""
+        log = roles.sections(self.note(index))[1].get(roles.LOG, "")
+        if self.EARLIER:
+            return re.sub(r"(?m)^- \d{4}-\d\d-\d\d: ", "- ", log)
+        lines = re.findall(r"(?m)^- \*\*\d\d:\d\d\*\* (.+)$", log)
+        return "\n".join(f"- {line[0].lower()}{line[1:]}" for line in reversed(lines))
+
+    def wants(self, index: Path) -> list[str]:
+        """What a draft would aim at."""
+        return draft.top_wants(layout.working_notes(index.parent))
+
+    def documents(self, index: Path) -> list[str]:
+        return [name for name in DRAFTED if (index.parent / name).exists()]
+
+    def in_bin(self, name: str = ROLE) -> dict[str, list[str]]:
+        """What the bin has of a role: the files in each item, by what the item is called."""
+        home = self.root / ".bin" / name
+        items = sorted(home.iterdir()) if home.is_dir() else []
+        return {i.name[18:]: sorted(p.name for p in i.iterdir() if p.name != binned.ABOUT) for i in items}
+
+    def binned_text(self, what: str, name: str) -> str:
+        [item] = [i for i in (self.root / ".bin" / ROLE).iterdir() if i.name.endswith(what)]
+        return (item / name).read_text(encoding="utf-8")
+
+    def assert_yours_is_there(self, index: Path) -> None:
+        text = index.read_text(encoding="utf-8")
+        self.assertIn("I met their designer.", text)
+        self.assertIn("Maps save lives", text)
+
+    def assert_nothing_went(self, index: Path) -> None:
+        self.assertEqual(self.documents(index), DRAFTED)
+        self.assertEqual(self.in_bin(), {})
+        self.assertIn(WANTED, self.note(index, self.prepared))
+        self.claude.assert_not_called()
+
+
+# ---------- smaller boards for the tests of the watcher ----------
+
+
+class RoleBoard(unittest.TestCase):
+    """A board of role folders in a temporary folder. No tests of its own."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.roles = Path(self.tmp.name) / "Roles"
+        self.roles.mkdir()
+        self.cfg = CFG | {"roles_dir": self.roles, "draft_workers": 2, "run_times": ["10:00"], "run_days": "daily"}
+        claude_answers(self)
+        no_wait_for_the_disk(self)
+
+    def role(self, name: str, status: str, settled: bool = True) -> Path:
+        index = self.roles / name / "Index.md"
+        index.parent.mkdir(parents=True)
+        index.write_text(f'---\ncompany: "{name}"\nstatus: {status}\n---\n', encoding="utf-8")
+        if settled:
+            long_ago = time.time() - 60
+            os.utime(index, (long_ago, long_ago))
+        return index
+
+    def watcher(self) -> watch.Watcher:
+        w = watch.Watcher(self.cfg)
+        self.addCleanup(w.pool.shutdown)
+        return w
+
+
+class HeldPool:
+    """The adding pool, run by the test: work submitted waits until run_next, so no thread decides the order."""
+
+    def __init__(self) -> None:
+        self.waiting: list[tuple[Future[Any], Any, tuple[Any, ...]]] = []
+
+    def submit(self, fn: Any, *args: Any) -> Future[Any]:
+        future: Future[Any] = Future()
+        self.waiting.append((future, fn, args))
+        return future
+
+    def run_next(self) -> None:
+        future, fn, args = self.waiting.pop(0)
+        try:
+            future.set_result(fn(*args))
+        except BaseException as e:  # noqa: BLE001 - a real pool keeps any exception, for the watcher to find
+            future.set_exception(e)
+
+    def shutdown(self, wait: bool = True) -> None:
+        del wait
+
+
+class StubBoard(unittest.TestCase):
+    """A board in a temporary folder, with Claude's work, the alerts and the clock faked, for cards you add."""
+
+    def setUp(self) -> None:
+        from rolecrawl import add
+        from rolecrawl.one_advert import Outcome
+
+        self.add, self.Outcome = add, Outcome
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tracker = Path(self.tmp.name) / "Job Search"
+        self.roles = self.tracker / "Roles"
+        self.roles.mkdir(parents=True)
+        self.cfg = CFG | {
+            "roles_dir": self.roles,
+            "vault": self.tmp.name,
+            "tracker_dir": self.tracker,
+            "apps_dir": None,
+            "roles_folder": "Job Search/Roles",
+            "evidence_file": str(EVIDENCE),
+            "draft_workers": 1,
+        }
+        self.t = 1000.0  # the watcher's own clock, faked: no test waits for real time
+        self.addCleanup(saved_files.saved("watch.json").unlink, missing_ok=True)  # it knows each link that was added
+        self.send = self.enter(mock.patch.object(notify, "send"))
+        claude_answers(self)
+        no_wait_for_the_disk(self)
+        self.set_status = self.enter(mock.patch.object(draft, "set_status", wraps=draft.set_status))
+
+    def enter(self, patcher: Any) -> mock.Mock:
+        started: mock.Mock = patcher.start()
+        self.addCleanup(patcher.stop)
+        return started
+
+    def stub(
+        self, name: str = "Acme", status: str = "To add", advert: str = "https://jobs.example.com/a/1", **more: str
+    ) -> Path:
+        """A card you add as Obsidian makes one with the plus on To add, then filled in."""
+        body = more.pop("body", "")
+        keys = {"status": status, "location": "", "advert": advert, "draft_when_added": "", **more}
+        p = self.roles / f"{name}.md"
+        p.write_text(
+            "---\n" + "".join(f"{k}: {v}".rstrip() + "\n" for k, v in keys.items()) + "---\n" + body, encoding="utf-8"
+        )
+        return p
+
+    def role(self, name: str = "Acme, Engineer - UK", archived: bool = False) -> Path:
+        index = self.tracker / ("Archive" if archived else "Roles") / name / "Index.md"
+        index.parent.mkdir(parents=True)
+        index.write_text('---\ncompany: "Acme"\nrole: "Engineer"\nstatus: "Shortlisted"\n---\n', encoding="utf-8")
+        long_ago = time.time() - 60
+        os.utime(index, (long_ago, long_ago))
+        return index
+
+    def watcher(self) -> watch.Watcher:
+        w = watch.Watcher(self.cfg)
+        w.clock = lambda: self.t
+        w.add_pool.shutdown()
+        # Each add runs only when done() says, so whether a look finds it finished never rests on a thread.
+        w.add_pool = HeldPool()  # type: ignore[assignment]
+        self.addCleanup(w.pool.shutdown)
+        return w
+
+    def waiting_line(self) -> str:
+        """Which work waits for the AI, and why, as Status.md says it."""
+        return ": ".join(waits(status_lines(self.tracker / "Status.md")))
+
+    def settled(self, w: watch.Watcher) -> None:
+        """Two looks, STUB_SETTLE apart on the watcher's clock, as when you have finished typing."""
+        w.look()
+        self.t += watch.STUB_SETTLE
+        w.look()
+
+    def done(self, w: watch.Watcher) -> None:
+        """Run the add that started, then let the watcher report it."""
+        assert w.adding is not None
+        pool: HeldPool = w.add_pool  # type: ignore[assignment]
+        self.assertEqual(len(pool.waiting), 1)  # one stub at a time
+        pool.run_next()
+        w.finished_adding()
+        w.tell_not_added()
+
+    def add_advert(self, **result: Any) -> mock.Mock:
+        r = self.add.Result(**({"outcome": self.add.ADDED} | result))
+        return self.enter(mock.patch.object(self.add, "add_advert", return_value=r))
+
+    def status_calls(self, stub: Path) -> list[tuple[str, str, dict[str, Any] | None]]:
+        return [
+            (c.args[1], c.kwargs.get("only_from", c.args[2] if len(c.args) > 2 else None), c.kwargs.get("fields"))
+            for c in self.set_status.call_args_list
+            if c.args[0] == stub
+        ]
+
+
+def answer(body: str = "ok", status: int = 200, url: str = "https://page.example/") -> Any:
+    resp = mock.MagicMock()
+    resp.geturl.return_value = url
+    resp.__enter__.return_value = resp
+    resp.read1.side_effect = io.BytesIO(body.encode()).read1
+    resp.read.side_effect = AssertionError("a body is read with read1, so that a slow one is noticed")
+    resp.status, resp.length = status, 0  # nothing is left to come
+    return resp
+
+
+class Clock:
+    """time.monotonic and time.sleep on a clock of their own, so a test waits for nothing. `of_day` is its time.time."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def of_day(self) -> float:
+        return 1_800_000_000 + self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
+CEILING = 1024 * 1024  # a fake endless body refuses to serve more than this
+
+
+class Stream(io.RawIOBase):
+    """A server's side of a connection: `head`, then `body`, then `endless` bytes of padding when asked for."""
+
+    def __init__(
+        self, head: bytes, body: bytes = b"", endless: bool = False, drip: Callable[[], None] | None = None
+    ) -> None:
+        self.data = io.BytesIO(head + body)
+        self.head, self.drip = len(head), drip
+        self.endless = endless
+        self.served = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        if self.drip and self.data.tell() < self.head:  # the headers all at once
+            buffer = memoryview(buffer)[: self.head - self.data.tell()]
+        elif self.drip:  # one byte of the body at a time
+            self.drip()
+            buffer = memoryview(buffer)[:1]
+        n = self.data.readinto(buffer)
+        if not n and self.endless:
+            if self.served > CEILING:
+                raise AssertionError(f"read past {CEILING} bytes: the body is not being cut off")
+            buffer[:] = b"x" * len(buffer)
+            n = len(buffer)
+        self.served += n
+        return n
+
+
+class FakeNet:
+    """The network as the tests see it: a resolver answering from `names`, and sockets served from `pages`.
+
+    `names` maps a host to its addresses, or to a list of answers given in turn. `pages` maps "host/path" to
+    (status, headers, body). Nothing here opens a real socket or asks a real resolver.
+    """
+
+    def __init__(self, names: dict[str, Any], pages: dict[str, tuple[int, dict[str, str], bytes]]) -> None:
+        self.names = names
+        self.pages = pages
+        self.looked_up: list[str] = []
+        self.connected: list[str] = []
+        self.ports: list[int] = []  # of each address connected to
+        self.streams: list[Stream] = []
+        self.endless = False
+        self.drip: Callable[[], None] | None = None  # called for each byte of a body sent on its own
+        self.drips_headers = False  # whether `drip` counts for each byte of the headers too
+        self.refuses: OSError | None = None  # what a connection fails with
+        self.silent: Callable[[float], None] | None = None  # called with the seconds waited for one that never answers
+        self.limits: list[Any] = []  # the seconds each connection may wait for a read
+        # This computer's IPv4 and IPv6 address, or None where it has none.
+        self.own: tuple[str | None, str | None] = ("192.168.1.20", "2a02:c7f:1:1::20")
+
+    def getaddrinfo(self, host: str, port: int, *_: Any) -> list[Any]:
+        self.looked_up.append(host)
+        try:
+            answer: Any = [str(ipaddress.ip_address(host))]
+        except ValueError:
+            answer = self.names[host]
+        if answer is None:
+            raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+        if answer and isinstance(answer[0], list):  # answers given in turn
+            answer = answer.pop(0) if len(answer) > 1 else answer[0]
+        kept = port & 0xFFFF  # as glibc does, which refuses no port
+        return [
+            (socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, kept)) for ip in answer
+        ]
+
+    def asked(self) -> Any:
+        """A socket that sends nothing, and says which address this computer would send from (connections.is_at_home)."""
+        sock = mock.MagicMock()
+        sock.__enter__.return_value = sock
+
+        def connect(to: Any) -> None:
+            own = self.own[":" in to[0] and "." not in to[0]]
+            if own is None:
+                raise OSError(errno.ENETUNREACH, "Network is unreachable")
+            sock.getsockname.return_value = (f"::ffff:{own}" if "::ffff:" in to[0] else own, 40000)
+
+        sock.connect.side_effect = connect
+        return sock
+
+    def socket(self, _family: int = socket.AF_INET, kind: int = socket.SOCK_STREAM, *_: Any) -> Any:
+        if kind == socket.SOCK_DGRAM:
+            return self.asked()
+        net = self
+
+        class Sock:
+            sent = b""
+
+            def settimeout(self, seconds: Any) -> None:
+                net.limits.append(seconds)
+
+            def setsockopt(self, *_: Any) -> None:
+                pass
+
+            def connect(self, sockaddr: Any) -> None:
+                if net.refuses:
+                    raise net.refuses
+                if net.silent:
+                    net.silent(net.limits[-1])
+                    raise TimeoutError
+                net.connected.append(sockaddr[0])
+                net.ports.append(sockaddr[1])
+
+            def sendall(self, data: bytes) -> None:
+                self.sent += data
+
+            def makefile(self, *_: Any) -> Any:
+                lines = self.sent.decode().split("\r\n")
+                path = lines[0].split()[1]
+                host = next(h.split(":", 1)[1].strip() for h in lines if h.lower().startswith("host:"))
+                status, headers, body = net.pages.get(f"{host}{path}", (404, {}, b""))
+                head = f"HTTP/1.1 {status} X\r\n" + "".join(f"{k}: {v}\r\n" for k, v in headers.items())
+                if net.endless:
+                    head += "Connection: close\r\n\r\n"  # no length: read until the server stops
+                else:
+                    head += f"Content-Length: {len(body)}\r\n\r\n"
+                stream = Stream(head.encode(), body, endless=net.endless, drip=net.drip)
+                stream.head = 0 if net.drips_headers else stream.head
+                net.streams.append(stream)
+                self.recv_into = stream.readinto
+                return io.BufferedReader(stream)
+
+            def close(self) -> None:
+                pass
+
+        return Sock()
+
+    def __enter__(self) -> FakeNet:
+        self.patches = [
+            mock.patch("socket.getaddrinfo", side_effect=self.getaddrinfo),
+            mock.patch("socket.socket", side_effect=self.socket),
+            mock.patch("socket.create_connection", side_effect=AssertionError("a second lookup")),
+            mock.patch("time.sleep"),
+        ]
+        for p in self.patches:
+            p.start()
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        for p in reversed(self.patches):
+            p.stop()
+
+
+PUBLIC = "93.184.215.14"
+
+
+def page(body: str = "page", status: int = 200, **headers: str) -> tuple[int, dict[str, str], bytes]:
+    return status, headers, body.encode()
+
+
+def read(ats: str, payload: Any) -> list[dict[str, Any]]:
+    """The listings a board reader makes from one saved API answer."""
+    with (
+        mock.patch.object(sources, "must_json", return_value=payload),
+        mock.patch.object(web, "get_json", return_value=payload),
+    ):
+        return platforms.board({"ats": ats, "slug": "acme"})
+
+
+# What Workday's search finds: only titles that could pass the gate are read in full.
+WORKDAY_FOUND = [
+    {"title": "Frontend Engineer", "externalPath": "/job/Frontend-Engineer_1", "postedOn": None},
+    {"title": "Sales Manager", "externalPath": "/job/Sales_2"},
+    {"title": "Web Developer", "externalPath": "/job/Web_3", "locationsText": "2 Locations", "timeType": "Part time"},
+]
+
+
+def answered(pages: dict[str, Any]) -> tuple[list[tuple[str, dict[str, Any]]], Any]:
+    """A stand-in for web.get that answers from `pages`, and the list of what it was asked."""
+    asked: list[tuple[str, dict[str, Any]]] = []
+
+    def get(url: str, **kw: Any) -> str | None:
+        asked.append((url, kw))
+        page = pages.get(url)
+        return page if page is None or isinstance(page, str) else json.dumps(page)
+
+    return asked, get
+
+
+def board(
+    ats: str, pages: dict[str, Any], slug: str = "acme", why: web.Refusal = web.Refusal.GONE, **entry: str
+) -> tuple[list[Any], list[Any]]:
+    """The listings `ats.board` makes from `pages`, and every request it made, in order."""
+    asked, get = answered(pages)
+    with (
+        mock.patch.object(web, "get", side_effect=get),
+        mock.patch.object(ats_workday, "workday_search", return_value=WORKDAY_FOUND),
+        mock.patch.object(web, "why_no_answer", return_value=why),  # for a page not in `pages`
+    ):
+        jobs = platforms.board({"ats": ats, "slug": slug, **entry})
+    return jobs, [url for url, _ in asked]
+
+
+PLATFORMS = Path(__file__).parent / "platforms"
+SAVED: dict[str, dict[str, Any]] = tomllib.loads((PLATFORMS / "answers.toml").read_text(encoding="utf-8"))
+
+type Request = dict[str, Any]  # a request: its address, its headers and what it sent
+type Answers = Callable[[Request], tuple[int, str, str]]  # for a request: a status, where it leads, and a body
+
+
+def platform_board(
+    name: str, answers: Answers, read: Callable[[dict[str, str]], list[Job]] = platforms.board
+) -> tuple[list[Job] | sources.SourceDownError, list[Request]]:
+    """What `read` gives for the company in answers.toml, or the reason it gives none, and each request.
+
+    The answers come in where a connection would be, so everything above it runs: statuses, redirects and pace.
+    """
+    asked: list[Request] = []
+
+    def opened(_handler: Any, req: Any) -> http.client.HTTPResponse:
+        status, leads_to, body = 404, "", ""  # as for a site with no robots.txt
+        if not req.full_url.endswith("/robots.txt"):
+            headers = {k.lower(): v for k, v in req.header_items() if k not in ("User-agent", "Host", "Content-length")}
+            asked.append({"url": req.full_url, "headers": headers, "sent": (req.data or b"").decode()})
+            status, leads_to, body = answers(asked[-1])
+        head = f"HTTP/1.1 {status} X\r\n" + (f"Location: {leads_to}\r\n" if leads_to else "") + "\r\n"
+        sent = io.BytesIO(head.encode() + body.encode())
+        found = http.client.HTTPResponse(mock.Mock(makefile=lambda *_: sent))
+        found.begin()
+        found.url = req.full_url
+        found.msg = found.reason  # type: ignore[assignment]  # urllib puts the reason there
+        return found
+
+    forget_sites()
+    with (
+        mock.patch.object(connections._GuardedHTTPSHandler, "https_open", opened),
+        mock.patch.object(ats_workday, "date", mock.Mock(today=lambda: SAVED[name].get("fetched"))),
+        mock.patch.object(web, "_keep_robots"),
+        mock.patch("time.sleep"),
+        mock.patch.object(pace, "_log"),
+    ):
+        try:
+            return read({"ats": name, "slug": SAVED[name]["company"]}), asked
+        except sources.SourceDownError as e:
+            return e, asked
+
+
+def saved_answers(name: str) -> Answers:
+    """A platform's answers as they were saved, each to the request that it was the answer to."""
+    saved = {(a["url"], a.get("sent", "")): PLATFORMS / name / a["file"] for a in SAVED[name]["asked"]}
+    return lambda asked: (200, "", saved[asked["url"], asked["sent"]].read_text(encoding="utf-8"))
+
+
+def ld_json(*postings: dict[str, Any]) -> str:
+    """A page carrying schema.org JobPosting markup for each posting."""
+    blocks = "".join(
+        f'<script type="application/ld+json">{json.dumps(p | {"@type": "JobPosting"})}</script>' for p in postings
+    )
+    return f"<html><head>{blocks}</head><body>Jobs</body></html>"

@@ -90,6 +90,9 @@ For a source not listed here, look for a readable form before falling back to HT
 | W3C, Content Security Policy Level 3 | Not looked for: the ordinary page was read | <https://www.w3.org/TR/CSP3/> | 2026-12-22 |
 | Chromium, proxy support (the `<-loopback>` rule) | Not looked for: the ordinary page was read | <https://chromium.googlesource.com/chromium/src/+/HEAD/net/docs/proxy.md> | 2026-12-22 |
 | RFC 6761, special-use domain names (`.invalid`) | <https://www.rfc-editor.org/rfc/rfc6761.txt> | <https://www.rfc-editor.org/rfc/rfc6761.html> | 2026-12-22 |
+| RFC 4291, IP version 6 addressing (the network's 64 bits, section 2.5.4) | <https://www.rfc-editor.org/rfc/rfc4291.txt> | <https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.4> | 2026-12-26 |
+| WHATWG, Fetch standard (the ports that browsers refuse) | Not looked for: the ordinary page was read | <https://fetch.spec.whatwg.org/#port-blocking> | 2026-12-26 |
+| curl, `--max-time` | <https://raw.githubusercontent.com/curl/curl/master/docs/cmdline-opts/max-time.md> | <https://curl.se/docs/manpage.html> | 2026-12-26 |
 | OWASP, CSV injection | <https://raw.githubusercontent.com/OWASP/www-community/master/pages/attacks/CSV_Injection.md> | <https://community.owasp.org/attacks/CSV_Injection> | 2026-12-22 |
 | GitHub, CodeQL queries for workflows | <https://docs.github.com/api/article/body?pathname=/en/code-security/reference/code-scanning/codeql/codeql-queries/actions-built-in-queries> | <https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/actions-built-in-queries> | 2026-12-22 |
 | zizmor audits | None found: HTML only | <https://docs.zizmor.sh/audits/> | 2026-12-21 |
@@ -105,6 +108,12 @@ For a source not listed here, look for a readable form before falling back to HT
 | SPDX, licence expressions (`LicenseRef-`) | <https://raw.githubusercontent.com/spdx/spdx-spec/development/v3.0.1/docs/annexes/spdx-license-expressions.md> | <https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/> | 2026-12-22 |
 | RFC 9309, Robots Exclusion Protocol | <https://www.rfc-editor.org/rfc/rfc9309.txt> | <https://www.rfc-editor.org/rfc/rfc9309.html> | 2026-12-22 |
 | RFC 9110, HTTP semantics (Retry-After, section 10.2.3) | <https://www.rfc-editor.org/rfc/rfc9110.txt> | <https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3> | 2026-12-22 |
+| RFC 9111, HTTP caching (which stored answer fits a request, section 4.1) | <https://www.rfc-editor.org/rfc/rfc9111.txt> | <https://www.rfc-editor.org/rfc/rfc9111.html#section-4.1> | 2026-12-26 |
+| RFC 3986, URI generic syntax (the host and the port, section 3.2) | <https://www.rfc-editor.org/rfc/rfc3986.txt> | <https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2> | 2026-12-26 |
+| RFC 6585, additional HTTP status codes (429, section 4) | <https://www.rfc-editor.org/rfc/rfc6585.txt> | <https://www.rfc-editor.org/rfc/rfc6585.html#section-4> | 2026-12-25 |
+| Crawlee for Python, request throttling | Not looked for: the ordinary page was read | <https://crawlee.dev/python/docs/guides/request-throttling> | 2026-12-25 |
+| Apache Nutch, default settings (a page is skipped when its Crawl-delay is over 30 seconds) | <https://raw.githubusercontent.com/apache/nutch/master/conf/nutch-default.xml> | <https://github.com/apache/nutch/blob/master/conf/nutch-default.xml> | 2026-12-26 |
+| Heritrix, `DispositionProcessor` (a Crawl-delay is kept up to 300 seconds) | <https://raw.githubusercontent.com/internetarchive/heritrix3/master/engine/src/main/java/org/archive/crawler/postprocessor/DispositionProcessor.java> | <https://github.com/internetarchive/heritrix3/blob/master/engine/src/main/java/org/archive/crawler/postprocessor/DispositionProcessor.java> | 2026-12-26 |
 | Himalayas, API terms | <https://himalayas.app/api> | <https://himalayas.app/api> | 2026-12-22 |
 
 <a id="the-vault-and-sync-tools"></a>
@@ -113,6 +122,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| Obsidian help, sync your notes across devices | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Getting%20started/Sync%20your%20notes%20across%20devices.md> | <https://obsidian.md/help/sync-notes> | 2026-12-26 |
 | Obsidian help, how Obsidian stores data | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Files%20and%20folders/How%20Obsidian%20stores%20data.md> | <https://obsidian.md/help/Files+and+folders/How+Obsidian+stores+data> | 2026-12-21 |
 | Syncthing, understanding synchronisation | <https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst> | <https://docs.syncthing.net/users/syncing.html> | 2026-12-21 |
 | Syncthing, what things are synced | <https://raw.githubusercontent.com/syncthing/docs/main/users/faq-parts/general.rst> | <https://docs.syncthing.net/users/faq.html#what-things-are-synced> | 2026-12-23 |
@@ -143,7 +153,16 @@ For a source not listed here, look for a readable form before falling back to HT
 | Nielsen Norman Group, how users read on the web | None found: HTML only | <https://www.nngroup.com/articles/how-users-read-on-the-web/> | 2026-12-25 |
 | Microsoft Writing Style Guide, scannable content | <https://raw.githubusercontent.com/MicrosoftDocs/microsoft-style-guide/main/styleguide/scannable-content/index.md> | <https://learn.microsoft.com/en-us/style-guide/scannable-content/> | 2026-12-25 |
 | US government, plain language guidelines, write short paragraphs | <https://raw.githubusercontent.com/GSA/plainlanguage.gov/main/_pages/guidelines/concise/write-short-paragraphs.md> | <https://github.com/GSA/plainlanguage.gov> | 2026-12-25 |
-| Google developer documentation style guide | Add `.md.txt` to a page: <https://developers.google.com/style/highlights.md.txt>, `/style/code-in-text.md.txt`, `/style/placeholders.md.txt`, `/style/cross-references.md.txt`, `/style/timeless-documentation.md.txt` | <https://developers.google.com/style> | 2026-12-23 |
+| Google developer documentation style guide | Add `.md.txt` to a page: <https://developers.google.com/style/highlights.md.txt>, `/style/code-in-text.md.txt`, `/style/placeholders.md.txt`, `/style/cross-references.md.txt`, `/style/timeless-documentation.md.txt`, `/style/procedures.md.txt`, `/style/images.md.txt` | <https://developers.google.com/style> | 2026-12-26 |
+| uv, the contents of its documentation, and its features page | <https://raw.githubusercontent.com/astral-sh/uv/main/mkdocs.yml>, <https://raw.githubusercontent.com/astral-sh/uv/main/docs/getting-started/features.md> | <https://docs.astral.sh/uv/> | 2026-12-26 |
+| borgmatic, the contents of its documentation | <https://api.github.com/repos/borgmatic-collective/borgmatic/git/trees/main?recursive=1> | <https://github.com/borgmatic-collective/borgmatic/tree/main/docs> | 2026-12-26 |
+| beets, the contents of its documentation | <https://raw.githubusercontent.com/beetbox/beets/master/docs/index.rst> | <https://github.com/beetbox/beets> | 2026-12-26 |
+| Django, the contents of its documentation | <https://raw.githubusercontent.com/django/django/main/docs/index.txt> | <https://github.com/django/django> | 2026-12-26 |
+| Home Assistant, topic-based authoring | <https://raw.githubusercontent.com/home-assistant/developers.home-assistant/master/docs/documenting/topic-based-authoring.md> | <https://github.com/home-assistant/developers.home-assistant> | 2026-12-26 |
+| Vue, writing guide for its documentation | <https://raw.githubusercontent.com/vuejs/docs/main/.github/contributing/writing-guide.md> | <https://github.com/vuejs/docs> | 2026-12-26 |
+| Django, tutorial, part 1 | <https://raw.githubusercontent.com/django/django/main/docs/intro/tutorial01.txt> | <https://github.com/django/django> | 2026-12-26 |
+| Syncthing, configuration | <https://raw.githubusercontent.com/syncthing/docs/main/users/config.rst> | <https://github.com/syncthing/docs> | 2026-12-26 |
+| ASD-STE100 Simplified Technical English | Its own site refuses automated readers, so its rules were read second-hand, in Wikipedia's article | <https://en.wikipedia.org/wiki/Simplified_Technical_English> | 2026-12-26 |
 | Write the Docs, documentation principles | <https://raw.githubusercontent.com/writethedocs/www/master/docs/guide/writing/docs-principles.rst> | <https://www.writethedocs.org/guide/writing/docs-principles/> | 2026-12-23 |
 | GitHub, about READMEs | <https://docs.github.com/api/article/body?pathname=/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes> | <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes> | 2026-12-21 |
 | GitHub, a repository's social media preview | <https://docs.github.com/api/article/body?pathname=/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview> | <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview> | 2026-12-24 |
@@ -201,10 +220,23 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 | Google, Python style guide | <https://raw.githubusercontent.com/google/styleguide/gh-pages/pyguide.md> | <https://google.github.io/styleguide/pyguide.html> | 2026-12-23 |
 | Google, shell style guide | <https://raw.githubusercontent.com/google/styleguide/gh-pages/shellguide.md> | <https://google.github.io/styleguide/shellguide.html> | 2026-12-23 |
 | Python, `unittest` (a test case on its own) | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/unittest.rst> | <https://docs.python.org/3/library/unittest.html> | 2026-12-23 |
+| CPython, tests split into files by feature (`SPLITTESTDIRS`, and `Lib/test/test_concurrent_futures/`) | <https://raw.githubusercontent.com/python/cpython/main/Lib/test/libregrtest/findtests.py> | <https://github.com/python/cpython/issues/108388> | 2026-12-26 |
+| pytest, good integration practices (names of test files) | <https://raw.githubusercontent.com/pytest-dev/pytest/main/doc/en/explanation/goodpractices.rst> | <https://docs.pytest.org/en/stable/explanation/goodpractices.html> | 2026-12-26 |
 | Python, `unittest.mock` (where to patch) | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/unittest.mock.rst> | <https://docs.python.org/3/library/unittest.mock.html> | 2026-12-23 |
+| VCR.py, answers recorded once for tests, and what to filter out before they are committed | Not looked for: the ordinary page was read | <https://vcrpy.readthedocs.io/en/latest/advanced.html> | 2026-12-26 |
+| Python, `unittest`, `TestCase.addCleanup` (what runs after a test, and in which order) | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/unittest.rst> | <https://docs.python.org/3/library/unittest.html> | 2026-12-26 |
+| PEP 578 (audit hooks) | <https://raw.githubusercontent.com/python/peps/main/peps/pep-0578.rst> | <https://peps.python.org/pep-0578/> | 2026-12-26 |
+| Python, `sys.addaudithook` | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/sys.rst> | <https://docs.python.org/3/library/sys.html> | 2026-12-26 |
+| Python, the audit events of `socket` | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/socket.rst> | <https://docs.python.org/3/library/audit_events.html> | 2026-12-26 |
+| Python, `site` (`sitecustomize`) | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/site.rst> | <https://docs.python.org/3/library/site.html> | 2026-12-26 |
+| Python, `test` (resources such as the network) | <https://raw.githubusercontent.com/python/cpython/main/Doc/library/test.rst> | <https://docs.python.org/3/library/test.html> | 2026-12-26 |
+| pytest-socket | <https://raw.githubusercontent.com/miketheman/pytest-socket/main/README.md> | <https://github.com/miketheman/pytest-socket> | 2026-12-26 |
+| Django, `SimpleTestCase` (`DatabaseOperationForbidden`) | <https://raw.githubusercontent.com/django/django/main/django/test/testcases.py> | <https://github.com/django/django/blob/main/django/test/testcases.py> | 2026-12-26 |
+| Homebrew, the `sitecustomize.py` of its Python | <https://raw.githubusercontent.com/Homebrew/homebrew-core/main/Formula/p/python@3.13.rb> | <https://github.com/Homebrew/homebrew-core/blob/main/Formula/p/python%403.13.rb> | 2026-12-26 |
 | Import Linter 2.18: the layers and acyclic siblings contracts, `ignored_imports`, and `exclude_type_checking_imports` | <https://raw.githubusercontent.com/seddonym/import-linter/main/docs/contract_types/layers.md>, and `acyclic_siblings.md` and `index.md` in the same folder; <https://raw.githubusercontent.com/seddonym/import-linter/main/docs/get_started/configure.md> | <https://import-linter.readthedocs.io/en/stable/contract_types/layers/> | 2026-12-26 |
 | ArchUnit, freezing rules (a record of known violations that only shrinks) | <https://raw.githubusercontent.com/TNG/ArchUnit/main/docs/userguide/008_The_Library_API.adoc> | <https://www.archunit.org/userguide/html/000_Index.html> | 2026-12-26 |
 | Packwerk, the package todo file | <https://raw.githubusercontent.com/Shopify/packwerk/main/USAGE.md> | <https://github.com/Shopify/packwerk/blob/main/USAGE.md> | 2026-12-26 |
+| Rust, the check that the paths named in `triagebot.toml` exist | <https://raw.githubusercontent.com/rust-lang/rust/main/src/tools/tidy/src/triagebot.rs> | <https://github.com/rust-lang/rust/blob/main/src/tools/tidy/src/triagebot.rs> | 2026-12-26 |
 | PyPA, writing pyproject.toml | <https://packaging.python.org/en/latest/_sources/guides/writing-pyproject-toml.rst.txt> | <https://packaging.python.org/en/latest/guides/writing-pyproject-toml/> | 2026-12-21 |
 | PyPA, making a PyPI-friendly README (relative paths do not resolve on PyPI) | <https://packaging.python.org/en/latest/_sources/guides/making-a-pypi-friendly-readme.rst.txt> | <https://packaging.python.org/en/latest/guides/making-a-pypi-friendly-readme/> | 2026-12-22 |
 | setuptools, dynamic metadata | <https://setuptools.pypa.io/en/latest/_sources/userguide/pyproject_config.rst.txt> | <https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html> | 2026-12-22 |
@@ -294,8 +326,9 @@ What other tools call an action or a thing. clig.dev and GOV.UK's A to Z style g
 | Greenhouse, Harvest API (application statuses and actions) | Not looked for: the ordinary page was read | <https://docs.greenhouse.io/harvest.html> | 2026-12-21 |
 | Lever, developer documentation (stages, archiving) | Not looked for: the ordinary page was read | <https://hire.lever.co/developer/documentation> | 2026-12-21 |
 | Workable, pipeline stages | None found: HTML only | <https://help.workable.com/hc/en-us/articles/115011967408-Customizing-the-recruiting-pipeline> | 2026-12-21 |
-| schema.org, JobPosting | None found: HTML only | <https://schema.org/JobPosting> | 2026-12-21 |
-| Google Search, job posting structured data | None found: HTML only | <https://developers.google.com/search/docs/appearance/structured-data/job-posting> | 2026-12-21 |
+| schema.org, JobPosting, whose `baseSalary` is a number, an amount or a price | None found: HTML only | <https://schema.org/JobPosting>, <https://schema.org/MonetaryAmount>, <https://schema.org/PriceSpecification> | 2026-12-26 |
+| schema.org, QuantitativeValue and `unitText`, which names no fixed words | None found: HTML only | <https://schema.org/QuantitativeValue>, <https://schema.org/unitText> | 2026-12-26 |
+| Google Search, job posting structured data, with the words of `unitText` (HOUR, DAY, WEEK, MONTH, YEAR) | None found: HTML only | <https://developers.google.com/search/docs/appearance/structured-data/job-posting> | 2026-12-26 |
 | GOV.UK, managing vacancies and applicants; advertise a job | None found: HTML only | <https://www.gov.uk/guidance/managing-vacancies-and-applicants>, <https://www.gov.uk/advertise-job> | 2026-12-21 |
 | Reed and Totaljobs, recruiter pages | None found: HTML only | <https://www.reed.co.uk/recruiter>, <https://www.totaljobs.com/recruiters/> | 2026-12-21 |
 | GOV.UK Design System, button, checkboxes, tag, task list, complete multiple tasks | <https://raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/tag/index.md>, and `components/button`, `components/checkboxes`, `components/task-list`, `patterns/complete-multiple-tasks` | <https://design-system.service.gov.uk/components/tag/> | 2026-12-21 |
@@ -475,6 +508,9 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 | GitHub Actions, workflow syntax (`permissions`) | <https://docs.github.com/api/article/body?pathname=/en/actions/reference/workflows-and-actions/workflow-syntax> | <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax> | 2026-12-22 |
 | GitHub Actions, limits (macOS jobs at once, waits at busy times, queue time) | <https://docs.github.com/api/article/body?pathname=/en/actions/reference/limits> | <https://docs.github.com/en/actions/reference/limits> | 2026-12-23 |
 | GitHub Actions, re-running workflows and jobs | <https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs> | <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs> | 2026-12-23 |
+| GitHub Actions, controlling the concurrency of workflows and jobs (a group that falls back to the run's ID) | <https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency> | <https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency> | 2026-12-26 |
+| GitHub changelog, the end of macOS on Intel processors | None found: HTML only | <https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/> | 2026-12-26 |
+| unordered_dense, workflow that asks again for a machine | <https://raw.githubusercontent.com/martinus/unordered_dense/main/.github/workflows/rerun-unacquired.yml> | <https://github.com/martinus/unordered_dense/blob/main/.github/workflows/rerun-unacquired.yml> | 2026-12-26 |
 | GitHub, available rules for rulesets (required status checks) | <https://docs.github.com/api/article/body?pathname=/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets> | <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets> | 2026-12-23 |
 | GitHub, troubleshooting required status checks (which results let a pull request merge) | <https://docs.github.com/api/article/body?pathname=/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks> | <https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks> | 2026-12-23 |
 | GitHub REST API, workflow jobs (`conclusion`, `steps`) | <https://docs.github.com/api/article/body?pathname=/en/rest/actions/workflow-jobs> | <https://docs.github.com/en/rest/actions/workflow-jobs> | 2026-12-23 |
@@ -538,6 +574,11 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
 | We Work Remotely, RSS feed: anyone can use it, with a link back | None found: HTML only. It answers 403 to some automated readers | <https://weworkremotely.com/remote-job-rss-feed> | 2026-12-22 |
+| Lever, postings API: what each field of a posting holds | Not looked for: the ordinary page was read | <https://github.com/lever/postings-api/blob/master/README.md> | 2026-12-26 |
+| Ashby, job postings API: the words of `workplaceType` (OnSite, Remote, Hybrid) | Not looked for: the ordinary page was read | <https://developers.ashbyhq.com/docs/public-job-posting-api> | 2026-12-26 |
+| SmartRecruiters, the objects and endpoints of its Posting API | <https://developers.smartrecruiters.com/docs/objects.md>, and `endpoints.md` in the same folder | <https://developers.smartrecruiters.com/docs/objects> | 2026-12-26 |
+| HiBob, salaries: the words for a pay period | <https://apidocs.hibob.com/reference/post_people-id-salaries.md> | <https://apidocs.hibob.com/reference/post_people-id-salaries> | 2026-12-26 |
+| Teamtailor, job boards: the four words for a remote status | Not looked for: the ordinary page was read | <https://partner.teamtailor.com/job_boards> | 2026-12-26 |
 
 <a id="cover-letters"></a>
 

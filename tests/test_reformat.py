@@ -15,11 +15,25 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import binned, cards, common, draft, files, init, layout, llm, names, publish, reformat, roles, ui
-from rolecrawl.publish import Role
+from rolecrawl import (
+    binned,
+    cards,
+    draft,
+    files,
+    init,
+    layout,
+    llm,
+    names,
+    publish,
+    reformat,
+    roles,
+    saved_files,
+    ui,
+    vault_files,
+)
+from rolecrawl.index_note import Role
 
-from . import test_undo
-from .support import CFG, made_up_ai, one_day, only_in_cloud, own_state_folder
+from .support import CFG, Board, made_up_ai, one_day, only_in_cloud, own_state_folder
 
 ROLE = "Fennelbridge, Learning Designer - Europe"
 MINE = """I met one of their nurses in 2019, and she still talks about 3 of the lessons.
@@ -1119,7 +1133,7 @@ class SafeToStop(OlderRoles):
         self.move()
         self.ai.assert_called_once()
         self.assertEqual(reformat.waiting(self.cfg)[0], [])
-        self.assertEqual(common.load_state(reformat.ANSWERS, {}), {})
+        self.assertEqual(saved_files.load_state(reformat.ANSWERS, {}), {})
 
     def test_an_answer_for_notes_that_said_something_else_is_not_used(self) -> None:
         with self.failing(), self.assertRaises(reformat.FaultError):
@@ -1224,7 +1238,7 @@ class ALongLog(OlderRoles):
         self.assertIn("never mentions; it is in the advert", came_to.bad[0])
 
 
-class TheWatcherAfterwards(test_undo.Board):
+class TheWatcherAfterwards(Board):
     """The watcher takes nothing of a move for a change of yours, in any column."""
 
     EARLIER = True
@@ -1328,7 +1342,9 @@ class TheStepOfInit(OlderRoles):
 
     def test_an_answer_from_before_is_not_counted_as_a_call(self) -> None:
         self.role("Acme, Writer - UK")
-        with mock.patch.object(common, "write_together", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+        with mock.patch.object(
+            vault_files, "write_together", side_effect=OSError(errno.ENOSPC, "No space left on device")
+        ):
             self.assertIn("2 roles still have their older notes", self.offer(True))
         said = self.offer(True)
         self.assertIn("It takes 0 calls to the AI", said)

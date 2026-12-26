@@ -28,8 +28,9 @@ from datetime import datetime
 from pathlib import Path
 
 from . import files, names, roles, tracker
-from .common import BACKUPS, Config, config, load_state, save_state
-from .liveness import frontmatter
+from .saved_files import BACKUPS, load_state, note_lock, save_state
+from .settings_file import Config, config
+from .yaml_text import frontmatter
 
 # Set by init on the commands it starts, migrate and tracker, so they run while the rename waits for init.
 FROM_INIT = "ROLECRAWL_FROM_INIT"
@@ -159,9 +160,10 @@ def apply(cfg: Config) -> Done:
             changed = False
         (done.renamed if changed else done.left).append(index)
     if done.renamed:  # so the watcher never drafts one twice if a device writes the old name again
-        state = load_state("watch.json", {})
         moved = {roles.name_of(index): "" for index in done.renamed}
-        save_state("watch.json", state | {"from_old": dict(state.get("from_old", {})) | moved})
+        with note_lock():  # from reading it to writing it, so nothing a watcher that runs saves in between is lost
+            state = load_state("watch.json", {})
+            save_state("watch.json", state | {"from_old": dict(state.get("from_old", {})) | moved})
     if board:
         tracker.write(cfg)
         done.board = True

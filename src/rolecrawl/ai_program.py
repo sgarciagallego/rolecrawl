@@ -16,7 +16,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
-from . import common, files, scratch
+from . import files, saved_files, scratch, systems
 from .ai import Failed, Fault, Provider, all_keys
 
 Done = subprocess.CompletedProcess[str]  # what a program printed, and its exit code
@@ -100,7 +100,7 @@ def find(provider: Provider) -> str:
 
 def missing(provider: Provider) -> Failed:
     """The stop for a program that is not here, with what to install. In the container, what the image lacks."""
-    if files.in_image():
+    if systems.in_image():
         name = provider.program_name
         instead = (
             "Set CLAUDE_CODE=1 in .env, then run docker compose build and docker compose up -d. Or use the published "
@@ -153,7 +153,7 @@ def finished(command: list[str], *, input: str, timeout: float, env: dict[str, s
 
 def own_folder(provider: Provider) -> Path:
     """Where the folder is that the program keeps between calls, which is rolecrawl's alone. It may not be there yet."""
-    return common.STATE / "ai" / provider.name
+    return saved_files.STATE / "ai" / provider.name
 
 
 def home(provider: Provider) -> Path:

@@ -16,18 +16,18 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import (
-    check_docs,
     cli,
-    common,
     files,
     fonts,
     look,
     names,
+    pdf_pages,
     pdf_properties,
     preview,
     read_back,
     render,
     settings,
+    settings_file,
     theme,
     ui,
 )
@@ -54,7 +54,7 @@ class PreviewCase(unittest.TestCase):
         self.master.write_text(PLAIN, encoding="utf-8")
         self.printed: list[tuple[str, str]] = []  # the name of each page that was printed, and its text
         stand_ins: tuple[tuple[Any, str, Any], ...] = (
-            (common, "config_path", lambda: self.config),
+            (settings_file, "config_path", lambda: self.config),
             (preview, "FOLDER", self.saved),
             (render, "to_pdf", self.fake_print),
             (look, "fit", lambda page, _, cfg: self.fake_print(page, cfg)),
@@ -168,7 +168,7 @@ class WhatIsPrinted(PreviewCase):
         self.settings(cv_pages=2)
         side = OWN.replace("<body>", "<body><aside>").replace("<h2>Work", "</aside><h2>Work")
         self.master.write_text(side, encoding="utf-8")
-        with mock.patch.object(check_docs, "page_count", side_effect=lambda pdf: 2 if "alone" in pdf.stem else 3):
+        with mock.patch.object(pdf_pages, "page_count", side_effect=lambda pdf: 2 if "alone" in pdf.stem else 3):
             code, said = self.run_it()
         self.assertEqual(code, 1, said)
         self.assertIn("opens a box", said)
@@ -390,7 +390,7 @@ class PrintedForReal(unittest.TestCase):
     def test_the_sample_cv_takes_one_page_in_each_theme_on_both_papers(self) -> None:
         browser_or_skip(self)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(preview, "FOLDER", Path(tmp) / "preview"):
-            with mock.patch.object(common, "config_path", return_value=Path(tmp) / "config.toml"):
+            with mock.patch.object(settings_file, "config_path", return_value=Path(tmp) / "config.toml"):
                 cfg, why = preview.chosen()
             self.assertTrue(why)
             for paper, name in (("A4", "clear"), ("letter", "classic"), ("letter", "banner")):

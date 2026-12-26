@@ -6,14 +6,13 @@
 With tracker_csv_file set, run.py rewrites that file the same way after each run. The vault is the record and
 is only read here (decision 0014). The columns are COLUMNS,
 then EXTRA. Every value is hostile text from an advert or
-from Claude, so safe_cell keeps a spreadsheet from running it as a formula (OWASP, CSV injection).
+from the AI, so safe_cell keeps a spreadsheet from running it as a formula (OWASP, CSV injection).
 """
 
 from __future__ import annotations
 
 import codecs
 import csv
-import errno
 import io
 import os
 import re
@@ -25,11 +24,12 @@ from pathlib import Path
 from typing import Protocol
 
 from . import files, names, roles, ui
-from .common import Config, config
-from .publish import Role, tracked_roles
+from .index_note import Role
+from .publish import tracked_roles
+from .settings_file import Config, config
 
-# The columns read from each role's properties: every one in publish.PROPERTIES, and those only older notes have, which
-# may hold what you typed (decision 0039). A new one goes last, so a script that reads by position keeps its columns.
+# The columns read from each role's properties: every one in index_note.PROPERTIES, and those only older notes have,
+# which may hold what you typed (decision 0039). A new one goes last, so a script that reads by position keeps its columns.
 # why_not is the earlier name of dealbreaker, and its column holds the same text, for a script that reads it.
 COLUMNS = (
     "company", "role", "advert", "source", "location", "employment",
@@ -177,9 +177,10 @@ def export(cfg: Config, output: Path | None) -> Written:
     found = list(tracked_roles(cfg, on_error=lambda p, _e: skipped.append(p.parent.name)))
     data = FORMATS["csv"].render(found, to_file=target is not None)
     if target is None:
-        sys.stdout.flush()
-        sys.stdout.buffer.write(data)
-        sys.stdout.buffer.flush()
+        with ui.writing():
+            sys.stdout.flush()
+            sys.stdout.buffer.write(data)
+            sys.stdout.buffer.flush()
         return Written(None, len(found), True, skipped)
     return Written(target, len(found), write(target, data), skipped)
 
@@ -202,13 +203,6 @@ def main() -> None:
         done = export(cfg, output)
     except ExportError as e:
         sys.exit(str(e))
-    except OSError as e:
-        # stdout closed early, as by head: stop quietly (Python's note on SIGPIPE). Windows says EINVAL for it.
-        if not (isinstance(e, BrokenPipeError) or (sys.platform == "win32" and e.errno == errno.EINVAL)):
-            raise
-        devnull = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(devnull, sys.stdout.fileno())
-        sys.exit(1)
     for folder in done.skipped:
         ui.warn(f"Left out {folder}: its Index note could not be read")
     if done.path is None:

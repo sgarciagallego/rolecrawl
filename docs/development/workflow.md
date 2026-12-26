@@ -24,17 +24,17 @@ A change is Ask tier when:
   - the agents' setup: `.claude/settings.json`, `.claude/hooks/*`, `.claude/agents/*`, `.claude/skills/*`, `.agents/skills/*/*`
   - releases and the image: `release-please-config.json`, `Dockerfile`, `requirements/*`
   - the rules: `AGENTS.md`, `CONTRIBUTING.md`, `docs/development/*.md`, `docs/development/checklists/*`, `scripts/*`
-  - the tests that check the checks: `tests/__init__.py`, `tests/test_check_change.py`, `tests/test_documentation.py`, `tests/test_agent_setup.py`, `tests/test_code_health.py`, `tests/test_audit.py`
+  - the tests that check the checks: `tests/__init__.py`, `tests/no_network.py`, `tests/test_check_change.py`, `tests/test_documentation.py`, `tests/test_agent_setup.py`, `tests/test_code_health.py`, `tests/test_audit.py`
 
   A `*` stands for one file or folder name, and `/**` for everything under a folder. A design note in `docs/development/decisions/` is not Ask tier on its own: it is how an Ask change starts
 - it deletes a file in `tests/`
 - it changes a schema the AI answers in: `SCHEMA` (`review.py`), `LIGHT_SCHEMA` (`research.py`), or `LETTER_SCHEMA`, `CV_SCHEMA` or `COVERAGE_SCHEMA` (`draft.py`)
-- it adds, removes or changes an entry in `COMMANDS` (`cli.py`), `SETTINGS` (`settings.py`), `STATUSES` (`names.py`) or `PROPERTIES` (`publish.py`); a reworded description does not count
+- it adds, removes or changes an entry in `COMMANDS` (`cli.py`), `SETTINGS` (`settings.py`), `STATUSES` (`names.py`) or `PROPERTIES` (`index_note.py`); a reworded description does not count
 - it changes anything in `pyproject.toml` but the version. That's the `[project]` table, which holds the dependencies, and `[build-system]`. It's also a `[tool.*]` table, which holds the checks' settings and the coverage floor
 - it is a `feat` that touches more than one module in `src/rolecrawl/`, or `init.py`, which asks the user
-- it is a `feat` that touches a module that fetches from the network: `common.py`, `collect.py`, `direct.py`, `discover.py` or `liveness.py`
+- it is a `feat` that touches a module that fetches from the network: `ats*.py`, `careers_pages.py`, `collect.py`, `connections.py`, `direct.py`, `discover.py`, `job_feeds.py`, `liveness.py`, `one_advert.py`, `sources.py` or `web.py`. `job_boards.py`, `pace.py`, `robots.py`, `sites.py` and `wanted_jobs.py` count too, as they say what may be fetched, and when
 
-Why those tests: `test_check_change.py`, `test_documentation.py`, `test_agent_setup.py` and `test_code_health.py` check the checks themselves. `test_audit.py` checks the scheduled audits' rules. `tests/__init__.py` keeps every test away from your own folders, the network and alerts. So weakening one loosens a rule for every later change. Other tests change alongside the code they test in almost every fix. So changing one is not Ask tier, or every fix would be. Deleting one takes a check away, so that is.
+Why those tests: `test_check_change.py`, `test_documentation.py`, `test_agent_setup.py` and `test_code_health.py` check the checks themselves. `test_audit.py` checks the scheduled audits' rules. `tests/__init__.py` keeps every test away from your own folders, the network and alerts, and `tests/no_network.py` is its guard for the network. So weakening one loosens a rule for every later change. Other tests change alongside the code they test in almost every fix. So changing one is not Ask tier, or every fix would be. Deleting one takes a check away, so that is.
 
 To see the tier of your own branch before opening a pull request:
 
@@ -129,7 +129,7 @@ CI finds the areas of the changed files, and fails until the box of each one is 
 A short reason is enough when it is true. "N/A" or "does not apply" alone gives none, so CI refuses it. A name may be in bold or code font, but one struck through does not count.
 
 - **To see which you owe,** run `scripts/check_change.py` as [Which tier](#which-tier) shows. It names each area, what touched it and the line to tick.
-- **A path does not show everything.** So a changed sentence in the code counts as terminal output too, since someone reads it. A call that fetches, writes to the vault or asks the AI counts in any module. So does a change to the code that defines what an area protects, such as `common.write_note`. Text that is only moved does not.
+- **A path does not show everything.** So a changed sentence in the code counts as terminal output too, since someone reads it. A call that fetches, writes to the vault or asks the AI counts in any module. So does a change to the code that defines what an area protects, such as `vault_files.write_note`. Text that is only moved does not.
 - **You answer for what a script cannot see.** Personal data handled in a new way is one example. A label of one word is another. Tick those boxes too.
 - **Tick a box only after going through its list.** The [reviewer](#review) checks the change, not the box.
 - **release-please's and Dependabot's pull requests are exempt.** Nobody writes their text.
@@ -149,7 +149,7 @@ A test fails when a tracked file has no area. When the file is of a kind the pro
 5. **Add the area** to `scripts/areas.toml`, or the path to an area that fits. Give a new area a checklist, a skill, and a line in the pull request template and the Planned change form. Then run `python3 scripts/build_reference.py`.
 6. **If there is none,** say so in the design note, with where you looked. The project then makes its own rule.
 
-`scripts/areas.toml` is one of the checks, so a change to it is Ask. [Decision 0030](decisions/0030-a-standard-for-every-file.md) is the design note for a pull request whose only Ask change is a path added to an area that exists. A new area or standard needs its own note. In the same way, [decision 0070](decisions/0070-imports-point-one-way.md) covers a module given a layer in `scripts/layers.toml`, or an import taken off its list.
+`scripts/areas.toml` is one of the checks, so a change to it is Ask. [Decision 0030](decisions/0030-a-standard-for-every-file.md) is the design note for a pull request whose only Ask change is a path added to an area that exists. A new area or standard needs its own note. In the same way, [decision 0070](decisions/0070-imports-point-one-way.md) covers a module given a layer in `scripts/layers.toml`.
 
 <a id="review"></a>
 
@@ -183,7 +183,7 @@ Ask changes start with a design note. It keeps the reason for a decision in the 
 - **A check that can run on every change never waits for a timer.**
 - **A check gives no false findings.** Word its rule so that everything it reports needs a fix. One that cannot meet that is a report for a reader, not a check.
 - **A new rule applies to the whole project,** not only to new work, or the old gaps stay. So the project is brought up to it first.
-- **A check is turned on only once the project passes it,** so nothing merges with a check switched off or a list of ignored failures. A check that fails then points at the change in front of it, not at an old gap. The one exception is the list of imports in `scripts/layers.toml`, which only gets shorter ([decision 0070](decisions/0070-imports-point-one-way.md)). The check fails on an import that is not in the list, but cannot tell that one was added. So the review holds that, and an added import needs a design note of its own.
+- **A check is turned on only once the project passes it,** so nothing merges with a check switched off or a list of ignored failures. A check that fails then points at the change in front of it, not at an old gap.
 - **Checks only get stricter.** To loosen one is an Ask change that says why.
 - **Every source is cited in the form an agent reads fastest,** listed in [Sources](sources.md) with the date it was read. When a source changes, the checklist items that cite it are read again. The monthly links audit reports a link that broke or moved, and a quotation no longer in its source's words. Fix the quotation to the source's words, or the rule when the source no longer supports it.
 - **Ruff's limits on complexity only go down,** as the coverage floor only goes up. Lower one in `pyproject.toml` when a refactor brings the worst case under it, and name the new worst functions in the comment there. The numbers are in that file alone, so no page repeats them. A function over a limit is split before it merges; the limit never goes up for it. The monthly ratchets audit reports a limit above the worst function, and a floor 2 points or more under the total.

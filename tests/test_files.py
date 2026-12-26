@@ -16,11 +16,28 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import add, calibrate, common, discover, draft, files, init, notify, places, render, roles, ui
+from rolecrawl import (
+    add,
+    calibrate,
+    discover,
+    draft,
+    evidence_file,
+    figures,
+    files,
+    init,
+    master_cv,
+    notify,
+    places,
+    roles,
+    saved_files,
+    ui,
+)
 
 from .support import (
     CFG,
@@ -52,11 +69,11 @@ class WhereFilesLive(unittest.TestCase):
             self.assertEqual(files.xdg("XDG_STATE_HOME", "~/.local/state"), Path.home() / ".local/state")
 
     def test_each_file_goes_to_its_kind_of_folder(self) -> None:
-        self.assertEqual(common.saved("companies.json"), common.DATA / "companies.json")
-        self.assertEqual(common.saved("seen.json"), common.STATE / "seen.json")
-        self.assertEqual(common.saved("registry.json"), common.CACHE / "registry.json")
-        for folder in (common.DATA, common.STATE, common.CACHE):
-            self.assertFalse(folder.is_relative_to(common.ROOT), folder)  # tests use a temporary folder
+        self.assertEqual(saved_files.saved("companies.json"), saved_files.DATA / "companies.json")
+        self.assertEqual(saved_files.saved("seen.json"), saved_files.STATE / "seen.json")
+        self.assertEqual(saved_files.saved("registry.json"), saved_files.CACHE / "registry.json")
+        for folder in (saved_files.DATA, saved_files.STATE, saved_files.CACHE):
+            self.assertFalse(folder.is_relative_to(saved_files.ROOT), folder)  # tests use a temporary folder
 
     def test_the_cache_alone_is_tagged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": tmp}):
@@ -111,8 +128,8 @@ class WhereFilesLive(unittest.TestCase):
                 mock.patch.object(relocate, "LISTINGS", cache / "listings"),
                 mock.patch.object(relocate, "LOGS", state / "logs"),
                 mock.patch.object(relocate, "BACKUPS", data / "backups"),
-                mock.patch.dict(common.SAVED_IN, {"companies.json": data, "registry.json": cache}),
-                mock.patch.object(common, "STATE", state),
+                mock.patch.dict(saved_files.SAVED_IN, {"companies.json": data, "registry.json": cache}),
+                mock.patch.object(saved_files, "STATE", state),
                 mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(root / "xdg-cache")}),
             ):
                 moved, clashes = relocate.move()
@@ -203,15 +220,15 @@ BEFORE = {
 # What a child process prints: each folder the package works out as it is imported, for one environment.
 FOLDERS_IN_A_CHILD = """
 import importlib, json, os, sys
-from rolecrawl import common, files
+from rolecrawl import files, saved_files
 sys.platform = sys.argv[1]  # after the imports, which may look at the real one
 out = []
 for env in json.loads(sys.argv[2]):
     for name in json.loads(sys.argv[3]):
         os.environ.pop(name, None)
     os.environ.update(env)
-    importlib.reload(common)
-    out.append([str(p) for p in (files.user_dir(), common.DATA, common.STATE, common.CACHE, common.LOGS)])
+    importlib.reload(saved_files)
+    out.append([str(p) for p in (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE, saved_files.LOGS)])
 print(json.dumps(out))
 """
 
@@ -240,7 +257,7 @@ class StandardFolders(unittest.TestCase):
                 self.assertEqual([files.app_dir(k) for k in BEFORE], [b for _, b in BEFORE.values()])
 
     def test_every_folder_the_package_keeps_is_where_it_was_on_linux_and_macos(self) -> None:
-        # In a child process, so common's folders are worked out on import, as they are for a command.
+        # In a child process, so saved_files' folders are worked out on import, as they are for a command.
         envs: list[dict[str, str]] = [{}, {"ROLECRAWL_HOME": str(TOP / "r")}, {"APPDATA": "/a", "LOCALAPPDATA": "/l"}]
         envs += [{variable: value} for variable, _ in BEFORE.values() for value in (str(TOP / "srv" / "x"), "x", "")]
         for platform in ("linux", "darwin"):
@@ -339,8 +356,8 @@ class StandardFolders(unittest.TestCase):
                 self.assertNotRegex(text, r"app_dir\([^)]*\)\s*/\s*(files\.)?APP\b")
                 if path.name not in ("files.py", "relocate.py", "schedule.py"):
                     self.assertNotIn("xdg(", text)
-        self.assertEqual(common.DATA, files.app_dir("data"))
-        self.assertEqual((common.STATE, common.CACHE), (files.app_dir("state"), files.app_dir("cache")))
+        self.assertEqual(saved_files.DATA, files.app_dir("data"))
+        self.assertEqual((saved_files.STATE, saved_files.CACHE), (files.app_dir("state"), files.app_dir("cache")))
 
 
 class LongPaths(unittest.TestCase):
@@ -666,12 +683,12 @@ class EditableFiles(unittest.TestCase):
             old.write_text(json.dumps(good | {"master_cv": ""}), encoding="utf-8")
             with (
                 mock.patch.object(init, "LEGACY_CONFIG", old),
-                mock.patch("rolecrawl.common.config_path", return_value=new),
+                mock.patch("rolecrawl.settings_file.config_path", return_value=new),
                 mock.patch.dict(os.environ, {}, clear=False),
                 mock.patch("builtins.print"),
             ):
                 os.environ.pop("ROLECRAWL_CONFIG", None)
-                _, existed, _ = init.settings_file(True)
+                _, existed, _ = init.your_settings(True)
             self.assertTrue(existed)
             self.assertFalse(old.exists())
             self.assertEqual(len(list(Path(tmp).glob("config.json.*.bak"))), 1)
@@ -788,6 +805,323 @@ class ReadingToml(unittest.TestCase):
         self.assertIn("UTF-8", str(stop.exception.code))
 
 
+class YourOwnList(unittest.TestCase):
+    """Your copy of a list in data/ is read as a command starts, so a part it lacks is told before any work is done."""
+
+    def setUp(self) -> None:
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.folder / "data").mkdir()
+
+    def copy(self, name: str, text: str) -> str:
+        """Your copy of a list with this in it, and nothing else: its path as a message names it."""
+        for old in (self.folder / "data").iterdir():
+            old.unlink()
+        path = self.folder / f"data/{name}.toml"
+        files.write_text(path, text)
+        return ui.short(path)
+
+    def test_init_stops_naming_your_copy_and_each_part_that_it_lacks(self) -> None:
+        for name, text, lacks in (
+            ("gap-labels", '[gaps]\nseniority = ["senior*"]\n', "no [same_tool]"),
+            ("hosts", "default_gap = 1\n[feeds]\n", "no line for max_gap and no [gaps]"),
+            ("market-pay", 'country = "GB"\ncurrency = "GBP"\nmin_salaries = 9\n', "no [[pages]]"),
+            ("places", "anywhere = []\n[currencies]\n[countries]\n", "no [regions]"),
+            ("tools", 'also_words = ["Swift"]\n', "no line for tools"),
+        ):
+            with self.subTest(name):
+                mine = self.copy(name, text)
+                done = subprocess.run(
+                    [sys.executable, "-m", "rolecrawl", "init", "--help"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    check=False,
+                    env=os.environ | {"ROLECRAWL_HOME": str(self.folder), "PYTHONPATH": str(files.SHIPPED.parent)},
+                )
+                self.assertEqual(done.returncode, 1)
+                self.assertIn(f"{mine} has {lacks}. Write", done.stderr)
+                self.assertNotIn("a bug", done.stderr)
+
+    def test_a_part_in_another_form_is_named_with_the_form_it_needs(self) -> None:
+        pay = 'country = "GB"\ncurrency = "GBP"\nmin_salaries = 9\n'
+        with mock.patch.object(files, "user_dir", return_value=self.folder):
+            for name, text, says in (
+                ("gap-labels", 'gaps = ["senior*"]\n[same_tool]\n', "gaps as a list in place of [gaps]"),
+                ("gap-labels", "gaps = []\n[same_tool]\n", "gaps as a list in place of [gaps]"),
+                ("market-pay", f'{pay}[pages]\npage = "nurse"\n', "[pages] in place of [[pages]]"),
+                (
+                    "market-pay",
+                    pay.replace('"GB"', '["GB"]') + "pages = []\n",
+                    "country as a list in place of country as one value",
+                ),
+                (
+                    "places",
+                    'languages = ["en-ZA"]\nanywhere = []\n[regions]\n[currencies]\n[countries]\n',
+                    "languages as a list in place of [languages]",
+                ),
+                ("tools", 'tools = "Rust"\n', "tools as one value in place of tools as a list"),
+            ):
+                mine = self.copy(name, text)
+                with self.subTest(text), self.assertRaises(SystemExit) as stop:
+                    files.reference(name)
+                self.assertEqual(
+                    stop.exception.code,
+                    f"{mine} has {says}. Write it as in {ui.short(files.SHIPPED / 'data' / name)}.toml, or delete "
+                    "your copy to use that file instead.",
+                )
+
+    def test_an_entry_in_another_form_or_without_a_line_that_each_needs_is_named(self) -> None:
+        kenya = files.read_toml(files.SHIPPED / "data/places.toml")["countries"]["Ireland"] | {"places": ["Kenya"]}
+        needed = "anywhere = []\n[regions]\n"
+        with mock.patch.object(files, "user_dir", return_value=self.folder):
+            for name, text, says in (
+                (
+                    "gap-labels",
+                    "[gaps]\nsalary = 5\n[same_tool]\n",
+                    "gaps.salary as one value in place of gaps.salary as a list",
+                ),
+                ("gap-labels", '[gaps]\n"low pay" = 5\n[same_tool]\n', 'gaps."low pay" as one value in place of'),
+                (
+                    "places",
+                    f'{needed}[currencies]\n[countries]\nKenya = "KE"\n',
+                    "countries.Kenya as one value in place of [countries.Kenya]",
+                ),
+                *(
+                    (
+                        "places",
+                        f"{needed}[currencies]\n[countries.Kenya]\n"
+                        + "".join(f"{k} = {files.toml_value(v)}\n" for k, v in kenya.items() if k != lacks),
+                        f"no line for {lacks} in [countries.Kenya]",
+                    )
+                    for lacks in files.IN_EACH["countries"]
+                ),
+                (
+                    "places",
+                    f"{needed}[countries]\n[currencies.KES]\nusd = 0.01\n",
+                    "no line for pattern and symbol in [currencies.KES]",
+                ),
+                (
+                    "places",
+                    f"{needed}[countries]\n[currencies.KES]\npattern = 'KSh'\nsymbol = 5\nusd = '0.01'\n",
+                    "symbol that is no text and usd that is no number in [currencies.KES]",
+                ),
+                *(
+                    (
+                        "places",
+                        f"{needed}[currencies]\n[countries.Kenya]\n"
+                        + "".join(f"{k} = {files.toml_value(v)}\n" for k, v in (kenya | {"places": odd}).items()),
+                        "places that is no list of texts in [countries.Kenya]",
+                    )
+                    for odd in ("Kenya", 5, [5])
+                ),
+            ):
+                mine = self.copy(name, text)
+                with self.subTest(says), self.assertRaises(SystemExit) as stop:
+                    files.reference(name)
+                self.assertIn(f"{mine} has {says}", str(stop.exception.code))
+            self.copy("gap-labels", '[gaps]\nsalary = []\n"low pay" = "low pay"\n[same_tool]\n')
+            self.assertEqual(files.reference("gap-labels")["gaps"], {"salary": [], "low pay": "low pay"})
+            self.copy("hosts", 'default_gap = 1\nmax_gap = 9\n[gaps]\n"acme.example" = "2"\n[feeds]\n')
+            self.assertEqual(files.reference("hosts")["gaps"], {"acme.example": "2"})  # read as a number, as before
+
+    def test_a_currency_that_no_figure_can_be_looked_for_with_is_named(self) -> None:
+        """By the same verdict as figures.py gives, where it would stop every command as a fault in rolecrawl."""
+        no_code, no_pattern = "code that is not letters alone", "pattern that is no regular expression"
+        for code, pattern, wrong in (
+            ("KES", "KSh", ""),
+            ("KES", r"KSh\(|(?<![A-Za-z])K\$", ""),
+            ("KES", "KSh(", no_pattern),
+            ("KES", "KSh)|(", no_pattern),
+            ("KES", "[]", no_pattern),
+            ("KES", "(?i)ksh", no_pattern),  # right by itself, and wrong inside another
+            ("KES", "(?P<sign>KSh)", no_pattern),
+            ("KES", "KSh{99999999999}", no_pattern),
+            ("K$", "KSh", no_code),
+            ("2KE", "KSh", no_code),
+        ):
+            currency = f"[currencies.{files.toml_key(code)}]"
+            text = f"{currency}\npattern = {files.toml_value(pattern)}\nsymbol = 'KSh'\nusd = 0.01\n"
+            with self.subTest(code=code, pattern=pattern):
+                with mock.patch.object(files, "user_dir", return_value=self.folder):
+                    mine = self.copy("places", f"anywhere = []\n[regions]\n[countries]\n{text}")
+                    (said,) = files.list_problems("places") or [""]
+                self.assertIn(f"{mine} has a {wrong} in {currency}. Write it as in " if wrong else "", said)
+                self.assertEqual(bool(said), bool(wrong))
+                if not wrong:
+                    figures._pattern({code: pattern})
+                elif pattern != "KSh)|(":  # which goes in, and changes what the rest of it finds
+                    self.assertRaises((re.error, OverflowError), figures._pattern, {code: pattern})
+
+    def test_a_number_that_is_none_and_an_entry_that_lacks_a_line_are_named(self) -> None:
+        hosts, pay_of = (
+            (files.SHIPPED / f"data/{name}.toml").read_text(encoding="utf-8") for name in ("hosts", "market-pay")
+        )
+        for name, text, old, new, wrong in (
+            ("hosts", hosts, "default_gap = 0.25", 'default_gap = "a quarter"', "default_gap that is no number"),
+            ("hosts", hosts, "max_gap = 10", "max_gap = -1", "max_gap that is no number"),
+            ("hosts", hosts, "discover_gap = 1.0", "discover_gap = inf", "discover_gap that is no number"),
+            ("hosts", hosts, "min_hours = 6", 'min_hours = "six"', "feeds.min_hours that is no number"),
+            ("hosts", hosts, '"api.lever.co" = 1.0', '"api.lever.co" = "x"', 'gaps."api.lever.co" that is no number'),
+            (
+                "hosts",
+                hosts,
+                'path = "/api/remote-jobs"',
+                "",
+                "no right line for path in an entry of [[documented_apis]]",
+            ),
+            ("market-pay", pay_of, "min_salaries = 20", 'min_salaries = "x"', "min_salaries that is no number"),
+            ("market-pay", pay_of, 'page = "react developer"', "", "no right line for page in an entry of [[pages]]"),
+            (
+                "market-pay",
+                pay_of,
+                'titles = ["full stack"]',
+                "titles = 3",
+                "no right line for titles in an entry of [[pages]]",
+            ),
+            (
+                "hosts",
+                hosts,
+                "default_gap = 0.25",
+                'default_gap = "0.5"',
+                "",
+            ),  # a text that holds one is read, as before
+            ("market-pay", pay_of, "min_salaries = 20", 'min_salaries = "5"', ""),
+            ("hosts", hosts, 'terms = "https://himalayas.app/api"', "", ""),  # it is there for people alone
+        ):
+            self.assertIn(old, text)
+            with self.subTest(new or old), mock.patch.object(files, "user_dir", return_value=self.folder):
+                mine = self.copy(name, text.replace(old, new, 1))
+                (said,) = files.list_problems(name) or [""]
+                self.assertTrue(said.startswith(f"{mine} has {wrong}. Write it as in ") if wrong else not said, said)
+
+    def test_a_language_that_no_date_can_be_written_in_is_named(self) -> None:
+        """By the same verdict as places.long_date gives, where it would stop a letter that is paid for."""
+        months = [f"month {n}" for n in range(1, 13)]
+        welsh = {"form": "{day} {month} {year}", "months": months}
+        right, stops, odd = "a date", "a stop", "no date, and no stop"
+        for name, entry, gives in (
+            ("cy", welsh, right),
+            ("cy-GB", {"form": "{month} {day}"}, right),  # with the months of cy
+            ("CY-gb", {"form": "{month} {day}"}, right),
+            ("br", {"form": "{day} {month}"}, stops),
+            ("br-FR", {"form": "{month} {day}"}, stops),
+            ("br", {"months": months}, stops),
+            ("br", welsh | {"months": months[:11]}, stops),
+            ("br", welsh | {"form": "{day} {mois}"}, stops),
+            ("br", welsh | {"form": "{day} {month"}, stops),
+            ("br", welsh | {"months": "month by month"}, odd),
+            ("br", welsh | {"months": [*months[:11], 12]}, odd),
+        ):
+            dates: dict[str, dict[str, Any]] = {"cy": welsh} | {name: entry}
+            lines = [(f"dates.{code}", said) for code, said in dates.items()]
+            text = "".join(
+                f"[{at}]\n" + "".join(f"{k} = {files.toml_value(v)}\n" for k, v in said.items()) for at, said in lines
+            )
+            with self.subTest(name=name, entry=entry):
+                with mock.patch.object(files, "user_dir", return_value=self.folder):
+                    mine = self.copy("places", f"anywhere = []\n[regions]\n[currencies]\n[countries]\n{text}")
+                    (said_of,) = files.list_problems("places") or [""]
+                wrong = f"{mine} has a form or months that give no date in [dates.{name}]. Write it as in "
+                self.assertTrue(said_of.startswith(wrong) if gives != right else not said_of, said_of)
+                with mock.patch.object(places, "DATES", dates):
+                    if gives == stops:
+                        self.assertRaises((LookupError, ValueError), places.long_date, date(2026, 12, 26), name)
+                    elif gives == right:
+                        self.assertIn("month 12", places.long_date(date(2026, 12, 26), name))
+
+    def test_the_lists_are_those_that_the_code_reads(self) -> None:
+        code = "\n".join(path.read_text(encoding="utf-8") for path in files.SHIPPED.glob("*.py"))
+        self.assertEqual(set(re.findall(r'files\.reference\("([^"]+)"\)', code)), set(files.LISTS))
+        for name in files.LISTS:
+            self.assertTrue((files.SHIPPED / f"data/{name}.toml").is_file(), name)
+
+    def test_every_part_and_line_that_is_needed_is_in_the_list_that_ships(self) -> None:
+        for name, parts in files.NEEDED.items():
+            shipped = files.read_toml(files.SHIPPED / f"data/{name}.toml")
+            with self.subTest(name):
+                self.assertLessEqual(set(parts), shipped.keys())
+            for part in files.IN_EACH.keys() & shipped.keys():
+                for entry in shipped[part].values() if isinstance(shipped[part], dict) else shipped[part]:
+                    self.assertLessEqual(set(files.IN_EACH[part]), entry.keys())
+
+    def test_a_part_with_nothing_in_it_is_enough_and_an_older_copy_is_still_read(self) -> None:
+        with mock.patch.object(files, "user_dir", return_value=self.folder):
+            self.copy("gap-labels", "[gaps]\n[same_tool]\n")
+            self.assertEqual(files.reference("gap-labels"), {"gaps": {}, "same_tool": {}})
+            self.copy("tools", "tools = []\n")  # from before also_words
+            self.assertEqual(files.reference("tools"), {"tools": []})
+            self.copy("models", "[models]\n")  # from when only Claude had prices
+            self.assertEqual(files.reference("models"), {"models": {}})
+
+    def test_a_command_can_go_on_without_a_list_that_has_a_mistake_and_keeps_your_other_ones(self) -> None:
+        shipped = files.reference("tools")
+        with mock.patch.object(files, "user_dir", return_value=self.folder), mock.patch.dict(files.left_out):
+            mine = self.copy("tools", 'tools = "Rust"\n')
+            files.write_text(self.folder / "data/gap-labels.toml", "[gaps]\n[same_tool]\n")
+            files.leave_out_mistaken_lists()
+            self.assertEqual(files.reference("tools"), shipped)
+            self.assertEqual(files.reference("gap-labels"), {"gaps": {}, "same_tool": {}})
+            (said,) = files.list_problems("tools")  # it is still named
+            self.assertTrue(said.startswith(f"{mine} has tools as one value"), said)
+
+    def test_a_list_that_your_account_cannot_read_is_named_too(self) -> None:
+        with mock.patch.object(files, "user_dir", return_value=self.folder), mock.patch.dict(files.left_out):
+            mine = self.copy("tools", "tools = []\n")
+            with mock.patch.object(files, "read_text", side_effect=PermissionError(13, "Permission denied")):
+                files.leave_out_mistaken_lists()
+            self.assertEqual(files.left_out, {"tools": f"{mine} cannot be read: Permission denied"})
+
+    def test_the_shipped_file_is_used_only_when_you_have_no_copy_and_never_when_yours_cannot_be_reached(self) -> None:
+        shipped = files.SHIPPED / "data/tools.toml"
+        with mock.patch.object(files, "user_dir", return_value=self.folder):
+            self.assertEqual(files.find("data/tools.toml"), shipped)  # no such file
+            (self.folder / "templates").write_text("a file", encoding="utf-8")
+            self.assertEqual(
+                files.find("templates/look.css"), files.SHIPPED / "templates/look.css"
+            )  # nor such a folder
+            for away in (
+                OSError(5, "Input/output error"),
+                OSError(116, "Stale file handle"),
+                TimeoutError(110, "Timed out"),
+            ):
+                with self.subTest(away), mock.patch.object(Path, "stat", side_effect=away):
+                    said = f"data cannot be opened: {away.strerror}. Check the drive or the link that it is on."
+                    with self.assertRaisesRegex(SystemExit, re.escape(said)):
+                        files.find("data/tools.toml")
+
+    def test_a_folder_that_your_account_cannot_open_is_named_once_and_none_of_its_lists(self) -> None:
+        self.copy("tools", "tools = []\n")
+        said = f"{ui.short(self.folder / 'data')} cannot be opened: Permission denied. Give your account access to that"
+        with (
+            mock.patch.object(files, "user_dir", return_value=self.folder),
+            mock.patch.dict(files.left_out),
+            mock.patch.object(files, "_lent", set()),
+            mock.patch.object(Path, "stat", side_effect=PermissionError(13, "Permission denied")),
+        ):
+            with self.assertRaises(SystemExit) as stop:  # and the shipped list is never used without a word
+                files.reference("tools")
+            self.assertEqual(str(stop.exception), f"{said} folder.")
+            files.leave_out_mistaken_lists()
+            self.assertEqual(files.left_out.keys(), set(files.LISTS))
+            for name in ("places", "tools"):
+                files.reference(name)
+            self.assertEqual(files.put_back_lists(), {"places": f"{said} folder."})
+
+    def test_a_list_is_left_out_by_the_name_it_is_opened_with_and_not_by_that_in_its_folder(self) -> None:
+        def on_macos_or_windows(relative: str) -> Path:
+            """files.find where Tools.toml is opened as tools.toml too."""
+            mine = self.folder / relative
+            return next((p for p in mine.parent.glob("*") if p.name.lower() == mine.name), files.SHIPPED / relative)
+
+        with mock.patch.object(files, "user_dir", return_value=self.folder), mock.patch.dict(files.left_out):
+            self.copy("Tools", 'tools = "Rust"\n')
+            with mock.patch.object(files, "find", on_macos_or_windows):
+                files.leave_out_mistaken_lists()
+                self.assertEqual(files.reference("tools"), files.read_toml(files.SHIPPED / "data/tools.toml"))
+            self.assertEqual(list(files.left_out), ["tools"])
+
+
 class ByteOrderMark(unittest.TestCase):
     """Windows PowerShell 5 and older Notepads begin a UTF-8 file with a mark that nobody can see."""
 
@@ -803,10 +1137,10 @@ class ByteOrderMark(unittest.TestCase):
     def test_a_file_you_edit_is_read_as_it_is_without_the_mark(self) -> None:
         self.assertEqual(files.read_toml(self.marked("config.toml", "salary_floor = 1\n")), {"salary_floor": 1})
         evidence = self.marked("Evidence.md", "# Evidence\n")
-        self.assertEqual(common.read_evidence(evidence), "# Evidence\n")
+        self.assertEqual(evidence_file.read_evidence(evidence), "# Evidence\n")
         guide, cv = self.marked("voice.md", "Plain words."), self.marked("cv.html", "<html>")
         self.assertIn(">\nPlain words.\n<", draft.guides({"writing_guides": [str(guide)]}))
-        self.assertEqual(render.master_html({"master_cv_path": str(cv)}), "<html>")
+        self.assertEqual(master_cv.master_html({"master_cv_path": str(cv)}), "<html>")
         self.assertEqual(add.pasted(str(self.marked("advert.txt", "Data engineer\n"))), "Data engineer\n")
 
     def test_your_own_copy_of_a_prompt_or_a_list_is_read(self) -> None:
@@ -816,11 +1150,11 @@ class ByteOrderMark(unittest.TestCase):
         self.marked("companies.json", "[]")
         with (
             mock.patch.object(files, "user_dir", return_value=self.folder),
-            mock.patch.object(common, "saved", return_value=self.folder / "companies.json"),
+            mock.patch.object(saved_files, "saved", return_value=self.folder / "companies.json"),
         ):
             self.assertEqual(files.prompt_file("review"), files.prompt_file("review", shipped=True))
             self.assertEqual(files.reference("models"), {"a": 1})
-            self.assertEqual(common.load_state("companies.json", None), [])
+            self.assertEqual(saved_files.load_state("companies.json", None), [])
 
     def test_setup_changes_such_a_file_and_never_sets_a_setting_twice(self) -> None:
         path = self.marked("config.toml", "salary_floor = 1\n")
@@ -901,8 +1235,8 @@ class HeldFiles(unittest.TestCase):
     def test_saved_state_is_written_through_the_retrying_rename(self) -> None:
         own_state_folder(self)
         with held_files(1) as clock:
-            common.save_state("calibration.json", {"a": 1})
-        self.assertEqual(common.load_state("calibration.json", None), {"a": 1})
+            saved_files.save_state("calibration.json", {"a": 1})
+        self.assertEqual(saved_files.load_state("calibration.json", None), {"a": 1})
         self.assertEqual(clock.slept, [files.REPLACE_POLL])
 
     @windows_only("only Windows refuses a held file")
@@ -1099,6 +1433,7 @@ WRITES = {
     "copy2",
     "copyfile",
     "copytree",
+    "keep_copy",
     "fdopen",
 }
 
@@ -1229,36 +1564,37 @@ class Encoding(unittest.TestCase):
 
     def test_a_saved_file_is_byte_for_byte_what_it_was(self) -> None:
         state = own_state_folder(self)
-        common.save_state("seen.json", {"Zoë": ["Café – Acme"]})
+        saved_files.save_state("seen.json", {"Zoë": ["Café – Acme"]})
         self.assertEqual(
             (state / "seen.json").read_bytes(), b'{\n "Zo\xc3\xab": [\n  "Caf\xc3\xa9 \xe2\x80\x93 Acme"\n ]\n}'
         )
 
     def test_nothing_in_the_package_writes_text_but_files_write_text(self) -> None:
         found = []
-        for path in sorted((common.ROOT / "src" / "rolecrawl").rglob("*.py")):
+        for path in sorted((saved_files.ROOT / "src" / "rolecrawl").rglob("*.py")):
             if path.name == "files.py":
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if not isinstance(node, ast.Call) or not isinstance(f := node.func, ast.Attribute):
                     continue
                 if f.attr == "write_text" and not _is_files(f.value):
-                    found.append(f"{path.relative_to(common.ROOT)}:{node.lineno}")
+                    found.append(f"{path.relative_to(saved_files.ROOT)}:{node.lineno}")
         self.assertEqual(found, [], "write these with files.write_text, which writes UTF-8 with LF everywhere")
 
-    def test_nothing_writes_in_the_vault_but_common_write_note(self) -> None:
+    def test_nothing_writes_in_the_vault_but_the_module_for_it(self) -> None:
         """Every other write of a file is in a function listed here, with where it writes: a new one fails this test."""
         elsewhere = {
             "cli.crash_report": "the logs",
             "ai_codex.ask": "the call's own temporary folder",
             "cli.replace_missing": "nowhere: the null device",
-            "common._lock_file": "the state folder",
-            "common.write_note": "the one way into the vault",
-            "common._undone": "a note write_note could not write",
-            "common._finish": "a note write_note left cut short",
-            "common._finish_together": "the notes write_together left cut short",
-            "common.write_together": "a role's notes, all or none, with their text saved first as write_note does",
-            "common._keep": "the backups folder",
+            "ui.let_go": "nowhere: the null device",
+            "saved_files._lock_file": "the state folder",
+            "vault_files.write_note": "the one way into the vault",
+            "vault_files._undone": "a note write_note could not write",
+            "unfinished_notes._finish": "a note write_note left cut short",
+            "unfinished_notes._finish_together": "the notes write_together left cut short",
+            "vault_files.write_together": "a role's notes, all or none, with their text saved first as write_note does",
+            "unfinished_notes._keep": "the backups folder",
             "binned._fill": "the bin: copies of notes, and what is said there about the files, which are no notes of the vault",
             "binned._move": "the bin, for a file from another disk",
             "binned.mark": "a hidden text file beside a role's documents, which counts even when it is empty",
@@ -1269,7 +1605,6 @@ class Encoding(unittest.TestCase):
             "doctor.pdf_printer": "a temporary folder",
             "draft.draft": "a new CV and letter",
             "export.write": "the CSV file you name",
-            "export.main": "nowhere: the null device",
             "look.fit": "a new CV or letter, set tighter",
             "llm.keep": "the logs",
             "pdf_properties.finish": "a temporary folder, before the PDF is copied from it",
@@ -1279,13 +1614,13 @@ class Encoding(unittest.TestCase):
             "render.to_pdf": "a temporary folder, then the PDF",
             "run.discover": "the logs",
             "run.collect_listings": "the cache folder",
-            "common.save_state": "the state, data and cache folders",
+            "saved_files.save_state": "the state, data and cache folders",
             "run.save_verdicts": "the data folder",
             "review.end": "the state folder",
             "review.add": "the state folder",
-            "common.start_work": "the state folder",
-            "common.work_on": "the state folder",
-            "common.hung_run": "the state folder",
+            "work_marks.start_work": "the state folder",
+            "work_marks.work_on": "the state folder",
+            "work_marks.hung_run": "the state folder",
             "run.whole_run": "the cache folder",
             "scratch._lock": "a temporary folder",
             "schedule": "the folders of systemd, launchd and Task Scheduler",
@@ -1293,6 +1628,7 @@ class Encoding(unittest.TestCase):
             "watch.daily_run": "the logs",
             "headings.rewrite": "the backups folder",
             "init.backup": "a copy of config.toml",
+            "init.your_settings": "a copy of config.json, from an older version",
             "init.save": "config.toml",
             "init.rewrite": "config.toml",
             "init.copy_templates": "a new Evidence.md and master CV",
@@ -1307,7 +1643,7 @@ class Encoding(unittest.TestCase):
         }
         found: list[str] = []
         used: set[str] = set()
-        for path in sorted((common.ROOT / "src" / "rolecrawl").glob("*.py")):
+        for path in sorted((saved_files.ROOT / "src" / "rolecrawl").glob("*.py")):
             if path.name == "files.py":
                 continue
             for where, line in file_writes(path.read_text(encoding="utf-8")):
@@ -1315,7 +1651,9 @@ class Encoding(unittest.TestCase):
                 used |= here
                 if not here:
                     found.append(f"{path.name}:{line} in {where}")
-        self.assertEqual(found, [], "write a file in the vault with common.write_note, or say here where this goes")
+        self.assertEqual(
+            found, [], "write a file in the vault with vault_files.write_note, or say here where this goes"
+        )
         self.assertEqual(elsewhere.keys() - used, set(), "these write no file now")
 
     def test_a_write_of_a_file_is_found_however_it_is_spelled(self) -> None:
@@ -1347,8 +1685,8 @@ class Encoding(unittest.TestCase):
     def test_every_text_read_and_write_names_utf8(self) -> None:
         found = []
         for top in CHECKED:
-            for path in sorted((common.ROOT / top).rglob("*.py")):
-                where = path.relative_to(common.ROOT).as_posix()
+            for path in sorted((saved_files.ROOT / top).rglob("*.py")):
+                where = path.relative_to(saved_files.ROOT).as_posix()
                 found += [
                     f"{where}:{line} ({kind})" for line, kind in unnamed_encodings(path.read_text(encoding="utf-8"))
                 ]
@@ -1397,7 +1735,7 @@ class Encoding(unittest.TestCase):
 class PagesNamed(unittest.TestCase):
     """A page in docs/ that the package names is there, and holds what it is named for."""
 
-    # A page by its path or its web address, and one that code gives to ui.page() or joins to ui.PAGES
+    # A page by its path or its web address, and one that code gives to files.page() or joins to ui.PAGES
     NAMED = re.compile(r"""(?:\bdocs/|\bpage\(f?["']|PAGES\}|PAGES \+ ")([\w/-]+\.md)(?:#([\w-]+))?""")
 
     def test_every_page_the_package_names_exists_with_the_section_it_links(self) -> None:
@@ -1411,7 +1749,7 @@ class PagesNamed(unittest.TestCase):
         self.assertLessEqual({("ui.py", "troubleshooting.md", ""), ("cli.py", "deployment.md", "folders")}, named)
         for where, page, section in sorted(named):
             with self.subTest(where, page=page, section=section):
-                doc = common.ROOT / "docs" / page
+                doc = saved_files.ROOT / "docs" / page
                 self.assertTrue(doc.is_file())
                 if section:
                     self.assertIn(section, anchors(doc.read_text(encoding="utf-8")))
@@ -1419,7 +1757,7 @@ class PagesNamed(unittest.TestCase):
     def test_the_page_named_for_the_alert_recipes_has_them(self) -> None:
         named = re.search(r"docs/([\w-]+\.md) has the recipes", notify.__doc__ or "")
         assert named is not None
-        self.assertIn("https://ntfy.sh/", (common.ROOT / "docs" / named[1]).read_text(encoding="utf-8"))
+        self.assertIn("https://ntfy.sh/", (saved_files.ROOT / "docs" / named[1]).read_text(encoding="utf-8"))
 
 
 def bare_starts(source: str) -> list[int]:
@@ -1468,7 +1806,7 @@ class Programs(unittest.TestCase):
 
     def test_nothing_in_the_package_starts_a_program_by_its_bare_name(self) -> None:
         found = []
-        for path in sorted((common.ROOT / "src" / "rolecrawl").rglob("*.py")):
+        for path in sorted((saved_files.ROOT / "src" / "rolecrawl").rglob("*.py")):
             found += [f"{path.name}:{line}" for line in bare_starts(path.read_text(encoding="utf-8"))]
         self.assertEqual(found, [], "find it with files.program_path first")
         self.assertEqual(
@@ -1633,6 +1971,42 @@ class PrivateFiles(unittest.TestCase):
         self.file.chmod(0o644)
         with mock.patch.object(sys, "platform", "win32"):
             self.assertIsNone(files.shared_warning(self.file))
+
+
+class OnTheDisk(unittest.TestCase):
+    """What a writer promises to have on the disk is there when it returns, so a power cut then loses nothing."""
+
+    def setUp(self) -> None:
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.file = self.folder / "note.md"
+        self.flushed: list[dict[str, bytes]] = []
+        self.enterContext(mock.patch.object(os, "fsync", side_effect=self.flush))
+
+    def flush(self, _open_file: int) -> None:
+        """Keep what each file holds at the moment the system is asked to write one to the disk."""
+        self.flushed.append({p.name: p.read_bytes() for p in self.folder.iterdir()})
+
+    def test_every_writer_that_promises_it_asks_for_it_once_the_whole_text_is_in_the_file(self) -> None:
+        old, new, both = b"the old text\n", b"the new text\n", b"the old text\nthe new text\n"
+        text = new.decode()
+        key = f"{files.ENV_NAMES[0]}={FAKE_KEY}"
+        cases: dict[str, tuple[bytes | None, Callable[[], object], dict[str, bytes]]] = {
+            "write_text": (old, lambda: files.write_text(self.file, text, flush=True), {"note.md": new}),
+            "write_private": (None, lambda: files.write_private(self.file, text), {"note.md": new}),
+            "add_private": (old, lambda: files.add_private(self.file, text), {"note.md": both}),
+            "put_back": (b"the o", lambda: files.put_back(self.file, old), {"note.md": old}),
+            # Before the rename: after a power cut the old text is there, or the new one, and never an empty file.
+            "write_whole": (old, lambda: files.write_whole(self.file, text), {"note.md": old, ".note.md.tmp": new}),
+            "save_key": (old, lambda: files.save_key(*key.split("=")), {"note.md": old + f"{key}\n".encode()}),
+        }
+        for name, (before, write, on_the_disk) in cases.items():
+            with self.subTest(name), mock.patch.object(files, "env_file", return_value=self.file):
+                self.file.unlink(missing_ok=True)
+                if before is not None:
+                    self.file.write_bytes(before)
+                self.flushed.clear()
+                write()
+                self.assertEqual(self.flushed, [on_the_disk])
 
 
 class CloudPlaceholders(unittest.TestCase):

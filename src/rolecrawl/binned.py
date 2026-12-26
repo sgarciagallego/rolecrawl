@@ -33,9 +33,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import common, files, names, roles, ui
-from .common import Config
-from .liveness import frontmatter
+from . import files, names, roles, saved_files, ui
+from .settings_file import Config
+from .yaml_text import frontmatter
 
 log = logging.getLogger("bin")
 NAME = ".bin"
@@ -54,8 +54,6 @@ _LIST, _FOLDER = "Files:", "Folder: "
 _DAY = timedelta(days=1)
 STAYED = "The files stayed where they were."
 DISK_FULL = "The disk is full, so the files stayed where they were. Free some space first."
-# The statuses of a role you applied for: its documents may be the ones the employer has.
-SENT = (names.APPLIED, names.INTERVIEWING, names.OFFER, names.REJECTED)
 # What MARK says. It counts by being there, whatever is in it, so one that a full disk left empty does too.
 MARKED = """You may have applied for this role, so the employer may have its CV and cover letter.
 rolecrawl never puts them in its bin while this file is here.
@@ -241,7 +239,7 @@ def _try(place: Path) -> None:
     except OSError as e:
         raise BinError(
             DISK_FULL
-            if common.disk_full(e)
+            if files.disk_full(e)
             else f"rolecrawl cannot write to {ui.short(nearest)}: {e.strerror or e}. It needs that folder, so it stopped "
             "before any work. Check its permissions and its disk first."
         ) from e
@@ -285,7 +283,7 @@ def _clock_is_behind(old: Sequence[Path], when: datetime) -> bool:
     if changed and max(changed) > (when + _DAY).timestamp():
         return True
     with suppress(OSError, ValueError):
-        looked = _looked(common.load_state(LOOKS, {}))
+        looked = _looked(saved_files.load_state(LOOKS, {}))
         return looked is not None and looked > when.date() + _DAY
     return False
 
@@ -333,7 +331,7 @@ def _new_folder(parents: Sequence[Path], name: str) -> Path:
             continue
         except OSError as e:
             raise BinError(
-                DISK_FULL if common.disk_full(e) else f"{ui.short(item)} could not be made: {e.strerror}. {STAYED}"
+                DISK_FULL if files.disk_full(e) else f"{ui.short(item)} could not be made: {e.strerror}. {STAYED}"
             ) from e
         else:
             return item
@@ -426,7 +424,7 @@ def _why(e: OSError, name: str) -> str:
     """Why a move failed, and what to do about it."""
     if isinstance(e, PermissionError) and files.held_here():
         return f"{name} is open in another program, so the files stayed where they were. Close it first."
-    return DISK_FULL if common.disk_full(e) else f"{name} could not be moved: {e.strerror or e}. {STAYED}"
+    return DISK_FULL if files.disk_full(e) else f"{name} could not be moved: {e.strerror or e}. {STAYED}"
 
 
 # ---------- emptying it ----------
@@ -452,7 +450,7 @@ def empty(cfg: Config) -> None:
                     _delete(item, day)
             with suppress(OSError):
                 role.rmdir()  # only when it holds nothing
-    except (OSError, ValueError, common.StateBusyError) as e:
+    except (OSError, ValueError, saved_files.StateBusyError) as e:
         log.warning("the bin was not emptied today: %s", e)
 
 
@@ -469,10 +467,10 @@ def _look_before() -> date | None:
         return {"looked": today.isoformat()}
 
     try:
-        common.update_state(LOOKS, look, {})
+        saved_files.update_state(LOOKS, look, {})
     except ValueError:  # damaged: started again, which only makes what is in the bin wait for another look
-        common.saved(LOOKS).unlink(missing_ok=True)
-        common.update_state(LOOKS, look, {})
+        saved_files.saved(LOOKS).unlink(missing_ok=True)
+        saved_files.update_state(LOOKS, look, {})
     before = looks[-1]
     return None if before is None or before == today else min(before, today - _DAY)
 
@@ -595,7 +593,7 @@ def was_sent(cfg: Config, role: str, index: str) -> bool:
     from Archive, or by a role of the same name in Archive. When any of these cannot be read, the answer is yes. So it
     is while the watcher still owes the mark.
     """
-    if frontmatter(index, "applied") or frontmatter(index, "status") in SENT:
+    if frontmatter(index, "applied") or frontmatter(index, "status") in names.SENT:
         return True
     try:
         marked = any(_is_there(home / MARK) for home in _homes(cfg, role))
@@ -649,7 +647,7 @@ def not_marked(cfg: Config, own: Path, e: OSError, so: str) -> str:
 def unmarked() -> set[str]:
     """The roles whose mark the watcher still owes, as it keeps them in watch.json. None when that is damaged."""
     try:
-        kept = common.load_state("watch.json", {})
+        kept = saved_files.load_state("watch.json", {})
     except ValueError:
         return set()
     owed = kept.get("unmarked") if isinstance(kept, dict) else None

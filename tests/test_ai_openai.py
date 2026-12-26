@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import ai, common, llm
+from rolecrawl import ai, llm, saved_files, sites
 
 from .support import Reply, ServiceCase, ServiceRules, recording, replaying
 
@@ -102,7 +102,7 @@ class OpenAI(ServiceCase, ServiceRules):
     def test_what_openai_says_of_an_error_reaches_the_file_it_is_kept_in_without_the_question(self) -> None:
         body = {"error": {"message": self.QUOTES.replace("KEY", self.KEY), "code": "invalid_prompt"}}
         failed, _ = self.fails(Reply(body, 400))
-        with tempfile.TemporaryDirectory() as logs, mock.patch.object(common, "LOGS", Path(logs)):
+        with tempfile.TemporaryDirectory() as logs, mock.patch.object(saved_files, "LOGS", Path(logs)):
             words = str(llm.explained(self.row, failed, self.question))
             kept = (Path(logs) / "ai-error.log").read_text(encoding="utf-8")
         self.assertIn("invalid_prompt", kept)
@@ -166,8 +166,8 @@ class Research(ServiceCase):
 
     def test_it_must_search_and_is_kept_off_every_site_rolecrawl_never_reads(self) -> None:
         _, sent = self.research(recording(self.name, "research"))
-        self.assertEqual(sent["tools"], [{"type": "web_search", "filters": {"blocked_domains": [*common.NEVER_READ]}}])
-        self.assertLessEqual(len(common.NEVER_READ), 100)  # the most it takes
+        self.assertEqual(sent["tools"], [{"type": "web_search", "filters": {"blocked_domains": [*sites.NEVER_READ]}}])
+        self.assertLessEqual(len(sites.NEVER_READ), 100)  # the most it takes
         self.assertEqual((sent["tool_choice"], sent["max_tool_calls"]), ("required", 10))
         self.assertIn("web_search_call.action.sources", sent["include"])
 

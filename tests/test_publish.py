@@ -23,11 +23,12 @@ from rolecrawl import (
     ai_anthropic,
     ai_program,
     changes,
-    common,
+    connections,
     draft,
     export,
     files,
     gate,
+    job_boards,
     layout,
     liveness,
     llm,
@@ -37,11 +38,14 @@ from rolecrawl import (
     review,
     roles,
     run,
+    saved_files,
     status,
     tracker,
+    yaml_text,
 )
+from rolecrawl.index_note import PROPERTIES, Role, frontmatter_block
 from rolecrawl.pay import pay
-from rolecrawl.publish import PROPERTIES, Role, frontmatter_block, write_note
+from rolecrawl.publish import write_note
 
 from .support import (
     CFG,
@@ -121,7 +125,7 @@ class NoteProperties(unittest.TestCase):
             kinds = review.SCHEMA["properties"]["employment"]["enum"]
             for n, kind in enumerate(kinds):
                 verdict = {"skills_fit": "High", "employment": kind, "reason": "", "gaps": ""}
-                job = listing(co=f"Newco {n}", verdict=verdict, pay_info=pay(listing(), [], None))
+                job = listing(co=f"Newco {n}", verdict=verdict, pay_info=pay(listing(pay="£70,000"), [], None))
                 note = write_note(job, cfg)
                 assert note is not None
                 self.assertEqual(Role(note, False, note.read_text(encoding="utf-8")).value("employment"), kind)
@@ -231,6 +235,19 @@ class NoteProperties(unittest.TestCase):
         self.assertEqual(body[layout.CHECK], "None.")
         for said in ("lack:** nothing", "in part:** nothing", "lack:** the advert names none"):
             self.assertIn(said, body[layout.SHORT])
+
+    def test_an_advert_closes_on_the_earlier_of_the_days_that_its_board_and_its_text_give(self) -> None:
+        for board, text, day in (
+            ("2027-01-01", "2026-12-31", "2026-12-31"),  # the board wrote 2027-01-01T04:59:59Z
+            ("2026-12-31", "2027-01-15", "2026-12-31"),
+            ("2026-12-31", "", "2026-12-31"),
+            (None, "2026-12-31", "2026-12-31"),
+            ("", "31 December", None),
+        ):
+            with self.subTest(board=board, text=text):
+                job = reviewed()
+                job |= {"closes": board, "verdict": job["verdict"] | {"closes": text}}
+                self.assertEqual(publish.closing_day(job), day)
 
     def test_a_gap_is_named_by_the_thing_itself(self) -> None:
         job = reviewed()
@@ -452,7 +469,7 @@ class Publishing(unittest.TestCase):
             real = getattr(publish, name)
 
             def watched(*args: Any, real: Any = real) -> Any:
-                self.held.append(common.holding_lock())
+                self.held.append(saved_files.holding_lock())
                 return real(*args)
 
             patch = mock.patch.object(publish, name, side_effect=watched)
@@ -489,7 +506,7 @@ class Publishing(unittest.TestCase):
                 path = publish.publish(job, self.cfg)
                 assert path is not None
                 self.assertEqual(path.parent.name, f"{name}, Frontend Engineer - UK")
-                self.assertEqual(liveness.frontmatter(path.read_text(encoding="utf-8"), "company"), name)
+                self.assertEqual(yaml_text.frontmatter(path.read_text(encoding="utf-8"), "company"), name)
                 self.assertEqual(publish.tracked_as(self.cfg, job), path)
                 note = publish.write_run_note(
                     self.cfg | {"runs_dir": self.cfg["tracker_dir"]}, stats, [], [job], started=STARTED
@@ -514,7 +531,7 @@ class Publishing(unittest.TestCase):
     def test_a_himalayas_role_keeps_its_link_and_shows_the_employers_page_as_a_second_one(self) -> None:
         job, path = self.himalayas_role()
         text = path.read_text(encoding="utf-8")
-        self.assertEqual(liveness.frontmatter(text, "advert"), job["url"])
+        self.assertEqual(yaml_text.frontmatter(text, "advert"), job["url"])
         self.assertIn(
             f"|Advert]] · [Found on himalayas](<{job['url']}>) · [Employer's own page](<{job['employer_page']}>)\n",
             text,
@@ -637,7 +654,7 @@ class StatusNoteWriters(unittest.TestCase):
         self.assertIn("**Some new roles have no company research.** Research stopped: Claude's usage limit is", said)
         self.assertIn("Moving one into To draft researches its company first.", said)
         self.assertEqual(publish.unresearched(self.cfg, {"unresearched": []}, [Path("Index.md")]), [])
-        path = publish.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=[why])
+        path = status.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=[why])
         said = "2 roles added. Research stopped: Claude's usage limit is reached for now"
         self.assertIn(said, path.read_text(encoding="utf-8"))
 
@@ -651,9 +668,9 @@ class StatusNoteWriters(unittest.TestCase):
 
     def test_a_watcher_write_between_the_runs_read_and_write_is_kept(self) -> None:
         with second_writer_after(
-            publish, "status_lines", lambda: publish.write_watcher_status(self.cfg, "2026-12-21 10:00", ["Acme"])
+            status, "status_lines", lambda: status.write_watcher_status(self.cfg, "2026-12-21 10:00", ["Acme"])
         ):
-            path = publish.write_status(self.cfg, "2026-12-21 10:01", added=2)
+            path = status.write_status(self.cfg, "2026-12-21 10:01", added=2)
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?m)^# ")
         text = path.read_text(encoding="utf-8")  # once the second writer has finished too
         self.assertIn("**Last run:** 2026-12-21 10:01, 2 roles added", text)
@@ -670,9 +687,9 @@ class StatusNoteWriters(unittest.TestCase):
 
     def test_a_run_write_between_the_watchers_read_and_write_is_kept(self) -> None:
         with second_writer_after(
-            publish, "status_lines", lambda: publish.write_status(self.cfg, "2026-12-21 10:01", added=2)
+            status, "status_lines", lambda: status.write_status(self.cfg, "2026-12-21 10:01", added=2)
         ):
-            path = publish.write_watcher_status(self.cfg, "2026-12-21 10:02", [])
+            path = status.write_watcher_status(self.cfg, "2026-12-21 10:02", [])
         text = path.read_text(encoding="utf-8")  # once the second writer has finished too
         self.assertIn("**Last run:** 2026-12-21 10:01, 2 roles added", text)
         self.assertIn("**Watcher:** last checked the board at 2026-12-21 10:02", text)
@@ -691,16 +708,16 @@ class NothingSlowUnderTheLock(unittest.TestCase):
                 mock.patch.object(run, "REVIEWS", Path(tmp)),
                 mock.patch.object(llm, "cost", return_value=0.5),
             ):
-                for name in common.SHARED_STATE:
-                    common.update_state(name, lambda now: now, {} if name != "seen.json" else [])
-                common.add_companies([{"ats": "lever", "slug": "acme"}])
+                for name in saved_files.SHARED_STATE:
+                    saved_files.update_state(name, lambda now: now, {} if name != "seen.json" else [])
+                job_boards.add_companies([{"ats": "lever", "slug": "acme"}])
                 llm.record(ai.Usage(model="claude-sonnet-5-5"), "anthropic")
                 changes.save({"a": {"fp": "1"}}, {})
                 run.remember_reviewed([job], {})
                 run.save_verdicts([job])
                 publish.publish(job, cfg)
-                publish.write_status(cfg, "2026-12-21 10:01", added=1)
-                publish.write_watcher_status(cfg, "2026-12-21 10:02", [])
+                status.write_status(cfg, "2026-12-21 10:01", added=1)
+                status.write_watcher_status(cfg, "2026-12-21 10:02", [])
         self.assertEqual(tried, [])
 
     def test_the_check_catches_a_slow_step_under_the_lock(self) -> None:
@@ -710,10 +727,10 @@ class NothingSlowUnderTheLock(unittest.TestCase):
         with nothing_slow_under_the_lock() as tried:
             with self.assertRaises(OSError):
                 socket.create_connection(("example.com", 443))  # outside the lock: refused, not counted
-            with common.locked(), self.assertRaises(OSError):
+            with saved_files.locked(), self.assertRaises(OSError):
                 socket.create_connection(("example.com", 443))
-            with common.locked(), self.assertRaises(OSError):
-                common.connect_public(("example.com", 443))  # a guarded fetch looks the host up first
+            with saved_files.locked(), self.assertRaises(OSError):
+                connections.connect_public(("example.com", 443))  # a guarded fetch looks the host up first
         self.assertEqual(tried, ["socket.create_connection", "socket.getaddrinfo"])
 
 
@@ -838,7 +855,7 @@ class ReadersOfTheTracker(unittest.TestCase):
         seen["publish"] = hashes()
         draft.set_status(self.index("Roles/Acme, Frontend Engineer - UK"), names.TO_DRAFT, names.SHORTLISTED)
         seen["set_status"] = hashes()
-        common.save_state("missing.json", {ACME: 1})
+        saved_files.save_state("missing.json", {ACME: 1})
         liveness.check(self.cfg, [], {"ashby:acme": {"ok": True}})
         seen["liveness"] = hashes()
         slot = "tracked:Acme, Frontend Engineer - UK"
@@ -879,7 +896,7 @@ class OneReaderForEveryRole(unittest.TestCase):
         for r in publish.tracked_roles(self.cfg):
             self.assertEqual(r.text, r.index.read_text(encoding="utf-8"))
             for k in PROPERTIES:
-                self.assertEqual(r.get(k), liveness.frontmatter(r.text, k), (r.name, k))
+                self.assertEqual(r.get(k), yaml_text.frontmatter(r.text, k), (r.name, k))
 
     def test_an_unreadable_note_is_raised_unless_a_handler_is_given_which_hears_of_it_and_skips_it(self) -> None:
         broken = roles.archive_dir(self.cfg) / "Aardvark, Broken" / "Index.md"
@@ -1239,9 +1256,9 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
 
     def test_the_note_names_the_file_with_each_error_and_not_where_this_computer_keeps_it(self) -> None:
         elsewhere = Path(self.enterContext(tempfile.TemporaryDirectory())) / "reviews"
-        with mock.patch.object(common, "REVIEWS", elsewhere):
+        with mock.patch.object(saved_files, "REVIEWS", elsewhere):
             note = self.note(reviewed=0, failed=[not_reviewed(ai.Fault.UNREADABLE)])
-        file = f"`reviews/{common.today()}_reviewed.json`"
+        file = f"`reviews/{saved_files.today()}_reviewed.json`"
         self.assertIn(
             f"The error for each is in {file}, in rolecrawl's data folder on the computer that ran this.", note
         )
@@ -1309,7 +1326,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         tracker_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cfg = CFG | {"tracker_dir": tracker_dir, "roles_dir": tracker_dir}
         for failed, said in ((0, "1 role added\n"), (1, "1 role added, 1 review failed\n"), (2, "2 reviews failed\n")):
-            text = publish.write_status(cfg, "2026-12-21 09:30", 1, failed=failed).read_text(encoding="utf-8")
+            text = status.write_status(cfg, "2026-12-21 09:30", 1, failed=failed).read_text(encoding="utf-8")
             self.assertIn(said, text)
 
 

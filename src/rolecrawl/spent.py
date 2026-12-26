@@ -19,9 +19,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import binned, cards, common, files, layout, names, roles, ui, yaml_text
-from .common import Config
-from .liveness import frontmatter, set_field
+from . import binned, cards, files, layout, names, roles, ui, vault_files, yaml_text
+from .settings_file import Config
+from .yaml_text import frontmatter, set_field
 
 log = logging.getLogger("watch")
 WHAT = "Card you added"  # what it is called in the bin
@@ -124,7 +124,7 @@ def _role_has_all(home: Path, text: str) -> bool:
     ):
         return False
     ad = home / f"{roles.AD}.md"
-    pasted = _letters(html.unescape(html.unescape(roles.stub_body(text))))  # twice, as common.clean does
+    pasted = _letters(html.unescape(html.unescape(roles.stub_body(text))))  # twice, as listings.clean does
     return not pasted or pasted == _letters(roles.ad_text(files.note_text(ad) if ad.is_file() else ""))
 
 
@@ -165,7 +165,7 @@ def _stop_if_away(cfg: Config) -> None:
 def _any_drafted(cfg: Config) -> bool:
     """Whether a card on the board was last known in a column that a draft leads to."""
     known = (cards.known(roles.name_of(index)) for index in roles.index_notes(cfg))
-    return any(card and card.status in (*cards.DRAFTED, *binned.SENT) for card in known)
+    return any(card and card.status in (*cards.DRAFTED, *names.SENT) for card in known)
 
 
 def _say(cfg: Config, home: Path, name: str, item: binned.Item) -> None:
@@ -188,4 +188,4 @@ def _log(cfg: Config, home: Path, line: str) -> None:
         old = now or layout.application_note(cfg, home.name)
         return now if layout.is_logged(old, line) else layout.log_line(old, line)
 
-    common.change_note(path, logged, make=True)
+    vault_files.change_note(path, logged, make=True)

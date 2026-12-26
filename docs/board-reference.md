@@ -21,11 +21,11 @@ Each column of the board is a value of a role's `status`, in this order:
 | To add | You | Add this advert. On a role's card: research its company again | Yellow |
 | Adding | The watcher | That is being done | Yellow |
 | Add failed | The watcher | `why_failed` on the card says why | Red |
-| Shortlisted | A run, `./rolecrawl add`, the watcher or `./rolecrawl restore`. You, to undo a draft | A role for you to decide on | Cyan |
+| Shortlisted | A run, `rolecrawl add`, the watcher or `rolecrawl restore`. You, to undo a draft | A role for you to decide on | Cyan |
 | To draft | You, or an advert added with "Draft when added" or `--draft` | Write the CV and cover letter | Yellow |
-| Drafting | The watcher, or `./rolecrawl draft` | They are being written | Yellow |
-| Draft failed | The watcher, or `./rolecrawl draft` | `Application` says why, under "Reread before you send" | Red |
-| Ready to apply | The watcher, or `./rolecrawl draft` | They are written and checked | Blue |
+| Drafting | The watcher, or `rolecrawl draft` | They are being written | Yellow |
+| Draft failed | The watcher, or `rolecrawl draft` | `Application` says why, under "Reread before you send" | Red |
+| Ready to apply | The watcher, or `rolecrawl draft` | They are written and checked | Blue |
 | Applied | You | You have applied | Purple |
 | Interviewing | You | You are in the interviews | Yellow |
 | Offer | You | You have an offer | Green |
@@ -38,7 +38,7 @@ A card you add also has the status Added, once its role is there. That is no col
 
 ## 👀 What the watcher does
 
-`./rolecrawl watch` is the part of rolecrawl that acts on your board, and `./rolecrawl schedule` keeps it going. It looks every two seconds:
+`rolecrawl watch` is the part of rolecrawl that acts on your board, and `rolecrawl schedule` keeps it going. It looks every two seconds:
 
 | When it finds | It does this |
 |---|---|
@@ -61,7 +61,7 @@ It waits a minute before it takes anything away, archives a role or writes a dat
 | Back in Shortlisted, with the old research | The advert has closed or cannot be read, or the research failed. The Log says which |
 | Back in its column, with nothing done | It was not certain [that you moved it](undo.md#when-a-card-moves-back-and-nothing-goes) |
 | On no column | Its status is none of the board's. `Status.md` names the one that you may have meant |
-| Nothing moves | The watcher is stopped, the vault is away, or `./rolecrawl init` has to finish first. `Status.md` says which |
+| Nothing moves | The watcher is stopped, the vault is away, or `rolecrawl init` has to finish first. `Status.md` says which |
 
 [The board and the watcher](development/board-and-watcher.md#what-the-watcher-does-case-by-case) has every case.
 
@@ -96,7 +96,7 @@ The **Pipeline** view is the board. A card shows only what decides your next mov
 | On the card | Properties | Such as |
 |---|---|---|
 | Company and role | `company`, `role` | A link to the role's `Index` note |
-| Fit | `skills`, `values` | "Skills High", in the colour of the rating |
+| Fit | `skills`, `values` | "Skills High", in the colour of the rating ([what it means](how-it-works.md#what-the-ratings-mean)) |
 | Location | `location` | "Remote, UK" |
 | Pay | `pay_min`, `pay_max`, `pay_advertised` | "€60k to €85k", with "(market)" after an estimate. Else the advert's words, such as "€600 per day", or "Pay unknown" |
 | After the pay | `listing`, `closes`, `advert_changed` | "Advert closed", or "Closes 14 Jan", orange in the last week and red once past. "Advert changed" after an edit |
@@ -191,7 +191,7 @@ If you rename a role's folder outside Obsidian, delete the links to its old name
 
 ### In Preparation
 
-It fills up with the first draft, or with `./rolecrawl research`.
+It fills up with the first draft, or with `rolecrawl research`.
 
 | Part | What it gives you |
 |---|---|
@@ -223,7 +223,7 @@ They have other headings, such as Summary, Fit and Before you apply, and no `Pre
 | What they want most, and answers about gaps | `Application` |
 | Pay, and when the advert was posted | Details, in `Index` |
 
-`./rolecrawl init` can [give them the headings above](older-roles.md).
+`rolecrawl init` can [give them the headings above](older-roles.md).
 
 <a id="role-properties"></a>
 
@@ -237,13 +237,13 @@ Every new `Index` note has these, in this order. Those under "Yours to edit" are
 |---|---|---|
 | Yours to edit | `status` | The board's column |
 | | `motivation` | One rough sentence on [why you want the job](applications.md#say-why-you-want-the-job). It may take several lines |
-| | `dealbreaker` | Why you said no, which `./rolecrawl calibrate` counts. Called [`why_not`](upgrading.md#give-older-notes-the-clearer-properties) in older notes |
+| | `dealbreaker` | Why you said no, which `rolecrawl calibrate` counts. Called [`why_not`](upgrading.md#give-older-notes-the-clearer-properties) in older notes |
 | | `applied` | The date, as `YYYY-MM-DD`, that [the watcher fills in](#the-day-in-applied). It never changes one that is there |
 | The role | `company`, `role` | The company's name and the advert's title |
 | | `location` | Where the work is done, such as "Hybrid, Pune, 2 days a week" or "Remote, country not stated" |
 | | `advert` | The advert's link |
 | | `website` | The home page of [the company's own site](#the-companys-website). Empty when nobody is sure of it |
-| Pay | `pay_min`, `pay_max` | For a year, in your currency. An "up to" figure has no `pay_min`, and pay by the day has neither |
+| Pay | `pay_min`, `pay_max` | A year's pay, in your currency. "Up to" leaves out `pay_min`, "from" leaves out `pay_max`, and a day's pay both |
 | | `pay_advertised` | The advert's own words, if it has any |
 | | `pay_basis` | Advertised, Company's other adverts, Market rate or Unknown |
 | Fit and terms | `skills`, `values`, `confidence` | High, Medium or Low. `values` says how well the employer matches your `personal_values` |
@@ -288,7 +288,7 @@ Each of these is there only when it happened:
 | It says | What it means |
 |---|---|
 | Adverts could not be reviewed, or are left for the next run | The next run tries them. One that the AI declined twice is for you to read |
-| A platform was not read | Most job boards on it, such as Workable, gave no answer. Their adverts are missing from this run |
+| A platform was not read | Most job boards on it, such as Workable, gave no answer or refused. Their adverts are missing from this run |
 | Roles could not be written | Their notes could not be saved. The next run tries them again |
 | New roles have no company research | Why, and what to do about it |
 | Employers changed their advert | It is about roles on your board. Read those adverts again before you apply |

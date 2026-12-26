@@ -14,9 +14,22 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import common, draft, files, headings, init, layout, liveness, names, research, restructure, roles, ui
+from rolecrawl import (
+    draft,
+    files,
+    headings,
+    init,
+    layout,
+    names,
+    research,
+    restructure,
+    roles,
+    saved_files,
+    ui,
+    vault_files,
+)
 
-from .support import CFG, own_state_folder, vault_hashes
+from .support import CFG, own_state_folder, vault_hashes, wait_for
 
 FOLDER = "🧭 Projects (new)/Role Hunt"
 MINE = "\n## My notes\n\n# A heading of mine\n\n- Ask about the 4-day week 🚀  \n\n\n- Second\n"
@@ -226,7 +239,7 @@ class WhileOthersWrite(OldNotes):
 
     def test_a_property_and_a_company_note_written_at_that_moment_are_kept(self) -> None:
         index = self.acme / "Index.md"
-        self.at_the_last_moment(index, lambda: liveness.change_field(index, "listing", "Closed"))
+        self.at_the_last_moment(index, lambda: vault_files.change_field(index, "listing", "Closed"))
         self.assertIn("Closed", index.read_text(encoding="utf-8"))
         company = self.acme / "Company.md"
         with (
@@ -242,15 +255,18 @@ class WhileOthersWrite(OldNotes):
         index, stop, held = self.acme / "Index.md", threading.Event(), threading.Event()
 
         def hung() -> None:
-            with common.locked():
+            with saved_files.locked():
                 held.set()
-                stop.wait(10)
+                wait_for(stop)
 
         other = threading.Thread(target=hung)
         other.start()
-        held.wait(10)
+        wait_for(held)
         try:
-            with mock.patch.object(common, "LOCK_WAIT", 0.05), mock.patch.object(common, "NOTE_LOCK_WAIT", 0.05):
+            with (
+                mock.patch.object(saved_files, "LOCK_WAIT", 0.05),
+                mock.patch.object(saved_files, "NOTE_LOCK_WAIT", 0.05),
+            ):
                 todo = [index, self.acme / "Ad.md"]
                 with mock.patch.object(headings, "rewrite") as rewrite:
                     self.assertEqual(headings.apply(self.cfg, todo).left, todo)

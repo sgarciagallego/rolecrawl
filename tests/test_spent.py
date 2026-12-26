@@ -13,9 +13,22 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import binned, cards, collect, common, draft, files, names, roles, spent, watch
+from rolecrawl import (
+    binned,
+    cards,
+    draft,
+    files,
+    listings,
+    names,
+    one_advert,
+    roles,
+    saved_files,
+    spent,
+    vault_files,
+    watch,
+)
 
-from .test_watch import StubBoard
+from .support import StubBoard
 
 ROLE = "Acme, Engineer - UK"
 LINK = "https://jobs.example.com/a/1"
@@ -47,19 +60,19 @@ Pay: £50,000 to £60,000 🎉 [Apply now](https://acme.example/apply)
 
 
 class SpentBoard(StubBoard):
-    """The board of test_watch.StubBoard, with the role that an add makes and a look at what is in the bin."""
+    """The board of support.StubBoard, with the role that an add makes and a look at what is in the bin."""
 
     def setUp(self) -> None:
         self.real_set_status = draft.set_status  # before StubBoard wraps it
         super().setUp()
-        self.addCleanup(common.saved(cards.CARDS).unlink, missing_ok=True)
+        self.addCleanup(saved_files.saved(cards.CARDS).unlink, missing_ok=True)
         self.index = self.role(ROLE)
         self.write_ad(self.index)
         self.adding = self.add_advert(index=self.index)
 
     def write_ad(self, index: Path, text: str = ADVERT) -> None:
         """The role's Ad note, as an add writes it from this pasted text."""
-        job = collect.advert(LINK, text).job
+        job = one_advert.advert(LINK, text).job
         assert job is not None
         index.with_name("Ad.md").write_text(roles.ad_note(job), encoding="utf-8")
 
@@ -94,7 +107,7 @@ class SpentBoard(StubBoard):
         return roles.sections(note.read_text(encoding="utf-8"))[1].get("Log", "") if note.exists() else ""
 
     def kept(self) -> dict[str, Any]:
-        state: dict[str, Any] = common.load_state("watch.json", {})
+        state: dict[str, Any] = saved_files.load_state("watch.json", {})
         return state
 
 
@@ -259,7 +272,7 @@ class Stays(SpentBoard):
                 "<span style='display:none'>Sam knows them</span>",
                 "Pay < 50 and > 40",
                 "```Sam knows them\nx = 1\n```",
-                "word " * (common.MAX_ADVERT // 5) + "Sam knows them",
+                "word " * (listings.MAX_ADVERT // 5) + "Sam knows them",
             )
         ):
             with self.subTest(more[:40]):
@@ -493,7 +506,7 @@ class TriedAgain(SpentBoard):
         self.at_added(w)
         full_disk = OSError(errno.ENOSPC, "No space left on device")
         with (
-            mock.patch.object(common, "change_note", side_effect=full_disk),
+            mock.patch.object(vault_files, "change_note", side_effect=full_disk),
             self.assertLogs("watch", "WARNING"),
         ):
             self.later(w)
@@ -506,7 +519,7 @@ class TriedAgain(SpentBoard):
         self.at_added(w)
         held = [PermissionError("held"), mock.DEFAULT]
         with (
-            mock.patch.object(common, "change_note", wraps=common.change_note, side_effect=held),
+            mock.patch.object(vault_files, "change_note", wraps=vault_files.change_note, side_effect=held),
             self.assertLogs("watch", "WARNING"),
         ):
             self.later(w)
@@ -568,12 +581,12 @@ class TriedAgain(SpentBoard):
         stub = self.stub(status='"Added"')
         for entry in damaged:
             with self.subTest(entry):
-                common.save_state("watch.json", {"spent": {"Acme.md": entry}, "added": {LINK: 3}})
+                saved_files.save_state("watch.json", {"spent": {"Acme.md": entry}, "added": {LINK: 3}})
                 w = self.watcher()
                 self.assertEqual((w.spent, w.added), ({}, {}))
                 self.later(w)
                 self.assertTrue(stub.exists())
-        common.saved("watch.json").write_text(json.dumps({"spent": [1], "added": None}), encoding="utf-8")
+        saved_files.saved("watch.json").write_text(json.dumps({"spent": [1], "added": None}), encoding="utf-8")
         self.assertEqual(self.watcher().spent, {})
 
 

@@ -31,7 +31,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import ai, files, ui
+from . import ai, files, systems, ui
 
 FOLDER = "~/rolecrawl-demo"
 HIDDEN = ".rolecrawl"  # what rolecrawl keeps for itself: Obsidian shows no folder whose name starts with a dot
@@ -56,7 +56,7 @@ def shipped(name: str) -> str:
 def options() -> argparse.Namespace:
     """The folder to write to, from the command line."""
     folder = "/documents/rolecrawl-demo" if documents_stay() else FOLDER  # any other goes with the container
-    other = "/documents/demo" if files.in_image() else "~/Desktop/rolecrawl-demo"
+    other = "/documents/demo" if systems.in_image() else "~/Desktop/rolecrawl-demo"
     ap = ui.parser(
         "See what rolecrawl does: a made-up person and 8 made-up adverts, from the first rule to a finished CV and "
         "letter. It needs no setup, downloads nothing, asks no AI and reads none of your files.",
@@ -68,7 +68,7 @@ def options() -> argparse.Namespace:
 
 def documents_stay() -> bool:
     """Whether this is a container with a folder of the server's at /documents, as compose.yaml gives it."""
-    return files.in_image() and files.shared_with_server(Path("/documents"))
+    return systems.in_image() and files.shared_with_server(Path("/documents"))
 
 
 def new_folder(typed: str) -> Path:
@@ -101,9 +101,21 @@ def earlier_demo(folder: Path) -> bool:
     return False
 
 
+def is_in(folder: Path) -> bool:
+    """Whether a folder is an earlier demo or lies in one, also when the note to start from is gone.
+
+    What is saved there is lost, as the tutorial says to delete the demo.
+    """
+    for at in (folder, *folder.parents):
+        with suppress(OSError):
+            if earlier_demo(at) or (at / ABOUT / "config.toml").is_file():
+                return True
+    return False
+
+
 def keep_apart(folder: Path) -> None:
     """Point every folder and file rolecrawl uses into the demo's own, for this process and what it starts."""
-    if f"{__package__}.common" in sys.modules:  # it looked them up when it was loaded: these would be yours
+    if f"{__package__}.saved_files" in sys.modules:  # it looked them up when it was loaded: these would be yours
         raise RuntimeError("the demo was started after rolecrawl's own folders were looked up")
     hidden = folder / HIDDEN
     os.environ |= {variable: str(hidden / kind) for kind, (variable, _) in files.KINDS.items()}
@@ -177,7 +189,7 @@ def where_it_is(folder: Path) -> str:
 
     Asked before keep_apart, which moves the state folder that a container is known by.
     """
-    if files.in_image() and not files.shared_with_server(folder):
+    if systems.in_image() and not files.shared_with_server(folder):
         return (
             "These files go with this container, as it has no folder of yours. To keep them, start it with one, as in "
             "docker run -v <folder>:/documents."
@@ -214,30 +226,30 @@ def robins_settings(folder: Path) -> str:
 
 def set_up(folder: Path) -> dict[str, Any]:
     """Robin's settings, evidence and master CV, the board, and the note to start from. Returns the settings."""
-    from . import common, tracker
+    from . import saved_files, settings_file, tracker, vault_files
 
     about = folder / ABOUT
     about.mkdir()
-    files.make_dir(common.LOGS)
+    files.make_dir(saved_files.LOGS)
     logging.basicConfig(  # to the file alone: what a run logs is for later, and the report says it here
-        filename=common.LOGS / "pipeline.log", encoding="utf-8", level=logging.INFO
+        filename=saved_files.LOGS / "pipeline.log", encoding="utf-8", level=logging.INFO
     )
-    common.write_note(about / "config.toml", robins_settings(folder))
+    vault_files.write_note(about / "config.toml", robins_settings(folder))
     for name in ("Evidence.md", "Master CV.html"):
-        common.write_note(about / name, shipped(name))
-    common.write_note(folder / START, shipped(START))
-    cfg = common.config()
+        vault_files.write_note(about / name, shipped(name))
+    vault_files.write_note(folder / START, shipped(START))
+    cfg = settings_file.config()
     tracker.write(cfg)
     snippet = tracker.CSS.removesuffix(".css")
-    common.write_note(folder / ".obsidian" / "appearance.json", json.dumps({"enabledCssSnippets": [snippet]}))
+    vault_files.write_note(folder / ".obsidian" / "appearance.json", json.dumps({"enabledCssSnippets": [snippet]}))
     return cfg
 
 
 def run_it(cfg: dict[str, Any], adverts: list[dict[str, Any]]) -> None:
     """A whole run over the adverts, as `rolecrawl run --from` does it, with the saved answers in the AI's place."""
-    from . import common, run
+    from . import run, saved_files
 
-    listings = files.make_dir(common.CACHE) / "adverts.json"
+    listings = files.make_dir(saved_files.CACHE) / "adverts.json"
     files.write_text(listings, json.dumps([{k: a[k] for k in run.ADVERT_FIELDS} for a in adverts], ensure_ascii=False))
     run.run(
         argparse.Namespace(
@@ -249,15 +261,15 @@ def run_it(cfg: dict[str, Any], adverts: list[dict[str, Any]]) -> None:
 
 def report(cfg: dict[str, Any], adverts: list[dict[str, Any]]) -> None:
     """What the run did, read from what it saved: the adverts read, left out, rated and put on the board."""
-    from . import common, publish
+    from . import publish, saved_files
 
     by_link = {a["url"]: a for a in adverts}
     dropped = [
         json.loads(x)
-        for f in common.LISTINGS.glob("*_discards.jsonl")
+        for f in saved_files.LISTINGS.glob("*_discards.jsonl")
         for x in f.read_text(encoding="utf-8").splitlines()
     ]
-    rated = [job for f in common.REVIEWS.glob("*_reviewed.json") for job in common.read_reviews(f)]
+    rated = [job for f in saved_files.REVIEWS.glob("*_reviewed.json") for job in saved_files.read_reviews(f)]
     on_board = {role.value("advert") for role in publish.tracked_roles(cfg)}
     told("1. Read", f"{len(adverts)} adverts from {len({a['src'] for a in adverts})} job boards")
     told("2. Filter", f"{len(dropped)} break a rule Robin set, so no AI reads them")
@@ -301,12 +313,12 @@ def draft_one(cfg: dict[str, Any]) -> None:
 
 def why_no_pdf(cfg: dict[str, Any]) -> str:
     """What stops the CV and the letter from being printed, or "" when a page prints: Robin's master CV is tried."""
-    from . import check_docs, common, render
+    from . import pdf_pages, render, saved_files
 
-    tried = files.make_dir(common.CACHE) / "print.html"
+    tried = files.make_dir(saved_files.CACHE) / "print.html"
     files.write_text(tried, cfg["master_cv_path"].read_text(encoding="utf-8"))
     try:
-        pages, _ = check_docs.pdf(str(render.to_pdf(tried, cfg)))
+        pages, _ = pdf_pages.pdf(str(render.to_pdf(tried, cfg)))
     except (render.RenderError, OSError) as e:
         return str(e)
     finally:

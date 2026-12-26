@@ -67,11 +67,11 @@ Use this for a new command or option, and for any change to what a command print
   Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
 - [ ] **A missing tool, file, folder or setting is a stop that says what to do,** never a crash report.
   Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)); project rule, [decision 0005](../decisions/0005-bring-the-project-up-to-its-standards.md).
-- [ ] **A message that says how to install a program reads it from `init.hint`,** so it suits the system it runs on.
+- [ ] **A message that says how to install a program reads it from `systems.hint`,** so it suits the system it runs on.
   Source: project rule, [Terminal output and prompts](../terminal-output.md#errors-and-exit-codes).
 - [ ] **No message uses a negative contraction, and every message names the program with `files.program()`,** never `./rolecrawl` typed out. A test checks both.
   Source: GOV.UK, [use clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/), "avoid negative contractions like 'can't' or 'don't'"; project rule, [Terminal output and prompts](../terminal-output.md#errors-and-exit-codes).
-- [ ] **A new error message says by itself what to do.** It has an entry in [Fixing problems](../../troubleshooting.md) only when a person needs more than it can hold, such as steps to find the cause. A page it names is given with `ui.page()`, as an installed copy has no `docs/`.
+- [ ] **A new error message says by itself what to do.** It has an entry in [Fixing problems](../../troubleshooting.md) only when a person needs more than it can hold, such as steps to find the cause. A page it names is given with `files.page()`, as an installed copy has no `docs/`.
   Source: project rule, [Documentation](../documentation.md#what-every-change-owes).
 
 <a id="questions"></a>

@@ -53,14 +53,17 @@ def supported(platform: str) -> str:
 
 
 def install(platform: str) -> str:
-    """How you get it: pipx installs the `rolecrawl` command pyproject.toml declares, as `rolecrawl.exe` on Windows,
+    """How you get it: uv and pipx install the `rolecrawl` command pyproject.toml declares, as `rolecrawl.exe` on Windows,
     and a clone runs from its launcher. How a clone's command is typed is the `command` row's (decision 0012)."""
     meta = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert meta["project"]["scripts"]["rolecrawl"] == "rolecrawl.cli:main", "pipx would give no rolecrawl command"
+    assert meta["project"]["scripts"]["rolecrawl"] == "rolecrawl.cli:main", (
+        "uv and pipx would give no rolecrawl command"
+    )
     assert (ROOT / "rolecrawl").is_file(), "a clone has no launcher"
+    both = "`uv tool install rolecrawl` or `pipx install rolecrawl`"
     if platform == "win32":
-        return "`pipx install rolecrawl`, which gives `rolecrawl.exe` and is recommended; or a clone of the repository"
-    return "A clone of the repository, or `pipx install rolecrawl`"
+        return f"{both}, which give `rolecrawl.exe`; or a clone of the repository"
+    return f"{both}, or a clone of the repository"
 
 
 def folder(kind: str) -> Check:
@@ -374,7 +377,7 @@ def browser(platform: str) -> str:
                 stages.append("`PATH`")
         with searching(platform, home, **roots):
             installed, cache = render.installed(), render.playwright_caches()[-1]
-            pattern = render.PLAYWRIGHT[render.system()]
+            pattern = render.PLAYWRIGHT[systems.system()]
         words = installed_words(home, installed)
         if installed and words and all(finds(p) for p in installed):
             stages.append(words)
@@ -385,16 +388,16 @@ def browser(platform: str) -> str:
 
 def pdf_text(platform: str) -> str:
     """pdftotext's text when it is found, and else none, which check answers by reading the HTML."""
-    from rolecrawl import check_docs, init
+    from rolecrawl import pdf_pages, systems
 
     pdf = str(ROOT / "tests" / "pdfs" / "chromium-twelve-pages.pdf")
     done = subprocess.CompletedProcess([], 0, "text", "")
     with mock.patch.object(sys, "platform", platform), mock.patch("subprocess.run", return_value=done):
         with mock.patch("shutil.which", return_value="/x/pdftotext"):
-            given = check_docs.pdf(pdf)[1]
+            given = pdf_pages.pdf(pdf)[1]
         with mock.patch("shutil.which", return_value=None):
-            missing = check_docs.pdf(pdf)[1]
-        hint = init.hint("poppler")
+            missing = pdf_pages.pdf(pdf)[1]
+        hint = systems.hint("poppler")
     if (given, missing) != ("text", None):
         return "something else"
     if "poppler-utils" in hint:

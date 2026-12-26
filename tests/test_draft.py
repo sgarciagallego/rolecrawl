@@ -24,7 +24,6 @@ from rolecrawl import (
     binned,
     cards,
     check_look,
-    common,
     draft,
     files,
     layout,
@@ -34,10 +33,13 @@ from rolecrawl import (
     read_back,
     render,
     research,
+    restore,
     roles,
+    saved_files,
     ui,
     verify_claims,
     watch,
+    work_marks,
 )
 
 from .support import CFG, held_files, made_up_ai, own_state_folder
@@ -230,7 +232,7 @@ class TheCommandStops(DraftCase):
         )
         self.assertNotIn("Drafting Acme", said)
         self.assertEqual({p: p.read_bytes() for p in self.folder.iterdir()}, before)
-        self.assertEqual(common.work_on(draft.work_name(self.folder)), "")  # nothing for the watcher to take up
+        self.assertEqual(work_marks.work_on(draft.work_name(self.folder)), "")  # nothing for the watcher to take up
 
     def test_a_master_cv_that_is_not_where_it_is_said_to_be_is_named(self) -> None:
         gone = Path(self.tmp.name) / "Gone.html"
@@ -412,7 +414,7 @@ class TheVaultGoes(DraftCase):
 
     def test_the_commands_stop_before_anything_when_the_vault_is_away(self) -> None:
         self.goes()
-        for module, command in ((draft, draft.main), (research, research.main), (watch, watch.restore)):
+        for module, command in ((draft, draft.main), (research, research.main), (restore, restore.main)):
             with (
                 self.subTest(module.__name__),
                 mock.patch.object(module, "config", return_value=self.cfg),
@@ -522,7 +524,7 @@ class WholeDraft(DraftCase):
 
     def test_a_pdf_whose_pages_cannot_be_counted_fails_the_draft_without_writing_it_again(self) -> None:
         from rolecrawl import check_docs
-        from rolecrawl.common import plain
+        from rolecrawl.names import plain
 
         uncounted = plain("CV", check_docs.UNCOUNTED)
         out = self.run_draft([([uncounted], [])])
@@ -1049,7 +1051,7 @@ class DocumentsAlreadySent(DraftCase):
                 self.sent()
                 self.card("Applied")
                 w = self.look()
-                files.write_text(common.saved(binned.LOOKS), damage)  # as a power cut can leave it
+                files.write_text(saved_files.saved(binned.LOOKS), damage)  # as a power cut can leave it
                 w.emptied = None  # the next day's look at the bin
                 self.look(w)
                 self.redrafted()
@@ -1174,7 +1176,7 @@ class DocumentsAlreadySent(DraftCase):
                 self.sent()
                 self.card("Not applying")
                 roles.archive(self.cfg, self.folder)
-                roles.restore(self.cfg, self.folder.name)
+                restore.restore(self.cfg, self.folder.name)
                 self.redrafted()
                 shutil.rmtree(self.docs / "Earlier documents")
                 (self.docs / ".applied").unlink()
@@ -1455,7 +1457,7 @@ class PagesOfYourOwn(DraftCase):
         )
 
     def test_a_new_draft_is_not_failed_for_a_page_of_your_own(self) -> None:
-        from rolecrawl import check_docs, verify_claims
+        from rolecrawl import check_docs, pdf_pages, verify_claims
 
         new = [self.folder / f"Alex Example - {name}.html" for name in ("Acme", "Cover letter (Acme)")]
         yours = self.folder / "Alex Example - Acme short version.html"
@@ -1473,7 +1475,7 @@ class PagesOfYourOwn(DraftCase):
             mock.patch.object(verify_claims, "EVIDENCE", Path(self.cfg["evidence_file"])),
             mock.patch.object(verify_claims, "MASTER", None),
             mock.patch.object(check_docs, "PROSE", []),
-            mock.patch.object(check_docs, "pdf", side_effect=pdf),
+            mock.patch.object(pdf_pages, "pdf", side_effect=pdf),
             mock.patch.object(check_docs, "own_rules", return_value=([], [])),
         ):
             bad, _ = check_docs.check(self.folder, new)
@@ -1763,7 +1765,7 @@ class SafeDocumentNames(WholeDraft):
 
     def draft_and_check(self, company: str, applicant: str = "Alex Example") -> tuple[list[str], list[str]]:
         """Draft the role for `company` as `applicant`, then run the real checks on what was saved."""
-        from rolecrawl import check_docs, verify_claims
+        from rolecrawl import check_docs, pdf_pages, verify_claims
 
         self.index.write_text(
             self.index.read_text(encoding="utf-8").replace('company: "Acme"', f'company: "{company}"'), encoding="utf-8"
@@ -1781,7 +1783,7 @@ class SafeDocumentNames(WholeDraft):
             mock.patch.object(verify_claims, "EVIDENCE", Path(self.cfg["evidence_file"])),
             mock.patch.object(verify_claims, "MASTER", None),
             mock.patch.object(check_docs, "PROSE", []),
-            mock.patch.object(check_docs, "pdf", side_effect=pdf),
+            mock.patch.object(pdf_pages, "pdf", side_effect=pdf),
             mock.patch.object(check_docs, "own_rules", return_value=([], [])),
             mock.patch.dict(
                 check_docs._cfg,
@@ -1857,7 +1859,7 @@ class SafeDocumentNames(WholeDraft):
         self.assertIn("Aux_. Smith - Acme.html", self.saved())
 
     def test_the_checks_find_documents_saved_under_your_name_as_you_typed_it(self) -> None:
-        from rolecrawl import check_docs, verify_claims
+        from rolecrawl import check_docs, pdf_pages, verify_claims
 
         cv = self.folder / "Alex [Sam] Example - Acme.html"
         cv.write_text("<p>I moved 9,876 product pages.</p>", encoding="utf-8")
@@ -1869,7 +1871,7 @@ class SafeDocumentNames(WholeDraft):
             mock.patch.object(verify_claims, "EVIDENCE", Path(self.cfg["evidence_file"])),
             mock.patch.object(verify_claims, "MASTER", None),
             mock.patch.object(check_docs, "PROSE", []),
-            mock.patch.object(check_docs, "pdf", return_value=(check_docs._cfg["cv_pages"], "")),
+            mock.patch.object(pdf_pages, "pdf", return_value=(check_docs._cfg["cv_pages"], "")),
             mock.patch.object(check_docs, "own_rules", return_value=([], [])),
         ):
             claims = verify_claims.check_folder(self.folder)

@@ -12,7 +12,7 @@ section of docs/commands.md. A rename here reaches every place below:
   pages of the reference to it.
 
 A name with one home and one use stays where it is used: a setting in settings.py, a command in
-cli.COMMANDS, a role property with no label of its own in publish.PROPERTIES. This module imports
+cli.COMMANDS, a role property with no label of its own in index_note.PROPERTIES. This module imports
 nothing from the package, so any module can import it.
 """
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import difflib
 from dataclasses import dataclass
-from typing import Self
+from typing import Literal, LiteralString, Self
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,8 @@ class Field:
 # On an Index note: the stylesheet shows five of its properties there. publish.py and layout.py write it, and cards.py
 # leaves it out of a card's fingerprint.
 INDEX_CLASS = "rolecrawl-index"
+# The tag that rolecrawl gave an Index note before decision 0044. That fingerprint counts it still.
+INDEX_TAG = "job-role"
 
 # A status's pill has this class, then the status in lower case with hyphens: tracker.pill makes it so in the
 # base's formula, and templates/job-tracker.css colours each one.
@@ -75,7 +77,7 @@ RESULT_ADDED = "added"  # the card goes to Added
 RESULT_TRACKED = "already tracked"  # the card goes to Added, linking to the role the tracker had
 RESULT_WOULD_ADD = "would add"  # --dry-run: nothing written
 RESULT_FAILED = "failed"  # the card goes to Add failed
-RESULT_SKIPPED = "skipped"  # Claude was out of reach, so the rest of the links were left
+RESULT_SKIPPED = "skipped"  # the AI was out of reach, so the rest of the links were left
 RESULTS = (RESULT_ADDED, RESULT_TRACKED, RESULT_WOULD_ADD, RESULT_FAILED, RESULT_SKIPPED)
 
 # ---------- Drafting: a card moved into To draft, or rolecrawl draft ----------
@@ -117,6 +119,8 @@ INTERVIEWING = "Interviewing"
 OFFER = "Offer"
 REJECTED = "Rejected"
 NOT_APPLYING = "Not applying"  # you: the role leaves the board and is kept in Archive/
+# The statuses of a role you applied for: its documents may be the ones the employer has.
+SENT = (APPLIED, INTERVIEWING, OFFER, REJECTED)
 
 # The board's columns, in order. scripts/check_change.py reads this list by its syntax tree, each name to its value.
 STATUSES = [
@@ -161,7 +165,10 @@ NOT_AGAIN = "a company was not researched again"  # a role moved back into To ad
 RESEARCH_WAITING = "new research is waiting"  # a role's notes could not take it for watch.SAY_IT_WAITS
 NO_COLUMN = "a card is on no column"  # its status is none of the board's, so the Pipeline does not show it
 SETTINGS_WRONG = "your settings need fixing"  # the watcher keeps the ones from before until then
-NOTE_KEPT = "a note could not be finished"  # cut off by a stop, and changed or moved since: common.finish_writes
+LISTS_WRONG = "your lists need fixing"  # a run or the watcher cannot start, as one of your own has a mistake
+NOTE_KEPT = (
+    "a note could not be finished"  # cut off by a stop, and changed or moved since: unfinished_notes.finish_writes
+)
 DRAFT_READY = "draft ready"  # one, by its role's name. More make "3 drafts ready" (notify.drafts_ready)
 ALERTS = (
     RUN_STOPPED,
@@ -176,6 +183,7 @@ ALERTS = (
     CANNOT_ARCHIVE,
     NO_COLUMN,
     SETTINGS_WRONG,
+    LISTS_WRONG,
     NOTE_KEPT,
     DRAFT_READY,
 )
@@ -223,6 +231,28 @@ class Reason(str):
 def short(why: object, otherwise: str = "") -> str:
     """What an alert says of a reason or an error: its short form, or `otherwise`, or, with neither, its own text."""
     return str(getattr(why, "short", "") or otherwise or why)
+
+
+class Plain(Reason):
+    """A check's failure built only from fixed text and numbers, by `plain`: safe for a log or an alert.
+
+    It quotes nothing from your letter, CV, evidence or settings, so a draft alert can show it.
+    """
+
+
+def plain(
+    label: Literal["CV", "Cover letter"], template: LiteralString, *numbers: int, short: LiteralString = ""
+) -> Plain:
+    """A failure such as "CV: 3 pages, expected at most 2". The templates must be literals, and only numbers fill them.
+
+    `short` is what the alert of a failed draft says of it, and is needed only for what can fail one: "the CV has 3
+    pages, and may have 2".
+    """
+    if not all(type(n) is int for n in numbers):
+        raise TypeError("only whole numbers can fill a plain failure")
+    what = "the CV" if label == "CV" else "the cover letter"
+    told = f"{short.format(*numbers, what=what)}. Its Application note says what to fix." if short else ""
+    return Plain(f"{label}: " + template.format(*numbers), told)
 
 
 # ---------- The Names section of docs/commands.md ----------

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from typing import Any, ClassVar
+from unittest import mock
 
 from rolecrawl import figures, places
 from rolecrawl.gate import Rules, drop_reason
@@ -80,10 +81,38 @@ class PayFields(unittest.TestCase):
         self.assertEqual((p["pay_min"], p["pay_max"]), (None, 75000))
         self.assertEqual(p["detail"], "Up to £75,000 a year")
 
+    def test_a_pay_that_only_says_where_it_starts_has_no_high_end(self) -> None:
+        for field, text, detail in (
+            ("from 50000 GBP per year", "React.", "From £50,000 a year"),
+            ("", "React. Salary: from £50,000.", "From £50,000 a year"),
+            ("€50k+", "React.", "From £40,000 a year, converted to GBP. The advert says €50k+"),
+        ):
+            with self.subTest(field or text):
+                p = pay(listing(pay=field, text=text), [], self.RATES)
+                low = 40000 if "converted" in detail else 50000
+                self.assertEqual((p["pay_min"], p["pay_max"], p["pay_basis"]), (low, None, "Advertised"))
+                self.assertEqual((p["detail"], p["pay_advertised"]), (detail, field or "from £50,000"))
+        p = pay(listing(pay="from 25 per hour (GBP)"), [], self.RATES)
+        self.assertEqual((p["pay_min"], p["pay_max"], p["detail"]), (None, None, "from 25 per hour (GBP)"))
+
     def test_company_adverts_used_when_this_one_has_none(self) -> None:
         other = listing(url="https://example.com/2", title="Lead Frontend", pay="£80,000 - £100,000")
         p = pay(listing(), [other], self.RATES)
         self.assertEqual((p["pay_min"], p["pay_max"], p["pay_basis"]), (80000, 100000, "Company's other adverts"))
+
+    def test_another_advert_of_the_company_that_only_says_where_its_pay_starts_is_used_too(self) -> None:
+        field, text = {"pay": "from 60000 GBP"}, {"text": "React. Salary: from £60,000."}
+        for others, low, high, said in (
+            ([field], 60000, 60000, "Lead: from 60000 GBP"),
+            ([text], 60000, 60000, "Lead: from £60,000"),
+            ([field, {"pay": "50000-55000 GBP"}], 50000, 60000, "Lead: 50000-55000 GBP"),
+            ([field, {"pay": "70000 GBP"}], 60000, 70000, "Lead: 70000 GBP"),
+        ):
+            with self.subTest(others):
+                there = [listing(url=f"https://example.com/{n}", title="Lead", **o) for n, o in enumerate(others, 2)]
+                p = pay(listing(), there, self.RATES)
+                self.assertEqual((p["pay_min"], p["pay_max"], p["pay_basis"]), (low, high, "Company's other adverts"))
+                self.assertIn(said, p["detail"])
 
 
 class Dollars(unittest.TestCase):
@@ -206,10 +235,15 @@ class MarketPay(unittest.TestCase):
             self.assertEqual(p["pay_max"], 80000)
 
     def test_a_senior_page_with_too_few_salaries_falls_back_to_the_role_at_any_level(self) -> None:
-        with self.figures(senior_ios_developer=self.page(90000, n=17), ios_developer=self.page(80000, n=44)):
-            p = pay(listing(title="Senior iOS Developer", text="Swift."), [], None)
-        self.assertEqual(self.asked, ["senior ios developer", "ios developer"])
-        self.assertEqual(p["pay_max"], 90000)
+        for least in (20, "20"):  # as a number or a text, in your own copy of the list
+            with (
+                self.subTest(least),
+                mock.patch.dict("rolecrawl.pay._MARKET", min_salaries=least),
+                self.figures(senior_ios_developer=self.page(90000, n=17), ios_developer=self.page(80000, n=44)),
+            ):
+                p = pay(listing(title="Senior iOS Developer", text="Swift."), [], None)
+                self.assertEqual(self.asked, ["senior ios developer", "ios developer"])
+                self.assertEqual(p["pay_max"], 90000)
 
     def test_the_table_has_the_rounded_rate_with_its_credit_and_the_fold_the_exact_figures(self) -> None:
         page = self.page(74999, n=1454) | {"title": "ios developer", "period": "6 months to 22 Dec 2026"}
@@ -259,34 +293,34 @@ class MarketPayCache(unittest.TestCase):
     def test_the_page_is_fetched_without_the_lock_and_merged_with_the_file_as_it_is_now(self) -> None:
         from unittest import mock
 
-        from rolecrawl import common
         from rolecrawl import pay as module
+        from rolecrawl import saved_files
 
         own_state_folder(self)
         locked_while_fetching: list[bool] = []
 
         def get(_url: str, **_kw: Any) -> str:
-            locked_while_fetching.append(common.holding_lock())
+            locked_while_fetching.append(saved_files.holding_lock())
             # Another process saves a title meanwhile, as a run and an add both may.
-            common.update_state("market_pay.json", lambda now: now | {"Other": {"fetched": 1.0}}, {})
+            saved_files.update_state("market_pay.json", lambda now: now | {"Other": {"fetched": 1.0}}, {})
             return "Median annual salary (50 th Percentile) £70,000 Number of salaries quoted 300"
 
         with mock.patch.object(module, "get", side_effect=get):
             self.assertEqual(module.itjobswatch("Frontend Developer")["median"], 70000)  # type: ignore[index]
         self.assertEqual(locked_while_fetching, [False])
-        self.assertEqual(sorted(common.load_state("market_pay.json", {})), ["Frontend Developer", "Other"])
+        self.assertEqual(sorted(saved_files.load_state("market_pay.json", {})), ["Frontend Developer", "Other"])
 
     def test_a_busy_lock_returns_the_figures_without_caching_them(self) -> None:
         from unittest import mock
 
-        from rolecrawl import common
         from rolecrawl import pay as module
+        from rolecrawl import saved_files
 
         own_state_folder(self)
         page = "Median annual salary (50 th Percentile) £70,000 Number of salaries quoted 300"
         with (
             mock.patch.object(module, "get", return_value=page),
-            mock.patch.object(module, "update_state", side_effect=common.busy()),
+            mock.patch.object(module, "update_state", side_effect=saved_files.busy()),
             self.assertLogs("rolecrawl.pay", "WARNING"),
         ):
             self.assertEqual(module.itjobswatch("Frontend Developer")["median"], 70000)  # type: ignore[index]

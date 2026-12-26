@@ -32,20 +32,20 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import common, files, ui
-from .collect import READING, SourceDownError, board, job, must_list, personio_feed, read_each, title_ok, workday_search
-from .common import (
-    Config,
-    Refusal,
-    add_companies,
-    config,
-    load_companies,
-    load_state,
-    save_state,
-    setup_logging,
-    slug_ok,
-)
+from . import files, pace, systems, ui, web, work_marks
+from .ats import board
+from .ats_personio import personio_feed
+from .ats_workday import workday_search
+from .collect import READING
 from .gate import Rules
+from .job_boards import add_companies, load_companies, slug_ok
+from .listings import job
+from .log_lines import setup_logging
+from .saved_files import load_state, save_state, saved
+from .settings_file import Config, config
+from .sources import SourceDownError, must_list, read_each
+from .wanted_jobs import title_ok
+from .web import Refusal
 
 RETRY_DOWN_DAYS = 7  # a board that didn't answer is tried again after this
 REFRESH_REGISTRY_DAYS = 7
@@ -55,13 +55,13 @@ SAVE_EVERY = 60  # seconds: how much of a sweep is lost when it is cut off
 REFUSED_IN_A_ROW = 3
 # This many boards in a row with no answer at all is a fault of the network or the platform, not of each board
 SILENT_IN_A_ROW = 25
-SILENT = (Refusal.UNREACHED, Refusal.NO_ANSWER, Refusal.NO_RULES, Refusal.ODD)
+SILENT = (Refusal.UNREACHED, Refusal.NO_ANSWER, Refusal.REFUSED, Refusal.NO_RULES, Refusal.ODD)
 LOOK_FOR_A_RUN = 5  # seconds between two looks for a run that has started
 
 
 def run_going() -> bool:
     """Whether a run is going on, or another command that reads the job boards, such as a preview of a run."""
-    return any(common.work_on(name) == "going" for name in ("run", READING))
+    return any(work_marks.work_on(name) == "going" for name in ("run", READING))
 
 
 GIT_SECONDS = 10 * 60  # for each git step of the registry download
@@ -86,12 +86,10 @@ log = logging.getLogger(__name__)
 
 def registry() -> list[dict[str, str]]:
     """Shallow, sparse download of just the boards we can read, or a stop that says what to check."""
-    from .init import hint  # init imports most modules, so only when needed
-
     missing = (
         "Finding new companies needs git, which is missing or cannot start where rolecrawl runs. "
         f"{files.cmd_only('git')}"
-        f"Install it ({hint('git')}) and try again."
+        f"Install it ({systems.hint('git')}) and try again."
     )
     git = files.program_path("git")
     if not git:
@@ -184,10 +182,22 @@ def place(r: Row) -> str:
     return f"{r['ats']} {r['slug'].split('/')[1]}" if r["ats"] == "workday" else r["ats"]
 
 
+def had_enough() -> set[str]:
+    """The places where a run in the last day left REFUSED_IN_A_ROW job boards or more, as they asked for fewer requests."""
+    path = saved("source_health.json")
+    if not path.exists() or time.time() - path.stat().st_mtime > 86400:
+        return set()
+    busy = (
+        name.partition(":") for name, h in load_state("source_health.json", {}).items() if h.get("why") == Refusal.BUSY
+    )
+    at = Counter(place({"ats": ats, "slug": slug}) for ats, _, slug in busy)
+    return {where for where, n in at.items() if n >= REFUSED_IN_A_ROW}
+
+
 class Sweep:
     """One look through the registry, with a thread for each platform, so each is asked at its own pace.
 
-    Workday has one for each of its data centres, as one can refuse while the others answer (common.place_of).
+    Workday has one for each of its data centres, as one can refuse while the others answer (pace.place_of).
 
     `status` has what each board said and when: "ok", "down" for one that is left for a week, or "busy" for one whose
     platform had enough for the day. A board that was not asked gets no entry, so the next sweep begins with it.
@@ -235,9 +245,9 @@ class Sweep:
         for r in rows:
             if time.time() >= self.deadline:
                 break
-            sent = common.requests_sent()
+            sent = web.requests_sent()
             said, hits = self.ask(r)
-            if said in common.FOR_NOW and common.requests_sent() == sent:  # closed by an earlier answer: not asked
+            if said in web.FOR_NOW and web.requests_sent() == sent:  # closed by an earlier answer: not asked
                 waiting += 1
                 continue
             if said in SILENT:
@@ -300,22 +310,21 @@ def main() -> None:
     dry = parser.parse_args().dry_run
     if run_going():
         sys.exit("A run is going on, and it reads the same job boards. Look for new companies when it has ended.")
-    if (work := common.start_work_soon("discover")) is None:
+    if (work := work_marks.start_work_soon("discover")) is None:
         sys.exit("Another search for new companies is going on. Wait until it has ended.")
     try:
         search(dry)
     finally:
-        common.end_work(work)
+        work_marks.end_work(work)
 
 
 def search(dry: bool) -> None:
     """Look through the registry for TIME_LIMIT seconds, and add the companies with a role for you."""
     cfg, t0 = config(), time.time()
     log.info("looking for new companies; this stops itself after %d minutes", TIME_LIMIT // 60)
-    common.unhurried(common.discover_gap())
+    pace.unhurried(pace.discover_gap())
     have = {(c["ats"], c["slug"].lower()) for c in load_companies()}
     status = load_state("registry_status.json", {})
-    load_state("robots.json", {})  # a damaged file stops the search here, or every board would look like a fault
     now = time.time()
 
     def fresh_down(r: Row) -> bool:
@@ -324,7 +333,13 @@ def search(dry: bool) -> None:
         return bool(s) and s["s"] == "down" and now - s["t"] < RETRY_DOWN_DAYS * 86400
 
     every = [r for r in cached_registry() if (r["ats"], r["slug"].lower()) not in have]
-    rows = [r for r in every if not fresh_down(r)]
+    enough = had_enough() & set(map(place, every))
+    rows = [r for r in every if not fresh_down(r) and place(r) not in enough]
+    if enough:
+        log.warning(
+            "%s asked the last run for fewer requests, so the job boards there wait for the next search",
+            ui.joined(sorted(enough)),
+        )
     # Never-checked boards first, then those checked longest ago, so a sweep cut short by the
     # time limit picks up where it stopped tomorrow instead of rechecking the same boards.
     rows.sort(key=lambda r: (status.get(name_of(r)) or {"t": 0})["t"])
@@ -332,7 +347,7 @@ def search(dry: bool) -> None:
         "%d registry job boards not in companies.json; checking %d (skipping %d that gave no answer this week) (%.0fs)",
         len(every),
         len(rows),
-        len(every) - len(rows),
+        sum(map(fresh_down, every)),
         time.time() - t0,
     )
     sweep = Sweep(cfg, status, t0 + TIME_LIMIT, dry)
@@ -366,9 +381,8 @@ def search(dry: bool) -> None:
 def cli() -> None:
     """main(), then exit at once: don't wait for any board still hanging past the time limit."""
     main()
-    common.save_robots()  # os._exit skips what a process does at its end
-    sys.stdout.flush()
-    sys.stderr.flush()
+    web.save_robots()  # os._exit skips what a process does at its end
+    ui.let_go()
     os._exit(0)
 
 

@@ -5,16 +5,16 @@ job feed's listing that passes the gate, look for it on the employer's job board
 tracking system, ATS):
 
 1. If the board's link is already the employer's ATS, keep it and remember that board.
-2. Otherwise look for the company's board on the ATS types `collect.board` reads, by
+2. Otherwise look for the company's board on the ATS types `ats.board` reads, by
    guessing slugs from the company name, and swap in the matching posting if one exists.
-   A feed in `collect.KEEPS_LINK` keeps its own link as the one to apply with: only the
+   A feed in `job_feeds.KEEPS_LINK` keeps its own link as the one to apply with: only the
    posting's text and facts are used, and its address is kept as `employer_page`.
 3. A board is added to companies.json only when it holds the same role, so the company's
    later roles come direct and a wrong guess (another company with the same slug) isn't.
 4. A role with no direct posting keeps the board link and is marked `board_only`.
 
 Failed lookups are cached for a week in direct_misses.json, so the same company
-isn't probed every day.
+isn't probed every day. One that a site left out, as it asked for fewer requests, is not.
 
 To show what the pipeline can't see, a board-only company is also checked against hiring
 platforms the pipeline can't read yet (UNREAD), and every board-only company is kept in
@@ -28,31 +28,24 @@ import logging
 import re
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
 
-from . import changes
-from .collect import KEEPS_LINK, board
-from .common import (
-    NO_REDIRECT_OPENER,
-    Job,
-    add_companies,
-    allowed,
-    is_web,
-    key,
-    load_state,
-    note_refusal,
-    save_state,
-    user_agent,
-    wait_turn,
-)
-from .liveness import board_of
+from . import listings
+from .ats import board
+from .connections import NO_REDIRECT_OPENER
+from .job_boards import add_companies, board_of
+from .job_feeds import KEEPS_LINK
+from .listings import Job, key
+from .pace import note_refusal, refused_by
+from .saved_files import load_state, save_state
+from .sites import is_web, without_own_port
+from .web import allowed, at_rest, user_agent, wait_turn
 
 log = logging.getLogger(__name__)
 
-# Sources that are job boards or feeds, not an employer's own board.
-BOARD_SOURCES = {"himalayas", "jobicy", "remotive", "wwr", "remoteok", "arbeitnow", "hn", "workable-search"}
 PROBE_ATS = ("ashby", "greenhouse", "lever", "workable", "recruitee", "teamtailor", "personio", "pinpoint", "hibob")
 MISS_DAYS = 7
 HISTORY_DAYS = 30
@@ -70,10 +63,16 @@ UNREAD = {
 def status(url: str, timeout: float = 15) -> int | None:
     """The HTTP status of a URL without following redirects, or None if it can't be reached.
 
-    Paced and checked against robots.txt as common.get is, and connecting only to public addresses. It opens
+    Paced and checked against robots.txt as web.get is, and connecting only to public addresses. It opens
     through NO_REDIRECT_OPENER only to see redirects: here a redirect means "no such company".
     """
-    if not is_web(url) or not allowed(url) or not wait_turn(url):
+    url = without_own_port(url)
+    if not is_web(url):
+        return None
+    if not allowed(url):
+        at_rest(url)  # so that all_asked knows of it
+        return None
+    if not wait_turn(url):
         return None
     for attempt in (1, 2):
         try:
@@ -134,9 +133,19 @@ def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
             if not jobs:
                 continue
             # Only trust a guessed slug if the same role is on it: "acme" may be another Acme.
-            if match := next((d for d in jobs if same_role(j, d)), None):
+            if match := next((d for d in jobs if d["url"] and same_role(j, d)), None):
                 return match, entry
     return None, None
+
+
+def all_asked[T, R](look_up: Callable[[T], R]) -> Callable[[T], tuple[R, bool]]:
+    """`look_up`, which then also says whether it asked every site: one that is left alone may have had the answer."""
+
+    def looked_up(one: T) -> tuple[R, bool]:
+        refused_by()  # what the company before this one left there
+        return look_up(one), not refused_by()
+
+    return looked_up
 
 
 def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
@@ -151,7 +160,7 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     found_boards: list[dict[str, Any]] = []
     todo = []
     for j in jobs:
-        if j["src"] not in BOARD_SOURCES:
+        if j["src"] not in listings.FEEDS:
             continue
         if entry := ats_of(j["url"]):
             j["via"], j["via_url"], j["direct"] = j["src"], j["url"], True
@@ -162,26 +171,32 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
             todo.append(j)
 
     with ThreadPoolExecutor(workers) as ex:
-        results = list(ex.map(find_direct, todo))
-    for j, (match, entry) in zip(todo, results, strict=True):
+        results = list(ex.map(all_asked(find_direct), todo))
+    for j, ((match, entry), asked) in zip(todo, results, strict=True):
         if entry:
             found_boards.append(entry)
         if match and entry:
             log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"])
             facts = {k: match[k] or j[k] for k in ("loc", "pay", "employment", "text", "date")}
+            facts |= {k: match[k] for k in ("closes",) if match.get(k)}
             if match["text"]:  # the lines of the feed's text are not those of the employer's
                 facts["shape"] = match.get("shape", "")
             facts["links"] = list(dict.fromkeys([*j.get("links", []), *match.get("links", [])]))
             via = {"via": j["src"], "via_url": j["url"], "direct": True}
-            if j["src"] in KEEPS_LINK:
-                # Compared with the feed's copy next time, which the employer's words would make look edited
-                kept = {"fingerprint": changes.fingerprint(j), "employer_page": match["url"], "text_from": entry["ats"]}
-                j.update(facts, **via, **kept)
+            keeps = j["src"] in KEEPS_LINK
+            # Of the copy that the next run finds at the link that stays: with a part of the other one, it would look
+            # edited
+            kept = j if keeps else match
+            facts |= {"fingerprint": listings.fingerprint(kept), "fingerprint_before": kept.get("fingerprint_before")}
+            if keeps:
+                j.update(facts, **via, employer_page=match["url"], text_from=entry["ats"])
             else:
-                j.update(facts, **via, url=match["url"] or j["url"], src=entry["ats"])
+                via["via_fingerprint"] = listings.fingerprint(j)
+                j.update(facts, **via, url=match["url"], src=entry["ats"])
         else:
             j["board_only"] = True
-            misses[j["co"].lower()] = date.today().isoformat()
+            if asked:
+                misses[j["co"].lower()] = date.today().isoformat()
     save_state("direct_misses.json", misses)
     add_boards(found_boards)
     only = [j for j in jobs if j.get("board_only")]
@@ -209,13 +224,14 @@ def remember_board_only(jobs: list[Job], workers: int = 8) -> dict[str, Any]:
         or (not history[j["co"].lower()].get("platform") and history[j["co"].lower()].get("probed", "") < recheck)
     }
     with ThreadPoolExecutor(workers) as ex:
-        found = dict(zip(todo, ex.map(lambda j: unread_platform(j["co"]), todo.values()), strict=True))
+        found = dict(zip(todo, ex.map(all_asked(unread_platform), [j["co"] for j in todo.values()]), strict=True))
     now = today.isoformat()
     for j in jobs:
         co = j["co"].lower()
         h = history.setdefault(co, {"name": j["co"], "first": now, "days": [], "platform": None})
-        if co in found:
-            h.update(platform=found[co], probed=now)
+        platform, asked = found.get(co, (None, False))
+        if platform or asked:
+            h.update(platform=platform, probed=now)
         if now not in h["days"]:
             h["days"].append(now)
         h.update(last=now, title=j["title"], url=j["url"], src=j["src"])
@@ -228,7 +244,7 @@ def remember_board_only(jobs: list[Job], workers: int = 8) -> dict[str, Any]:
 def coverage(batch: list[Job]) -> dict[str, int]:
     """How today's roles were found: on an employer's board, on a job board and also direct, or only on a job board."""
     return {
-        "employer": sum(1 for j in batch if j["src"] not in BOARD_SOURCES and not j.get("via")),
+        "employer": sum(1 for j in batch if j["src"] not in listings.FEEDS and not j.get("via")),
         "board_and_direct": sum(1 for j in batch if j.get("via")),
         "board_only": sum(1 for j in batch if j.get("board_only")),
     }

@@ -1,7 +1,7 @@
 <!-- Diátaxis: reference -->
 # Prompts and lists
 
-For contributors, and for anyone with a copy of their own. It says what each prompt must keep, what an older copy can lack, and how to check a change. [Customising](../customising.md) is the short version, for users.
+For contributors, and for anyone with a copy of their own. It says what each prompt must keep, what an older copy can lack, and how to check a change. [Changing the prompts and lists](../customising.md) is the short version, for users.
 
 <a id="what-a-prompt-file-holds"></a>
 
@@ -106,6 +106,14 @@ The files in `data/` are TOML, with a comment above each part saying what its fi
 The gap labels in `data/gap-labels.toml` are word lists, written the same way as the [word lists in your settings](../configuration.md#word-lists). They hold only what counts in any field. For what counts in yours alone, set [`outside_field`](../configuration.md#about-you): the calibration report counts it too.
 
 A full copy made before the prices had a table for each AI still works, with its own prices for the models it lists.
+
+Every list is read through `files.reference`, which names what is missing from a copy, or is in another form there. For a currency, it also names a code or a `pattern` that `figures.py` could not search with. A new list goes in `LISTS` in `files.py`, so that `status` and `doctor` look at a copy of it. One that a card needs goes in `LISTS` in `watch.py` too, so that a change to it reaches a watcher that is running.
+
+A mistake in a copy stops a command when it reads the list, and most lists are read while a module loads. `run`, `watch` and `status` have more to say than that. So `files.leave_out_mistaken_lists` lets them load with the shipped list instead.
+
+A run and the watcher must never work with it, as a run would then pay for reviews by rules that are not yours. When a module took a shipped list in place of yours, `cli.run` ends the command before any work. The command's `cannot_start` tells you first, as [When each alert is sent](board-and-watcher.md#when-each-alert-is-sent) says.
+
+What the code cannot do without is in `NEEDED` and `IN_EACH` in `files.py`. Add to them only what the list has had from its first version, as a copy can be older. A line that is read only of the country in someone's settings stays out of `IN_EACH`. `places.own_line` names it when it is missing.
 
 <a id="check-the-shipped-files"></a>
 

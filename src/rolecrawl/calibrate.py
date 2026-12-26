@@ -11,11 +11,11 @@ It writes nothing: what you change is Evidence.md and config.toml (decision 0018
    may be too low.
 3. Do higher ratings get more interviews? Applied roles that reached Interviewing or Offer,
    against Rejected, by skills fit. Roles still waiting are left out, not counted as failures.
-4. What keeps ruling roles out? The gaps Claude names most often across every excluded
+4. What keeps ruling roles out? The gaps the AI names most often across every excluded
    advert: a list of things worth learning, or of rules worth checking.
 5. Roles you added by hand (`./rolecrawl add`): how many, and which rules a run would have left
    them out by. A rule that keeps coming up there may be too strict for you. These roles are left
-   out of questions 1, 2 and 4, so your own picks never count as the pipeline's or as Claude's.
+   out of questions 1, 2 and 4, so your own picks never count as the pipeline's or as the AI's.
 
 Rates are only shown from 5 roles up: "2 of 3" is an anecdote, not a rate. Nothing here
 changes a rule by itself; it tells you which rule to look at.
@@ -30,8 +30,9 @@ from pathlib import Path
 from typing import Any
 
 from . import files, names, roles, settings, ui
-from .common import REVIEWS, Config, config, config_path, read_reviews, today
 from .publish import BY_HAND, tracked_roles
+from .saved_files import REVIEWS, read_reviews, today
+from .settings_file import Config, config, config_path
 from .verify_claims import TOOLS, as_written
 
 # data/gap-labels.toml: what else counts as a gap in any field, as word lists, and tools counted as one.
@@ -129,9 +130,9 @@ def report(cfg: Config) -> str:
 
 
 def blockers(verdicts: list[dict[str, Any]], outside_field: list[str]) -> list[str]:
-    """The section on what keeps ruling roles out: the gaps Claude names most across the adverts it excluded.
+    """The section on what keeps ruling roles out: the gaps the AI names most across the adverts it excluded.
 
-    Roles you added by hand are left out by the caller, so your own picks never count as Claude's exclusions.
+    Roles you added by hand are left out by the caller, so your own picks never count as the AI's exclusions.
     """
     excluded, gaps = named_gaps(verdicts, outside_field)
     lines = [

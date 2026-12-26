@@ -31,20 +31,23 @@ from . import (
     ai_program,
     answers,
     choose_ai,
-    common,
     draft,
+    evidence_file,
     files,
     llm,
     render,
     research,
     run,
+    saved_files,
     schedule,
     scratch,
     settings,
     status,
+    systems,
+    tracker,
     ui,
 )
-from .common import Config
+from .settings_file import Config
 from .status import counted, in_two
 
 FINE, WRONG, LOOK, ASIDE = "fine", "wrong", "look", "aside"
@@ -121,7 +124,7 @@ LACKS = {
 
 def no_word(by: llm.Chosen) -> Check:
     name, fix = choose_ai.title(by.provider), f"Run {by.provider.program} to see."
-    if schedule.in_image():  # where nobody can start it by hand
+    if systems.in_image():  # where nobody can start it by hand
         fix = f"To be sure, {ai.sign_in(by.provider)}."
     return Check(LOOK, f"{name} did not say whether you are signed in", fix)
 
@@ -175,7 +178,7 @@ def pdf_printer(cfg: Config) -> Check:
         fix = to_install("browser")
         if given := os.environ.get("CHROME_PATH"):
             fix = f"{str(e)[0].upper()}{str(e)[1:]}."
-            if schedule.in_image():
+            if systems.in_image():
                 fix = f"CHROME_PATH is {given}, which is not a file in the container. {OUT_OF_ENV}"
         return Check(WRONG, "there is no browser to make PDFs with", fix)
     try:
@@ -187,7 +190,7 @@ def pdf_printer(cfg: Config) -> Check:
         return NO_PDF_YET
     except (OSError, render.RenderError) as e:
         last = str(e).partition("Try again. ")[2] or f"It failed with: {e}"
-        other = to_install("browser") if schedule.in_image() else "To use another browser, put its path in CHROME_PATH."
+        other = to_install("browser") if systems.in_image() else "To use another browser, put its path in CHROME_PATH."
         fix = f"{last.rstrip('.')}. {other}"
         return Check(WRONG, "the browser makes no PDF", fix, f"{ui.short(program)} makes no PDF")
     return Check(FINE, "the browser makes PDFs", said=f"{Path(program).stem} makes PDFs")
@@ -195,11 +198,9 @@ def pdf_printer(cfg: Config) -> Check:
 
 def to_install(program: str) -> str:
     """How to install a program, as a sentence. The container has each of them in its image."""
-    from .init import hint  # here: init imports this module
-
-    if schedule.in_image():
+    if systems.in_image():
         return "The image has it: build or download the image again, outside the container."
-    return f"To install it: {hint(program)}."
+    return f"To install it: {systems.hint(program)}."
 
 
 # ---------- each group, by what you can do with it ----------
@@ -226,18 +227,18 @@ def in_which(mistakes: tuple[str, ...]) -> str:
 
 def own_files(vault: Path | None = None) -> list[Check]:
     """The folders rolecrawl keeps its own files in, and the disk they are on, unless your `vault` is on it too."""
-    folders = {"data": common.DATA, "state": common.STATE, "cache": common.CACHE}
+    folders = {"data": saved_files.DATA, "state": saved_files.STATE, "cache": saved_files.CACHE}
     checks = []
     if locked := [name for name, folder in folders.items() if not can_write(folder)]:
         where = ui.joined([ui.short(folders[name]) for name in locked])
         fix = f"Let your account write to {where}, and check that the disk is not read-only."
-        if schedule.in_image():
-            fix = f"On the server, give the data folder to the container's user. See {ui.page('deployment.md#cannot-be-written-to')}"
+        if systems.in_image():
+            fix = f"On the server, give the data folder to the container's user. See {files.page('deployment.md#cannot-be-written-to')}"
         text = f"rolecrawl cannot write to its {ui.joined(locked)} folder{'s' if locked[1:] else ''}"
         checks.append(Check(WRONG, text, fix))
-    disk, full = status.made(common.CACHE), None
+    disk, full = status.made(saved_files.CACHE), None
     if not (full := status.disk_full(disk, "the adverts that a run saves", status.ROOM_FOR_ADVERTS)):
-        disk = status.made(common.STATE)
+        disk = status.made(saved_files.STATE)
         full = status.disk_full(disk, "rolecrawl's own files")
     if full and not (vault and on_one_disk(vault, disk)):  # one repair is enough
         checks.append(Check(WRONG, "the disk with rolecrawl's files is full", full.fix, mid(full.what)))
@@ -270,7 +271,7 @@ def your_evidence(cfg: Config) -> Check:
         text = "your evidence is still the template, so no run starts" if still else text
         return Check(WRONG, text, stop.fix, mid(stop.what), later=still)
     try:
-        left = run.unfilled_evidence(cfg)
+        left = evidence_file.unfilled_evidence(cfg)
     except OSError as e:
         fix = f"{ui.short(path)}: {e.strerror}. Let your account read it."
         return Check(WRONG, "your evidence file cannot be read", fix)
@@ -284,8 +285,8 @@ def own_copies() -> list[Check]:
     """Your own copies of the prompts and lists that rolecrawl ships, whose names are its own."""
     checks, fine = [], []
     for rel in files.overrides():
-        if found := mistakes_in(rel):
-            text, fix = f"your own copy of {rel} has a mistake", f"Correct it in {ui.short(files.user_dir() / rel)}."
+        if found := status.mistakes_in(rel):
+            text, fix = f"your own copy of {rel} has a mistake", status.correct_it(rel)
             checks.append(Check(WRONG, text, fix, each=tuple(found), first=f"your copy of {rel}"))
         else:
             fine.append(rel)
@@ -300,25 +301,6 @@ def own_copies() -> list[Check]:
 def copies_to_mend() -> list[str]:
     """What `init` calls each of your own copies that has a mistake, as no advert can be rated until it is mended."""
     return [c.first for c in own_copies() if c.first]
-
-
-def mistakes_in(rel: str) -> list[str]:
-    """What stops rolecrawl from reading your own copy of a prompt or a list."""
-    mine = files.user_dir() / rel
-    try:
-        if rel.startswith("prompts/"):
-            return files.prompt_problems(Path(rel).stem)
-        if mine.suffix == ".toml":
-            files.read_toml(mine)
-        elif mine.suffix == ".json":
-            json.loads(files.own_text(mine))
-    except SystemExit as e:
-        return [str(e)]
-    except OSError as e:
-        return [f"{ui.short(mine)} cannot be read: {e.strerror}"]
-    except json.JSONDecodeError as e:
-        return [f"{ui.short(mine)} is not JSON any more on line {e.lineno}"]
-    return []
 
 
 def key_not_used(cfg: Config) -> list[Check]:
@@ -369,8 +351,6 @@ def drafting(master: Check, browser: Check, writers: list[Check]) -> list[Check]
 
 def the_board(cfg: Config, vault: status.Vault) -> list[Check]:
     """Your vault, and what the board needs in it."""
-    from . import tracker  # here: it imports status, through publish
-
     checks = []
     for p in vault.problems:
         if p.label == status.VAULT:
@@ -436,12 +416,12 @@ def every_day(cfg: Config, vault: status.Vault, system: status.System, twice: bo
         text = "the watcher was not started yet" if watching.words == status.NOT_STARTED else text
         mark = LOOK if watching.state == status.NOT_SET_UP else WRONG
         # In the container, `docker compose up -d` comes after init, whose next steps say so
-        checks.append(Check(mark, text, watching.problem.fix, mid(watching.problem.what), later=schedule.in_image()))
+        checks.append(Check(mark, text, watching.problem.fix, mid(watching.problem.what), later=systems.in_image()))
     elif watching.state == status.RUNNING:
         checks.append(Check(FINE, "the board is watched"))
     elif watching.state == status.NOT_SET_UP and (plan.at or system.cron):
         checks.append(Check(ASIDE, "nothing watches the board, so the cards you move wait", status.steps().watcher))
-    if render.system() == "linux" and at_a_desktop() and not shutil.which("notify-send"):
+    if systems.system() == "linux" and at_a_desktop() and not shutil.which("notify-send"):
         fix = "To get them, install libnotify, or name an address in notify_url."
         checks.append(Check(ASIDE, "notify-send is not here, so you get no alerts on your desktop", fix))
     return checks
@@ -474,7 +454,7 @@ def scheduled_copy(system: status.System) -> Check | None:
 def runs_twice() -> bool:
     """Whether your crontab starts the runs beside a timer or a watcher that does."""
     others = schedule.timer_installed() or schedule.watcher_runs()
-    return bool(others and not schedule.in_image() and schedule.cron_runs(schedule.ASK_WITHIN))
+    return bool(others and not systems.in_image() and schedule.cron_runs(schedule.ASK_WITHIN))
 
 
 # ---------- the command ----------
@@ -522,14 +502,10 @@ def asking(by: llm.Chosen) -> Callable[[], Check]:
 def about() -> str:
     """This rolecrawl and what it runs on, as a bug report needs it."""
     from .cli import version  # here: it starts this module
-    from .init import linux  # and init imports it
 
-    if schedule.in_image():
-        kind = "the container"
-    else:
-        kind = "a clone" if (files.ROOT / "rolecrawl").is_file() else "installed"
+    kind = "the container" if systems.in_image() else "a clone" if (files.ROOT / "rolecrawl").is_file() else "installed"
     system = {"darwin": f"macOS {platform.mac_ver()[0]}", "win32": f"Windows {platform.version()}"}.get(sys.platform)
-    here = linux()
+    here = systems.linux()
     system = system or " ".join(filter(None, (here.get("NAME", platform.system()), here.get("VERSION_ID"))))
     return f"rolecrawl {version()} ({kind}), {system}, Python {platform.python_version()}"
 
@@ -571,9 +547,7 @@ def at_the_end_of_init(cfg: Config) -> list[str]:
     ui.heading("Your setup")
     ui.hint(TRYING)
     end = time.monotonic() + A_MOMENT
-    while (
-        not schedule.in_image() and schedule.watcher_installed() and not schedule.at_work() and time.monotonic() < end
-    ):
+    while not systems.in_image() and schedule.watcher_installed() and not schedule.at_work() and time.monotonic() < end:
         time.sleep(0.1)
     groups = [(title, [c for c in checks if not c.later]) for title, checks in look(cfg, [])]
     show(groups)

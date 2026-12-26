@@ -1,14 +1,11 @@
 <!-- Diátaxis: how-to -->
-[Guides](README.md) › [Get started](README.md#get-started) · 6 minutes to read
+[Guides](README.md) › [Get started](README.md#get-started) · 7 minutes to read
 
 # Choosing an AI
 
 Your AI assistant reads the adverts, looks up the companies and writes your letters. You choose which AI that is, and you can change it whenever you like.
 
-The commands here need [rolecrawl to be installed](install.md) first.
-
-> [!NOTE]
-> Commands here start with `./rolecrawl`, as in a clone. If you installed rolecrawl with uv or pipx, type `rolecrawl`.
+[Install rolecrawl](install.md) first, as the commands here need it. Your choice is saved in `config.toml`, in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows ([how to open it](your-files.md#open-your-settings)).
 
 <a id="choose-in-a-minute"></a>
 
@@ -38,13 +35,23 @@ The commands here need [rolecrawl to be installed](install.md) first.
 | [Ollama](ais.md#ollama)<a id="ollama"></a> | `ollama` | Nothing | No | No | No |
 | [Any other server](ais.md#any-other-server)<a id="any-other-server"></a> | `openai-compatible` | Ask its owner | No | Ask its owner | No |
 
+<a id="the-ais-one-by-one"></a>
+
 ### What the table says
 
 - **A full day** is 100 adverts rated, 10 companies looked up and 2 drafts. Your first days can be like that, and later ones cheaper.
 - **The costs** are estimates in US dollars, from the makers' prices on 24 December 2026. How long the AI thinks could double any of them.
 - **"No" under "Looks up companies"** leaves that work out, and its cost too. [Another AI can do it](#an-ai-that-researches-no-companies).
 - **"You choose" and "Until you opt out"** mean that you decide. [Each AI's own part](ais.md) says how, or links the maker's policy.
-- **"No" under "Checked"** means that nobody has yet run it on the adverts we test with. Read its first verdicts with care.
+- **"No" under "Checked"** means that nobody has yet run it on our test adverts. Read its first verdicts with care.
+
+<a id="what-a-month-costs"></a>
+
+### What a month costs
+
+With a key, 30 full days are about $9 with DeepSeek, or $150 with Anthropic, and long thinking could double that. Once the first adverts are rated, a month costs less.
+
+`monthly_budget` in `config.toml` stops an AI with a key at the amount you choose. It counts nothing of [Codex](ais.md#what-codex-can-cost-you) or [any other server](ais.md#any-other-server). `rolecrawl status` shows this month's cost.
 
 <a id="use-an-ai-through-its-program"></a>
 
@@ -56,13 +63,13 @@ This is for a plan that you pay for already, with Claude or ChatGPT. rolecrawl s
 2. Name the AI:
 
    ```sh
-   ./rolecrawl init --only ai
+   rolecrawl init --only ai
    ```
 
 3. Have five adverts rated, and read what it says of them:
 
    ```sh
-   ./rolecrawl run --limit 5 --no-discover
+   rolecrawl run --limit 5 --no-discover
    ```
 
 The program could run commands and change files, but rolecrawl turns all of that off. It also leaves out [your own setup of the program](ais.md#what-the-programs-are-given).
@@ -77,17 +84,17 @@ A key lets rolecrawl use an AI without a plan, and its maker bills you for what 
 2. Give rolecrawl the key. This asks which AI to use, saves the key and tries it at once:
 
    ```sh
-   ./rolecrawl init --only ai
+   rolecrawl init --only ai
    ```
 
-3. In `config.toml`, set `monthly_budget` to the most you want to spend in a month, in US dollars. `20` is a good first figure.
+3. Set `monthly_budget` to the most you want to spend in a month, in US dollars. `20` is a good first figure.
 4. Have five adverts rated, and read what it says of them:
 
    ```sh
-   ./rolecrawl run --limit 5 --no-discover
+   rolecrawl run --limit 5 --no-discover
    ```
 
-Claude needs [one more package](ais.md#use-claude-with-a-key) before step 2. `./rolecrawl status` shows what the AI has cost this month.
+Claude needs [one more package](ais.md#use-claude-with-a-key) before step 2.
 
 <a id="use-a-model-on-your-own-computer"></a>
 
@@ -100,13 +107,13 @@ Adverts, your evidence and your letters then stay on that computer.
 3. Name the AI, its address and the model:
 
    ```sh
-   ./rolecrawl init --only ai
+   rolecrawl init --only ai
    ```
 
 4. Have five adverts rated, and read what it says of them:
 
    ```sh
-   ./rolecrawl run --limit 5 --no-discover
+   rolecrawl run --limit 5 --no-discover
    ```
 
 One advert can take minutes, and rolecrawl waits up to 20 for each answer.
@@ -130,7 +137,7 @@ draft_provider = "claude-code"
 2. If your runs are scheduled, start them again:
 
    ```sh
-   ./rolecrawl schedule
+   rolecrawl schedule
    ```
 
 - **To go back,** do the same with the AI you had. Its key can stay where it is, as only `ai_provider` chooses the AI.
@@ -168,13 +175,7 @@ Every AI here makes mistakes, the checked one too. What you send is your own sta
 | Say more than you have done | Read each sentence of a draft. [The checks](checks.md) find numbers and tools that are not yours, but not every claim |
 | Be misled by an advert, which a stranger wrote | Do not act on what an advert tells the AI to say. [What a draft may hold](application-rules.md#what-a-draft-may-hold) has the limits |
 
-[Compare the ratings with your decisions](look-back.md#calibration) once you have turned some jobs down. It shows whether to trust them more, or less.
-
-<a id="the-ais-one-by-one"></a>
-
-## 🤖 The AIs, one by one
-
-[Each AI has its own part](ais.md): what you need, the model rolecrawl picks, its cost, and what its maker does with your data.
+[Compare the ratings with your decisions](look-back.md#calibration) once you have turned some jobs down. It shows how far to trust them.
 
 ---
 

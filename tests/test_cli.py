@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, common, files, notify, run, ui
+from rolecrawl import cli, files, notify, run, saved_files, settings_file, ui, vault_files
 
 from . import support
 from .support import TEST_CONFIG, own_state_folder
@@ -116,7 +116,7 @@ class AFolderItCannotWriteTo(unittest.TestCase):
         return " ".join(err.getvalue().split())
 
     def test_its_own_folders_and_those_above_them_are_named(self) -> None:
-        for path in (common.STATE / "logs", common.STATE.parent, common.DATA / "companies.json"):
+        for path in (saved_files.STATE / "logs", saved_files.STATE.parent, saved_files.DATA / "companies.json"):
             for code in (errno.EACCES, errno.EROFS):
                 with self.subTest(path=path, code=code):
                     said = self.stop(OSError(code, "no", str(path)))
@@ -126,14 +126,14 @@ class AFolderItCannotWriteTo(unittest.TestCase):
     def test_any_other_file_or_fault_is_still_a_crash(self) -> None:
         for e in (
             PermissionError(errno.EACCES, "no", "/elsewhere/x"),
-            FileNotFoundError(errno.ENOENT, "gone", str(common.STATE / "x.json")),
+            FileNotFoundError(errno.ENOENT, "gone", str(saved_files.STATE / "x.json")),
             OSError(errno.EIO, "broken"),  # with no file to name
         ):
             with self.subTest(e):
                 self.assertIn("a bug", self.stop(e))
 
     def test_a_disk_that_gives_an_error_is_named_and_never_called_a_bug(self) -> None:
-        said = self.stop(OSError(errno.EIO, "broken", str(common.STATE / "seen.json")))
+        said = self.stop(OSError(errno.EIO, "broken", str(saved_files.STATE / "seen.json")))
         self.assertIn("The disk gave an error at", said)
         self.assertIn("seen.json, so this stopped. Check that disk or drive, then run it again.", said)
         self.assertNotIn("a bug", said)
@@ -146,7 +146,7 @@ class AFolderItCannotWriteTo(unittest.TestCase):
             with mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(settings)}):
                 gone = self.stop(FileNotFoundError(errno.ENOENT, "gone", note))
                 held = self.stop(PermissionError(errno.EACCES, "held", note))
-                changing = self.stop(common.NoteChangedError(Path(note)))
+                changing = self.stop(vault_files.NoteChangedError(Path(note)))
         self.assertIn(
             "was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.", gone
         )
@@ -155,7 +155,7 @@ class AFolderItCannotWriteTo(unittest.TestCase):
         self.assertNotIn("a bug", gone + held + changing)
 
     def test_a_damaged_file_says_what_to_do_and_is_never_called_a_bug(self) -> None:
-        said = self.stop(common.DamagedError(common.STATE / "seen.json"))
+        said = self.stop(saved_files.DamagedError(saved_files.STATE / "seen.json"))
         self.assertIn("seen.json is damaged and cannot be read, so this stopped. Put back a copy of it", said)
         self.assertNotIn("a bug", said)
 
@@ -297,6 +297,125 @@ class KeyFileBeforeAnyCommand(unittest.TestCase):
             "sys.exit(done.returncode)\n"
         )
         self.assert_kept_from_claude_code(self.child({}, code=parent))
+
+
+class ReaderGone(unittest.TestCase):
+    """What reads the output can close it early, as `head` does, or a pager that you quit. That is no bug."""
+
+    # Its output is longer than a pipe holds, so it is still writing when the reader has gone.
+    LONG = (
+        "from rolecrawl import cli, status, ui\n"
+        "status.main = lambda: [write('a line ' * 20) for _ in range(5000) for write in (ui.out, ui.say)]\n"
+    )
+
+    def stopped(self, args: list[str], code: str = LONG, stderr: int = subprocess.PIPE) -> tuple[int, bytes]:
+        """The exit code of a command whose output is closed after its first bytes, and what it said on stderr."""
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        child = subprocess.Popen(
+            [sys.executable, "-c", f"{code}cli.main({args})\n"],
+            env=os.environ | {"PYTHONPATH": str(files.SHIPPED.parent), "XDG_STATE_HOME": home.name},
+            stdout=subprocess.PIPE,
+            stderr=stderr,
+        )
+        assert child.stdout
+        child.stdout.read(1)
+        child.stdout.close()
+        said = child.stderr.read() if child.stderr else b""
+        if child.stderr:
+            child.stderr.close()
+        ended = child.wait(timeout=60)
+        self.assertEqual([p.name for p in Path(home.name).rglob("crash-*")], [])
+        return ended, said
+
+    def test_a_command_stops_with_exit_1_no_message_and_no_crash_report(self) -> None:
+        code = self.LONG.replace("(ui.out, ui.say)", "(ui.out,)")
+        self.assertEqual(self.stopped(["status"], code), (1, b""))
+
+    def test_nor_is_there_one_when_its_messages_went_to_the_same_reader(self) -> None:
+        self.assertEqual(self.stopped(["status"], stderr=subprocess.STDOUT), (1, b""))
+
+    def test_help_that_nobody_reads_is_no_error_either(self) -> None:
+        read, write = os.pipe()
+        os.close(read)
+        with os.fdopen(write, "wb") as nobody:
+            done = subprocess.run(
+                [sys.executable, "-m", "rolecrawl", "status", "--help"],
+                env=os.environ | {"PYTHONPATH": str(files.SHIPPED.parent)},
+                stdout=nobody,
+                stderr=subprocess.PIPE,
+                timeout=60,
+                check=False,
+            )
+        self.assertEqual((done.returncode, done.stderr), (1, b""))
+
+    def test_a_command_that_only_logs_goes_on_with_its_work(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            done = Path(tmp) / "done"
+            work = f"[logging.warning('a line ' * 20) for _ in range(5000)] and pathlib.Path({str(done)!r}).touch()"
+            code = f"import logging, pathlib\nfrom rolecrawl import cli, status\nstatus.main = lambda: {work}\n"
+            self.assertEqual(self.stopped(["status"], code=code, stderr=subprocess.STDOUT), (0, b""))
+            self.assertTrue(done.exists())
+
+    @unittest.skipUnless(Path("/dev/full").exists(), "only Linux has a device that is always full")
+    def test_a_result_that_no_longer_fits_on_the_disk_is_said_with_no_traceback(self) -> None:
+        with Path("/dev/full").open("wb") as full:
+            done = subprocess.run(
+                [sys.executable, "-m", "rolecrawl", "status", "--help"],
+                env=os.environ | {"PYTHONPATH": str(files.SHIPPED.parent)},
+                stdout=full,
+                stderr=subprocess.PIPE,
+                timeout=60,
+                check=False,
+            )
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(files.DISK_FULL.encode(), done.stderr)
+        self.assertNotIn(b"Traceback", done.stderr)
+
+    def test_nor_does_a_line_of_the_log_that_nobody_read_leave_a_report(self) -> None:
+        logs = "[logging.warning('a line ' * 20) for _ in range(5000)]"
+        for then in ("ui.result().__enter__()", "discover.cli()"):
+            code = (
+                "import logging\nfrom rolecrawl import cli, discover, status, ui, web\n"
+                "discover.main = web.save_robots = lambda: None\n"
+                f"status.main = lambda: {logs} and {then}\n"
+            )
+            with self.subTest(then):
+                ended, said = self.stopped(["status"], code=code, stderr=subprocess.STDOUT)
+                self.assertEqual((ended, said), (0 if "discover" in then else 1, b""))
+
+    def test_a_fault_that_windows_numbers_alike_is_still_said(self) -> None:
+        fault = OSError(errno.EINVAL, "Invalid argument")  # as when a network drive goes away while a note is read
+        err = io.StringIO()
+        with (
+            mock.patch.object(sys, "platform", "win32"),
+            mock.patch.object(cli, "run", side_effect=fault),
+            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(sys, "stderr", err),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            cli.main(["status"])
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn("crash.log", err.getvalue())
+
+    def test_a_write_that_windows_refuses_so_is_a_reader_that_has_gone(self) -> None:
+        read, write = os.pipe()
+        self.addCleanup(os.close, read)
+        self.addCleanup(os.close, write)
+        refused = OSError(errno.EINVAL, "Invalid argument")
+        with tempfile.TemporaryFile() as file, mock.patch.object(sys, "platform", "win32"):
+            # To a file, as on a network drive that goes away, it is a fault like any other
+            for goes_to, raised in ((write, ui.ReaderGoneError), (file.fileno(), OSError)):
+                stdout = mock.Mock(write=mock.Mock(side_effect=refused), fileno=mock.Mock(return_value=goes_to))
+                with (
+                    self.subTest(raised),
+                    mock.patch.object(sys, "stdout", stdout),
+                    mock.patch.object(sys, "stderr", io.StringIO()),
+                    self.assertRaises(OSError) as stop,
+                ):
+                    ui.out("a line")
+                self.assertIs(type(stop.exception), raised)
+                self.assertEqual(stop.exception.errno, errno.EINVAL)
 
 
 class NoConsole(unittest.TestCase):
@@ -443,8 +562,8 @@ class GuessedCommand(unittest.TestCase):
     # What someone typed, and what its answer must hold, on the tests' own settings and installed with pip.
     ANSWERED: ClassVar[dict[tuple[str, ...], tuple[str, ...]]] = {
         ("update", "upgrade"): ("-m pip install --upgrade rolecrawl", "rolecrawl init", "upgrading.md#upgrade"),
-        ("config", "settings", "edit"): (ui.short(common.config_path()), "rolecrawl init"),
-        ("log", "logs"): (ui.short(common.LOGS), "pipeline.log", "watch.log"),
+        ("config", "settings", "edit"): (ui.short(settings_file.config_path()), "rolecrawl init"),
+        ("log", "logs"): (ui.short(saved_files.LOGS), "pipeline.log", "watch.log"),
         ("start", "restart"): ("rolecrawl schedule sets up",),
         ("stop", "pause"): ("rolecrawl schedule --off turns off", "rolecrawl schedule sets them up again"),
         ("setup", "install"): ("rolecrawl init", "keeps the settings you have"),
@@ -471,7 +590,7 @@ class GuessedCommand(unittest.TestCase):
         ),
         ("model",): (
             "review_model, research_model and draft_model",
-            ui.short(common.config_path()),
+            ui.short(settings_file.config_path()),
             "configuration.md#how-the-ai-reviews",
         ),
         ("ai", "login"): ("ai_provider", "choosing-an-ai.md#switch-to-another-ai"),
@@ -535,14 +654,14 @@ class GuessedCommand(unittest.TestCase):
             (home / "Documents").mkdir()
             as_home = {"HOME": folder, "USERPROFILE": folder}
             with mock.patch.dict(os.environ, as_home), contextlib.chdir(files.ROOT):
-                common.config()["roles_dir"].mkdir(parents=True)
+                settings_file.config()["roles_dir"].mkdir(parents=True)
                 offered = re.search(r"rolecrawl (export --output \S+)", self.typed("list")[2])
                 assert offered
                 code, out, err = self.typed(*offered[1].split())
             self.assertEqual((code, out), (0, f"{(home / 'Documents' / 'roles.csv').resolve()}\n"), err)
 
     def test_in_the_container_the_spreadsheet_goes_in_a_folder_of_the_server(self) -> None:
-        with mock.patch("rolecrawl.files.in_image", return_value=True):
+        with mock.patch("rolecrawl.systems.in_image", return_value=True):
             offered = re.search(r"export --output (/\w+)/roles\.csv", self.typed("list")[2])
         assert offered
         mounts = re.findall(
@@ -590,7 +709,7 @@ class GuessedCommand(unittest.TestCase):
             "stop": ("docker compose stop", "deployment.md#pause-the-daily-runs"),
             "uninstall": ("docker compose down", "deployment.md#folders"),
         }.items():
-            with self.subTest(word=word), mock.patch("rolecrawl.schedule.in_image", return_value=True):
+            with self.subTest(word=word), mock.patch("rolecrawl.systems.in_image", return_value=True):
                 err = self.typed(word)[2]
                 for part in parts:
                     self.assertIn(part, err)

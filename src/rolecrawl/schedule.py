@@ -36,9 +36,9 @@ from contextlib import suppress
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import ai, common, files, names, ui
-from .common import LOGS, ROOT, Config, config
-from .files import in_image as in_image
+from . import ai, files, names, systems, ui, work_marks
+from .saved_files import LOGS, ROOT
+from .settings_file import Config, config
 
 UNITS = files.SHIPPED / "systemd"
 # Where systemd looks, whatever XDG_CONFIG_HOME your shell has: systemd may not have the same value.
@@ -511,8 +511,8 @@ def timer_off() -> bool:
 
 def watcher_installed() -> bool | None:
     """Whether the watcher starts by itself here: at login, or with the container. None when the system did not say."""
-    if in_image() or not watcher_is_scheduler():
-        return in_image() or switched_on(WATCHER, "default.target")
+    if systems.in_image() or not watcher_is_scheduler():
+        return systems.in_image() or switched_on(WATCHER, "default.target")
     if sys.platform == "darwin" and not agent_file().is_file():
         return False
     ask = (
@@ -560,8 +560,7 @@ def retire() -> None:
         path = USER_UNITS / name
         edited = path.is_file() and not path.is_symlink() and name in PREVIOUS
         if edited and path.read_text(encoding="utf-8") not in generated(name, OLD_LOGS) | generated(name):
-            kept = path.with_name(f"{name}.{datetime.now():%Y-%m-%d-%H%M%S}.bak")
-            shutil.copy(path, kept)
+            kept = files.keep_copy(path)
             ui.warn(f"Kept your edited {name} as {kept.name}", "copy any lines you added into its new unit")
         path.unlink(missing_ok=True)
         ui.ok(f"Removed {name}", RETIRED[name])
@@ -602,8 +601,7 @@ def install(cfg: Config, python: str) -> str:
             without_folder(unit) for unit in generated(name)
         }:
             # Edited by hand: keep it under a dated name, so a later run can't overwrite the backup.
-            kept = target.with_name(f"{target.name}.{datetime.now():%Y-%m-%d-%H%M%S}.bak")
-            shutil.copy(target, kept)
+            kept = files.keep_copy(target)
             ui.warn(f"Kept your edited copy as {kept.name}", "copy back any lines you added")
         files.write_text(target, new)
         ui.ok(f"Wrote {ui.short(target)}")
@@ -689,7 +687,7 @@ def main() -> None:
     ap.add_argument("--off", action="store_true", help="stop the scheduled runs")
     args = ap.parse_args()
     cfg = config()
-    if in_image():
+    if systems.in_image():
         in_container(cfg, args.show)
         return
     if watcher_is_scheduler():
@@ -784,7 +782,7 @@ def in_container(cfg: Config, show: bool) -> None:
         else:
             line = "delete the command: line under rolecrawl in compose.yaml"
             runs_paused(cfg, line, "docker compose up -d")
-            ui.hint(f"More: {ui.page('deployment.md#pause-the-daily-runs')}")
+            ui.hint(f"More: {files.page('deployment.md#pause-the-daily-runs')}")
 
 
 def not_watched(way_on: str) -> None:
@@ -943,7 +941,7 @@ def at_work() -> bool:
     It can go on for hours with an old watch.alive: when a card cannot be read, or the disk is full.
     """
     try:
-        return common.work_on("watcher") == "going"
+        return work_marks.work_on("watcher") == "going"
     except OSError:
         return False
 

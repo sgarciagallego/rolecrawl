@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -22,7 +23,7 @@ from unittest import mock
 
 from rolecrawl import cli, draft, files, init, names, notify, relocate, rename, restructure, tracker, watch
 
-from .support import CFG, only_in_cloud, vault_hashes
+from .support import CFG, only_in_cloud, vault_hashes, wait_for
 
 OLD, NEW = "Generate", "To draft"
 INDEX = """---
@@ -461,6 +462,9 @@ class WatcherWaits(Vault):
             mock.patch.object(watch, "config", return_value=self.cfg),
             mock.patch.object(watch, "setup_logging"),
             mock.patch.object(watch.Watcher, "show"),
+            mock.patch.object(
+                watch.Watcher, "new_settings"
+            ),  # else the first look takes the vault of tests/config.toml
             self.assertRaises(SystemExit) as stop,
         ):
             watch.main()
@@ -472,8 +476,14 @@ class WatcherWaits(Vault):
         for index in self.roles.glob("*/Index.md"):
             os.utime(index, (time.time() - 60, time.time() - 60))
         gate = threading.Event()
-        self.drafted.side_effect = lambda *_: gate.wait(5) and draft.Outcome()
+
+        def drafts(*_: Any) -> draft.Outcome:
+            wait_for(gate)
+            return draft.Outcome()
+
+        self.drafted.side_effect = drafts
         w = self.watcher()
+        self.addCleanup(gate.set)
         w.look()  # drafts start for the cards at To draft, and are still going
         self.assertTrue(w.drafting)
         (self.roles / "Acme" / "Research.md").write_text("old", encoding="utf-8")  # a note restored from a backup
@@ -515,6 +525,44 @@ class WatcherWaits(Vault):
             w = self.watcher()
             w.look()
         self.assertIn(rename.message(), wrote.call_args.args[3])
+
+
+class BothSaveWatchJson(Vault):
+    """init renames beside a watcher that runs. Both change watch.json, and neither loses what the other saved in it."""
+
+    def once_read(self, module: Any, other: Callable[[], object]) -> threading.Thread:
+        """Start `other` when `module` has read watch.json and is about to write it, with the time to go first."""
+        thread = threading.Thread(target=other)
+
+        def save(name: str, data: dict[str, Any]) -> None:
+            thread.start()
+            thread.join(0.5)  # it ends in this time, unless it waits for its turn
+            self.save(name, data)
+
+        patch = mock.patch.object(module, "save_state", save)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return thread
+
+    def watcher(self) -> watch.Watcher:
+        w = watch.Watcher(self.cfg)
+        self.addCleanup(w.pool.shutdown)
+        self.addCleanup(w.add_pool.shutdown)
+        return w
+
+    def test_init_keeps_what_the_watcher_saves_meanwhile(self) -> None:
+        w = self.watcher()
+        thread = self.once_read(rename, lambda: w.save(cut_drafts=["Crux"]))
+        rename.apply(self.cfg)
+        thread.join()
+        self.assertEqual(self.state["watch.json"], {"from_old": {"Acme": "", "Bolt": ""}, "cut_drafts": ["Crux"]})
+
+    def test_the_watcher_keeps_what_init_saves_meanwhile(self) -> None:
+        w = self.watcher()
+        thread = self.once_read(watch, lambda: rename.apply(self.cfg))
+        w.save(cut_drafts=["Crux"])
+        thread.join()
+        self.assertEqual(self.state["watch.json"], {"from_old": {"Acme": "", "Bolt": ""}, "cut_drafts": ["Crux"]})
 
 
 class PendingRule(Vault):
@@ -656,11 +704,12 @@ class StaleDevice(Vault):
 
         def slow(cfg: dict[str, Any], folder: Path) -> draft.Outcome:
             if folder.name == "Late":  # every other card ends at once
-                gate.wait(5)
+                wait_for(gate)
             return real(cfg, folder)  # its last write finds the old name, and is left out
 
         self.drafted.side_effect = slow
         w = self.watcher()
+        self.addCleanup(gate.set)
         self.look(w)  # renamed
         w.look()  # drafting starts, and is still going
         self.assertIn("Late", w.drafting)

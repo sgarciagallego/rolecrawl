@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import math
+import os
 import subprocess
 import tempfile
 import threading
@@ -15,10 +16,10 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import collect, common, discover, files
-from rolecrawl.collect import SourceDownError
-from rolecrawl.common import Refusal
-from tests.support import CFG, forget_sites, own_state_folder
+from rolecrawl import discover, files, saved_files, web, work_marks
+from rolecrawl.sources import SourceDownError
+from rolecrawl.web import Refusal
+from tests.support import CFG, PATIENCE, forget_sites, own_state_folder, wait_for
 
 
 class ShippedJobBoards(unittest.TestCase):
@@ -111,7 +112,7 @@ class Registry(unittest.TestCase):
 class OddBoards(unittest.TestCase):
     def test_a_personio_board_is_asked_once_as_titles_and_places_need_no_text(self) -> None:
         feed = "<workzag-jobs><position><id>1</id><name>Web Developer</name><office>Leeds</office></position>"
-        with mock.patch.object(collect, "get", return_value=f"{feed}</workzag-jobs>") as get:
+        with mock.patch.object(web, "get", return_value=f"{feed}</workzag-jobs>") as get:
             found = discover.light({"ats": "personio", "slug": "acme"}, CFG)
         self.assertEqual([(j["title"], j["loc"]) for j in found], [("Web Developer", "Leeds")])
         get.assert_called_once_with("https://acme.jobs.personio.de/xml?language=en")
@@ -131,8 +132,8 @@ class OddBoards(unittest.TestCase):
         for answer in ([1, 2], "x", 7, {"jobs": 7}, {"error": "x"}, None):
             with (
                 self.subTest(answer=answer),
-                mock.patch.object(collect, "get_json", return_value=answer),
-                mock.patch.object(common, "_last_fetch", threading.local()),  # the site answered
+                mock.patch.object(web, "get_json", return_value=answer),
+                mock.patch.object(web, "_last_fetch", threading.local()),  # the site answered
             ):
                 # Never "gone": else a bad day at Greenhouse would write its job boards off for a week
                 self.assertEqual(sweep.ask({"ats": "greenhouse", "slug": "acme"}), (Refusal.ODD, []))
@@ -153,7 +154,7 @@ class Sweeps(unittest.TestCase):
 
         def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
             asked.append(f"{r['ats']}:{r['slug']}")
-            common._count_request()
+            web._count_request()
             said = answers[r["ats"]][int(r["slug"])]
             if isinstance(said, Refusal):
                 raise SourceDownError("https://x.example", why=said)
@@ -169,7 +170,7 @@ class Sweeps(unittest.TestCase):
             sweep = discover.Sweep(CFG, {}, deadline)
             sweep.run(rows)
         self.added = [e["slug"] for call in added.call_args_list for e in call.args[0]]
-        saved = common.load_state("registry_status.json", {})
+        saved = saved_files.load_state("registry_status.json", {})
         return {name: s["s"] for name, s in saved.items()}, asked
 
     def test_a_platform_that_refuses_is_left_after_three_and_the_rest_are_never_called_down(self) -> None:
@@ -190,17 +191,43 @@ class Sweeps(unittest.TestCase):
 
     def test_a_workday_data_centre_that_refuses_does_not_end_the_search_of_the_others(self) -> None:
         def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
-            common._count_request()
+            web._count_request()
             if "/wd5/" in r["slug"]:
                 raise SourceDownError("https://x.example", why=Refusal.BUSY)
             return []
 
         rows = [{"ats": "workday", "slug": f"acme{n}/{wd}/Jobs"} for n in range(6) for wd in ("wd5", "wd12")]
         with mock.patch.object(discover, "light", light), self.assertLogs("rolecrawl.discover", "WARNING") as said:
-            sweep = discover.Sweep(CFG, {}, time.time() + 10)
+            sweep = discover.Sweep(CFG, {}, time.time() + PATIENCE)
             sweep.run(rows)
         self.assertEqual(sweep.asked, {"ok": 6, "busy": 3})
         self.assertIn("workday wd5 asked for fewer requests", said.output[0])
+
+    def test_a_place_that_asked_the_last_run_for_fewer_requests_is_left_for_the_next_search(self) -> None:
+        busy: dict[str, Any] = {"ok": False, "why": Refusal.BUSY}
+        ok: dict[str, Any] = {"ok": True}
+        health = {f"workday:acme{n}/wd5/Jobs": busy for n in range(3)} | {"workday:acme/wd12/Jobs": busy}
+        health |= {f"recruitee:acme{n}": busy if n < 2 else ok for n in range(4)}
+        health |= {f"himalayas:{term}": busy for term in ("react", "vue", "css")}  # no job boards to search
+        saved_files.save_state("source_health.json", health)
+        rows = [{"ats": "workday", "slug": "bolt/wd5/Jobs"}, {"ats": "workday", "slug": "bolt/wd12/Jobs"}]
+        rows += [{"ats": "recruitee", "slug": "bolt"}]
+        with (
+            mock.patch.object(discover, "cached_registry", return_value=rows),
+            mock.patch.object(discover, "load_companies", return_value=[]),
+            mock.patch.object(discover, "light", return_value=[]) as asked,
+            self.assertLogs("rolecrawl.discover", "WARNING") as said,
+        ):
+            self.addCleanup(forget_sites)  # a search slows its whole process down
+            discover.search(dry=False)
+        self.assertCountEqual([call.args[0]["slug"] for call in asked.call_args_list], ["bolt/wd12/Jobs", "bolt"])
+        self.assertEqual(len(said.output), 1)
+        self.assertIn("workday wd5 asked the last run for fewer requests", said.output[0])
+        self.assertNotIn("himalayas", said.output[0])
+        self.assertNotIn("workday:bolt/wd5/jobs", saved_files.load_state("registry_status.json", {}))  # so it is first
+        # A day later that run says nothing of today
+        os.utime(saved_files.saved("source_health.json"), (time.time() - 90000,) * 2)
+        self.assertEqual(discover.had_enough(), set())
 
     def test_a_board_that_is_gone_or_closed_or_silent_waits_a_week_and_ends_nothing(self) -> None:
         answers = [Refusal.GONE, Refusal.ROBOTS, Refusal.NO_ANSWER, Refusal.UNREACHED, []] * 12
@@ -218,7 +245,7 @@ class Sweeps(unittest.TestCase):
 
             def light(r: dict[str, str], _cfg: Any, why: Refusal = why) -> list[dict[str, Any]]:
                 if r["slug"] == "0":  # the platform has one address, so its first refusal closes it for them all
-                    common._count_request()
+                    web._count_request()
                 raise SourceDownError("https://x.example", why=why)
 
             rows = [{"ats": "ashby", "slug": str(n)} for n in range(40)]
@@ -238,7 +265,7 @@ class Sweeps(unittest.TestCase):
             company = r["slug"].split("/")[0]
             if company not in asked:  # the second careers site of one company has the same address
                 asked.add(company)
-                common._count_request()
+                web._count_request()
             if company == "busy":
                 raise SourceDownError("https://busy.wd5.example", why=Refusal.NO_RULES)
             return []
@@ -253,15 +280,15 @@ class Sweeps(unittest.TestCase):
         self.assertIn("workday wd5 could not be asked for now. Job boards left for the next search: 1", said.output[0])
 
     def test_a_company_that_could_not_be_added_is_not_marked_as_checked(self) -> None:
-        common.save_state("registry_status.json", {})
+        saved_files.save_state("registry_status.json", {})
         sweep = discover.Sweep(CFG, {}, math.inf)
         sweep.note([{"ats": "ashby", "slug": "acme"}], "ok", [{"title": "Frontend Engineer"}])
         with (
-            mock.patch.object(discover, "add_companies", side_effect=common.StateBusyError("busy")),
-            self.assertRaises(common.StateBusyError),
+            mock.patch.object(discover, "add_companies", side_effect=saved_files.StateBusyError("busy")),
+            self.assertRaises(saved_files.StateBusyError),
         ):
             sweep.save()
-        self.assertEqual(common.load_state("registry_status.json", {}), {})
+        self.assertEqual(saved_files.load_state("registry_status.json", {}), {})
         with mock.patch.object(discover, "add_companies") as added:
             sweep.save()
             sweep.save()
@@ -273,19 +300,19 @@ class Sweeps(unittest.TestCase):
             return []
 
         rows = [{"ats": "ashby", "slug": str(n)} for n in range(10_000)]
-        work = common.start_work("run")
+        work = work_marks.start_work("run")
         assert work is not None
-        self.addCleanup(common.end_work, work)
+        self.addCleanup(work_marks.end_work, work)
         with (
             mock.patch.object(discover, "light", light),
             mock.patch.object(discover, "LOOK_FOR_A_RUN", 0),
             self.assertLogs("rolecrawl.discover", "INFO") as said,
         ):
-            sweep = discover.Sweep(CFG, {}, time.time() + 10)
+            sweep = discover.Sweep(CFG, {}, time.time() + PATIENCE)
             sweep.run(rows)
         self.assertTrue(sweep.cut)
         self.assertIn("a run has started", said.output[0])
-        self.assertLess(len(common.load_state("registry_status.json", {})), 1000)
+        self.assertLess(len(saved_files.load_state("registry_status.json", {})), 1000)
         with (
             mock.patch.object(discover, "setup_logging"),
             mock.patch("sys.argv", ["discover"]),
@@ -306,28 +333,34 @@ class Sweeps(unittest.TestCase):
                 mock.patch.object(discover.Sweep, "run", swept),
             ):
                 discover.search(dry=False)
-            self.assertEqual("date" in common.load_state("discover_last.json", {}), not cut)
+            self.assertEqual("date" in saved_files.load_state("discover_last.json", {}), not cut)
 
-    def test_a_second_search_and_a_damaged_file_stop_before_any_board_is_asked(self) -> None:
+    def test_a_second_search_stops_before_any_board_is_asked(self) -> None:
         with (
             mock.patch.object(discover, "setup_logging"),
             mock.patch.object(discover, "config", return_value=CFG),
             mock.patch.object(discover, "cached_registry") as read,
             mock.patch("sys.argv", ["discover"]),
         ):
-            work = common.start_work("discover")
+            work = work_marks.start_work("discover")
             assert work is not None
             with self.assertRaisesRegex(SystemExit, "Another search"):
                 discover.main()
-            common.end_work(work)
-            (common.STATE / "robots.json").write_text("{", encoding="utf-8")
-            with self.assertRaises(common.DamagedError):
-                discover.main()
+            work_marks.end_work(work)
         read.assert_not_called()
-        self.assertEqual(common.work_on("discover"), "")
+        self.assertEqual(work_marks.work_on("discover"), "")
+
+    def test_a_damaged_registry_is_downloaded_again(self) -> None:
+        self.addCleanup(saved_files.saved("registry.json").unlink)
+        files.write_text(saved_files.saved("registry.json"), '{"rows": [')
+        row = {"ats": "ashby", "slug": "acme", "name": "Acme"}
+        with mock.patch.object(discover, "registry", return_value=[row]) as downloaded:
+            for _ in range(2):
+                self.assertEqual(discover.cached_registry(), [row])
+        downloaded.assert_called_once()
 
     def test_a_lost_network_never_marks_the_registry_as_down(self) -> None:
-        for why in (Refusal.UNREACHED, Refusal.NO_ANSWER, Refusal.NO_RULES):
+        for why in (Refusal.UNREACHED, Refusal.NO_ANSWER, Refusal.REFUSED, Refusal.NO_RULES):
             with self.subTest(why):
                 own_state_folder(self)
                 said, asked = self.sweep({"personio": [why] * 200, "ashby": [why] * 200})
@@ -339,14 +372,14 @@ class Sweeps(unittest.TestCase):
 
         def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
             if r["ats"] == "lever":
-                self.assertTrue(ashby_done.wait(5), "Ashby waited for Lever")
+                wait_for(ashby_done)
             elif r["slug"] == "99":
                 ashby_done.set()
             return []
 
         rows = [{"ats": ats, "slug": str(n)} for ats in ("lever", "ashby") for n in range(100)]
         with mock.patch.object(discover, "light", light):
-            sweep = discover.Sweep(CFG, {}, time.time() + 10)
+            sweep = discover.Sweep(CFG, {}, time.time() + PATIENCE)
             sweep.run(rows)
         self.assertEqual(sweep.asked, {"ok": 200})
 
@@ -357,7 +390,7 @@ class Sweeps(unittest.TestCase):
         def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
             asked.append(r["slug"])
             if r["slug"] == "1":
-                stop.wait(20)
+                wait_for(stop)
             return [{"title": "Frontend Engineer", "loc": "United Kingdom (Remote)"}]
 
         rows = [{"ats": "ashby", "slug": str(n)} for n in range(3)]
@@ -375,13 +408,13 @@ class Sweeps(unittest.TestCase):
         ):
             before = set(threading.enumerate())
             with self.assertRaises(KeyboardInterrupt):
-                discover.Sweep(CFG, {}, time.time() + 10).run(rows)
+                discover.Sweep(CFG, {}, time.time() + PATIENCE).run(rows)
             stop.set()
             for left in set(threading.enumerate()) - before:
-                left.join(5)
+                left.join(PATIENCE)
         self.assertEqual(asked, ["0", "1"])  # the last board is never asked once the sweep is over
         self.assertEqual(saves, [["0"], ["0"]])  # the save that was cut off, and the one at the end
-        self.assertEqual(list(common.load_state("registry_status.json", {})), ["ashby:0"])
+        self.assertEqual(list(saved_files.load_state("registry_status.json", {})), ["ashby:0"])
 
     def test_the_deadline_ends_it(self) -> None:
         said, asked = self.sweep({"ashby": [[]] * 5}, deadline=0)

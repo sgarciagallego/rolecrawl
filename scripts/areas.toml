@@ -14,11 +14,12 @@
 #   (`docs/*.md`), never everything in a folder (`docs/*`): that would let a new kind of file in unseen.
 # calls: functions. A change to a call of one, anywhere in src/rolecrawl/, touches the area too, such as a new
 #   request in a module that made none. `module.name` covers calls in that module itself. A name imported on its
-#   own, as `from .common import get` does, needs its short form too.
+#   own, as `from .web import get` does, needs its short form too.
 # defines: `module.name` of a function, a class or a value. A change to it touches the area too. This is for a
 #   module that defines what the area protects among much else, so its whole path would ask for too much.
 # sentences: true when a changed sentence in the code of src/rolecrawl/ touches the area too, as someone reads
-#   it. sentences_elsewhere: the modules left out, because no command prints their words, only a note or a page.
+#   it. sentences_elsewhere: the modules left out, because a note or a page has their words. A command prints a few of
+#   those of systems.py, so each of these is in `defines`.
 
 [[area]]
 name = "Code and tests"
@@ -38,6 +39,10 @@ paths = [
     "tests/ai/*/*.json",
     "tests/ai/*/*.err",
     "tests/ai/*/*.out",
+    "tests/platforms/*.toml",
+    "tests/platforms/*.html",
+    "tests/platforms/*/*.json",
+    "tests/platforms/*/*.xml",
 ]
 
 [[area]]
@@ -65,7 +70,9 @@ checklist = "settings.md"
 touches = "A setting, a shipped list, what `./rolecrawl init` asks, a saved file's layout, a breaking change"
 standards = "[TOML](https://toml.io/en/v1.0.0), [XDG folders](https://specifications.freedesktop.org/basedir/latest/), [Semantic Versioning](https://semver.org/), [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) for setup"
 paths = [
+    "src/rolecrawl/after_update.py",
     "src/rolecrawl/settings.py",
+    "src/rolecrawl/settings_file.py",
     "src/rolecrawl/init.py",
     "src/rolecrawl/questions.py",
     "src/rolecrawl/parts.py",
@@ -83,7 +90,18 @@ paths = [
     "src/rolecrawl/data/places.toml",
     "src/rolecrawl/data/tools.toml",
 ]
-defines = ["common.load_state", "common.save_state", "files.app_dir", "files.set_toml", "files.windows_dir"]
+defines = [
+    "saved_files.load_state",
+    "saved_files.save_state",
+    "files.IN_EACH",
+    "files.NEEDED",
+    "files._in_table",
+    "files.app_dir",
+    "files.keep_copy",
+    "files.reference",
+    "files.set_toml",
+    "files.windows_dir",
+]
 
 [[area]]
 name = "Fetching and site terms"
@@ -91,16 +109,28 @@ checklist = "fetching.md"
 touches = "A job source, any outbound request"
 standards = "[RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html) for robots.txt, [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), OWASP on [server-side request forgery](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)"
 paths = [
+    "src/rolecrawl/ats*.py",
+    "src/rolecrawl/careers_pages.py",
     "src/rolecrawl/collect.py",
-    "src/rolecrawl/common.py",
+    "src/rolecrawl/connections.py",
     "src/rolecrawl/direct.py",
     "src/rolecrawl/discover.py",
+    "src/rolecrawl/job_boards.py",
+    "src/rolecrawl/job_feeds.py",
+    "src/rolecrawl/listings.py",
     "src/rolecrawl/liveness.py",
+    "src/rolecrawl/one_advert.py",
+    "src/rolecrawl/pace.py",
     "src/rolecrawl/robots.py",
+    "src/rolecrawl/sites.py",
+    "src/rolecrawl/sources.py",
+    "src/rolecrawl/wanted_jobs.py",
+    "src/rolecrawl/web.py",
     "src/rolecrawl/data/companies.json",
     "src/rolecrawl/data/hosts.toml",
 ]
-calls = ["get", "fetch", "common.get", "common.fetch", "direct.status", "urllib.request.*"]
+calls = ["get", "fetch", "web.get", "web.fetch", "direct.status", "urllib.request.*"]
+defines = ["files.NEEDED"] # what hosts.toml cannot do without, among other lists
 
 [[area]]
 name = "Personal data"
@@ -111,6 +141,7 @@ paths = [
     "src/rolecrawl/binned.py",
     "src/rolecrawl/cv.py",
     "src/rolecrawl/choose_ai.py",
+    "src/rolecrawl/evidence_file.py",
     "src/rolecrawl/export.py",
     "src/rolecrawl/notify.py",
     "src/rolecrawl/scratch.py",
@@ -122,13 +153,14 @@ paths = [
     "tests/evidence-without-years.md",
     "tests/evidence-without-years-accounts.md",
     "tests/golden.json",
+    "tests/platforms/*/*.json",
+    "tests/platforms/*/*.xml",
 ]
 calls = ["research.ask", "notify.send", "alerts.send", "alerts.heartbeat"]
 defines = [
     "ai.*",
     "ai_*.*",
     "cli.crash_report",
-    "common.setup_logging",
     "files.env_file",
     "files.load_env",
     "files.shared_warning",
@@ -138,6 +170,8 @@ defines = [
     "llm.research",
     "llm.verdict",
     "llm.writing",
+    "log_lines.setup_logging",
+    "names.SENT", # whose CV and letter never go to the bin
     "render.asked_for",
     "render.fill*",
     "render.secrets",
@@ -158,14 +192,18 @@ paths = [
     "src/rolecrawl/binned.py",
     "src/rolecrawl/cards.py",
     "src/rolecrawl/headings.py",
+    "src/rolecrawl/index_note.py",
     "src/rolecrawl/layout.py",
     "src/rolecrawl/properties.py",
     "src/rolecrawl/publish.py",
     "src/rolecrawl/reformat.py",
+    "src/rolecrawl/restore.py",
     "src/rolecrawl/restructure.py",
     "src/rolecrawl/roles.py",
     "src/rolecrawl/spent.py",
+    "src/rolecrawl/status.py",
     "src/rolecrawl/undo.py",
+    "src/rolecrawl/unfinished_notes.py",
     "src/rolecrawl/watch.py",
 ]
 calls = [
@@ -173,14 +211,15 @@ calls = [
     "spent.*",
     "undo.*",
     "write_note",
-    "common.write_note",
-    "common.write_together",
+    "vault_files.write_note",
+    "vault_files.write_together",
     "change_note",
-    "common.change_note",
+    "vault_files.change_note",
     "research.write_if_changed",
     "set_status",
     "draft.set_status",
     "set_field",
+    "yaml_text.set_field",
     "roles.application_note",
     "layout.record",
     "layout.refresh_documents",
@@ -188,16 +227,13 @@ calls = [
     "shutil.move",
 ]
 defines = [
-    "common._Saved",
-    "common._finish*",
-    "common._keep",
-    "common._saved*",
-    "common._undone",
-    "common.change_note",
-    "common.finish_writes",
-    "common.note_lock",
-    "common.write_note",
-    "common.write_together",
+    "vault_files.Saved",
+    "vault_files._saved*",
+    "vault_files._undone",
+    "vault_files.change_note",
+    "saved_files.note_lock",
+    "vault_files.write_note",
+    "vault_files.write_together",
     "draft.set_status",
     "files.in_cloud",
     "files.named",
@@ -208,11 +244,13 @@ defines = [
     "files.stop_if_too_long",
     "files.write_text",
     "files.write_whole",
-    "liveness.change_field",
-    "liveness.set_field",
+    "vault_files.change_field",
+    "names.INDEX_TAG", # in the fingerprint of each card, and what init takes out of an older note
+    "names.SENT",      # whose CV and letter never go to the bin
     "research.still_there",
     "research.write_if_changed",
     "tracker.base_path",
+    "yaml_text.set_field",
 ]
 
 [[area]]
@@ -222,9 +260,12 @@ touches = "What the board, a note, an alert or the CSV file shows"
 standards = "[Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/), [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) applies it"
 paths = [
     "src/rolecrawl/tracker.py",
+    "src/rolecrawl/index_note.py",
     "src/rolecrawl/layout.py",
     "src/rolecrawl/publish.py",
+    "src/rolecrawl/restore.py",
     "src/rolecrawl/roles.py",
+    "src/rolecrawl/status.py",
     "src/rolecrawl/notify.py",
     "src/rolecrawl/export.py",
     "src/rolecrawl/templates/job-tracker.css",
@@ -273,6 +314,9 @@ paths = [
     "src/rolecrawl/check_look.py",
     "src/rolecrawl/fonts.py",
     "src/rolecrawl/look.py",
+    "src/rolecrawl/master_cv.py",
+    "src/rolecrawl/page_text.py",
+    "src/rolecrawl/pdf_pages.py",
     "src/rolecrawl/pdf_properties.py",
     "src/rolecrawl/pictures.py",
     "src/rolecrawl/preview.py",
@@ -290,6 +334,11 @@ paths = [
     "src/rolecrawl/theme.py",
     "tests/masters/*.html",
     "tests/pdfs/*.pdf",
+]
+defines = [
+    "files.NEEDED",    # what tools.toml cannot do without, among other lists
+    "systems.system",  # which browsers to look for
+    "typefaces.FONTS", # the folder of the shipped fonts, as a printed page names it
 ]
 
 [[area]]
@@ -335,6 +384,7 @@ checklist = "terminal-output.md"
 touches = "A command, an option, what a command prints, logs or asks"
 standards = "[clig.dev](https://clig.dev/), [NO_COLOR](https://no-color.org/), [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) on text applications"
 paths = [
+    "src/rolecrawl/after_update.py",
     "src/rolecrawl/answers.py",
     "src/rolecrawl/asking.py",
     "src/rolecrawl/cli.py",
@@ -351,7 +401,7 @@ calls = [
     "*log.error",
     "*log.exception",
 ]
-defines = ["common.TerminalFormatter"]
+defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.hint"]
 sentences = true
 sentences_elsewhere = ["src/rolecrawl/publish.py", "src/rolecrawl/systems.py"]
 

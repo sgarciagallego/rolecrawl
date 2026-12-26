@@ -1,4 +1,4 @@
-"""Tests for roles.py: restoring an archived role, with its status changed only from what it was."""
+"""Tests for roles.py: moving a role to the archive, the notes in its folder, and whether there is a board."""
 
 from __future__ import annotations
 
@@ -10,63 +10,17 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cards, common, draft, files, names, roles
+from rolecrawl import cards, files, listings, names, roles, saved_files
 
-from .support import CFG, TOP, held_files, one_day, only_in_cloud, own_state_folder, posix_only, vault_hashes
-
-
-class Restore(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        root = Path(self.tmp.name)
-        (root / "Roles").mkdir()
-        self.cfg = CFG | {"roles_dir": root / "Roles"}
-        self.folder = root / "Archive" / "Acme"
-        self.folder.mkdir(parents=True)
-        (self.folder / "Index.md").write_text('---\ncompany: "Acme"\nstatus: "Not applying"\n---\n', encoding="utf-8")
-
-    def test_a_restored_role_changes_status_only_from_the_one_it_had(self) -> None:
-        with mock.patch.object(draft, "set_status", wraps=draft.set_status) as set_status:
-            back = roles.restore(self.cfg, "acme")
-        set_status.assert_called_once_with(self.folder / "Index.md", "Shortlisted", only_from="Not applying")
-        self.assertIn('status: "Shortlisted"', (back / "Index.md").read_text(encoding="utf-8"))
-
-    def test_a_role_that_changed_as_it_was_restored_stays_in_the_archive(self) -> None:
-        with mock.patch.object(draft, "set_status", return_value=False), self.assertRaises(SystemExit):
-            roles.restore(self.cfg, "acme")
-        self.assertTrue(self.folder.exists())
-
-    def test_a_role_already_on_the_board_stops_a_restore_and_neither_is_changed(self) -> None:
-        on_board = self.cfg["roles_dir"] / "Acme"
-        on_board.mkdir()
-        (on_board / "Index.md").write_text('---\nstatus: "Applied"\n---\n', encoding="utf-8")
-        before = vault_hashes(self.folder.parent.parent)
-        with self.assertRaises(SystemExit) as stop:
-            roles.restore(self.cfg, "acme")
-        self.assertIn("already has Acme, so the archived one cannot be restored over it.", str(stop.exception))
-        self.assertIn("Rename or remove one of the two folders, then restore again.", str(stop.exception))
-        self.assertEqual(vault_hashes(self.folder.parent.parent), before)
-
-    def test_a_role_held_open_by_another_program_stays_archived_as_it_was(self) -> None:
-        index = self.folder / "Index.md"
-        with held_files(None), self.assertRaises(SystemExit) as stop:
-            roles.restore(self.cfg, "acme")
-        self.assertIn("Acme could not be moved back: a file in it is open in another program.", str(stop.exception))
-        self.assertIn("restore again", str(stop.exception))
-        self.assertIn('status: "Not applying"', index.read_text(encoding="utf-8"))  # the status it had, put back
-        self.assertEqual(list((self.folder.parent.parent / "Roles").iterdir()), [])
-
-    def test_off_windows_a_refused_restore_is_a_real_permission_error(self) -> None:
-        with held_files(None, windows=False), self.assertRaises(PermissionError):
-            roles.restore(self.cfg, "acme")
-        self.assertTrue(self.folder.exists())
-
-    def test_a_role_held_for_a_moment_is_restored_once_it_is_let_go(self) -> None:
-        with held_files(3):
-            back = roles.restore(self.cfg, "acme")
-        self.assertIn('status: "Shortlisted"', (back / "Index.md").read_text(encoding="utf-8"))
-        self.assertFalse(self.folder.exists())
+from .support import (
+    CFG,
+    TOP,
+    held_files,
+    one_day,
+    only_in_cloud,
+    own_state_folder,
+    posix_only,
+)
 
 
 class Archive(unittest.TestCase):
@@ -115,7 +69,7 @@ class Archive(unittest.TestCase):
         self.enterContext(one_day())
         archive = roles.archive_dir(self.cfg)
         (archive / "Acme" / "x").mkdir(parents=True)
-        (archive / f"Acme ({common.today()})" / "x").mkdir(parents=True)
+        (archive / f"Acme ({saved_files.today()})" / "x").mkdir(parents=True)
         with held_files(None) as clock, self.assertRaises(PermissionError) as stop:
             roles.archive(self.cfg, self.folder)
         self.assertNotIsInstance(stop.exception, roles.BusyError)
@@ -202,12 +156,12 @@ class StubsBesideRoleFolders(unittest.TestCase):
 
     def test_the_commands_that_walk_role_notes_never_read_or_write_a_stub(self) -> None:
         self.enterContext(one_day())
-        from rolecrawl import calibrate, changes, common, liveness, publish
+        from rolecrawl import calibrate, changes, liveness, publish
 
         before = [p.read_text(encoding="utf-8") for p in self.stubs]
         self.assertEqual(roles.index_notes(self.cfg), [self.roles / "Acme, Engineer" / "Index.md"])
         self.assertEqual(
-            publish.known_roles(self.cfg), {"https://a/1", common.key({"co": "Acme", "title": "Engineer"})}
+            publish.known_roles(self.cfg), {"https://a/1", listings.key({"co": "Acme", "title": "Engineer"})}
         )
         self.assertIsNone(publish.tracked_as(self.cfg, {"url": "https://jobs.example.com/a/0", "co": "", "title": "x"}))
         liveness.check(self.cfg, [], {})
@@ -531,7 +485,7 @@ class WhetherThereIsABoard(unittest.TestCase):
 
     def has_run(self) -> None:
         """A run has remembered adverts. It wrote its note in the tracker folder then."""
-        common.save_state("seen.json", ["https://example.com/1"])
+        saved_files.save_state("seen.json", ["https://example.com/1"])
 
     def stopped(self, preview: bool = False) -> roles.VaultAwayStop:
         with self.assertRaises(roles.VaultAwayStop) as stop:

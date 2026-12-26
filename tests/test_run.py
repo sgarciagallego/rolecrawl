@@ -21,8 +21,9 @@ from unittest import mock
 from rolecrawl import (
     binned,
     changes,
-    common,
+    collect,
     direct,
+    evidence_file,
     export,
     files,
     layout,
@@ -33,7 +34,10 @@ from rolecrawl import (
     review,
     roles,
     run,
+    saved_files,
     ui,
+    web,
+    work_marks,
 )
 
 from .support import CFG, Trace, fixture_vault, listing, own_state_folder, second_writer_after, vault_hashes
@@ -95,7 +99,7 @@ class WaitingForTheNetwork(unittest.TestCase):
             mock.patch("sys.stderr", mock.Mock(isatty=lambda: terminal)),
             mock.patch.object(run, "setup_logging"),  # it would ask the stand-in stderr for its file
             mock.patch.object(run, "config", return_value=CFG),
-            mock.patch.object(run, "unfilled_evidence", return_value=[]),
+            mock.patch.object(evidence_file, "unfilled_evidence", return_value=[]),
             mock.patch("rolecrawl.roles.flat_notes", return_value=[]),
             mock.patch("sys.argv", ["rolecrawl run", *options]),
             self.assertRaises(SystemExit) as stop,
@@ -206,7 +210,6 @@ class Pipeline:
             "end_work": mock.Mock(),
             "setup_logging": t.fake("setup_logging"),
             "config": t.fake("config", self.cfg),
-            "unfilled_evidence": t.fake("unfilled_evidence", self.placeholders),
             "network_problem": t.fake("network_problem", self.network),
             "attended": t.fake("attended", False),
             "discovery_due": t.fake("discovery_due", self.due),
@@ -233,6 +236,11 @@ class Pipeline:
             "roles.flat_notes": (roles, "flat_notes", t.fake("flat_notes", self.flat)),
             "layout.refresh_documents": (layout, "refresh_documents", t.fake("refresh_documents")),
             "binned.empty": (binned, "empty", t.fake("binned.empty")),
+            "unfilled_evidence": (
+                evidence_file,
+                "unfilled_evidence",
+                t.fake("unfilled_evidence", self.placeholders),
+            ),
             "changes.load": (changes, "load", t.fake("changes.load", {})),
             "changes.flag_edited": (changes, "flag_edited", t.fake("changes.flag_edited", ["Bolt"])),
             "changes.remember": (changes, "remember", t.fake("changes.remember")),
@@ -607,7 +615,7 @@ class PipelineSteps(unittest.TestCase):
         going: list[str] = []
 
         def look() -> None:
-            going.append(common.work_on("run"))
+            going.append(work_marks.work_on("run"))
             raise KeyboardInterrupt
 
         with (
@@ -628,7 +636,7 @@ class PipelineSteps(unittest.TestCase):
         full = OSError(errno.ENOSPC, "No space left on device")
         for saved, fails, why in (
             ("{}", full, "No space left on device"),
-            ("{}", common.DamagedError(state / "companies.json"), "companies.json"),
+            ("{}", saved_files.DamagedError(state / "companies.json"), "companies.json"),
             ("{", None, "discover_last.json"),
             ('{"date": "yesterday"}', None, "yesterday"),
         ):
@@ -727,7 +735,7 @@ class PipelineSteps(unittest.TestCase):
             with self.subTest(option), tempfile.TemporaryDirectory() as tmp:
                 away = Path(tmp) / "Notes"
                 own_state_folder(self)
-                common.save_state("seen.json", ["https://example.com/1"])  # a run has been here before
+                saved_files.save_state("seen.json", ["https://example.com/1"])  # a run has been here before
                 p = Pipeline(tmp, vault=str(away), tracker_dir=away)
                 p.cfg["roles_dir"] = away / "Roles"
                 p.run(option)
@@ -739,7 +747,7 @@ class PipelineSteps(unittest.TestCase):
     def test_a_vault_that_goes_while_the_adverts_are_downloaded_costs_no_review(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             own_state_folder(self)
-            common.save_state("seen.json", ["https://example.com/1"])
+            saved_files.save_state("seen.json", ["https://example.com/1"])
             p = Pipeline(tmp, vault=str(Path(tmp) / "Notes"), tracker_dir=Path(tmp) / "Notes")
             p.cfg["roles_dir"].rmdir()
             p.cfg["roles_dir"] = Path(tmp) / "Notes" / "Roles"
@@ -754,7 +762,7 @@ class PipelineSteps(unittest.TestCase):
     def test_a_vault_that_goes_during_a_run_keeps_the_roles_it_found_for_the_next(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             own_state_folder(self)
-            common.save_state("seen.json", ["https://example.com/1"])
+            saved_files.save_state("seen.json", ["https://example.com/1"])
             p = Pipeline(tmp, vault=str(Path(tmp) / "Notes"))
             p.cfg["roles_dir"].rmdir()
             p.cfg |= {"roles_dir": Path(tmp) / "Notes" / "Roles", "tracker_dir": Path(tmp) / "Notes"}
@@ -1123,37 +1131,37 @@ class OneRunAtATime(unittest.TestCase):
         self.assertFalse(away.exists())
 
     def test_an_unattended_run_that_stops_for_another_says_so_without_an_alert(self) -> None:
-        work = common.start_work("run")
+        work = work_marks.start_work("run")
         assert work is not None
-        self.addCleanup(common.end_work, work)
+        self.addCleanup(work_marks.end_work, work)
         self.assertIn("A run is already going", self.stopped())
         self.alert.assert_not_called()
 
     def test_a_run_that_hangs_is_told_of_once_with_what_to_do(self) -> None:
         for told in (1, 2):  # a second run that hangs is told of too
-            work = common.start_work("run")
+            work = work_marks.start_work("run")
             assert work is not None
-            began = time.time() - common.HUNG_AFTER - told
-            os.utime(common._work_file("run"), (began, began))
+            began = time.time() - work_marks.HUNG_AFTER - told
+            os.utime(work_marks._work_file("run"), (began, began))
             for _ in range(3):
                 self.assertIn(f"end process {os.getpid()}", self.stopped())
             self.assertEqual(self.alert.call_count, told)
-            common.end_work(work)
+            work_marks.end_work(work)
 
     def test_the_process_named_is_right_after_a_run_with_a_longer_number_was_cut_off(self) -> None:
-        common._work_file("run").parent.mkdir(parents=True, exist_ok=True)
-        common._work_file("run").write_bytes(b"1812345")
+        work_marks._work_file("run").parent.mkdir(parents=True, exist_ok=True)
+        work_marks._work_file("run").write_bytes(b"1812345")
         with mock.patch.object(os, "getpid", return_value=3121):
-            work = common.start_work("run")
+            work = work_marks.start_work("run")
         assert work is not None
-        self.addCleanup(common.end_work, work)
-        began = time.time() - common.HUNG_AFTER - 1
-        os.utime(common._work_file("run"), (began, began))
-        self.assertIn("end process 3121,", common.hung_run()[0])
+        self.addCleanup(work_marks.end_work, work)
+        began = time.time() - work_marks.HUNG_AFTER - 1
+        os.utime(work_marks._work_file("run"), (began, began))
+        self.assertIn("end process 3121,", work_marks.hung_run()[0])
 
     def test_a_preview_without_reviews_holds_up_no_run(self) -> None:
         def another(_: object) -> None:
-            self.assertEqual(common.work_on("run"), "")
+            self.assertEqual(work_marks.work_on("run"), "")
 
         with mock.patch("sys.argv", ["run", "--no-review"]), mock.patch.object(run, "whole_run", side_effect=another):
             run.main()
@@ -1174,7 +1182,7 @@ class OneRunAtATime(unittest.TestCase):
         with (
             mock.patch("sys.argv", ["run"]),
             mock.patch("time.sleep"),
-            mock.patch.object(common, "start_work", side_effect=[None, 7]),
+            mock.patch.object(work_marks, "start_work", side_effect=[None, 7]),
             mock.patch.object(run, "end_work"),
             mock.patch.object(run, "whole_run") as whole,
         ):
@@ -1182,7 +1190,7 @@ class OneRunAtATime(unittest.TestCase):
         whole.assert_called_once()
 
     def test_a_second_run_stops_with_a_message(self) -> None:
-        work = common.start_work("run")
+        work = work_marks.start_work("run")
         assert work is not None
         with (
             mock.patch("sys.argv", ["run"]),
@@ -1194,7 +1202,7 @@ class OneRunAtATime(unittest.TestCase):
                 run.main()
             whole.assert_not_called()
             report.assert_not_called()
-            common.end_work(work)
+            work_marks.end_work(work)
             run.main()
             run.main()  # a run that ended leaves nothing in the way
         self.assertEqual(whole.call_count, 2)
@@ -1204,7 +1212,8 @@ class SharedFilesInARun(unittest.TestCase):
     """What a run saves at its end keeps what another process saved while it was reviewing."""
 
     def test_remembering_the_batch_keeps_adverts_another_process_saw_meanwhile(self) -> None:
-        from rolecrawl.common import key, load_state, update_state
+        from rolecrawl.listings import key
+        from rolecrawl.saved_files import load_state, update_state
 
         own_state_folder(self)
         update_state("seen.json", lambda now: [*now, "https://example.com/added-by-hand"], [])
@@ -1514,13 +1523,58 @@ class LostNetwork(unittest.TestCase):
             "Check your internet connection, then run this again. Nothing was changed.",
         )
 
-    def test_a_day_with_no_advert_anywhere_is_not_called_a_lost_network(self) -> None:
-        with (
-            mock.patch.object(run, "tracked_boards", return_value=[]),
-            mock.patch.object(run, "collect", return_value=([], {"ashby:acme": {"count": 0, "ok": True}})),
-            self.assertRaisesRegex(SystemExit, "every job board and feed answered"),
+    def test_with_no_advert_it_is_said_how_many_refused_and_how_many_gave_no_answer(self) -> None:
+        until = datetime(2026, 12, 26, 18, 44, 30).timestamp()
+        refused: dict[str, Any] = {"ok": False, "why": web.Refusal.REFUSED}
+        away: dict[str, Any] = {"ok": False, "why": web.Refusal.UNREACHED}
+        busy: dict[str, Any] = {"ok": False, "why": web.Refusal.BUSY, "until": until}
+        for each, said in (
+            (
+                [refused] * 5,
+                "5 of 5 job boards and feeds refused to answer. Nothing was changed. Run this again later.",
+            ),
+            (
+                [refused] * 3 + [away] * 7,
+                (
+                    "3 of 10 job boards and feeds refused to answer and 7 gave no answer. Nothing was changed. "
+                    "Run this again later."
+                ),
+            ),
+            (
+                [refused, away, busy, {"ok": True}],
+                (
+                    "1 of 4 job boards and feeds refused to answer, 1 gave no answer and 1 asked rolecrawl to wait, the "
+                    "longest until 18:45 on 26 December. Nothing was changed. Run this again then."
+                ),
+            ),
         ):
-            run.collect_listings(CFG, None)
+            health: dict[str, dict[str, Any]] = {f"ashby:{n}": h for n, h in enumerate(each)}
+            with self.subTest(said):
+                self.assertEqual(collect.network_fault([], health), "")
+                self.assertEqual(collect.none_came_in(health), f"No advert came in: {said}")
+
+    def test_a_day_with_no_advert_anywhere_is_not_called_a_lost_network(self) -> None:
+        busy = {"ok": False, "why": web.Refusal.BUSY}
+        until = datetime(2026, 12, 26, 18, 44, 30).timestamp()
+        for health, said in (
+            ({"ok": True}, "though the job boards and feeds were reached. Nothing was changed. Try again later."),
+            (busy, "1 of 1 job boards and feeds asked rolecrawl to wait. Nothing was changed. Run this again later."),
+            (
+                busy | {"until": until, "asked": False},
+                (
+                    "1 of 1 job boards and feeds asked rolecrawl to wait, the longest until 18:45 on 26 December. "
+                    "Nothing was changed. Run this again then."
+                ),
+            ),
+        ):
+            with (
+                self.subTest(health),
+                mock.patch.object(run, "tracked_boards", return_value=[]),
+                mock.patch.object(run, "collect", return_value=([], {"ashby:acme": {"count": 0} | health})),
+                self.assertRaises(SystemExit) as stop,
+            ):
+                run.collect_listings(CFG, None)
+            self.assertTrue(str(stop.exception.code).endswith(said), stop.exception.code)
 
 
 class SourceHealth(unittest.TestCase):
@@ -1552,10 +1606,15 @@ class SourceHealth(unittest.TestCase):
             told.call_args.args[1], "The run finished. Some sources gave no adverts: the run note says more."
         )
 
-    def note(self, **boards: tuple[int, str]) -> tuple[dict[str, Any], str]:
-        """The health of a run, and its note's lines, with `boards`: for each platform 50, so many not read for a reason."""
+    def note(self, rests: dict[str, float] | None = None, **boards: tuple[int, str]) -> tuple[dict[str, Any], str]:
+        """The health of a run, and its note's lines, with `boards`: for each platform 50, so many not read for a reason.
+
+        `rests` has until when a job board's site asked to be left alone.
+        """
         health = {
-            f"{ats}:{n}": {"count": 0, "ok": False, "why": why} if n < unread else {"count": 1, "ok": True}
+            f"{ats}:{n}": {"count": 0, "ok": False, "why": why, "until": (rests or {}).get(f"{ats}:{n}", 0.0)}
+            if n < unread
+            else {"count": 1, "ok": True}
             for ats, (unread, why) in boards.items()
             for n in range(50)
         }
@@ -1569,6 +1628,7 @@ class SourceHealth(unittest.TestCase):
             smartrecruiters=(50, "robots.txt says no"),
             ashby=(10, "not there"),
             lever=(4, "no answer"),
+            breezy=(50, "refused to answer"),
         )
         for line in (
             "| Source | Checked | Adverts | Not read |",
@@ -1577,9 +1637,37 @@ class SourceHealth(unittest.TestCase):
             "- SmartRecruiters, 50 of 50: its robots.txt lets no automated reader in, so rolecrawl leaves it alone.",
             "- Ashby, 10 of 50: the job board is not there. The company closed, moved or renamed it.",
             "- Lever, 4 of 50: no answer. The next run asks these first.",
+            "- Breezy, 50 of 50: the site refused to answer rolecrawl. The next run asks these first.",
         ):
             self.assertIn(line, note.splitlines())
-        self.assertEqual(publish.missed_in_words(found), ["41 of the 50 Workday job boards could not be read"])
+        self.assertEqual(
+            publish.missed_in_words(found),
+            ["50 of the 50 Breezy job boards could not be read", "41 of the 50 Workday job boards could not be read"],
+        )
+        self.assertTrue(
+            note.startswith("**Breezy was not read.** All 50 of its job boards refused to answer. "), note[:200]
+        )
+
+    def test_a_platform_that_was_asked_to_wait_names_its_boards_and_when_the_longest_rest_is_over(self) -> None:
+        busy = "asked for fewer requests"
+        early, late = (datetime(2026, 12, 26, hour, 44, 30).timestamp() for hour in (9, 18))
+        for boards, which in ((3, "0, 1 and 2"), (41, "0, 1, 10, 11, 12, ")):
+            _, note = self.note({"workday:0": early, "workday:1": late}, workday=(boards, busy))
+            (line,) = [line for line in note.splitlines() if line.startswith(f"- Workday, {boards} of 50: ")]
+            with self.subTest(boards):
+                self.assertIn(
+                    ": the site asked for fewer requests. The next run asks first those whose time is over, "
+                    f"the last at 18:45 on 26 December: {which}",
+                    line,
+                )
+                self.assertTrue(line.endswith(" and 21 more." if boards > 20 else " and 2."), line)
+        self.assertTrue(
+            note.splitlines()[0].endswith(
+                "Their adverts are missing from this run. The next run asks them first. "
+                "One whose site asked for a longer wait comes later, the last at 18:45 on 26 December."
+            ),
+            note.splitlines()[0],
+        )
 
     def test_a_platform_that_was_mostly_not_read_opens_the_note_and_is_in_the_alert(self) -> None:
         found, note = self.note(workable=(50, "asked for fewer requests"), lever=(2, "no answer"))
@@ -1602,9 +1690,9 @@ class SourceHealth(unittest.TestCase):
                 self.assertNotIn("not read.**", note)
 
     def test_every_reason_and_every_platform_has_its_words(self) -> None:
-        from rolecrawl import collect, names
+        from rolecrawl import ats, names
 
-        never = {common.Refusal.NONE, common.Refusal.NOT_WEB, common.Refusal.NOT_PUBLIC, common.Refusal.TOO_LONG}
-        self.assertEqual(set(publish.NOT_READ), set(common.Refusal) - never)
-        self.assertEqual(set(publish.BOARDS_DID), {str(why) for why in common.FOR_NOW})
-        self.assertEqual(set(names.PLATFORMS), {*collect.READERS, "careers"})
+        never = {web.Refusal.NONE, web.Refusal.NOT_WEB, web.Refusal.NOT_PUBLIC, web.Refusal.TOO_LONG}
+        self.assertEqual(set(publish.NOT_READ), set(web.Refusal) - never)
+        self.assertEqual(set(publish.BOARDS_DID), {str(why) for why in web.FOR_NOW})
+        self.assertEqual(set(names.PLATFORMS), {*ats.READERS, "careers"})

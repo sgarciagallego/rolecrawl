@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import errno
 import io
-import logging
 import os
 import stat
 import sys
@@ -21,20 +20,21 @@ from unittest import mock
 from rolecrawl import (
     ai,
     cards,
-    common,
     draft,
     files,
     headings,
     layout,
-    liveness,
     llm,
     publish,
     restructure,
     review,
     roles,
     run,
+    saved_files,
     spent,
     undo,
+    unfinished_notes,
+    vault_files,
 )
 
 from .support import CFG, listing
@@ -234,7 +234,7 @@ class SomebodyTypingAtThatMoment(unittest.TestCase):
             ),
             "a property": (
                 self.index,
-                lambda: liveness.change_field(self.index, "listing", "Closed"),
+                lambda: vault_files.change_field(self.index, "listing", "Closed"),
                 'listing: "Closed"',
             ),
         }
@@ -277,7 +277,7 @@ class SomebodyTypingAtThatMoment(unittest.TestCase):
                     files.write_text(self.index, INDEX.replace("Shortlisted", status) + MINE * len(left))
 
             with self.subTest(what), mock.patch.object(files, "write_private", side_effect=saved):
-                with contextlib.suppress(common.NoteChangedError):
+                with contextlib.suppress(vault_files.NoteChangedError):
                     self.assertFalse(draft.set_status(self.index, "Ready to apply", only_from="Drafting"))
                 self.assertEqual(cards.known(self.home.name), known)
 
@@ -300,11 +300,11 @@ class SomebodyTypingAtThatMoment(unittest.TestCase):
 
     def test_a_note_that_changes_every_time_is_left_alone_with_an_error(self) -> None:
         files.write_text(self.index, INDEX)
-        with self.typed(self.index, times=99), self.assertRaises(common.NoteChangedError):
-            liveness.change_field(self.index, "listing", "Closed")
+        with self.typed(self.index, times=99), self.assertRaises(vault_files.NoteChangedError):
+            vault_files.change_field(self.index, "listing", "Closed")
         text = self.index.read_text(encoding="utf-8")
-        self.assertEqual(text, INDEX + MINE * common.CHANGE_TRIES)
-        self.assertEqual(common._saved_texts(), [])
+        self.assertEqual(text, INDEX + MINE * vault_files.CHANGE_TRIES)
+        self.assertEqual(unfinished_notes._saved_texts(), [])
 
     def test_a_note_that_has_gone_is_not_made_again(self) -> None:
         with self.assertRaises(FileNotFoundError):
@@ -362,7 +362,7 @@ class ARoleThatMovesWhileTheBoardIsRead(unittest.TestCase):
                 home.with_name("Away").rename(home)
 
     def test_a_role_renamed_before_its_note_is_changed_is_left_for_the_next_run(self) -> None:
-        home, change = self.cfg["roles_dir"], common.change_note
+        home, change = self.cfg["roles_dir"], vault_files.change_note
 
         def renamed(path: Path, *args: Any, **more: Any) -> bool:
             if path.parent == home / "Bolt" and path.parent.exists():
@@ -373,7 +373,7 @@ class ARoleThatMovesWhileTheBoardIsRead(unittest.TestCase):
             self.assertEqual(layout.refresh_documents(self.cfg), 2)
         self.assertEqual(sorted(p.name for p in home.iterdir()), ["Acme", "Cog", "Zinc"])
         with roles.left_if_gone(self.cfg):
-            liveness.change_field(home / "Bolt" / "Index.md", "listing", "Closed")
+            vault_files.change_field(home / "Bolt" / "Index.md", "listing", "Closed")
 
     @unittest.skipIf(sys.platform == "win32", "making a link there needs a right that few have")
     def test_a_link_to_nothing_is_an_error_in_the_end_and_never_a_wait_for_good(self) -> None:
@@ -394,7 +394,7 @@ class ASavedFileThatIsDamaged(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        patch = mock.patch.object(common, "saved", side_effect=lambda name: self.folder / name)
+        patch = mock.patch.object(saved_files, "saved", side_effect=lambda name: self.folder / name)
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -409,17 +409,17 @@ class ASavedFileThatIsDamaged(unittest.TestCase):
         ):
             with self.subTest(name, text=text[:20]):
                 (self.folder / name).write_text(text, encoding="utf-8")
-                with self.assertRaises(common.DamagedError) as stop:
-                    common.load_state(name, default)
+                with self.assertRaises(saved_files.DamagedError) as stop:
+                    saved_files.load_state(name, default)
                 said = str(stop.exception)
                 self.assertIn(f"{name} is damaged and cannot be read, so this stopped. Put back a copy of it", said)
                 self.assertIn(costs, said)
                 self.assertNotIn(str(self.folder), stop.exception.summary)  # it goes in an alert
 
     def test_a_whole_file_or_none_is_read_as_before(self) -> None:
-        self.assertEqual(common.load_state("seen.json", ["none"]), ["none"])
+        self.assertEqual(saved_files.load_state("seen.json", ["none"]), ["none"])
         (self.folder / "seen.json").write_text('["a"]', encoding="utf-8")
-        self.assertEqual(common.load_state("seen.json", []), ["a"])
+        self.assertEqual(saved_files.load_state("seen.json", []), ["a"])
 
     def test_the_text_is_on_the_disk_before_the_file_takes_its_name(self) -> None:
         # Without it, a computer that loses its power can keep the new name and not the text: an empty file.
@@ -428,39 +428,8 @@ class ASavedFileThatIsDamaged(unittest.TestCase):
             mock.patch.object(files, "to_disk", side_effect=lambda f: steps.append(f"disk {Path(f.name).name}")),
             mock.patch.object(files, "replace", side_effect=lambda _, dst: steps.append(f"name {dst.name}")),
         ):
-            common.save_state("seen.json", ["a"])
+            saved_files.save_state("seen.json", ["a"])
         self.assertEqual(steps, ["disk .seen.json.tmp", "name seen.json"])
-
-
-class ALogOnAFullDisk(unittest.TestCase):
-    def logged(self, error: OSError) -> str:
-        """What reaches the screen when a line cannot be written to the log for this reason."""
-        shown = io.StringIO()
-        with tempfile.TemporaryDirectory() as tmp:
-            to_file = common.LogFile(Path(tmp) / "pipeline.log", encoding="utf-8")
-            self.addCleanup(to_file.close)
-            with mock.patch.object(to_file, "flush", side_effect=error), mock.patch.object(sys, "stderr", shown):
-                to_file.handle(logging.LogRecord("x", logging.INFO, "x.py", 1, "a line", None, None))
-            to_file.close()
-        return shown.getvalue()
-
-    def test_a_full_disk_shows_no_traceback_for_each_line(self) -> None:
-        self.assertEqual(self.logged(FULL), "")
-
-    def test_what_could_not_be_done_is_said_with_the_reason_in_a_line(self) -> None:
-        for formatter in (common.LOG_FORMAT, common.TerminalFormatter()):
-            for error, says in ((FULL, "The disk is full."), (ValueError("no"), "Traceback")):
-                with self.subTest(type(formatter).__name__, error=error):
-                    try:
-                        raise error
-                    except Exception:  # noqa: BLE001 - the two above
-                        record = logging.LogRecord("x", logging.ERROR, "x.py", 1, "not told", None, sys.exc_info())
-                    said = formatter.format(record)
-                    self.assertIn("not told\n" + says, said)
-                    self.assertEqual("Traceback" in said, says == "Traceback")
-
-    def test_any_other_error_is_shown_as_python_shows_it(self) -> None:
-        self.assertIn("Traceback", self.logged(OSError(errno.EIO, "broken")))
 
 
 class ASignInThatOllamaIsAskedFor(unittest.TestCase):

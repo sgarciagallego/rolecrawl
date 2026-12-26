@@ -1,4 +1,4 @@
-"""Tests for direct.py and collect.py: postings read straight from companies' own boards."""
+"""Tests for direct.py: the employer's own advert in place of a job board's, and what is known of companies that have none."""
 
 from __future__ import annotations
 
@@ -76,6 +76,36 @@ class DirectPostings(unittest.TestCase):
         probe.assert_called_once()
         self.assertEqual(h["platform"], "Join: x")
 
+    def test_a_company_is_written_down_as_missing_only_when_every_site_was_asked(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct, pace, sources
+
+        store: dict[str, Any] = {}
+
+        def board(entry: dict[str, str]) -> Any:
+            if resting and entry["ats"] == "lever" and "acme" in entry["slug"]:
+                pace.note_refused_by("api.lever.co")
+            raise sources.SourceDownError("https://api.lever.co/x")
+
+        def status(url: str) -> int | None:
+            if resting and "acme" in url:
+                pace.note_refused_by("join.com")
+            return None
+
+        for resting, written in ((True, {"bolt"}), (False, {"acme", "bolt"})):
+            jobs = [listing(src="himalayas", co="Acme"), listing(src="himalayas", co="Bolt")]
+            with (
+                self.subTest(resting=resting),
+                mock.patch.object(direct, "load_state", side_effect=store.get),
+                mock.patch.object(direct, "save_state", side_effect=store.__setitem__),
+                mock.patch.object(direct, "board", board),
+                mock.patch.object(direct, "status", status),
+            ):
+                self.assertEqual(direct.resolve(jobs, workers=1), jobs)
+                self.assertEqual(set(store["direct_misses.json"]), written)
+                self.assertEqual({co for co, h in store["board_only.json"].items() if h.get("probed")}, written)
+
     def test_run_note_text_from_boards_cannot_add_links(self) -> None:
         from rolecrawl.publish import md_text, md_url
 
@@ -85,7 +115,7 @@ class DirectPostings(unittest.TestCase):
     def test_hibob_board_reads_the_job_ad_feed(self) -> None:
         from unittest import mock
 
-        from rolecrawl import collect
+        from rolecrawl import ats, web
 
         feed = {
             "jobAdDetails": [
@@ -101,8 +131,8 @@ class DirectPostings(unittest.TestCase):
                 }
             ]
         }
-        with mock.patch.object(collect, "get_json", return_value=feed) as get:
-            (j,) = collect.board({"ats": "hibob", "slug": "acme"})
+        with mock.patch.object(web, "get_json", return_value=feed) as get:
+            (j,) = ats.board({"ats": "hibob", "slug": "acme"})
         self.assertEqual(get.call_args.kwargs["headers"], {"companyIdentifier": "acme"})
         self.assertEqual(j["url"], "https://acme.careers.hibob.com/jobs/e404548d-07b8-4d81-80d3-52f5f6686ba2")
         self.assertEqual((j["employment"], j["date"]), ("Permanent", "2026-12-10"))
@@ -127,7 +157,7 @@ class DirectPostings(unittest.TestCase):
     def test_a_careers_page_jobposting_becomes_a_listing(self) -> None:
         from unittest import mock
 
-        from rolecrawl import collect
+        from rolecrawl import careers_pages, web
 
         page = """<html><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [
             {"@type": "JobPosting", "title": "Frontend Engineer", "datePosted": "2026-12-10",
@@ -136,8 +166,8 @@ class DirectPostings(unittest.TestCase):
              "employmentType": "FULL_TIME", "url": "https://acme.test/jobs/1",
              "baseSalary": {"@type": "MonetaryAmount", "currency": "GBP", "value": {"minValue": 65000, "maxValue": 80000}},
              "description": "<p>React and TypeScript.</p>"}]}</script></html>"""
-        with mock.patch.object(collect, "get", return_value=page):
-            jobs = collect.careers_page("https://acme.test/careers")
+        with mock.patch.object(web, "get", return_value=page):
+            jobs = careers_pages.careers_page("https://acme.test/careers")
         self.assertEqual(len(jobs), 1)
         j = jobs[0]
         self.assertEqual(
@@ -152,7 +182,7 @@ class DirectPostings(unittest.TestCase):
     def test_careers_page_follows_job_links(self) -> None:
         from unittest import mock
 
-        from rolecrawl import collect, common
+        from rolecrawl import careers_pages, web
 
         listing_page = (
             '<a href="/jobs/frontend-engineer">Frontend Engineer</a><a href="https://other.test/jobs/x">x</a>'
@@ -160,40 +190,40 @@ class DirectPostings(unittest.TestCase):
         job_page = '<script type="application/ld+json">{"@type": "JobPosting", "title": "Frontend Engineer"}</script>'
         pages = {"https://acme.test/careers": listing_page, "https://acme.test/jobs/frontend-engineer": job_page}
         with (
-            mock.patch.object(collect, "get", side_effect=pages.get),
-            mock.patch.object(collect, "allowed", return_value=True),
-            mock.patch.object(collect, "fetch", side_effect=lambda u: common.Fetched(pages.get(u))),
+            mock.patch.object(web, "get", side_effect=pages.get),
+            mock.patch.object(web, "allowed", return_value=True),
+            mock.patch.object(web, "fetch", side_effect=lambda u: web.Fetched(pages.get(u))),
         ):
-            jobs = collect.careers_page("https://acme.test/careers", "Acme")
+            jobs = careers_pages.careers_page("https://acme.test/careers", "Acme")
         self.assertEqual([(j["co"], j["url"]) for j in jobs], [("Acme", "https://acme.test/jobs/frontend-engineer")])
 
     def test_a_job_link_that_leads_to_a_closed_site_keeps_the_others_and_reports_the_page_down(self) -> None:
         from unittest import mock
 
-        from rolecrawl import collect, common
+        from rolecrawl import careers_pages, sources, web
 
         page = "".join(f'<a href="/jobs/{n}">{n}</a>' for n in ("engineer-1", "engineer-2", "apply-3"))
         job_page = '<script type="application/ld+json">{"@type": "JobPosting", "title": "Frontend Engineer"}</script>'
         found = {
-            "https://acme.test/jobs/engineer-1": common.Fetched(job_page),
-            "https://acme.test/jobs/engineer-2": common.Fetched(None, common.Refusal.ROBOTS),
+            "https://acme.test/jobs/engineer-1": web.Fetched(job_page),
+            "https://acme.test/jobs/engineer-2": web.Fetched(None, web.Refusal.ROBOTS),
         }
         with (
-            mock.patch.object(collect, "get", return_value=page),
-            mock.patch.object(collect, "allowed", side_effect=lambda u: "apply" not in u),
-            mock.patch.object(collect, "fetch", side_effect=found.__getitem__),
+            mock.patch.object(web, "get", return_value=page),
+            mock.patch.object(web, "allowed", side_effect=lambda u: "apply" not in u),
+            mock.patch.object(web, "fetch", side_effect=found.__getitem__),
         ):
-            for refused in (common.Refusal.ROBOTS, *common.FOR_NOW):
-                found["https://acme.test/jobs/engineer-2"] = common.Fetched(None, refused)
-                with self.subTest(refused), self.assertRaises(collect.SourceDownError) as down:
-                    collect.careers_page("https://acme.test/careers", "Acme")
+            for refused in (web.Refusal.ROBOTS, *web.FOR_NOW):
+                found["https://acme.test/jobs/engineer-2"] = web.Fetched(None, refused)
+                with self.subTest(refused), self.assertRaises(sources.SourceDownError) as down:
+                    careers_pages.careers_page("https://acme.test/careers", "Acme")
                 self.assertEqual([j["url"] for j in down.exception.jobs], ["https://acme.test/jobs/engineer-1"])
-            found["https://acme.test/jobs/engineer-2"] = common.Fetched(None, common.Refusal.GONE)
-            self.assertEqual(len(collect.careers_page("https://acme.test/careers", "Acme")), 1)  # one dead link
+            found["https://acme.test/jobs/engineer-2"] = web.Fetched(None, web.Refusal.GONE)
+            self.assertEqual(len(careers_pages.careers_page("https://acme.test/careers", "Acme")), 1)  # one dead link
 
 
 class StatusChecks(unittest.TestCase):
-    """direct.status asks as politely as common.get: robots.txt, the site's gap, and a 429 waited out once."""
+    """direct.status asks as politely as web.get: robots.txt, the site's gap, and a 429 waited out once."""
 
     def setUp(self) -> None:
         forget_sites()
@@ -217,11 +247,11 @@ class StatusChecks(unittest.TestCase):
     def test_checks_on_one_site_are_spaced_by_its_crawl_delay(self) -> None:
         from unittest import mock
 
-        from rolecrawl import common, direct
+        from rolecrawl import connections, direct, web
 
-        common._robots["https://slow.example"] = (None, 1.0)
+        web._robots["https://slow.example"] = (None, 1.0)
         with (
-            mock.patch.object(common.NO_REDIRECT_OPENER, "open", return_value=self.answer(200)),
+            mock.patch.object(connections.NO_REDIRECT_OPENER, "open", return_value=self.answer(200)),
             mock.patch("time.sleep") as slept,
         ):
             direct.status("https://slow.example/a")
@@ -231,16 +261,16 @@ class StatusChecks(unittest.TestCase):
     def test_too_many_requests_waits_as_asked_once_then_the_site_is_left_alone(self) -> None:
         from unittest import mock
 
-        from rolecrawl import common, direct
+        from rolecrawl import connections, direct, web
 
-        common._robots["https://busy.example"] = (None, 0.0)
+        web._robots["https://busy.example"] = (None, 0.0)
         now = [1000.0]
         answers = [self.busy("2"), self.answer(200), self.busy("2")]
         with (
-            mock.patch.object(common.NO_REDIRECT_OPENER, "open", side_effect=answers) as asked,
+            mock.patch.object(connections.NO_REDIRECT_OPENER, "open", side_effect=answers) as asked,
             mock.patch("time.sleep", side_effect=lambda s: now.__setitem__(0, now[0] + s)),
             mock.patch("time.monotonic", side_effect=lambda: now[0]),
-            self.assertLogs("rolecrawl.common", "WARNING"),
+            self.assertLogs("rolecrawl.pace", "WARNING"),
         ):
             self.assertEqual(direct.status("https://busy.example/x"), 200)
             self.assertGreaterEqual(now[0], 1002)
@@ -332,6 +362,68 @@ class AFeedThatKeepsItsLink(unittest.TestCase):
         self.assertEqual((j["shape"], j["links"]), (" ", ["https://acme.example", "https://blog.acme.example"]))
         j, _ = self.resolved("remotive", feed, {"text": ""})  # the feed's text stays, and so do its headings
         self.assertEqual((j["text"], j["shape"]), ("The feed's short copy.", "#"))
+
+    def test_the_day_that_the_employer_says_the_advert_closes_comes_with_its_text(self) -> None:
+        self.assertEqual(self.resolved("remotive", None, {"closes": "2026-12-31"})[0]["closes"], "2026-12-31")
+        self.assertNotIn("closes", self.resolved("remotive")[0])
+
+    def test_the_employers_same_copy_the_next_day_is_no_edit_and_a_change_of_theirs_is(self) -> None:
+        from pathlib import Path
+        from unittest import mock
+
+        from rolecrawl import changes, roles
+
+        whole = {"src": "ashby", "co": "acme", "url": ASHBY, "text": "The employer's whole advert.", "pay": ""}
+        for said in ({"pay": "£60,000"}, {"title": "Frontend Engineer (m/f/d)"}, {"loc": "Remote"}):
+            with self.subTest(said):
+                j, _ = self.resolved("remotive", said, {"pay": "", "loc": "" if "loc" in said else "London"})
+                self.assertEqual({k: j[k] for k in said}, said)  # what the AI read
+                prints: dict[str, dict[str, str]] = {}
+                changes.remember([j | {"verdict": {"decision": "include"}}], prints)
+                tomorrow = listing(**whole | {"loc": "" if "loc" in said else "London"})
+                later = tomorrow | {"pay": "£70,000"}
+                self.assertEqual(changes.flag_edited([tomorrow], {ASHBY}, prints), [])
+                self.assertEqual(changes.flag_edited([later], {ASHBY}, prints), [later])
+                with (
+                    mock.patch.object(
+                        roles, "read_notes", return_value=[(Path("Acme"), f"---\nadvert: {ASHBY}\n---\n")]
+                    ),
+                    mock.patch.object(roles, "name_of", return_value="Acme"),
+                    mock.patch.object(changes, "change_field"),
+                ):
+                    told = [changes.mark_tracked({}, [copy], prints) for copy in (j, tomorrow, later)]
+                self.assertEqual(told, [[], [], ["Acme"]])
+
+    def test_the_copy_at_the_link_that_stays_is_the_one_known_as_the_version_before_read_it(self) -> None:
+        both = {"fingerprint_before": "feed"}, {"fingerprint_before": "employer"}
+        for src, before in (("remotive", "employer"), ("himalayas", "feed")):
+            self.assertEqual(self.resolved(src, *both)[0]["fingerprint_before"], before)
+
+    def test_a_posting_without_a_link_never_stands_in_for_the_feeds(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        feed, match = listing(src="remotive", url=HIMALAYAS), listing(src="ashby", url=ASHBY)
+        for there, found in (([match | {"url": ""}], None), ([match | {"url": ""}, match], match)):
+            with mock.patch.object(direct, "board", return_value=there):
+                self.assertEqual(direct.find_direct(feed)[0], found)
+
+    def test_an_advert_of_a_feed_that_moves_to_the_employers_link_is_paid_for_once(self) -> None:
+        from rolecrawl import changes
+
+        def feed(text: str) -> dict[str, Any]:
+            return listing(src="remotive", url=HIMALAYAS, text=text, pay="")
+
+        prints: dict[str, dict[str, str]] = {}
+        changes.remember([feed("Old words.") | {"verdict": {"decision": "exclude"}}], prints)
+        # The feed's words change, and by now the employer's job board is known
+        self.assertEqual(len(changes.flag_edited([feed("The feed's short copy.")], {HIMALAYAS}, prints)), 1)
+        j, _ = self.resolved("remotive")
+        changes.remember([j | {"verdict": {"decision": "exclude"}}], prints)
+        seen = {HIMALAYAS, ASHBY}
+        self.assertEqual(changes.flag_edited([feed("The feed's short copy.")], seen, prints), [])
+        self.assertEqual(len(changes.flag_edited([feed("New words.")], seen, prints)), 1)
 
     def test_the_feeds_same_copy_the_next_day_is_no_edit(self) -> None:
         from rolecrawl import changes

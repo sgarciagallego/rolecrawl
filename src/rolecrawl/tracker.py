@@ -22,8 +22,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import common, files, names, places, properties, roles, ui
-from .common import Config, config, write_note
+from . import files, names, places, properties, roles, saved_files, ui
+from .settings_file import Config, config
+from .vault_files import write_note
 
 # The board's columns, in order: names.py holds them, with who sets each.
 STATUSES = names.STATUSES
@@ -504,7 +505,7 @@ def css_stays(css: Path) -> str:
     """Why `tracker` leaves the snippet as it is, or "". Your own template replaces one you changed in the vault."""
     try:
         return "you changed it" if css_is_yours(css) and not own_template() else ""
-    except OSError:
+    except (OSError, SystemExit):  # files.find stops when the folder of your templates cannot be opened
         return "it cannot be read"
 
 
@@ -517,7 +518,7 @@ def css_is_earlier(css: Path) -> bool:
 
 def copy_css(css: Path) -> None:
     """Copy the vault's snippet to the backups, and say where."""
-    kept = common.BACKUPS / f"tracker-{datetime.now():%Y-%m-%d-%H%M%S}"
+    kept = saved_files.BACKUPS / f"tracker-{datetime.now():%Y-%m-%d-%H%M%S}"
     files.make_dir(kept)
     shutil.copy2(css, kept / css.name)
     ui.warn(f"You had changed {css.name} in the vault", f"a copy of it as it was is in {ui.short(kept)}")

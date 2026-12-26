@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import common, files, settings
+from rolecrawl import files, saved_files, settings, settings_file
 
 from .support import CFG, TEST_CONFIG, TOP, made_up_ai, own_state_folder
 
@@ -552,7 +552,7 @@ class Settings(unittest.TestCase):
         for how, c in settled.items():
             (o,) = settings.overlaps(c)
             self.assertEqual(o.how, how)
-            said[how] = f"{common.overlap_text(o)} {common.overlap_hint(o)}"
+            said[how] = f"{settings_file.overlap_text(o)} {settings_file.overlap_hint(o)}"
         self.assertIn("init, which offers to", said["remove"])
         self.assertNotIn("init", said["edit"])
         self.assertNotIn("init", said["unlisted"])
@@ -562,18 +562,21 @@ class Settings(unittest.TestCase):
     def test_a_command_says_it_once_and_a_log_never_quotes_the_entry(self) -> None:
         cfg = CFG | {"employment_types": ["contract"], "title_exclude": ["contract*"], "employment": ""}
         cfg |= {"core_title_exclude": [], "never": []}
-        with mock.patch.object(common, "_said_overlaps", set()), self.assertLogs("rolecrawl.common") as logs:
-            common.say_overlaps(cfg)
-            common.say_overlaps(cfg)
+        with (
+            mock.patch.object(settings_file, "_said_overlaps", set()),
+            self.assertLogs("rolecrawl.settings_file") as logs,
+        ):
+            settings_file.say_overlaps(cfg)
+            settings_file.say_overlaps(cfg)
         self.assertEqual(len(logs.output), 1)
         self.assertIn("title_exclude and employment_types disagree", logs.output[0])
         self.assertNotIn("contract*", logs.output[0])
         with (
-            mock.patch.object(common, "_said_overlaps", set()),
+            mock.patch.object(settings_file, "_said_overlaps", set()),
             mock.patch("sys.stderr.isatty", return_value=True, create=True),
             mock.patch("rolecrawl.ui.warn") as said,
         ):
-            common.say_overlaps(cfg)
+            settings_file.say_overlaps(cfg)
         self.assertIn('title_exclude has "contract*"', said.call_args.args[0])
 
     def test_a_watchlist_page_on_a_site_never_read_is_named_once_and_stops_nothing(self) -> None:
@@ -586,9 +589,12 @@ class Settings(unittest.TestCase):
         self.assertEqual(settings.problems(cfg), [])
         (said,) = settings.corrections(cfg)
         self.assertIn("watchlist: entry 2 (Firm 2) is skipped", said)
-        with mock.patch.object(common, "_said_corrections", set()), self.assertLogs("rolecrawl.common") as logs:
-            common.say_corrections(cfg)
-            common.say_corrections(cfg)
+        with (
+            mock.patch.object(settings_file, "_said_corrections", set()),
+            self.assertLogs("rolecrawl.settings_file") as logs,
+        ):
+            settings_file.say_corrections(cfg)
+            settings_file.say_corrections(cfg)
         self.assertEqual(len(logs.output), 1)
         self.assertIn("watchlist: entry 2 is skipped", logs.output[0])
         self.assertNotIn("Firm", logs.output[0])  # a log never quotes an entry
@@ -602,7 +608,7 @@ class Settings(unittest.TestCase):
                 self.assertNoLogs("rolecrawl", "WARNING"),
             ):
                 cfg = settings.load(before | older)
-                common.say_corrections(cfg)
+                settings_file.say_corrections(cfg)
                 said.assert_not_called()
 
     def test_both_settings_for_the_ai_give_one_warning_and_only_when_they_differ(self) -> None:
@@ -618,14 +624,14 @@ class Settings(unittest.TestCase):
         own_state_folder(self)
         with mock.patch("rolecrawl.ui.warn") as said, mock.patch("sys.stderr.isatty", create=True) as tty:
             tty.return_value = False  # a scheduled run: it is no one to ask, and leaves the question for a person
-            common.say_one_day(one)
+            settings_file.say_one_day(one)
             said.assert_not_called()
             tty.return_value = True
             for several in ("daily", "weekdays", ["Mon", "Thu"], ["Monday"]):  # "Monday" was written by hand
-                common.say_one_day(CFG_RAW | {"run_days": several})
+                settings_file.say_one_day(CFG_RAW | {"run_days": several})
             said.assert_not_called()
-            common.say_one_day(one)
-            common.say_one_day(one)
+            settings_file.say_one_day(one)
+            settings_file.say_one_day(one)
         said.assert_called_once()
         self.assertIn("Runs start on Mon only", said.call_args.args[0])
         self.assertIn('run_days = "weekdays"', said.call_args.args[1])
@@ -637,10 +643,10 @@ class Settings(unittest.TestCase):
         nowhere.name = os.devnull
         with mock.patch("rolecrawl.ui.warn") as said:
             with mock.patch("sys.stderr", nowhere):
-                common.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
+                settings_file.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
             said.assert_not_called()
             with mock.patch("sys.stderr.isatty", return_value=True, create=True):
-                common.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
+                settings_file.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
         said.assert_called_once()
 
     def test_the_notice_of_one_run_day_names_a_command_that_works_where_it_is_read(self) -> None:
@@ -651,22 +657,22 @@ class Settings(unittest.TestCase):
             own_state_folder(self)
             with (
                 self.subTest(in_the_container=here),
-                mock.patch("rolecrawl.schedule.in_image", return_value=here),
+                mock.patch("rolecrawl.systems.in_image", return_value=here),
                 mock.patch("sys.stderr.isatty", return_value=True, create=True),
                 mock.patch("rolecrawl.ui.warn") as said,
             ):
-                common.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
+                settings_file.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
                 self.assertIn(command, said.call_args.args[1])
                 self.assertNotIn(other, said.call_args.args[1])
 
     def test_a_folder_that_cannot_be_written_to_never_makes_the_question_come_back(self) -> None:
         own_state_folder(self)
         with (
-            mock.patch.object(common, "save_state", side_effect=PermissionError),
+            mock.patch.object(saved_files, "save_state", side_effect=PermissionError),
             mock.patch("sys.stderr.isatty", return_value=True, create=True),
             mock.patch("rolecrawl.ui.warn") as said,
         ):
-            common.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
+            settings_file.say_one_day(CFG_RAW | {"run_days": ["Mon"]})
         said.assert_not_called()
 
     def test_only_titles_in_plain_words_are_offered_as_searches(self) -> None:

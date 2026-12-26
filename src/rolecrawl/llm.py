@@ -39,9 +39,10 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import ai, ai_anthropic, ai_claude_code, ai_program, common, files, names, ui
-from .common import Config, StateBusyError, config, load_state, update_state
+from . import ai, ai_anthropic, ai_claude_code, ai_program, files, names, saved_files, systems, ui
+from .saved_files import StateBusyError, load_state, update_state
 from .settings import SETTINGS
+from .settings_file import Config, config
 
 MOST_REQUESTS = 12  # in one research call: each time the AI pauses and goes on, and one reminder to hand its answer in
 
@@ -237,7 +238,7 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str) ->
     again = provider.sign_in_short or (key and f"Put a key that works in {key}.")
     if provider.renewed and os.environ.get(provider.renewed):
         again = provider.renew_short
-    elif provider.renewed and files.in_image():  # nobody can sign in there: a token stands in for it
+    elif provider.renewed and systems.in_image():  # nobody can sign in there: a token stands in for it
         again = f"Put {provider.renewed} in .env on the server."
     named = {Fault.NO_KEY: key, Fault.SIGNED_OUT: again, Fault.NO_CREDIT: money, Fault.SPENT: money}
     words = SHORT.get(fault, "") if named.get(fault, "nothing to name") else ""
@@ -249,10 +250,10 @@ def keep(provider: ai.Provider, said: str) -> Path:
 
     It can quote anything, so nothing else repeats it. It is there for an error that rolecrawl does not know.
     """
-    file = common.LOGS / "ai-error.log"
+    file = saved_files.LOGS / "ai-error.log"
     if said:
         with suppress(OSError):  # the message that this is part of matters more
-            files.make_dir(common.LOGS)
+            files.make_dir(saved_files.LOGS)
             files.write_text(file, f"{datetime.now():%Y-%m-%d %H:%M}, {provider.label} ({provider.name}):\n\n{said}\n")
     return file
 
@@ -267,18 +268,49 @@ def spent(when: str | None = None) -> float:
     return float(log.get(when or month(), {}).get("usd", 0.0))
 
 
+EACH = ("input", "output", "cache_write", "cache_read")  # the four prices of a model
+COUNTED = (*EACH, "over", "times", "web_search")  # every number in data/models.toml that a cost is made of
+
+
 def prices(name: str) -> dict[str, Any]:
     """What one AI costs, by model, in US dollars for a million tokens, and `web_search` for a search (data/models.toml).
 
     Your own copy of the file is laid over the shipped one, so a model that was added since keeps its price. A line of
     yours that gives a model one number in place of its four prices is passed over, so no mistake there makes a paid AI free.
+    A price that is no number, such as one in quotes, stops with the model it is for: nothing could be counted with it.
     """
+    path, original = (ui.short(at / "data/models.toml") for at in (files.user_dir(), files.SHIPPED))
     shipped = files.read_toml(files.SHIPPED / "data/models.toml")["prices"].get(name, {})
     mine = files.reference("models")
     own = mine.get("prices", {}).get(name, {})
+    if not isinstance(own, dict):
+        raise SystemExit(
+            f"{path} has no table of prices for {name}. Start it with [prices.{name}], as in {original}, "
+            "or delete your copy to use that file instead."
+        )
     if name == "anthropic" and "models" in mine:  # a copy from when only Claude had prices here
+        if not isinstance(mine["models"], dict):
+            raise SystemExit(
+                f"{path} has a line models that is no table. Remove it, and put your prices of Claude under "
+                f"[prices.{name}], as in {original}."
+            )
         own = mine["models"] | ({"web_search": mine["web_search"]} if "web_search" in mine else {}) | own
+    for key, price in own.items():
+        one = {key: price} if key == "web_search" else price if isinstance(price, dict) else {}
+        if any(type(n) not in (int, float) for line, n in one.items() if line in COUNTED):
+            raise SystemExit(
+                f"{path} has a price that is not a number, for {key} of {name}. Write it as a number, without quotes."
+            )
     return dict(shipped | {key: price for key, price in own.items() if isinstance(price, dict) or key == "web_search"})
+
+
+def stop_without_prices(name: str) -> None:
+    """Refuse to ask an AI while your own copy of the prices has a mistake: its answer would be paid for, then lost."""
+    try:
+        prices(name)
+    except (OSError, SystemExit) as e:
+        short = f"Your own copy of the prices has a mistake. {files.program()} doctor names it."
+        raise UnavailableError(names.Reason(f"{e}", short)) from None
 
 
 DATED = re.compile(r"-\d{4}-?\d\d-?\d\d$")  # the day of a version, at the end of a model's name
@@ -298,7 +330,9 @@ def cost(usage: ai.Usage, name: str) -> float:
     models = {model: price for model, price in table.items() if isinstance(price, dict)}
     if not models:
         return also
-    dearest = max(models.values(), key=lambda price: float(price.get("output", 0)))
+    dear_first = sorted(models.values(), key=lambda price: float(price.get("output", 0)), reverse=True)
+    whole = [*(price for price in dear_first if price.keys() >= set(EACH)), dict.fromkeys(EACH, 0.0)]
+    dearest = whole[0] | dear_first[0]  # one of yours may leave some of the four out
     price = models.get(usage.model) or models.get(DATED.sub("", usage.model))
     price = price or models.get("default")  # `default` is in copies of the older file alone
     if not price and usage.model not in _no_price:
@@ -438,7 +472,7 @@ def count_call() -> bool:
                     f"usage.json in the state folder cannot be saved ({e.strerror or type(e).__name__}), so calls to "
                     "the AI cannot be counted. Check that rolecrawl may write to that folder, and that the disk has "
                     "room.",
-                    common.DISK_FULL.short if common.disk_full(e) else short,
+                    files.DISK_FULL.short if files.disk_full(e) else short,
                 )
             ) from e
         raise
@@ -663,6 +697,7 @@ def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
         return usable(saved(question), question.schema)
     if question.searches and not provider.web:
         raise explained(provider, ai.Failed(Fault.BLOCKED, ai.NO_WEB.format(provider.label)), question)
+    stop_without_prices(provider.name)
     asked = question
     for _ in range(MOST_REQUESTS):
         size = len(f"{asked.rules}{asked.context}{asked.prompt}".encode())
@@ -797,11 +832,15 @@ def signed_in(by: Chosen, wait: float = 20) -> bool | None:
 
 
 def signed_out(cfg: Config, steps: Iterable[str]) -> UnavailableError | None:
-    """Why these steps cannot be done, when an AI they need has no program, package, key or sign-in. It makes no call."""
+    """Why these steps cannot be done, when an AI they need has no program, package, key or sign-in. It makes no call.
+
+    So it is with a mistake in your own copy of the prices, as no answer could be counted.
+    """
     if saved:  # the demo's saved answers need no AI
         return None
     for by in asked_in(cfg, steps):
         try:
+            stop_without_prices(by.provider.name)
             signed_in(by)
         except ClaudeError as why:
             return why if isinstance(why, UnavailableError) else None

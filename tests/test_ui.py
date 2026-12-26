@@ -329,11 +329,11 @@ class Streams(unittest.TestCase):
     def test_a_terminal_log_line_has_a_mark_but_no_time_or_level(self) -> None:
         import logging
 
-        from rolecrawl import common
+        from rolecrawl import log_lines
 
         line = logging.LogRecord("rolecrawl.run", logging.WARNING, "", 0, "two sources down", None, None)
         with mock.patch.dict(os.environ, {"NO_COLOR": "1", "TERM": "dumb"}):
-            self.assertEqual(common.TerminalFormatter().format(line), "! two sources down")
+            self.assertEqual(log_lines.TerminalFormatter().format(line), "! two sources down")
 
     def test_rolecrawl_no_color_turns_colour_off_here_and_in_argparse_s_help(self) -> None:
         from rolecrawl import ui
@@ -347,7 +347,7 @@ class Streams(unittest.TestCase):
         import logging
         import tempfile
 
-        from rolecrawl import common
+        from rolecrawl import log_lines
 
         root = logging.getLogger()
         before = root.level, root.handlers[:]
@@ -357,7 +357,7 @@ class Streams(unittest.TestCase):
             try:
                 root.handlers.clear()
                 with mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}), contextlib.redirect_stderr(err):
-                    common.setup_logging(log)
+                    log_lines.setup_logging(log)
                     logging.getLogger("rolecrawl.run").info("collected 5 adverts")
                     logging.getLogger("rolecrawl.run").warning("two sources down")
                 for handler in root.handlers:
@@ -374,7 +374,7 @@ class Streams(unittest.TestCase):
         import logging
         import tempfile
 
-        from rolecrawl import common
+        from rolecrawl import log_lines
 
         root = logging.getLogger()
         before = root.level, root.handlers[:]
@@ -384,7 +384,7 @@ class Streams(unittest.TestCase):
                 try:
                     root.handlers.clear()
                     with mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}), mock.patch("sys.stderr", stderr):
-                        common.setup_logging(log)
+                        log_lines.setup_logging(log)
                         logging.getLogger("rolecrawl.run").info("collected 5 adverts")
                     for handler in root.handlers:
                         handler.flush()
@@ -553,7 +553,7 @@ class InOnePiece(unittest.TestCase):
         self.assertLessEqual(max(map(len, plain.splitlines())), 30)
 
     def test_a_path_with_spaces_in_a_stop_is_never_split(self) -> None:
-        from rolecrawl import common, ui
+        from rolecrawl import evidence_file, files, ui
 
         with tempfile.TemporaryDirectory(prefix="my  settings ") as folder:
             broken, encoded, missing = (
@@ -564,7 +564,7 @@ class InOnePiece(unittest.TestCase):
             stops: dict[Path, Callable[[], object]] = {
                 broken: lambda: files.read_toml(broken),
                 encoded: lambda: files.read_toml(encoded),
-                missing: lambda: common.read_evidence(missing),
+                missing: lambda: evidence_file.read_evidence(missing),
             }
             for path, stop in stops.items():
                 with self.assertRaises(SystemExit) as stopped:
@@ -879,9 +879,9 @@ class Bugs(unittest.TestCase):
         from pathlib import Path
         from unittest import mock
 
-        from rolecrawl import cli, common
+        from rolecrawl import cli, saved_files
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(common, "LOGS", Path(tmp)):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(saved_files, "LOGS", Path(tmp)):
             err = io.StringIO()
             with (
                 mock.patch.object(cli, "run", side_effect=KeyError("types")),
@@ -900,7 +900,7 @@ class Bugs(unittest.TestCase):
 
 class FullDisk(unittest.TestCase):
     def test_a_full_disk_says_so_and_is_never_called_a_bug(self) -> None:
-        from rolecrawl import cli, common, run
+        from rolecrawl import cli, files, run
 
         for code in (errno.ENOSPC, errno.EDQUOT):
             err = io.StringIO()
@@ -922,7 +922,7 @@ class FullDisk(unittest.TestCase):
             self.assertRaises(OSError),
         ):
             run.main()
-        told.assert_called_once_with(common.DISK_FULL)
+        told.assert_called_once_with(files.DISK_FULL)
 
 
 class CommandName(unittest.TestCase):

@@ -69,7 +69,7 @@ release-please looks for the commit of the last release on `main`. When that com
 
 ## 🔬 CI in detail
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request. It also runs every Wednesday at 06:11 UTC, so `main` is tested when nothing has changed. A new runner image or a Python point release can break it with no commit here. A pull request merges only once every job passes, but for the tests on macOS, which [are optional](#when-the-tests-fail-on-macos).
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request. It also runs every Wednesday at 06:11 UTC, so `main` is tested when nothing has changed. A new runner image or a Python point release can break it with no commit here. A pull request merges only once every job passes, but for the tests on macOS, which [are optional](#when-the-tests-fail-on-macos). A newer push to a pull request stops its older run. No push stops a run on `main`, as GitHub marks the commit of a stopped run as failed ([decision 0072](decisions/0072-every-run-on-main-finishes.md)).
 
 | Job | Checks |
 |---|---|
@@ -86,7 +86,7 @@ release-please looks for the commit of the last release on `main`. When that com
 - **Tests side by side.** `scripts/run_tests.py` runs up to four files of tests at once, each in a process of its own. A test that leaves something behind for another file stays hidden that way. So the job on Python 3.15 runs every test in one process, and so does `python3 -m unittest` ([decision 0069](decisions/0069-tests-run-side-by-side.md)).
 - **Two Pythons on macOS and Windows.** They are the oldest and the newest supported. The versions between them behave like their neighbours there, and Linux tests them. On Windows each has a job. On macOS both share one, one after the other, since GitHub often has no second Mac free ([decision 0069](decisions/0069-tests-run-side-by-side.md)). A failure on the first never stops the second.
 - **How an unnamed encoding becomes an error.** The macOS and Windows jobs set `PYTHONWARNDEFAULTENCODING=1` and `PYTHONWARNINGS=error::EncodingWarning`. From Python 3.15, UTF-8 is the default and the warning cannot fire. So the tests on the oldest Python carry this check. Once that is 3.15 or later, the check proves nothing.
-- **Three time limits on macOS and Windows.** A file of tests stops itself after 10 minutes, and names the test that was running. Should that fail, the step stops after 20 minutes. The job stops after 25 on Windows, and after 45 on macOS, which has a step for each Python. GitHub shows the job as failed after either of the first two, and as cancelled after the third. The step has twice the time of a file, so a file that starts last and hangs is still named. When a step that passes takes more than 8 minutes, look for what is slow, or raise all three and `OPTIONAL_MINUTES` in `scripts/audit.py`. A test keeps the first at 10 minutes or more, and each limit well below the next.
+- **Three time limits for the tests.** A file of tests stops itself after 10 minutes, and names the test that was running. On Linux with Python 3.15 one process runs the whole suite, and stops itself after 15. Should that fail, the step stops after 20 minutes. The job stops after 25, and after 45 on macOS, which has a step for each Python. GitHub shows the job as failed after either of the first two, and as cancelled after the third. The step has twice the time of a file, so a file that starts last and hangs is still named. A step that passes should take 8 minutes at most, or 12 as one process. When one takes more, look for what is slow, or raise all three limits and `OPTIONAL_MINUTES` in `scripts/audit.py`. A test keeps the first at 10 minutes or more, and each limit well below the next.
 - **A new system.** Add its runner to `ci.yml` and its `Operating System` classifier to `pyproject.toml` together. A test checks that they match.
 - **Only standard runners.** "The use of standard GitHub-hosted runners is free" in a public repository ([billing](https://docs.github.com/api/article/body?pathname=/en/billing/concepts/product-billing/github-actions)).
 
@@ -103,13 +103,15 @@ Most tests that fail only on macOS or Windows expect something that Linux alone 
 
 ### When the tests fail on macOS
 
-`Tests on macos-latest` runs on every pull request, and a pull request may merge without it. "During periods of high demand, jobs that run on macOS runners may take longer to start" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/reference/limits)). When GitHub has no Mac free, it cancels the job before its first step. [Decision 0032](decisions/0032-macos-tests-are-optional-for-merging.md) says why no merge waits for that. The run then shows as failed, so open the job to see which it was:
+`Tests on macos-latest` runs on every pull request, and a pull request may merge without it. "During periods of high demand, jobs that run on macOS runners may take longer to start" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/reference/limits)). When GitHub has no Mac free, it cancels the job before its first step, after about 15 minutes. [Decision 0032](decisions/0032-macos-tests-are-optional-for-merging.md) says why no merge waits for that.
+
+GitHub marks a commit as failed for a cancelled job as for a failed one. "Successful check statuses are `success`, `skipped`, and `neutral`" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). So check first that every other job passed: one that failed is a real failure, with or without a Mac. Then open the macOS job to see which it was:
 
 | The macOS job | What it means | What to do |
 |---|---|---|
 | Is still queued | No Mac is free yet | Merge without it |
 | Was cancelled, and has no steps | No Mac came free | Merge without it. To try again, re-run that job from the run's page, "up to 30 days after its initial run" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)) |
-| Was cancelled after its first step, by a newer push | Nothing about the code, unless one of its steps failed | Look at the newer run |
+| Was cancelled after its first step, by a newer push to the pull request | Nothing about the code, unless one of its steps failed | Look at the newer run |
 | Failed, or was cancelled at its limit of 45 minutes | The tests fail or hang on macOS | Read its log: the name of the step says which Python. Fix the cause in the same pull request. If `main` fails there too, open an issue, or use the audit's |
 
 After a merge, the weekly [repository audit](#what-counts-as-a-finding) reads the last macOS results on `main`. It keeps a failure in its issue until a later run passes. A release does not wait for macOS either. So before merging a release pull request, look at the last macOS result on `main`:
@@ -315,9 +317,11 @@ Some drift needs no commit: a setting changed in GitHub's interface, a workflow 
 | `repository` | Mondays at 07:23 | The two rulesets against [the settings below](#the-repositorys-settings), and private vulnerability reporting. Every workflow is active, and the scheduled runs of `ci.yml`, `codeql.yml` and `scorecard.yml` passed in the last 15 days. So did the tests on macOS, the last time they ran on `main`. Each audit job passed last time. No CodeQL alert is open, no Scorecard score is under its floor, and no Dependabot pull request has waited over 14 days. The `fedora-tools` group is left out, as it waits for Fedora |
 | `dependencies` | Mondays at 07:37 | No action a workflow uses is archived. The Claude Code pin is under 30 days behind, and CI tests every supported Python. The alias the review uses gives the model in `REVIEWED_MODELS`. The published images have no fixed critical or high vulnerability, and their provenance verifies |
 | `links` | The 2nd of each month at 07:41 | Every outside link in the written pages, apart from the decisions, answers and has not moved for good. A decision's sources are listed in [Sources](sources.md), which is checked. A quotation of 12 characters or more in the development pages and checklists is in the words of the next outside link on its line. Some sites refuse the audit (401, 403 or 429), fail after three tries or disallow it in robots.txt. The run's log lists them, and they are not reported |
-| `platforms` | Every day at 05:17 | A few real job boards on every platform, every job feed and the registry of companies can still be read. They give adverts, and on most job boards at least half of those have a title, a link, a place, a date and a text |
+| `platforms` | Every day at 05:17 | A few real job boards on every platform, every job feed and the registry of companies can still be read. They give adverts, and on most job boards at least half of those have a title, a link, a place, a date and a text. On three platforms the search for new companies still finds them |
 | `ratchets` | The 2nd of each month at 07:47 | Each of Ruff's five complexity limits fails one lower, so it sits at the worst function. The coverage floor is less than 2 points under the total |
 | `quarterly` | The 3rd of January, April, July and October at 07:53 | Checks nothing itself. It opens "Quarterly review, `<year>` Q`<n>`", assigned to the maintainer, with the checklist in `.github/audit/quarterly-review.md`. It fills in the day the last review was opened, or "none", and links that review if it is still open. It opens one issue a quarter, and never edits or closes it |
+
+GitHub can start a scheduled run hours after its time, so nothing may count on its hour. Do not take a late run for a missing one.
 
 Each audit is a subcommand, a job and a line of the schedule. The rules, such as `SCORECARD_FLOORS`, are constants in `scripts/audit.py`, so changing one is Ask tier.
 
@@ -325,7 +329,7 @@ Each audit is a subcommand, a job and a line of the schedule. The rules, such as
 
 | Part | Rule |
 |---|---|
-| The script | One file, `scripts/audit.py`, on the standard library. The links audit also uses rolecrawl's own guarded openers, in `common.py`. The platforms audit reads with `collect.py` itself |
+| The script | One file, `scripts/audit.py`, on the standard library. The links audit also uses rolecrawl's own guarded openers, in `web.py` and `connections.py`. The platforms audit reads with `collect.py` itself |
 | Isolation | It runs with `python3 -I`, so neither the environment nor the working folder adds to the import path |
 | Forks | Every job has `if: github.repository == 'sgarciagallego/rolecrawl'`, so none runs in a fork |
 | Permissions | None at the top of the workflow. Each job has `contents: read` and `issues: write`, and any other read it needs, with the reason beside it |
@@ -343,8 +347,8 @@ The table of audits says what each one checks. These rules settle the less obvio
 
 **Repository**
 
-- **A cancelled or skipped run counts as neither passed nor failed.** A push to `main` cancels CI's scheduled run, and tests the same code.
-- **An optional check is judged on its own,** by its last result in any run of `ci.yml` on `main`. A failure is a finding, and so is no result in 15 days. A job counts as soon as it ends, though the rest of its run still waits. A job that GitHub cancelled before its first step is no result, and nor is one that a newer push stopped. If its tests had failed on the older Python by then, it is a failure. One stopped at its time limit is a failure, shown as `timed_out`.
+- **A cancelled or skipped run counts as neither passed nor failed.** Someone stopped it, or it had nothing to do.
+- **An optional check is judged on its own,** by its last result in any run of `ci.yml` on `main`. A failure is a finding, and so is no result in 15 days. A job counts as soon as it ends, though the rest of its run still waits. When a run was tried more than once, every try counts, the newest first. A job that GitHub cancelled before its first step is no result, and nor is one that someone stopped. If its tests had failed on the older Python by then, it is a failure. One stopped at its time limit is a failure, shown as `timed_out`.
 - **Runs of a pull request are left out.** GitHub lists them by the name of their branch, so one from a fork's `main` would count as this repository's.
 - **A scheduled run of `ci.yml` that only optional checks kept from passing is not a finding.** If another job failed too, it is.
 - **An audit job is judged by its latest finished run,** among the last 100 runs of `audit.yml`.
@@ -366,7 +370,7 @@ The table of audits says what each one checks. These rules settle the less obvio
 - **One request at a time to each site,** at least a second apart, and up to eight sites at once. A longer `Crawl-delay` in robots.txt is kept, and a site that asks for over 30 seconds is listed instead.
 - **robots.txt is read first.** The audit never fetches an address it disallows, nor anything from a site whose robots.txt is out of reach.
 - **The user agent names the audit** and links to its script, so a site can see who is asking.
-- **It collects no adverts.** It is a tool for the pages, not part of rolecrawl, and it refuses the sites in `common.NEVER_READ`.
+- **It collects no adverts.** It is a tool for the pages, not part of rolecrawl, and it refuses the sites in `sites.NEVER_READ`.
 
 **Platforms**
 
@@ -374,6 +378,7 @@ The table of audits says what each one checks. These rules settle the less obvio
 - **Six job boards on each platform a day,** and others the next day, so no company is asked daily. Pinpoint has 15, as about half its companies turn readers away. The registry lists none on HiBob, so the two known ones there are asked every day.
 - **One job board that fails is not a finding.** A platform or a feed with no advert at all is one. So is a part, such as the date, that most of a platform's job boards no longer give.
 - **Most of a platform's job boards that stop partway are a finding.** The adverts that did come in would hide it.
+- **Three platforms are also read as the search for new companies reads them.** It has its own way for Greenhouse, Personio and Workday (`light` in `discover.py`). Up to three job boards of each are asked, of those that have just given a run every advert, with its place. It is a finding when all of them give nothing, or most give no place. One that turns the reader away is left out.
 - **A platform is listed in the log, and is not a finding, when nothing can be said of it.** Either none of its job boards is known, or the few that are known have no advert now.
 - **With the network out, it could not run.** It says so and exits 2, as any audit does.
 - **A platform in `CLOSED` is one that turns every reader away.** It is a finding when one of its job boards answers again, so that the guides can say so.

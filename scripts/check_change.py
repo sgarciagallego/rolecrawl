@@ -57,9 +57,10 @@ SRC = "src/rolecrawl/"
 # `/**` at the end stands for everything under a folder.
 #
 # Tests: the ones that check the checks, and tests/__init__.py, which keeps every test away from
-# the user's folders, the network and alerts. Weakening one of those loosens a rule for every later
-# change. Other tests are changed alongside the code they test in almost every fix, so changing one
-# is not Ask, or every fix would be; deleting one takes a check away, so that is (see tier()).
+# the user's folders, the network (with tests/no_network.py) and alerts. Weakening one of those
+# loosens a rule for every later change. Other tests are changed alongside the code they test in
+# almost every fix, so changing one is not Ask, or every fix would be; deleting one takes a check
+# away, so that is (see tier()).
 ASK_PATHS = (
     "src/rolecrawl/prompts/*",
     "src/rolecrawl/llm.py",
@@ -81,14 +82,32 @@ ASK_PATHS = (
     "scripts/*",
     "requirements/*",  # the hashed packages CI and the image install (decision 0004)
     "tests/__init__.py",
+    "tests/no_network.py",
     "tests/test_check_change.py",
     "tests/test_documentation.py",
     "tests/test_agent_setup.py",
     "tests/test_code_health.py",
     "tests/test_audit.py",  # the scheduled audits' rules (decision 0015)
 )
-# A feat touching one of these is Ask tier: it fetches from the network, or asks the user something.
-FETCHING = ("common.py", "collect.py", "direct.py", "discover.py", "liveness.py")
+# A feat touching one of these is Ask tier: it fetches from the network, says what may be fetched, or asks the user.
+FETCHING = (
+    "ats*.py",
+    "careers_pages.py",
+    "connections.py",
+    "collect.py",
+    "direct.py",
+    "discover.py",
+    "job_boards.py",
+    "job_feeds.py",
+    "liveness.py",
+    "one_advert.py",
+    "pace.py",
+    "robots.py",
+    "sites.py",
+    "sources.py",
+    "wanted_jobs.py",
+    "web.py",
+)
 ASKS_THE_USER = ("init.py",)
 # The schemas the AI answers in: a change to one is Ask tier, as a prompt is.
 SCHEMAS = (
@@ -123,7 +142,7 @@ TABLES = (
     ("src/rolecrawl/cli.py", "COMMANDS", "docs/commands.md"),
     ("src/rolecrawl/settings.py", "SETTINGS", "docs/configuration.md"),
     ("src/rolecrawl/names.py", "STATUSES", "docs/board-reference.md"),
-    ("src/rolecrawl/publish.py", "PROPERTIES", "docs/board-reference.md"),
+    ("src/rolecrawl/index_note.py", "PROPERTIES", "docs/board-reference.md"),
 )
 # release-please's pull request comes from this branch of this repository. It is opened with the
 # maintainer's personal token, so its author is the maintainer's login, and the author can't tell it apart:
@@ -321,7 +340,9 @@ def tier(change: Change) -> tuple[str, list[str]]:
         if len(modules) > 1:
             reasons.append(f"a feat across {len(modules)} modules")
         reasons += [
-            f"a feat in {p}, which fetches from the network" for p in change.paths if p.removeprefix(SRC) in FETCHING
+            f"a feat in {p}, which fetches or says what may be"
+            for p in change.paths
+            if matches(p.removeprefix(SRC), FETCHING)
         ]
         reasons += [f"a feat in {p}, which asks the user" for p in change.paths if p.removeprefix(SRC) in ASKS_THE_USER]
     if reasons:
