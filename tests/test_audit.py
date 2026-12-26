@@ -33,6 +33,7 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import connections, files, job_boards, job_feeds, web
+from rolecrawl.sources import SourceDownError
 
 from .support import SAVED, platform_board, saved_answers, section
 
@@ -1660,6 +1661,68 @@ class PlatformsAudit(unittest.TestCase):
         silent = {"count": 0, "ok": False, "why": "no answer"}
         self.assertEqual(self.found([], {"hibob:a": silent, "hibob:b": empty}), {})  # one answered: its form is known
         self.assertEqual(list(self.found([], {"hibob:a": silent, "hibob:b": silent})), ["platform:hibob"])
+
+    def test_a_platform_that_gives_a_search_no_place_or_nothing_is_a_finding_though_a_run_reads_it(self) -> None:
+        health = {"greenhouse:a": {"count": 1, "ok": True}}
+        whole, placeless = [advert("greenhouse")] * 2, [advert("greenhouse") | {"loc": ""}] * 2
+        for boards, said in (
+            ([whole, whole, whole], None),
+            ([whole, whole, placeless], None),  # one company can leave its places out
+            ([whole, [], []], None),  # one was read, so its form is known
+            ([placeless], None),
+            ([], None),
+            ([whole, placeless, placeless], "no place for most adverts, on 2 of 3 job boards"),
+            ([[], [], []], "nothing, on any of 3 job boards that a run can read"),
+        ):
+            with self.subTest(said, boards=len(boards)):
+                found = self.found([advert("greenhouse")], health, searched={"greenhouse": boards})
+                self.assertEqual(list(found), ["platform-search:greenhouse"] if said else [])
+                self.assertIn(said or "", "".join(found.values()))
+
+    def test_a_search_is_tried_on_job_boards_that_gave_a_run_adverts_and_a_fault_costs_that_one_alone(self) -> None:
+        from rolecrawl import discover
+
+        boards = [{"ats": ats, "slug": f"b{n}"} for ats in ("ashby", "greenhouse", "workday") for n in range(6)]
+        health: dict[str, dict[str, Any]] = {
+            f"{b['ats']}:{b['slug']}": {"count": int(b["slug"] != "b0"), "ok": True} for b in boards
+        }
+        busy = {"count": 0, "ok": False, "why": "asked for fewer requests"}
+        health |= {"workday:b1": busy, "workday:b2": busy | {"count": 9}}  # the second gave some adverts first
+        fails = {
+            "greenhouse:b1": KeyError("title"),
+            "greenhouse:b2": SourceDownError("https://a.example", why=web.Refusal.BUSY),
+            "workday:b4": SourceDownError("https://a.example", why=web.Refusal.ODD),
+        }
+
+        def light(board: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            if fault := fails.get(f"{board['ats']}:{board['slug']}"):
+                raise fault
+            return [advert(board["ats"])]
+
+        with mock.patch.object(discover, "light", light), self.assertLogs("audit", "WARNING") as said:
+            found = audit.as_a_search_reads(boards, health)
+        read = {platform: [len(some) for some in answers] for platform, answers in found.items()}
+        self.assertEqual(read, {"greenhouse": [0, 1], "personio": [], "workday": [1, 0, 1]})
+        self.assertIn("greenhouse:b2 as a search reads it: asked for fewer requests", said.output[1])
+        self.assertEqual(len(said.output), 3)
+
+    def test_each_platform_that_a_search_reads_in_its_own_way_is_tried_that_way(self) -> None:
+        from rolecrawl import ats, discover
+
+        with mock.patch.object(discover, "board", return_value="as a run") as board:
+            for platform in set(ats.READERS) - set(audit.SEARCHED_APART):
+                slug = "acme"
+                self.assertEqual(discover.light({"ats": platform, "slug": slug}, {}), "as a run", platform)
+            for platform in audit.SEARCHED_APART:
+                slug = "acme/wd5/Jobs" if platform == "workday" else "acme"
+                with (
+                    self.subTest(platform),
+                    mock.patch.object(discover, "workday_search", return_value=[]),
+                    mock.patch.object(discover, "must_list", return_value={"jobs": []}),
+                    mock.patch.object(discover, "personio_feed", return_value=[]),
+                ):
+                    self.assertEqual(discover.light({"ats": platform, "slug": slug}, {"search_terms": ["dev"]}), [])
+            self.assertEqual(board.call_count, len(ats.READERS) - len(audit.SEARCHED_APART))
 
     def test_a_platform_with_no_known_job_board_is_listed_and_not_called_down(self) -> None:
         reading = audit.Reading([], {}, ("pinpoint",), (), registry="it lists no job board on pinpoint")
