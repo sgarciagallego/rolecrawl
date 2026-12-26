@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0078. A file for each job board platform
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 rolecrawl reads the job boards of 12 platforms. Their readers were in `collect.py`, with the job feeds, the reading of one advert and a run's second try: 1,566 lines in all ([#534](https://github.com/sgarciagallego/rolecrawl/issues/534)). Platforms change their form without notice. Whoever mends a reader had to find it among the others first.
 
@@ -13,7 +13,7 @@ The checks go by the names of files. `check_change.py` holds a list of the modul
 
 [JobSpy](https://github.com/speedyapply/JobSpy), which reads job sites too, has a folder for each site. In rolecrawl, many checks look for `src/rolecrawl/*.py` and in no folder under it ([decision 0075](0075-moved-code-keeps-its-checks.md)).
 
-## 🎯 Decision
+## Decision
 
 **1. Each platform has a file, `ats_<platform>.py`.** `read` gives every advert of one company's board. Where a platform can be asked for one advert alone, `posting` does that.
 
@@ -31,7 +31,7 @@ The checks go by the names of files. `check_change.py` holds a list of the modul
 | Each file by its name in `check_change.py` | A new platform is the change that most needs the checklist, and the one that a list misses |
 | One file with every reader and nothing else | It would still have some 550 lines on 12 subjects that share nothing |
 
-## 📈 Consequences
+## Consequences
 
 - A broken platform is mended in one short file, of 26 to 113 lines.
 - A new platform needs a line in a few lists beside its file. [The page on the pipeline](../pipeline.md#when-a-platform-changes-or-a-new-one-comes) says which.

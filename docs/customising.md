@@ -7,7 +7,7 @@ What your AI assistant is asked, and the lists that the checks rely on, are plai
 
 <a id="what-you-can-change"></a>
 
-## 🎨 What you can change
+## What you can change
 
 ### Prompts: what the AI is asked
 
@@ -45,7 +45,7 @@ In `job-tracker.css`, the class of a status is `jt-s-` and its name in lower cas
 
 <a id="change-a-file-for-yourself"></a>
 
-## 🔧 Change a file for yourself
+## Change a file for yourself
 
 You change a copy, and rolecrawl uses that in place of its own from the next run. An update never touches it.
 
@@ -79,7 +79,7 @@ For a prompt, [What an older copy can lack](development/prompts-and-lists.md#wha
 <a id="prompts"></a>
 <a id="change-a-prompt"></a>
 
-## 🤖 Change a prompt
+## Change a prompt
 
 Reword what you like, and leave these as they are:
 
@@ -104,7 +104,7 @@ It is from an older version and no longer read. [Move your changes](development/
 <a id="reference-lists"></a>
 <a id="change-a-list"></a>
 
-## 📇 Change a list
+## Change a list
 
 Start from a copy of the whole file, except for the prices. A comment above each part says what its fields mean.
 
@@ -146,7 +146,7 @@ Write each price as a number, without quotes. With a mistake in your copy, rolec
 
 <a id="check-a-change"></a>
 
-## ✅ Check a change
+## Check a change
 
 `rolecrawl doctor` names your copies, and finds a list with a mistake or a placeholder that nothing fills in. It cannot tell whether a new prompt gives better answers, so read the next few reviews or drafts with care.
 
@@ -155,7 +155,7 @@ For lists alone, `rolecrawl status` is quicker. It names every one that rolecraw
 <a id="for-contributors"></a>
 <a id="change-it-for-everyone"></a>
 
-## 🤝 Change it for everyone
+## Change it for everyone
 
 If your change would help others, edit the shipped file in a clone and open a pull request. [Prompts and lists](development/prompts-and-lists.md#check-the-shipped-files) says how to test it.
 

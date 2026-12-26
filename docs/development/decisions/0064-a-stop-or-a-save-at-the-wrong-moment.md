@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0064. A stop or a save at the wrong moment costs nothing
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25. It narrows the gap that [0002](0002-how-notes-in-the-vault-are-written.md) and [0023](0023-a-note-is-never-lost-to-a-cut-write.md) had accepted.
 
-## 🧩 Context
+## Context
 
 rolecrawl was run with a stand-in for the AI. It was stopped at each of its file changes, by a kill, by Ctrl+C and by errors from the disk. It was also run while something else typed in the notes, moved cards and renamed roles. Two losses showed that no test had looked for.
 
@@ -14,7 +14,7 @@ rolecrawl was run with a stand-in for the AI. It was stopped at each of its file
 
 HTTP has the same problem when two people change one page. Its answer is to send the change with a mark of the version it was made from. The server refuses the change when the page is another version by then, "to prevent accidental overwrites" ([RFC 9110, If-Match](https://www.rfc-editor.org/rfc/rfc9110.txt)).
 
-## 🎯 Decision
+## Decision
 
 **We will compare a note with what was read, just before it is written.** `common.change_note` reads the note, works out the new text and writes it only if the note is still the same. If it is not, it starts again from what is there, up to five times. After that the note is left as it is, with an error. Every change to a role's notes goes through it. The steps of `init` make the same comparison.
 
@@ -28,7 +28,7 @@ We rejected:
 
 This is an Ask change: it changes a convention and two of the AI's modules. It was checked against the checklists for [code](../checklists/code.md), [prompts](../checklists/prompts.md), [personal data](../checklists/personal-data.md) and [vault writes](../checklists/vault-writes.md).
 
-## 📈 Consequences
+## Consequences
 
 - After a stop, only the reviews under way are asked for again, and company research for roles not on the board yet.
 - A function given to `change_note` can run more than once, so it only computes a text. What else it does, such as telling `cards.py` of a new status, has to be taken back when nothing is written.

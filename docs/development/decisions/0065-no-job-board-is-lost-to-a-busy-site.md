@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0065. No job board is lost to a busy site
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25
 
-## 🧩 Context
+## Context
 
 A run reads over 1,200 company job boards on 12 platforms. In one run every Workable job board on the list went unread, and the run note gave that one figure in a table. Their adverts were missing for a day. The records of that run and of the ones before it showed four causes:
 
@@ -21,7 +21,7 @@ What established sources say:
 - Crawlee keeps a queue, a delay and a back-off for each domain ([request throttling](https://crawlee.dev/python/docs/guides/request-throttling)).
 - A circuit breaker stops calls that are likely to fail, then lets a few through to see whether the service is back ([Microsoft](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)).
 
-## 🎯 Decision
+## Decision
 
 **We will read the job boards a person follows before anything else.** The search for new companies moves to the end of a run, and goes at a quarter of the pace. It never reads at the same time as a run.
 
@@ -44,7 +44,7 @@ We rejected:
 
 This is an Ask change: it changes `data/hosts.toml` and the order of a run. It was checked against the checklists for [code](../checklists/code.md), [fetching](../checklists/fetching.md), [the board, notes and alerts](../checklists/board.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md).
 
-## 📈 Consequences
+## Consequences
 
 - New roles reach the board sooner, by up to 40 minutes on a day with a search.
 - A company that a search finds is read by the next run, not by the same one.

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0010. Limits on research, letters and calls to Claude
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. [0049](0049-any-ai-can-do-the-work.md) widens it to every AI.
 
-## 🧩 Context
+## Context
 
 Three gaps in the [threat model](../threat-model.md) need a prompt, a setting or a new reason for a draft to fail:
 
@@ -15,7 +15,7 @@ Three gaps in the [threat model](../threat-model.md) need a prompt, a setting or
 
 OWASP says to give a model only the tools its task needs ([LLM06](https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM06_ExcessiveAgency.md)). It also asks for rate limits and quotas ([LLM10](https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM10_UnboundedConsumption.md)).
 
-## 🎯 Decision
+## Decision
 
 We will close each gap:
 
@@ -35,7 +35,7 @@ We rejected:
 
 A daily count needs no network and no estimate, and it resets by itself.
 
-## 📈 Consequences
+## Consequences
 
 - Each deep research costs one more call, about a minute. The writing step cannot search for something it notices in the evidence.
 - An honest quote of the employer's figures gets a line to reread. In a sentence about the user, it must be reworded.

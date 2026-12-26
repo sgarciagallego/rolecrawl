@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0059. Short alerts with the next step
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25. It changes the words of the alerts in [0054](0054-alerts-for-good-news.md), and of the desktop notification after a run, which that note kept as it was. When an alert is sent, and to whom, stays the same.
 
-## 🧩 Context
+## Context
 
 rolecrawl has some twenty alerts, on the desktop and at the address in `notify_url`. Each carried the whole reason, as the terminal and the logs have it. Many ran past 240 characters, and some past 300. A lock screen shows the first line or two, so the part that said what to do was often cut off. "A draft needs you" did not say what had happened, and "4 new roles" left how many were worth a look to the message.
 
@@ -22,7 +22,7 @@ They disagree on whether to say what to do:
 
 Nielsen Norman Group sorts notifications by whether the person has to act ([Indicators, validations and notifications](https://www.nngroup.com/articles/indicators-validations-notifications/)). It also advises linking "a concise error message to a page with supplementary material".
 
-## 🎯 Decision
+## Decision
 
 **An alert says what happened, why in a few words, and one next step.** The title says what happened. The message does not repeat it. When nothing is needed, the message says that rolecrawl goes on by itself: "The next run tries again."
 
@@ -46,7 +46,7 @@ We rejected cutting the long text at a set length, as the step to take comes las
 
 This was checked against the [board, notes and alerts](../checklists/board.md), [personal data](../checklists/personal-data.md), [prompts and models](../checklists/prompts.md), [vault writes](../checklists/vault-writes.md), [code](../checklists/code.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - An alert can be read whole on a lock screen, and says what to do first.
 - It says less. Which board gave no answer, or which note is held open, takes a look at the place it names.

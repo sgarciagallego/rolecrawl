@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0053. A demo with nothing to set up
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. Changed in part by [0058](0058-a-recording-at-the-top-of-the-readme.md), which puts a recording in the README where a still picture was.
 
-## 🧩 Context
+## Context
 
 Someone deciding whether to use rolecrawl has nothing to look at. The tutorial is the nearest thing. It needs a clone, seven steps and about fifteen minutes, works on Linux and macOS only, and stops before any advert is rated. Its adverts are in `tests/`, so an installed rolecrawl does not have them.
 
 Nielsen Norman Group praises a product whose empty screen offers "populating demo data into the application to use for safe exploration" ([empty states](https://www.nngroup.com/articles/empty-state-interface-design/)). It also warns that "Tutorials interrupt users, don't necessarily improve task performance, and are quickly forgotten" ([onboarding tutorials](https://www.nngroup.com/articles/onboarding-tutorials/)). A demo that shows a result, and teaches nothing, fits both.
 
-## 🎯 Decision
+## Decision
 
 **We will add `demo`, which takes an invented person and a handful of invented adverts through the whole pipeline.** It prints each step, leaves a board and a drafted application in `~/rolecrawl-demo`, and ends with the two commands that set up the real thing. With uv, `uvx rolecrawl demo` runs it with nothing installed.
 
@@ -27,7 +27,7 @@ We rejected a recorded video or an animated picture as the main route. It goes o
 
 This was checked against the [terminal output](../checklists/terminal-output.md), [vault writes](../checklists/vault-writes.md), [CVs and cover letters](../checklists/applications.md), [personal data](../checklists/personal-data.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A test runs the demo, so a change to the pipeline that breaks it fails.
 - The package grows by the adverts, verdicts and one application. A change to a verdict's shape has to change the saved ones too.

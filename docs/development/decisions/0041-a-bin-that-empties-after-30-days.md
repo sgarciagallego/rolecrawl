@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0041. What rolecrawl takes away waits in a bin for 30 days
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes one rule of the [checklist for vault writes](../checklists/vault-writes.md#moving-and-deleting), that nothing is ever deleted.
 
-## 🧩 Context
+## Context
 
 A new draft of a CV and cover letter replaces the one before it. The old one moved to `.earlier-drafts`, a hidden folder in the role's documents, and stayed there for good. Nothing said that it was there. Copies of a person's CV and letters piled up, with their name, address and history in them.
 
 Taking work away should be easy to undo, and should not keep personal data for ever. Other programs do both with a bin that empties itself.
 
-## 🎯 Decision
+## Decision
 
 **One folder, `.bin`, in the documents folder.** That is `documents_dir`, or the tracker's folder when it is not set. Obsidian does the same with a file you delete: "Files are moved to the `.trash` folder in your vault" ([Obsidian, Settings](https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/User%20interface/Settings.md)). Inside are a folder for each role, and one in it for each time something was taken away, named by when and what.
 
@@ -58,7 +58,7 @@ We rejected:
 
 This was checked against the [settings](../checklists/settings.md), [vault writes](../checklists/vault-writes.md), [personal data](../checklists/personal-data.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Old drafts no longer pile up, and each says what it is. Nobody has to do anything, so it is not a breaking change ([Versions](../releases-and-ci.md#versions)).
 - While a role is drafted again, its folder still has the earlier draft. The Log says when the new one took its place.

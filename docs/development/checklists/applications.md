@@ -5,7 +5,7 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
 
 <a id="drafting"></a>
 
-## 📝 Drafting
+## Drafting
 
 - [ ] **A draft is built only from the user's own `Evidence.md`, master CV, own words and the role's notes.** Nothing is invented to fill a gap.
   Source: [Drafting](../../applications.md#drafting), and the README's [Disclaimer](../../../README.md#disclaimer) ("what you send is your own statement").
@@ -30,7 +30,7 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
 
 <a id="checking"></a>
 
-## ✅ Checking
+## Checking
 
 - [ ] **Every check listed in [What the checks look for](../../checks.md) still runs on every draft and on `./rolecrawl check`.** A new check gets a row there in the same change, and its whole rule in [How each check decides](../drafting.md#how-each-check-decides).
   Source: that section.
@@ -47,7 +47,7 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
 
 <a id="testing-it"></a>
 
-## 🧪 Testing it
+## Testing it
 
 - [ ] **Tests draft against the fictional user in `tests/config.toml` with `rolecrawl.llm` mocked.** No test sends a real CV anywhere.
   Source: project rule, AGENTS.md's Never list.

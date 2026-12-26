@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0008. Add an advert by hand
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. Changed in part by [0048](0048-a-spent-card-goes-to-the-bin.md), which puts the spent card in the bin, and by [0079](0079-one-limit-for-a-whole-answer.md), which refuses your own IPv6 network.
 
-## 🧩 Context
+## Context
 
 A run finds only what its sources list. Users also find adverts themselves: a friend's link, a company's page, a feed that rolecrawl does not read. Without a way to add one, its notes have to be written by hand. That skips the review, the pay, the research and the board's properties.
 
@@ -15,7 +15,7 @@ What limits the design:
 - **Trust.** A link in a synced note is untrusted input, given to a program that can reach private addresses, at home or on a server. Links from outside also reach a fetch in other ways: through redirects, careers pages and job data.
 - **Shared files.** A run, the watcher and an add may write the same state file at the same time.
 
-## 🎯 Decision
+## Decision
 
 We will add an advert through one function, `add.add_advert`. The command `rolecrawl add` calls it, and so does the watcher, for a card made with the plus on To add. [The board and the watcher](../board-and-watcher.md#adverts-you-add-by-hand) follows an advert through it.
 
@@ -38,7 +38,7 @@ We rejected:
 
 Three details in the code follow from this. An advert embedded on an employer's page has no Greenhouse board token in its address, so the token is read from the page's embed script. `liveness.BOARD` also serves the checks for closed adverts, so a new pattern there needs tests for both. `tracker.BEFORE_APPLYING` holds the statuses for adding, so the Applied view leaves them out.
 
-## 📈 Consequences
+## Consequences
 
 - Any advert can be added, from the board or the command line. It arrives as an ordinary role.
 - Anything that can write the vault can start a fetch and spend Claude calls. The one-at-a-time watcher, its pauses and `max_calls_per_day` limit what that costs.

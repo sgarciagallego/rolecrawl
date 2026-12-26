@@ -9,7 +9,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="working-practice"></a>
 
-## 🔀 Working practice
+## Working practice
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -31,7 +31,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="agents"></a>
 
-## 🤖 Agents
+## Agents
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -72,7 +72,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="security"></a>
 
-## 🔒 Security
+## Security
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -118,7 +118,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="the-vault-and-sync-tools"></a>
 
-## 📓 The vault and sync tools
+## The vault and sync tools
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -126,6 +126,8 @@ For a source not listed here, look for a readable form before falling back to HT
 | ERIC, split attention and what stands together (2018) | <https://eric.ed.gov/?id=EJ1186641> | The same | 2026-12-26 |
 | ERIC, spatial and temporal contiguity (2006) | <https://eric.ed.gov/?id=EJ747512> | The same | 2026-12-26 |
 | WebAIM, screen reader user survey 10 | <https://webaim.org/projects/screenreadersurvey10/> | The same | 2026-12-26 |
+| NVDA user guide, on reading emojis | <https://raw.githubusercontent.com/nvaccess/nvda/master/user_docs/en/userGuide.md> | <https://github.com/nvaccess/nvda/blob/master/user_docs/en/userGuide.md> | 2026-12-26 |
+| Wayne State University, using emojis | <https://accessibility.wayne.edu/news/using-emojis-53459> | The same | 2026-12-26 |
 | Obsidian help, sync your notes across devices | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Getting%20started/Sync%20your%20notes%20across%20devices.md> | <https://obsidian.md/help/sync-notes> | 2026-12-26 |
 | Obsidian help, how Obsidian stores data | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Files%20and%20folders/How%20Obsidian%20stores%20data.md> | <https://obsidian.md/help/Files+and+folders/How+Obsidian+stores+data> | 2026-12-21 |
 | Syncthing, understanding synchronisation | <https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst> | <https://docs.syncthing.net/users/syncing.html> | 2026-12-21 |
@@ -144,7 +146,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="writing-and-documentation"></a>
 
-## 📝 Writing and documentation
+## Writing and documentation
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -187,7 +189,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 <a id="usability-and-accessibility"></a>
 
-## 🧭 Usability and accessibility
+## Usability and accessibility
 
 WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation).
 
@@ -214,7 +216,7 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 
 <a id="code-files-and-releases"></a>
 
-## 📁 Code, files and releases
+## Code, files and releases
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -276,7 +278,7 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 
 <a id="naming"></a>
 
-## 🔤 Naming
+## Naming
 
 What other tools call an action or a thing. clig.dev and GOV.UK's A to Z style guide are under Writing and documentation.
 
@@ -344,7 +346,7 @@ What other tools call an action or a thing. clig.dev and GOV.UK's A to Z style g
 
 <a id="linux-macos-and-windows"></a>
 
-## 🌍 Linux, macOS and Windows
+## Linux, macOS and Windows
 
 Where files live, scheduling, printing, encoding and the other differences between systems.
 
@@ -450,7 +452,7 @@ Where files live, scheduling, printing, encoding and the other differences betwe
 
 <a id="tracker-interface-and-csv-export"></a>
 
-## 📤 Tracker interface and CSV export
+## Tracker interface and CSV export
 
 How other tools show a table in a terminal and write a CSV. OWASP's CSV injection page is under Security, clig.dev under Writing and documentation, and PowerShell's approved verbs under Naming.
 
@@ -499,7 +501,7 @@ How other tools show a table in a terminal and write a CSV. OWASP's CSV injectio
 
 <a id="scheduled-audits"></a>
 
-## ⏰ Scheduled audits
+## Scheduled audits
 
 What drifts with no change, and how other projects check it on a timer. Scorecard's checks, the Best Practices passing criteria, Claude Code's best practices and the GitHub secure use reference are listed above.
 
@@ -562,7 +564,7 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 
 <a id="reference-lists"></a>
 
-## 📇 Reference lists
+## Reference lists
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -573,7 +575,7 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 
 <a id="job-sources"></a>
 
-## 📡 Job sources
+## Job sources
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
@@ -586,7 +588,7 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 
 <a id="cover-letters"></a>
 
-## 💌 Cover letters
+## Cover letters
 
 Some of the sources for the shape of the letter and the CV. The table in [Where the letter's shape comes from](drafting.md#where-the-letters-shape-comes-from) links the others.
 
@@ -613,7 +615,7 @@ Some of the sources for the shape of the letter and the CV. The table in [Where 
 
 <a id="not-yet-found-in-a-readable-form"></a>
 
-## 🔎 Not yet found in a readable form
+## Not yet found in a readable form
 
 | Source | Where it was looked for |
 |---|---|

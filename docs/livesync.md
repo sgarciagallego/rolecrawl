@@ -10,7 +10,7 @@ This Obsidian plugin keeps your notes in a CouchDB database, not in files. So a 
 
 <a id="what-was-tested"></a>
 
-## 🧪 What was tested
+## What was tested
 
 Version 1.0.57 of the client (`1.0.57-cli`) with CouchDB 3.5.3, between two clients, with encryption and path obfuscation on, under Podman.
 
@@ -23,7 +23,7 @@ Not tested, so check these yourself:
 
 <a id="what-you-run"></a>
 
-## 📦 What you run
+## What you run
 
 The client runs in a container of its own, beside rolecrawl's.
 
@@ -35,7 +35,7 @@ In the commands here, replace what is in angle brackets. `<user>:<group>` are th
 
 <a id="test-it-on-a-copy"></a>
 
-## 🔬 Test it on a copy
+## Test it on a copy
 
 ### 1. Back up
 
@@ -115,13 +115,13 @@ Nothing protects a vault of ten files or fewer, nor files that are deleted while
 
 <a id="what-the-client-leaves-out"></a>
 
-## 🙈 What the client leaves out
+## What the client leaves out
 
 It never syncs hidden files, and `.obsidian` and [the bin](undo.md#the-bin) are hidden. So on each device, do the steps for [a device that gets no .obsidian folder](vault-sync.md#a-device-that-gets-no-obsidian-folder), for the statuses and the colours of the board.
 
 <a id="a-note-that-stops-syncing"></a>
 
-## 🚧 A note that stops syncing
+## A note that stops syncing
 
 When one line of a note changes on two sides at once, each side keeps its own, and the log says nothing. To look for that, stop the client, then ask about the note by its path in the vault:
 
@@ -134,7 +134,7 @@ A conflict is under `conflictCandidates`. Save a copy of both texts, and keep on
 <a id="restore-notes"></a>
 <a id="restore-notes-beside-livesync"></a>
 
-## 🛟 Restore notes
+## Restore notes
 
 Look on another device first, and keep your backup until every note is back.
 

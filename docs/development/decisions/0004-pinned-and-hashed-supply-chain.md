@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0004. Every dependency the builds fetch is pinned and checked
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21
 
-## 🧩 Context
+## Context
 
 CI, the published package and the container image install Python packages, container images and actions from outside. An unpinned one can change under the project with no commit. A file that nobody checks can be replaced. A version copied by hand into a workflow goes stale, because nothing moves it.
 
@@ -18,7 +18,7 @@ The guidance is settled:
 
 pip has no command that writes a file of hashes. pip-tools and uv have one, and both read the hashes from PyPI's [JSON API](https://raw.githubusercontent.com/pypi/warehouse/main/docs/user/api/json.md).
 
-## 🎯 Decision
+## Decision
 
 We will pin and check everything that the builds fetch:
 
@@ -39,7 +39,7 @@ We rejected:
 
 This was checked against the [dependencies, workflows and releases checklist](../checklists/dependencies-and-releases.md).
 
-## 📈 Consequences
+## Consequences
 
 - Every build installs the Python packages that were reviewed. A file changed on PyPI stops the build.
 - Debian's packages in the image are not pinned. A build gets whatever version Debian ships that day.

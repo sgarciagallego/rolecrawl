@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0051. Three commands that answer for rolecrawl
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It changes one part of [0003](0003-the-command-line-follows-clig-dev.md): `status` has the first `--json`. It also changes a rule in [Choosing a name](../documentation.md#choosing-a-name).
 
-## 🧩 Context
+## Context
 
 rolecrawl works at night with nobody watching. Three questions come up again and again, and no command answers them:
 
@@ -21,7 +21,7 @@ Other tools answer each with a command:
 
 Those tools also show what to avoid. Homebrew has to tell people that they can ignore its warnings "If Homebrew is working" ([source](https://github.com/Homebrew/brew/blob/main/Library/Homebrew/cmd/doctor.rb)).
 
-## 🎯 Decision
+## Decision
 
 **We will add `status`, which reads what has already happened.** It opens with what needs you, or says that nothing does. Then come the last and next run, the watcher, the board, the AI and where the files are. It reads local files, and asks the AI's own program whether you are signed in, which is no call. So it says when a problem was last seen, and never claims that something works now. It exits 0 whenever it could answer. The same code writes the first lines of `Status.md`.
 
@@ -43,7 +43,7 @@ We rejected:
 
 This was checked against the [terminal output](../checklists/terminal-output.md), [board](../checklists/board.md), [personal data](../checklists/personal-data.md), [code](../checklists/code.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - There are three more commands to learn, so `--help` groups them under one heading. `status` names `doctor` when something looks wrong.
 - None of the three names is a verb, which [Choosing a name](../documentation.md#choosing-a-name) asks for. That rule gains an exception: a command that other tools have taught people keeps the name they gave it. [pnpm](https://pnpm.io/cli/why) and [Yarn](https://yarnpkg.com/cli/why) have a `why`. The exception covers `config` ([0052](0052-change-a-setting-by-command.md)) too.

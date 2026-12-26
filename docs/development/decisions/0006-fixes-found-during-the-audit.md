@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0006. Fixes to the workflow check, prompts and messages
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21
 
-## 🧩 Context
+## Context
 
 Four faults need a decision, because each one touches a path that the workflow treats as Ask.
 
@@ -14,7 +14,7 @@ Four faults need a decision, because each one touches a path that the workflow t
 - **A prompt that always asks for British English** ignores the `locale` setting.
 - **Messages can break the wording rules that the docs keep.** One may use a negative contraction. Another may tell a user who installed with pipx to type `./rolecrawl`.
 
-## 🎯 Decision
+## Decision
 
 We will make four changes:
 
@@ -28,7 +28,7 @@ We rejected:
 - **The same wording rules for prompts.** A prompt is an instruction to Claude, not a message to a user.
 - **Editing an expected verdict so that a golden run passes.** The golden cases are the evidence that verdicts hold.
 
-## 📈 Consequences
+## Consequences
 
 - A pull request that cites a newly accepted note passes when the check runs again, with no merge or rebase.
 - A hostile advert has one way less to steer the review.

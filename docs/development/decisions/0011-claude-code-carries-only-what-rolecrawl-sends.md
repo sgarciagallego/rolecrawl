@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0011. Claude Code carries only what rolecrawl sends
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. [0049](0049-any-ai-can-do-the-work.md) widens it to every AI.
 
-## 🧩 Context
+## Context
 
 On the `claude-code` backend, rolecrawl starts `claude -p` for each review, research step, letter, CV and coverage reading. Claude Code adds context of its own to every such request. Print mode "discovers and loads them as an interactive session would, including anything configured in the working directory or `~/.claude`" ([headless](https://code.claude.com/docs/en/headless.md)). Replacing the system prompt does not stop it.
 
 So a review could also carry the user's own instructions and Claude's notes about them. In the web step of research, they would sit beside tools that fetch pages. A scheduled run also starts in the home folder, so files there could be read as instructions.
 
-## 🎯 Decision
+## Decision
 
 We will start every `claude -p` with only what rolecrawl sends. Each call runs in a new, empty folder that only the user can open. It is in the system's temporary folder, and is removed when the call ends. The call has no tools, except web search and fetch for research.
 
@@ -41,7 +41,7 @@ We rejected:
 - **A working folder in `~/.cache`.** The home folder would be above it, and Claude Code reads instructions from every folder above.
 - **An empty `--setting-sources`.** That is documented for the Agent SDK, not for the command line.
 
-## 📈 Consequences
+## Consequences
 
 - The user's Claude Code setup has no effect on these calls. A hook, a style, a skill or a plugin they use elsewhere does nothing here.
 - A credential kept in Claude Code's user settings is not read. It must be in the environment.

@@ -7,7 +7,7 @@ rolecrawl runs on your own computer, keeps your files there, and collects nothin
 
 <a id="what-is-sent"></a>
 
-## 📤 What is sent
+## What is sent
 
 | Sent to | What | When |
 |---|---|---|
@@ -27,7 +27,7 @@ If you sync your vault, such as with iCloud Drive, OneDrive or Obsidian Sync, yo
 
 <a id="what-the-ais-maker-does-with-it"></a>
 
-## 🤖 What the AI's maker does with it
+## What the AI's maker does with it
 
 It depends on the maker. [The AIs, one by one](ais.md) says for each how long it keeps what you send, and whether it trains on it. With [a model on your own computer](choosing-an-ai.md#use-a-model-on-your-own-computer), nothing is sent to an AI elsewhere.
 
@@ -42,7 +42,7 @@ rolecrawl gives neither program your own setup of it. Claude Code still sends yo
 
 <a id="what-stays-on-your-computer"></a>
 
-## 🏠 What stays on your computer
+## What stays on your computer
 
 Your settings, keys, CV, notes, drafts and logs are plain files in [folders of your own](files.md). When setup starts `Evidence.md` from your CV, it reads the CV there, without an AI.
 
@@ -54,7 +54,7 @@ To remove everything, see [Uninstall](operations.md#uninstall).
 
 <a id="keep-it-safe"></a>
 
-## 🔒 Keep it safe
+## Keep it safe
 
 - **Read what the AI writes before you rely on it.** An advert is a stranger's text, though it is passed on marked as data.
 - **Let nobody else read your keys.** They are in `config.toml`, in the file `env` beside it, and in your `secrets_file`.

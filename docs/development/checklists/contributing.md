@@ -5,14 +5,14 @@ Use this for a change to what a contributor or an agent has to follow. That cove
 
 <a id="the-pull-request"></a>
 
-## 📦 The pull request
+## The pull request
 
 - [ ] **It is one change that stands on its own,** and its body says what changes and why to someone who finds it years later.
   Source: Google, small changes: "the right size for a CL is **one self-contained change**" ([Google](https://raw.githubusercontent.com/google/eng-practices/master/review/developer/small-cls.md)); "A CL description is a public record of change" ([Google](https://raw.githubusercontent.com/google/eng-practices/master/review/developer/cl-descriptions.md)).
 
 <a id="what-it-asks-of-people"></a>
 
-## 🤝 What it asks of people
+## What it asks of people
 
 - [ ] **Someone with a fresh clone can do every step,** with only the tools [CONTRIBUTING.md](../../../CONTRIBUTING.md#before-you-start) lists. What CI checks, they can run themselves first.
   Source: Open Source Guides: "ensure that your tests can easily be run locally by contributors" ([GitHub](https://raw.githubusercontent.com/github/opensource.guide/main/_articles/best-practices.md)).
@@ -25,7 +25,7 @@ Use this for a change to what a contributor or an agent has to follow. That cove
 
 <a id="a-rule-or-a-check"></a>
 
-## 📏 A rule or a check
+## A rule or a check
 
 - [ ] **A new kind of file, tool or technology has its recognised standard in the map first** ([When no standard fits](../workflow.md#when-no-standard-fits)).
   Source: project rule, [decision 0030](../decisions/0030-a-standard-for-every-file.md).

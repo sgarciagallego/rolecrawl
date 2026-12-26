@@ -5,7 +5,7 @@ For contributors: how cards and role notes work, and what the watcher does when 
 
 <a id="adverts-you-add-by-hand"></a>
 
-## ➕ Adverts you add by hand
+## Adverts you add by hand
 
 `./rolecrawl add <link>` takes one advert through the same stages as a run, in this order ([decision 0008](decisions/0008-add-an-advert-by-hand.md)):
 
@@ -89,7 +89,7 @@ The watcher can still repeat the AI's work on a card by itself when:
 
 <a id="role-folders"></a>
 
-## 📁 Role folders
+## Role folders
 
 Each role is a folder of five notes, and each answers one question: `Index`, `Company`, `Application`, `Preparation` and `Ad` ([Role notes](../board-reference.md#role-notes) lists what each holds). Every role has the same headings and rows in the same order, and one with nothing in it says so ([decision 0067](decisions/0067-one-format-for-every-note.md)).
 
@@ -179,7 +179,7 @@ Links to web pages and email addresses are left as they are. So are lists, table
 
 <a id="the-board"></a>
 
-## 📋 The board
+## The board
 
 The Pipeline view is the board, with a column per status. A card shows only what decides your next move ([The board](../board-reference.md#the-board) lists the fields). It shows each role's `Index`, and the cards you add in To add, Adding and Add failed. The table views show `Index` notes only. The board also has "Advert link" and "Draft when added", the two fields a card you add needs. Obsidian gives a new card a key only for the fields the board shows. A field with no value still takes its space on every card. So a closed advert, a closing date and a changed advert have no field of their own. Each comes after the pay, when there is one. That keeps the cards short enough to scan.
 
@@ -203,7 +203,7 @@ The board is a view of Obsidian Bases, and adding a card from it uses what Bases
 
 <a id="the-watcher"></a>
 
-## 👀 The watcher
+## The watcher
 
 `./rolecrawl watch` is what makes the board do things. Moving a card to another column in Obsidian rewrites the `status` property of that role's `Index` note. The watcher reads every `Index` note's status every two seconds and acts on what it finds ([What the watcher does](../board-reference.md#what-the-watcher-does)). It reads every card you add in `Roles/` too ([From the board](#from-the-board)).
 
@@ -373,7 +373,7 @@ Research done again is paid for once, and nothing is lost on the way:
 
 <a id="the-bin"></a>
 
-## 🚮 The bin
+## The bin
 
 [Moving a card back, and the bin](../undo.md) says what a user sees. This is what holds behind it.
 
@@ -429,7 +429,7 @@ If you did not apply, move the card back, clear `applied`, and then delete `.app
 
 <a id="what-init-moves-and-changes"></a>
 
-## 🧳 What `init` moves and changes
+## What `init` moves and changes
 
 [Upgrading](../upgrading.md) says what a user does. This is what `./rolecrawl init` moves, by the version it came from:
 
@@ -533,7 +533,7 @@ It covers `Roles/`, `Archive/`, `Runs/` and the tracker. Each file is copied to 
 
 <a id="alerts"></a>
 
-## 🔔 Alerts
+## Alerts
 
 You hear once about each thing to do or to decide: a run that stopped, new roles, a draft that failed or is ready. A run that added no role sends nothing to `notify_url`. Drafts that are ready make one alert, once no other can be written, so three cards never make three. Reading an advert never sends an alert by itself. [Every alert](../alerts.md#every-alert) is the list for users, and [When each alert is sent](#when-each-alert-is-sent) has every case. An alert can never stop the pipeline: if one fails to arrive, the work carries on. A draft's alert and log lines never quote your letter, your CV or your evidence. A failed check can quote a line of your letter, so only your own `Application` note gets the details. The one exception is a first failure built only from fixed text and numbers, such as a page count, which the alert names.
 
@@ -575,7 +575,7 @@ On Linux, the unit file that systemd alerts from holds the full address of the m
 
 <a id="the-csv-export"></a>
 
-## 📤 The CSV export
+## The CSV export
 
 `./rolecrawl export` writes every role's properties as a CSV file, for a spreadsheet or another program. The vault stays the only record of your search. The CSV is a copy of it at one moment, and nothing ever reads it back.
 

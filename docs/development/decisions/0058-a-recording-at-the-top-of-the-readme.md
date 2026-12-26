@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0058. A recording at the top of the README
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25.
 
-## 🧩 Context
+## Context
 
 The README opened with a still picture of the board. It showed columns and cards, and not what rolecrawl does with them. The words above it said that moving a card brings a CV and a cover letter, and the picture did not.
 
@@ -13,7 +13,7 @@ The README opened with a still picture of the board. It showed columns and cards
 
 Some things start to move by themselves, and go on for more than five seconds. They need a way to pause, stop or hide them ([WCAG 2.2, 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). GitHub follows the system's setting for less motion, and then gives a play button ([GitHub](https://github.blog/changelog/2022-05-19-option-to-prevent-animated-images-from-playing-automatically/)). PyPI shows the same README and has no such button.
 
-## 🎯 Decision
+## Decision
 
 **We will open the README with a short recording of the demo's board.** Jobs arrive, one is dragged to To draft, and its CV and cover letter come back. A line of words over the board says what happens at each step.
 
@@ -26,7 +26,7 @@ We rejected a recording that plays once and stops within five seconds. It would 
 
 This was checked against the [code](../checklists/code.md), [documentation](../checklists/documentation.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A visitor sees in 25 seconds what moving a card gives them.
 - On PyPI the recording cannot be paused. Someone who needs that has the still picture and the alt text.

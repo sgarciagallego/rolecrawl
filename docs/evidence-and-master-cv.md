@@ -7,7 +7,7 @@ Fill in two files once, and every rating, CV and letter is made from them. Your 
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
 `rolecrawl init` makes both files, in `Career` in your home folder. If setup has not looked for jobs yet, start that search afterwards. It has the AI rate ten adverts, which a key pays for: `rolecrawl run --no-discover --limit 10`.
 
@@ -25,7 +25,7 @@ Your home folder is `C:\Users\<your name>` on Windows, and has your name on Linu
 <a id="your-evidence"></a>
 <a id="fill-in-your-evidence"></a>
 
-## 🧾 Fill in your evidence
+## Fill in your evidence
 
 1. Open `Evidence.md` in your text editor. It has the words of your CV, without your contact details.
 2. Correct what is wrong, and add the work that your CV leaves out.
@@ -60,7 +60,7 @@ You need no number for everything. "The monthly report now takes an hour, not tw
 <a id="your-master-cv"></a>
 <a id="fill-in-your-master-cv"></a>
 
-## 📄 Fill in your master CV
+## Fill in your master CV
 
 Put in everything that you might ever want on a CV. A draft makes a copy, moves what fits the job to the top, and cuts the rest.
 
@@ -97,7 +97,7 @@ It opens your CV and a sample letter as PDFs, with your own name on them. If the
 
 <a id="how-to-know-that-it-is-enough"></a>
 
-## ✅ How to know that it is enough
+## How to know that it is enough
 
 - **`rolecrawl doctor`** finds no fault with either file.
 - **`rolecrawl preview`** shows your own CV, with no [square brackets] left.

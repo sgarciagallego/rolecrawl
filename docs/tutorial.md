@@ -10,7 +10,7 @@ You will see why each advert was kept or left out, what rolecrawl writes about a
 <a id="background"></a>
 <a id="who-the-demo-is-about"></a>
 
-## 💡 Who the demo is about
+## Who the demo is about
 
 Robin Example is a made-up learning designer in Cork. The employers and their adverts are made up too, but the rules, the notes, the board and the checks are the real ones.
 
@@ -18,7 +18,7 @@ No AI is asked anything. What your AI assistant would answer was saved beforehan
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
 You type commands in a terminal. In it, install uv, which runs rolecrawl without installing it:
 
@@ -35,7 +35,7 @@ You also need:
 
 <a id="steps"></a>
 
-## 👣 Steps
+## Steps
 
 ### 1. Run the demo
 
@@ -109,7 +109,7 @@ uv keeps a copy of rolecrawl, which `uv cache clean rolecrawl` deletes. The brow
 
 <a id="summary"></a>
 
-## 🏁 Summary
+## Summary
 
 You saw a whole run. Of eight adverts, a rule left out three. The AI rated five, and four of those went on the board.
 
@@ -117,7 +117,7 @@ Robin would now read the CV and the letter, change them and send them. rolecrawl
 
 <a id="next-steps"></a>
 
-## 📚 Next steps
+## Next steps
 
 - **[Quick start](../README.md#quick-start):** set rolecrawl up for yourself. Your ratings depend on what you have done, and on [the AI you choose](choosing-an-ai.md).
 - **[Settings](configuration.md):** find every setting, and the rules that leave an advert out.

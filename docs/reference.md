@@ -7,7 +7,7 @@ Everything there is to look up is on one of these pages.
 
 <a id="commands"></a>
 
-## 💻 Commands
+## Commands
 
 | To look up | Go to |
 |---|---|
@@ -20,7 +20,7 @@ Everything there is to look up is on one of these pages.
 <a id="the-board"></a>
 <a id="the-board-and-its-notes"></a>
 
-## 📋 The board and its notes
+## The board and its notes
 
 | To look up | Go to |
 |---|---|
@@ -32,7 +32,7 @@ Everything there is to look up is on one of these pages.
 <a id="files"></a>
 <a id="files-and-systems"></a>
 
-## 📁 Files and systems
+## Files and systems
 
 | To look up | Go to |
 |---|---|

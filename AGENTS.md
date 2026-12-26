@@ -4,7 +4,7 @@ rolecrawl is a job search pipeline you run for yourself. It collects adverts, fi
 
 **Stack:** Python 3.12 or later, standard library only. Ruff, mypy (strict) and pre-commit come from the system's packages, or from pipx where one is missing or differs, so there's no virtual environment ([CONTRIBUTING.md](CONTRIBUTING.md)). The AI is reached over HTTP, through its own program (Claude Code or Codex), or through the optional `anthropic` package. `ai.py` has the table of them. The tracker is Obsidian Bases over Markdown notes.
 
-## 💻 Commands
+## Commands
 
 Run these from the project root. Everything runs from a clone, with nothing to install.
 
@@ -22,7 +22,7 @@ Run these from the project root. Everything runs from a clone, with nothing to i
 | The tier of this branch, and what it still owes | `PR_TITLE="fix(gate): …" PR_BODY="Tier: Show" python3 scripts/check_change.py --base origin/main --head HEAD` |
 | Try a command in a throwaway home, offline, without an AI (Linux only: it needs `unshare`) | `scripts/sandboxed.sh <command>` |
 
-## 🚦 Every change has a tier
+## Every change has a tier
 
 Find it before you start; CI works it out too and fails a pull request that owes something ([workflow.md](docs/development/workflow.md)).
 
@@ -34,7 +34,7 @@ Find it before you start; CI works it out too and fails a pull request that owes
 
 For each area a change touches, go through its checklist in [docs/development/checklists/](docs/development/workflow.md#checklists). Tick it in the pull request, or say there why it does not apply. CI fails one left empty. In Codex, Copilot and Claude Code each is also a skill in `.agents/skills/`. For Show and Ask, have the `reviewer` subagent read the diff against the acceptance criteria, and the `verifier` run any changed command (`.claude/agents/`).
 
-## 📚 Before you change…
+## Before you change…
 
 Read the page for the area first. Each one gives the standard it follows and its sources.
 
@@ -57,7 +57,7 @@ Read the page for the area first. Each one gives the standard it follows and its
 | The container image or running on a server | [docs/development/container.md](docs/development/container.md), [docs/deployment.md](docs/deployment.md), [docs/vault-sync.md](docs/vault-sync.md) |
 | Notifications and the status note | [docs/alerts.md](docs/alerts.md) |
 
-## 🚧 Boundaries
+## Boundaries
 
 **Always**
 
@@ -66,7 +66,7 @@ Read the page for the area first. Each one gives the standard it follows and its
 - Make anything specific to one person (names, places, skills, rules, preferences) a setting. Add it to `SETTINGS` in `settings.py` and to `docs/configuration.md`, then rebuild the template and schema. Say where `./rolecrawl init` asks for it too: in `questions.py` or `parts.py`, or `questions.BY_HAND` when nothing does ([Which question asks for a setting](docs/development/terminal-output.md#which-question-asks-for-a-setting)).
 - Save runtime files through `saved_files.py`: `load_state` and `save_state`, and `files.make_dir` for folders. They go in the XDG folders described under [Where your files live](docs/files.md#where-your-files-live).
 - Read shipped prompts, lists and templates through `files.find()`, `files.prompt()` or `files.reference()`, so a user's copy in `~/.config/rolecrawl/` wins.
-- Update the README and `docs/` in the same change, in British English, plainly, with no em dashes and no negative contractions. Keep each guide within [the limits](docs/development/documentation.md#pages-that-people-can-scan), so that people can scan it. Write for a reader who has only the repository: no conversation, private plan or one-off event. Give each `##` heading an emoji, and an anchor except in a design note ([Emojis in headings](docs/development/documentation.md#emojis-in-headings)). Leave `CHANGELOG.md` alone: release-please writes it from `feat` and `fix` commit summaries, so write those for a user.
+- Update the README and `docs/` in the same change, in British English, plainly, with no em dashes and no negative contractions. Keep each guide within [the limits](docs/development/documentation.md#pages-that-people-can-scan), so that people can scan it. Write for a reader who has only the repository: no conversation, private plan or one-off event. Put no emoji in a heading, and never remove an anchor ([Headings and their addresses](docs/development/documentation.md#headings-and-their-addresses)). Leave `CHANGELOG.md` alone: release-please writes it from `feat` and `fix` commit summaries, so write those for a user.
 - Follow the rules for CVs and cover letters in [docs/application-rules.md](docs/application-rules.md).
 - Give every user-facing change what [documentation.md](docs/development/documentation.md#what-every-change-owes) says it owes. That's a reference entry for each new or changed command, option, setting, status, role property and file location. An error message says by itself what to do. It's also a how-to for each new task, and a README that is still true. Write each into the page and section where a reader would look for it, never as a "new feature" note at the end. Then read the whole page again ([Where a change goes](docs/development/documentation.md#where-a-change-goes)).
 
@@ -86,7 +86,7 @@ Read the page for the area first. Each one gives the standard it follows and its
 - Commit personal data. `tests/config.toml`, `tests/evidence.md` and `tests/golden.json` hold a fictional user and public adverts only.
 - Silence Ruff or mypy without a comment saying why.
 
-## 📐 Conventions
+## Conventions
 
 The package uses the [src layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/): one module per pipeline stage or command in `src/rolecrawl/`. Each module has a layer in `scripts/layers.toml`, and imports only from its own or a lower one, inside functions too. A new command is a `main()` listed in `COMMANDS` in `cli.py`. The files it ships live inside the package, so a wheel carries them: `prompts/`, `data/`, `templates/`, `systemd/`, `images/`, the settings template and schema. A new one needs a pattern in `[tool.setuptools.package-data]`, which a test checks. Start another command with `files.command()`, never by path to `./rolecrawl`. Print what a person reads through `ui.py`, never raw ANSI codes, and stop a command with `sys.exit("message")`, which `cli.py` shows as an error ([terminal-output.md](docs/development/terminal-output.md)). TOML is for files people edit and JSON for files the program writes.
 
@@ -115,7 +115,7 @@ floor = 60000
 - Put a module's tests in `tests/test_<module>.py`, or in one file per feature when it has many: `tests/test_<module>_<feature>.py`. Shared helpers go in `tests/support.py`. Name each test after the behaviour it checks, as a sentence, in a `TestCase` class per feature: `GateRules.test_hybrid_without_remote_wording_drops`. When the pipeline misjudges a real advert, add it to `tests/golden.json`.
 - Write commits as [Conventional Commits](https://www.conventionalcommits.org/) (the commit-msg hook checks them): `type(scope): summary`, scoped to the module or area, with a body that says why. A breaking change gets `!` and a `BREAKING CHANGE:` footer saying what the user must run.
 
-## 💡 Gotchas
+## Gotchas
 
 - `config()` returns the settings plus derived paths (`tracker_dir`, `roles_dir`, `runs_dir`, `apps_dir`). Check raw settings with `settings.problems()` on the file's contents, not on `config()`'s result, or the derived paths are reported as unknown settings.
 - Every command except `./rolecrawl init` and `./rolecrawl status` stops while the project still has an old `state/` or `runs/` folder, until init moves it. That's deliberate: a run from empty folders would review every advert again.
@@ -126,7 +126,7 @@ floor = 60000
 - `tests/__init__.py` sets `ROLECRAWL_CONFIG`, `ROLECRAWL_HOME` (standing in for the XDG config folder) and the XDG data, state and cache variables. So run tests through `python3 -m unittest`, never by running a test file with `python3` directly. A script for a trial starts with `import tests`. When `rolecrawl` was loaded first, they stop, as it would work in the user's own folders. It also sets `ROLECRAWL_NO_ALERTS`, which mutes `notify.py`: a test about alerts unsets it and fakes the sending. It starts `tests/no_network.py`, so a test that tries to reach another computer fails, even when the code catches the error. Mend that test's stand-in, never the guard. `tests/support.py` moves every home path in `CFG` into the tests' temporary folder, so use `CFG`, never `config()`, for anything a test writes.
 - TOML format-on-save is off in `.vscode/settings.json`: the formatter's layout differs from `build_reference.py`'s, and a test compares them.
 
-## 🧹 Keeping this file useful
+## Keeping this file useful
 
 What you learn that the next person would need goes in the page for its area under `docs/development/`, in the same change. An agent's own memory is not enough, as nobody else can read it.
 

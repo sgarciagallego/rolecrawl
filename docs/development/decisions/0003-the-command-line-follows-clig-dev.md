@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0003. The command line follows clig.dev
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. Changed in part by [0031](0031-a-short-form-for-each-option.md), which gives every option but the `--no-…` ones a letter, where clig.dev keeps letters for the common ones. Also by [0051](0051-status-doctor-and-why.md), which gives `status` a `--json`.
 
-## 🧩 Context
+## Context
 
 A command prints two kinds of text: its result, and messages about getting there. When both go to stdout, a script cannot read one without the other. The command line also needs one standard, so that each question about help, options, errors or colour has an answer that users already know.
 
@@ -13,7 +13,7 @@ The [Command Line Interface Guidelines](https://clig.dev/) are such a standard. 
 
 What is captured without anyone watching must stay captured. systemd, cron, the watcher and `docker logs` each keep both streams.
 
-## 🎯 Decision
+## Decision
 
 We will follow clig.dev for the whole command line.
 
@@ -37,7 +37,7 @@ We decided against these parts of clig.dev:
 
 This was checked against the [terminal output](../checklists/terminal-output.md), [documentation](../checklists/documentation.md) and [settings](../checklists/settings.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A result can be piped or saved on its own.
 - Moving messages to stderr breaks scripts that read them from stdout, so it needs a major version. A script that wants both streams together uses `2>&1`.

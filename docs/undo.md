@@ -8,7 +8,7 @@ Move a card back on the board, and its CV and letter go to a bin, with any corre
 <a id="moving-a-card-back"></a>
 <a id="move-a-card-back"></a>
 
-## 🔙 Move a card back
+## Move a card back
 
 | You move a card | What happens |
 |---|---|
@@ -49,7 +49,7 @@ For research, move the card into **To add** once more. [How the watcher tells](d
 
 <a id="the-bin"></a>
 
-## 🚮 The bin
+## The bin
 
 Your files wait in a folder called `.bin`, and are deleted for good after 30 days. It is in the tracker's folder, `Notes/Job search/` unless you chose another, or in `documents_dir` when you have set that. These go there:
 

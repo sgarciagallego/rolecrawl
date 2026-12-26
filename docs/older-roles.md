@@ -7,7 +7,7 @@ Every new role has the same parts in the same order, so you learn where to look.
 
 <a id="what-changes-in-a-role"></a>
 
-## 🔎 What changes in a role
+## What changes in a role
 
 | In an older role | What happens |
 |---|---|
@@ -24,7 +24,7 @@ Every new role has the same parts in the same order, so you learn where to look.
 
 <a id="what-the-ai-gets"></a>
 
-## 🤖 What the AI gets
+## What the AI gets
 
 The AI is the one that reviews your adverts. It looks nothing up here.
 
@@ -43,7 +43,7 @@ It compares words, not what they mean. So check the older text before you rely o
 
 <a id="move-them"></a>
 
-## 📓 Move them
+## Move them
 
 1. Let your vault sync, and close those notes in Obsidian.
 2. Run `rolecrawl init` in a terminal. On a server, run `docker compose run --rm rolecrawl init`.
@@ -62,7 +62,7 @@ You can stop between two roles with Ctrl+C, and run `init` again another day. Th
 
 <a id="put-the-older-notes-back"></a>
 
-## 🔙 Put the older notes back
+## Put the older notes back
 
 The notes from before are in [the bin](undo.md#the-bin) for 30 days. The newest lines of the role's Log name the folder.
 

@@ -169,9 +169,9 @@ def areas_section() -> str:
 def with_section(text: str, heading: str, body: str) -> str:
     """`text` with the `##` section under `heading` replaced by `body`, up to the next `##` section.
 
-    `heading` is the words alone: an emoji before them stays, and so does the anchor above the next heading.
+    The anchor above the next heading stays.
     """
-    start = re.search(rf"^## (?:[^\w\s]+ )?{re.escape(heading)}\n", text, re.M)
+    start = re.search(rf"^## {re.escape(heading)}\n", text, re.M)
     if not start:
         raise SystemExit(f"The page has no section called {heading}: put its ## heading back")
     end = re.compile(r'^(?:<a id="[^"]+"></a>\n+)*## ', re.M).search(text, start.end())

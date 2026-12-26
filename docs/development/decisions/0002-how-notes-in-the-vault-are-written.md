@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0002. How notes in the vault are written
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. Extended by [0023](0023-a-note-is-never-lost-to-a-cut-write.md), which covers a full disk and a stopped program, and by [0064](0064-a-stop-or-a-save-at-the-wrong-moment.md), which narrows the gap below.
 
-## 🧩 Context
+## Context
 
 rolecrawl writes notes into a vault that the user may have open, on this machine or on another device through a sync tool. Two different things can go wrong:
 
@@ -20,7 +20,7 @@ Obsidian "automatically refreshes your vault to keep up with any external change
 - whether an open editor keeps its cursor and its undo history
 - how Obsidian or Self-hosted LiveSync reads a file that is still being written
 
-## 🎯 Decision
+## Decision
 
 We will keep writing notes in place, and prevent the lost updates:
 
@@ -35,7 +35,7 @@ We rejected:
 - **A temporary file and a rename for notes.** A lost update is the likelier fault: a slow step holds old text for minutes. A torn read needs a read during one short write. The rename also brings unknowns of its own. Obsidian does not say what it does with an open note that is replaced. A sync tool may copy the temporary file to every device. The note's creation time, extended attributes or symbolic link can change. If a torn read is ever seen, a later note can look at this again with that evidence. The temporary file must then sit beside the note, because `os.replace` may fail across file systems.
 - **A lock against Obsidian or a sync tool.** Neither takes one or respects one. rolecrawl's own processes do share one while they read and write a note (`common.note_lock`).
 
-## 📈 Consequences
+## Consequences
 
 - A card the user moves stays moved, whatever rolecrawl was doing meanwhile.
 - `./rolecrawl draft` and `./rolecrawl restore` can stop with "changed while" when the note changes as they start. The user runs the command again.

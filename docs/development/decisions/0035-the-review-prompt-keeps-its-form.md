@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0035. The review prompt keeps its form
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23
 
-## 🧩 Context
+## Context
 
 `prompts/review.md` decides which jobs a person sees. Its rules are one block of about 1,060 words, with no tags and no whole examples. Anthropic's [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md) asks for both. Its page for [Claude Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6.md) says to run existing prompts first, and add text "only where you see the behavior it describes".
 
 No fault had been seen. So a new form was written and tested against the present one.
 
-## 🎯 Decision
+## Decision
 
 **We will keep the review prompt as it is.** The new form was no worse, but showed no gain, and it sends more tokens with each advert. The [prompts checklist](../checklists/prompts.md#how-it-is-written) asks for a fault seen or a tested gain.
 
@@ -36,7 +36,7 @@ No fault had been seen. So a new form was written and tested against the present
 - **Every skills fit miss was High in place of Medium,** which changes no decision. The new prompt missed all three runs of an advert that asks for two soft skills, though its first example shows that very call.
 - **More runs did not separate them.** Two adverts had differed most, so each prompt reviewed both five more times. Over all eight runs of each, the old prompt gave Medium in 8 of 16, and the new in 10 of 16.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing changes for anyone, and a copy of the prompt needs no edit.
 - Both prompts were right on every decision, so these adverts cannot show that either is better. Only 33 of each prompt's 63 runs could end in a wrong exclude. None did, which still allows a rate of up to about 9%.

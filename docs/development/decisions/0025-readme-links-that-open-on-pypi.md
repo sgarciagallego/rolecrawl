@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0025. README links that open on PyPI
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. Changed in part by [0060](0060-the-look-of-the-readme-and-the-guides.md): `setup.py` reads the addresses in HTML too.
 
-## 🧩 Context
+## Context
 
 The package's description on PyPI is `README.md` as it is. Its links to `docs/` and other files are relative, so they work on GitHub and open nothing on PyPI. The PyPA's guide says that relative paths do not resolve there ([making a PyPI-friendly README](https://packaging.python.org/en/latest/guides/making-a-pypi-friendly-readme/)).
 
@@ -18,7 +18,7 @@ Projects handle this in two ways:
 
 setuptools lets `pyproject.toml` list `readme` as [dynamic](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html), and takes the value from `setup.py`.
 
-## 🎯 Decision
+## Decision
 
 We will rewrite the links in `setup.py`, as the package is built.
 
@@ -35,7 +35,7 @@ We rejected:
 
 This was checked against the [dependencies](../checklists/dependencies-and-releases.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Every link on the PyPI page opens, at the version that the page describes. A version already published keeps its old page.
 - A user has nothing to do, and nothing breaks.

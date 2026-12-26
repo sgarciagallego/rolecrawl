@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0050. Setup in six questions, starting from your CV
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It changes one row of [0020](0020-defaults-that-suit-every-software-job.md), "First questions in `init`": your job titles stand in for your strengths until you give them. It also changes [Running setup again](../terminal-output.md#running-setup-again).
 
-## 🧩 Context
+## Context
 
 `init` asks 36 questions. After the last one, `run` still refuses to start until `Evidence.md` has been written by hand, and drafting needs a master CV in HTML. So nobody can have an advert rated before writing one document, or a letter drafted before writing two. `init` refuses the Word or PDF file that most people have.
 
@@ -17,7 +17,7 @@ Guidance and similar tools agree on both points:
 - **Leave the rest for later.** Nielsen Norman Group: "Initially, show users only a few of the most important options" ([progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/)).
 - **Start from the CV.** [Resume Matcher](https://github.com/srbhr/Resume-Matcher) says "Upload the resume you already have". [Reactive Resume](https://github.com/reactive-resume/reactive-resume) and [career-ops](https://github.com/career-ops-hq/career-ops) can start from one too.
 
-## 🎯 Decision
+## Decision
 
 **We will ask six questions, then show one page to check.** They are your CV, your country, how you want to work, the kinds of job, the job titles, and where your matches go. A seventh, which AI to use, is asked unless Claude Code is the only one ready. Any other is tried at once, as [0049](0049-any-ai-can-do-the-work.md) says, so the page shows one that works. When none is ready, `init` says how to get one and goes on. Typing `back` returns to the question before. Any line on the page can be changed by its number. The settings are written once the page is accepted. Until then the answers are kept, as they are today, so a setup that was stopped goes on where it was.
 
@@ -44,7 +44,7 @@ We rejected:
 
 This was checked against the [settings](../checklists/settings.md), [terminal output](../checklists/terminal-output.md), [personal data](../checklists/personal-data.md), [prompts](../checklists/prompts.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Someone with a CV can see their first list of jobs a few minutes after installing.
 - Nobody who is set up has to do anything, so it is not a breaking change. A second `init` shows the page to check, with their answers, in place of every setting by name. `init --defaults` and `--no-input` write what they write today. Its exit codes stay as they are, and the new checks add none.

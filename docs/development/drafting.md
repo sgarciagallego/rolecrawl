@@ -5,7 +5,7 @@ For contributors: how a CV and a letter are written and checked, and where the s
 
 <a id="drafting"></a>
 
-## 📝 Drafting
+## Drafting
 
 [Drafting and checking an application](../applications.md) is for the person who drafts, and [The rules for CVs and cover letters](../application-rules.md) say what goes in a letter.
 
@@ -68,7 +68,7 @@ Career advisers mostly agree on gaps too: lead with what you bring. One voice di
 
 <a id="how-each-check-decides"></a>
 
-## ✅ How each check decides
+## How each check decides
 
 [What the checks look for](../checks.md) has a row for each check, for the person who drafts. This is the whole of each rule.
 
@@ -183,7 +183,7 @@ If the check names something you really have done, add it to `Evidence.md` with 
 
 <a id="what-a-draft-may-hold"></a>
 
-## 🔒 What a draft may hold
+## What a draft may hold
 
 An advert is written by a stranger, and could try to get something harmful into your CV. So a draft's HTML keeps only what a CV needs, both when it is saved and when it is printed:
 

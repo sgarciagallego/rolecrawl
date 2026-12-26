@@ -14,7 +14,7 @@ Every setting is in one file, `config.toml`. Setup writes it from your answers, 
 
 <a id="change-a-setting"></a>
 
-## 🔧 Change a setting
+## Change a setting
 
 `config.toml` is in `~/.config/rolecrawl/` on Linux and macOS, and in `%APPDATA%\rolecrawl\` on Windows. An update of rolecrawl never touches it.
 
@@ -39,7 +39,7 @@ If you set `XDG_CONFIG_HOME`, the folder is `rolecrawl/` in there, on any system
 
 <a id="the-file-format"></a>
 
-## 📄 The file format
+## The file format
 
 The file is in [TOML](https://toml.io/en/), a format for settings that people edit:
 
@@ -57,7 +57,7 @@ In VS Code, the Even Better TOML extension completes the names of settings, and 
 
 <a id="mistakes-are-caught-not-ignored"></a>
 
-## 🚨 Mistakes are caught, not ignored
+## Mistakes are caught, not ignored
 
 A misspelt name, a number in quotes or a value that does not exist stops a run before it does anything. It lists what to fix:
 
@@ -72,7 +72,7 @@ Every setting is described in docs/configuration.md.
 
 <a id="word-lists"></a>
 
-## 🔤 Word lists
+## Word lists
 
 What you search for is written as plain words, in lists. Capitals never matter:
 
@@ -89,7 +89,7 @@ Put a regular expression in 'single quotes'. Inside "double quotes", each backsl
 
 <a id="about-you"></a>
 
-## 👤 About you
+## About you
 
 | Key | Default | What it does |
 |---|---|---|
@@ -116,7 +116,7 @@ Leave your nationality out of `right_to_work`. While it is set, a draft warns yo
 
 <a id="where-you-live-and-what-youll-take"></a>
 
-## 📍 Where you live and what you'll take
+## Where you live and what you'll take
 
 | Key | Default | What it does |
 |---|---|---|
@@ -166,7 +166,7 @@ With no list of yours, a town that rolecrawl does not know is kept, and the AI i
 
 <a id="what-to-search-for"></a>
 
-## 🔎 What to search for
+## What to search for
 
 | Key | Default | What it does |
 |---|---|---|
@@ -191,7 +191,7 @@ When an entry goes against `employment_types`, such as `contract*` in `title_exc
 <a id="how-the-ai-reviews"></a>
 <a id="how-claude-reviews"></a>
 
-## 🤖 How the AI reviews
+## How the AI reviews
 
 | Key | Default | What it does |
 |---|---|---|
@@ -218,7 +218,7 @@ A name of another AI's model stops with a message, and so does an `ai_url` for a
 
 <a id="company-research"></a>
 
-## 🏢 Company research
+## Company research
 
 | Key | Default | What it does |
 |---|---|---|
@@ -230,7 +230,7 @@ A name of another AI's model stops with a message, and so does an `ai_url` for a
 
 <a id="drafting"></a>
 
-## 📝 Drafting
+## Drafting
 
 | Key | Default | What it does |
 |---|---|---|
@@ -244,7 +244,7 @@ A name of another AI's model stops with a message, and so does an `ai_url` for a
 
 <a id="files-and-folders"></a>
 
-## 📁 Files and folders
+## Files and folders
 
 A path can start with `~`, for your home folder.
 
@@ -267,7 +267,7 @@ A path can start with `~`, for your home folder.
 
 <a id="when-it-runs"></a>
 
-## ⏰ When it runs
+## When it runs
 
 | Key | Default | What it does |
 |---|---|---|
@@ -281,7 +281,7 @@ A new time that has passed today counts from its next day. A run that was due be
 
 <a id="checks-on-your-cv-and-cover-letter"></a>
 
-## ✅ Checks on your CV and cover letter
+## Checks on your CV and cover letter
 
 | Key | Default | What it does |
 |---|---|---|
@@ -331,7 +331,7 @@ A rule can also have these:
 
 <a id="how-your-cv-and-letter-look"></a>
 
-## 🎨 How your CV and letter look
+## How your CV and letter look
 
 Each has a default that works. [Your CV in your own look](your-cv.md) shows how to use them.
 
@@ -356,7 +356,7 @@ A master CV with [styles of its own](your-own-css.md#write-your-own-css) keeps t
 
 <a id="extra-sources"></a>
 
-## 📡 Extra sources
+## Extra sources
 
 | Key | Default | What it does |
 |---|---|---|
@@ -376,7 +376,7 @@ manual_check = [
 
 <a id="company-lists"></a>
 
-## 📇 Company lists
+## Company lists
 
 The companies whose job boards a run reads are in two files, both called `companies.json`. One ships with rolecrawl. The other is yours: rolecrawl adds the companies it finds to it, in `~/.local/share/rolecrawl/`, or in `%LOCALAPPDATA%\rolecrawl\data\` on Windows.
 
@@ -384,7 +384,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 
 <a id="housekeeping"></a>
 
-## 🧹 Housekeeping
+## Housekeeping
 
 | Key | Default | What it does |
 |---|---|---|
@@ -401,7 +401,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 
 <a id="updating-from-an-older-version"></a>
 
-## 🔄 Updating from an older version
+## Updating from an older version
 
 Version 1 kept its settings in `config.json`. [Upgrading](upgrading.md#upgrading-from-an-older-version) says how `rolecrawl init` moves them.
 

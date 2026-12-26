@@ -14,7 +14,7 @@ In the commands, replace [what is in angle brackets](livesync.md#what-you-run).
 
 <a id="steps"></a>
 
-## 👣 Steps
+## Steps
 
 ### 1. Back up again
 
@@ -90,7 +90,7 @@ Mend those on a device, and go back to part 2 with two more new folders. If any 
 
 <a id="if-something-goes-wrong"></a>
 
-## 🚨 If something goes wrong
+## If something goes wrong
 
 ### Notes disappear, or many change at once
 

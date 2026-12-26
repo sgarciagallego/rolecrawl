@@ -1306,11 +1306,11 @@ def watcher_at_work() -> Iterator[None]:
 
 
 def section(markdown: str, words: str) -> str:
-    """What a page says under the ## heading with these words, whether or not it has an emoji before them.
+    """What a page says under the ## heading with these words.
 
     It ends at the next ## heading, or at the anchor above that.
     """
-    start = re.search(rf"^## (?:[^\w\s]+ )?{re.escape(words)}$", markdown, re.M)
+    start = re.search(rf"^## {re.escape(words)}$", markdown, re.M)
     if not start:
         raise AssertionError(f"no ## heading says {words!r}")
     return re.split(r'^(?:<a id="[^"]+"></a>\n+)*## ', markdown[start.end() :], maxsplit=1, flags=re.M)[0]

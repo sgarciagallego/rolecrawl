@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0023. A note is never lost to a write that is cut off
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. [0064](0064-a-stop-or-a-save-at-the-wrong-moment.md) narrows the last consequence below.
 
-## 🧩 Context
+## Context
 
 rolecrawl writes notes in place ([decision 0002](0002-how-notes-in-the-vault-are-written.md)). Writing in place empties a file before it fills it. So a full disk, or a program stopped at that moment, can leave an empty note where the user's own words were. Decision 0002 weighs what another program may read in between, and neither of these.
 
@@ -15,7 +15,7 @@ A temporary file and a rename is the usual answer. What a rename does to a note 
 - Syncthing leaves out its own temporary files, by their names ([Syncing](https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst)). Its page promises nothing for another program's.
 - A replaced note is a new file. Its creation time is lost, and so is a link in its place.
 
-## 🎯 Decision
+## Decision
 
 We will keep writing in place, and save the text in the state folder first. Every write of a note goes through `common.write_note`, the steps of `init` included. Some of those change notes anywhere in the vault, to correct their links.
 
@@ -44,7 +44,7 @@ We rejected:
 - **A check for free space.** Space can go between the check and the write, and it does nothing for a stopped program.
 - **Asking the user which text to keep.** The daily run and the watcher have nobody to ask.
 
-## 📈 Consequences
+## Consequences
 
 - A full disk or a stopped program costs no text, and the user does nothing to get it back.
 - Each note is written twice and flushed to the disk, which takes some milliseconds more.

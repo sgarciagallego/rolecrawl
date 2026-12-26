@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0062. Guides that people can scan
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25.
 
-## 🧩 Context
+## Context
 
 A person opens a guide with one question. In ours the answer was hard to find:
 
@@ -16,7 +16,7 @@ A person opens a guide with one question. In ours the answer was hard to find:
 
 People scan before they read. Nielsen Norman Group found that "79 percent of our test users always scanned any new page they came across" ([how users read on the web](https://www.nngroup.com/articles/how-users-read-on-the-web/)). Style guides ask for the same cure: the main point first, short paragraphs and headings that say what is under them. GOV.UK, Microsoft and the US government's guide each do, and [Documentation](../documentation.md#pages-that-people-can-scan) quotes them. They differ on the figures, and none has one for a whole page.
 
-## 🎯 Decision
+## Decision
 
 **We will keep in a guide only what a person wants to do or to know.** How the program works inside goes to pages for contributors in `docs/development/`, or nowhere when the code says it already.
 
@@ -42,7 +42,7 @@ We rejected:
 
 This is an Ask change: it changes a convention. It was checked against the [documentation](../checklists/documentation.md), [contributing](../checklists/contributing.md) and [code](../checklists/code.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - An answer about a draft or a card takes a few hundred words to reach, where it took thousands.
 - Every address that the program prints still works. On Running rolecrawl and Reference, someone else's link to a part that moved opens at the line that links its new page. On How it works, it opens the page at its top.

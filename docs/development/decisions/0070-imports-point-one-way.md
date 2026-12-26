@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0070. Imports point one way
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26. Changed in part by [0076](0076-no-import-is-let-off.md), which takes the list away now that it is empty.
 
-## 🧩 Context
+## Context
 
 `src/rolecrawl/` has 82 modules in one folder, with 595 imports between them. 56 of the modules are tied in one loop, where following the imports leads from any of them to any other. `ai.py`, `files.py` and `ui.py` form a second loop. So a part cannot be split off, or read alone, without the rest.
 
@@ -20,7 +20,7 @@ How established tools treat this:
 | [ArchUnit, frozen rules](https://www.archunit.org/userguide/html/000_Index.html#_freezing_arch_rules), for Java | Records what breaks a rule on the day it starts. Later runs "only report new violations", and what is fixed leaves the record |
 | [Packwerk](https://github.com/Shopify/packwerk/blob/main/USAGE.md), for Ruby | Keeps such a list too, which "should not be added to, but worked off over time" |
 
-## 🎯 Decision
+## Decision
 
 **1. Every module has a layer.** There are six: `start`, `tasks`, `steps`, `notes`, `shared` and `basics`. `scripts/layers.toml` holds them, with a sentence on what belongs in each. A module goes in the lowest layer whose sentence is true of it. The page on [the code](../pipeline.md#the-code) links to that file and repeats none of it.
 
@@ -55,7 +55,7 @@ A new layer, or an import added to the list, needs a note of its own.
 
 Import Linter was run once, with the same layers and the same list. It found the same imports as the test, 549 at the time, passed, and failed with any one of the 22 taken off.
 
-## 📈 Consequences
+## Consequences
 
 - Someone new can tell from one file where a module goes, and what it may use.
 - A new module needs a line in that file, and the test says so.

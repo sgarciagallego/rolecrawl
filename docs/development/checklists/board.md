@@ -5,7 +5,7 @@ Use this for any change to what someone sees outside the terminal. That is the b
 
 <a id="easy-to-use"></a>
 
-## 🧭 Easy to use
+## Easy to use
 
 - [ ] **It shows what is going on.** Work that has started, waits or has failed shows on the card or its note, without opening a log.
   Source: Nielsen, 1: "The design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time" ([Nielsen Norman Group](https://www.nngroup.com/articles/ten-usability-heuristics/)).
@@ -24,7 +24,7 @@ Use this for any change to what someone sees outside the terminal. That is the b
 
 <a id="accessibility"></a>
 
-## 👀 Accessibility
+## Accessibility
 
 WCAG is written for web pages. W3C's WCAG2ICT says how each rule applies to documents and software ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/)).
 

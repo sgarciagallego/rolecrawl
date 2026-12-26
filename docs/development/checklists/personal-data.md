@@ -5,7 +5,7 @@ Use this for any change that reads, stores, logs or sends something about the pe
 
 <a id="in-the-code"></a>
 
-## 🐍 In the code
+## In the code
 
 - [ ] **Nothing specific to one person is hard-coded.** It is a setting (see the [settings checklist](settings.md)).
   Source: project rule, AGENTS.md's Never list.
@@ -22,7 +22,7 @@ Use this for any change that reads, stores, logs or sends something about the pe
 
 <a id="in-the-repository"></a>
 
-## 📁 In the repository
+## In the repository
 
 - [ ] **No personal data is committed.** `tests/config.toml`, `tests/evidence.md` and `tests/golden.json` hold a fictional user and public adverts only. In `src/rolecrawl/data/demo/`, the adverts are made up too, with `.example` addresses. A real answer in `tests/platforms/` names nobody ([Save an answer of a platform](../pipeline.md#save-an-answer-of-a-platform)).
   Source: project rule, AGENTS.md's Never list.
@@ -33,7 +33,7 @@ Use this for any change that reads, stores, logs or sends something about the pe
 
 <a id="in-the-vault"></a>
 
-## 📓 In the vault
+## In the vault
 
 - [ ] **A role's notes hold only what the advert says about the people it names,** such as a recruiter's or hiring manager's name. [What stays on your computer](../../privacy.md#what-stays-on-your-computer) tells the user to keep role notes private. A change that would store more about a named person is Ask tier: raise it yourself, as the script cannot see it.
   Source: project rule, [What stays on your computer](../../privacy.md#what-stays-on-your-computer) ("Role notes can name other people").

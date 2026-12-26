@@ -9,7 +9,7 @@ With a key, you pay for that rating, and for a look at the company.
 
 <a id="from-the-board"></a>
 
-## 📋 From the board
+## From the board
 
 This needs the watcher, which `rolecrawl schedule` starts.
 
@@ -33,7 +33,7 @@ Run `rolecrawl init`, and say yes to [the newer tracker views](upgrading.md#get-
 
 <a id="from-the-command-line"></a>
 
-## 💻 From the command line
+## From the command line
 
 ```sh
 rolecrawl add https://jobs.ashbyhq.com/example/1234
@@ -52,7 +52,7 @@ It prints `added` and the path of the role's `Index` note, or `already tracked` 
 
 <a id="when-the-page-cannot-be-read"></a>
 
-## 📄 When the page cannot be read
+## When the page cannot be read
 
 Give rolecrawl the advert's text for a page that it could not read, and for these sites:
 
@@ -72,7 +72,7 @@ Put the job's title on the first line, and the link in all the same.
 
 <a id="a-job-that-you-applied-for-already"></a>
 
-## 📮 A job that you applied for already
+## A job that you applied for already
 
 1. Add it [from the board](#from-the-board), as you would any other.
 2. When the card is in Shortlisted, drag it to **Applied**.
@@ -82,7 +82,7 @@ rolecrawl never changes a date that is there.
 
 <a id="what-you-get"></a>
 
-## 🎯 What you get
+## What you get
 
 The role has the same notes as any other. If a run would have left it out, "Your rules" at the top of its `Index` says for what.
 
@@ -95,7 +95,7 @@ When the AI is out of reach, the card waits in To add, and is tried again by its
 <a id="review-a-role-again"></a>
 <a id="have-an-advert-reviewed-again"></a>
 
-## 🔁 Have an advert reviewed again
+## Have an advert reviewed again
 
 A run rates each advert once, and again only when its text changes. After you change your evidence, add the advert yourself:
 

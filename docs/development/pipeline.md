@@ -5,7 +5,7 @@ For contributors: how a run finds adverts, filters them, has the AI review them 
 
 <a id="the-stages-at-a-glance"></a>
 
-## 🧭 The stages at a glance
+## The stages at a glance
 
 | # | Stage | Who | What happens |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Stages 1 to 5, with Discover after them, run on their own, on the days and at th
 <a id="0-discover"></a>
 <a id="discover-after-a-run"></a>
 
-## 🔭 Discover, after a run
+## Discover, after a run
 
 A run can only read the job boards it knows. Discovery finds more of them. At the end of a run, when it's due (`discover_every_days`, daily by default), `run.py` starts `discover.py` and waits for it. A preview (`--no-review` or `--dry-run`) never starts it. Nor does a run that stopped without a network.
 
@@ -65,7 +65,7 @@ A job board whose slug holds anything else is skipped, with a warning in the run
 
 <a id="1-collect"></a>
 
-## 📥 1. Collect
+## 1. Collect
 
 Pulls every advert from:
 
@@ -122,7 +122,7 @@ A company, a title, the pay or the employment is cut at 500 characters, and a pl
 <a id="2-gate"></a>
 <a id="2-filter"></a>
 
-## 🚧 2. Filter
+## 2. Filter
 
 Rules only, no AI, so it's cheap and repeatable. An advert is dropped for the first rule it breaks:
 
@@ -181,7 +181,7 @@ It also skips anything already reviewed (unless the advert has changed since) or
 
 <a id="3-review"></a>
 
-## 🤖 3. Review
+## 3. Review
 
 The AI reads each remaining advert against your `Evidence.md`, up to `max_reviews_per_run` in a run. The AI is the one in `ai_provider`, and the model is `review_model`, or rolecrawl's choice for that AI. It runs with no tools and treats the advert as data. The advert goes in a block of its own, and any tag in it that would close that block is escaped. The AI is told the block is data, not instructions, after [OWASP's guidance on prompt injection](https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM01_PromptInjection.md). Company research marks the advert the same way.
 
@@ -254,7 +254,7 @@ A failed review among others is only counted there, as in "4 roles added, 1 revi
 
 <a id="4-pay"></a>
 
-## 💷 4. Pay
+## 4. Pay
 
 Pay comes from the first of these that gives a figure:
 
@@ -284,7 +284,7 @@ The note stores the range as numbers (`pay_min`, `pay_max`), says where it came 
 <a id="5-publish"></a>
 <a id="5-add"></a>
 
-## 📰 5. Add
+## 5. Add
 
 Each new eligible role at or above `tracker_min_fit` is researched first. The research looks for where the employer hires, on its own careers page and on the same role elsewhere. That is often where "US only" is written. A role it finds closed to your country is left out, and listed in the run note with the finding.
 
@@ -295,7 +295,7 @@ Every other role gets its own folder in `Roles/` (see [Role folders](board-and-w
 
 <a id="edited-adverts"></a>
 
-## 🔁 Edited adverts
+## Edited adverts
 
 Job boards have no way to say what changed, and their dates reset when a job is reposted. So the pipeline stores a fingerprint of each advert it reviews: title, location, pay and text, in `fingerprints.json`, in your state folder.
 
@@ -312,7 +312,7 @@ When a reader gives the place, the pay or the text in another way, every fingerp
 
 <a id="company-research"></a>
 
-## 🏢 Company research
+## Company research
 
 - **Light (automatic):** each role a run adds gets its `Company` note.
   - It covers the mission, values, culture, benefits, and what employees say on Hacker News, Reddit and blogs.
@@ -365,7 +365,7 @@ Each deep research is two calls to the AI. `max_research_per_run` and `research_
 
 <a id="closed-roles"></a>
 
-## 🚪 Closed roles
+## Closed roles
 
 Each run looks for every role you have not applied for yet on its company's job board. If the job board answered and the job was missing on two runs in a row, the note's `listing` property becomes **Closed** (a red pill). A job board that gives no answer never counts, so a short network fault cannot close a role.
 
@@ -373,7 +373,7 @@ Applied roles are left unchecked, and so are Workday and SmartRecruiters roles. 
 
 <a id="the-code"></a>
 
-## 🧱 The code
+## The code
 
 Each module in `src/rolecrawl/` has a layer, and imports only from its own or a lower one. [The file of layers](../../scripts/layers.toml) says in a sentence what belongs in each, so it tells you where a new module goes. The modules of a layer never import each other in a loop. An import inside a function counts as one at the top does.
 

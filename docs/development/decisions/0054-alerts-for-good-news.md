@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0054. Alerts for good news
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. Changed in part by [0059](0059-short-alerts-with-the-next-step.md), which gives every alert shorter words, the desktop notification after a run too. It changes a rule in the [board, notes and alerts checklist](../checklists/board.md): "An alert is sent only when someone has to act".
 
-## 🧩 Context
+## Context
 
 rolecrawl sends an alert when something is wrong, and none when something is ready. After a run, Linux and macOS show a desktop notification that sums it up. Windows shows nothing, and nothing goes to `notify_url`. So someone with a server or a Windows computer has to go and look. The same is true of a draft, which takes several minutes: the watcher writes "is ready to apply" in its log and tells nobody.
 
@@ -13,7 +13,7 @@ GNOME's guidelines name finished work and new content as what notifications are 
 
 An alert to `notify_url` can pass through a service that someone else runs. Today it names a role only when that role needs you.
 
-## 🎯 Decision
+## Decision
 
 **We will send two more alerts.** Someone has to decide about a new role, or read a draft, so each asks for an act. The rule becomes: an alert is sent when someone has something to do or to decide.
 
@@ -30,7 +30,7 @@ We rejected an alert for each role. It would interrupt a person several times fo
 
 This was checked against the [board, notes and alerts](../checklists/board.md), [settings](../checklists/settings.md), [personal data](../checklists/personal-data.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Someone who has set `notify_url` gets one or two more messages on some days, without having asked. The release says so, and `notify_about = ["problems"]` stops them. Nobody has to do anything, so it is not a breaking change.
 - Without `problems`, a stopped run sends no alert, and the setting's description says so. On Linux, systemd still shows its own notice when a scheduled run fails.

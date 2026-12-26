@@ -5,7 +5,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 <a id="what-the-change-owes"></a>
 
-## 🧾 What the change owes
+## What the change owes
 
 - [ ] **Everything new or changed that a user can meet has its reference entry.** That means each command, option, setting, status, role property and file location. Settings go in [Settings](../../configuration.md), and the rest in [Reference](../../reference.md).
   Source: OpenSSF Best Practices `documentation_interface` ([criteria](https://raw.githubusercontent.com/coreinfrastructure/best-practices-badge/main/docs/criteria.md)); Diátaxis, reference "describes the machinery" ([Diátaxis](https://diataxis.fr/_sources/reference.rst.txt)).
@@ -20,7 +20,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 <a id="each-page"></a>
 
-## 📄 Each page
+## Each page
 
 - [ ] **Someone who has only the repository can follow it.** It says what is true now and why. It names no conversation, private plan, one-off event or one person's setup. A lesson from a failure is written as a general risk, and an example suits anyone who might use the tool.
   Source: project rule, [decision 0019](../decisions/0019-documentation-that-stands-on-its-own.md).
@@ -49,7 +49,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 <a id="words"></a>
 
-## 📝 Words
+## Words
 
 - [ ] **Plain British English,** with a term explained the first time it's used.
   Source: GOV.UK, [use clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/) and the [A to Z style guide](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/) ("Use UK English spelling and grammar").
@@ -57,8 +57,8 @@ Use this for every change a user or contributor can see. The reasons and sources
   Source: GOV.UK, use clear language: "Try to split up sentences that are over 25 words long".
 - [ ] **No negative contractions ("can't", "don't", "isn't"), and no "should've", "could've", "would've" or "they've".** Reword so it reads naturally ("never", "only", "cannot"); "it's" and "you'll" are fine. A test checks.
   Source: GOV.UK, [use clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/), "Be careful with contractions": "Use contractions like 'you'll', but avoid negative contractions like 'can't' or 'don't'"; A to Z style guide, "Contractions".
-- [ ] **One emoji before each `##` heading, with an anchor above it, and none in other headings.** No existing anchor is removed. `AGENTS.md` and the design notes have no anchors.
-  Source: project rule, [Documentation](../documentation.md#emojis-in-headings).
+- [ ] **No heading has an emoji, and no existing anchor is removed.** A heading whose words change keeps its old address in an anchor above it.
+  Source: project rule, [Headings and their addresses](../documentation.md#headings-and-their-addresses).
 - [ ] **Someone with one question can find its answer without reading the rest.** The first sentence of the page, and of each part, gives it. A test counts the words of a guide.
   Source: project rule, [Pages that people can scan](../documentation.md#pages-that-people-can-scan).
 - [ ] **Sentence case for headings; tables where the content is a table.**
@@ -72,7 +72,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 <a id="accessibility"></a>
 
-## 👀 Accessibility
+## Accessibility
 
 - [ ] **Link text says where it goes.** Never "click here" or "more".
   Source: WCAG 2.2, 2.4.4 Link Purpose ([WCAG data](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json)); GOV.UK, [add links](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/).
@@ -87,7 +87,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 <a id="agent-instructions"></a>
 
-## 🤖 Agent instructions
+## Agent instructions
 
 - [ ] **`AGENTS.md` stays under 200 lines and holds only what every session needs;** detail for one area goes in its page under `docs/development/`. A test checks the length and that every command and file it names exists.
   Source: Claude Code, memory: "target under 200 lines per CLAUDE.md file. Longer files consume more context and reduce adherence" ([Claude Code](https://code.claude.com/docs/en/memory.md)); Codex reads at most 32 KiB of instructions by default ([Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md.md)).

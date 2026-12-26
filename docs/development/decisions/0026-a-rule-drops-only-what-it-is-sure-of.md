@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0026. A rule drops only what it is sure of, in every country
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 The gate promises that missing information is never a reason to drop an advert. In some countries it broke that promise:
 
@@ -18,7 +18,7 @@ The gate promises that missing information is never a reason to drop an advert. 
 
 There is no complete, short list of the world's towns. Natural Earth's leaves out many, and rolecrawl ships a few for each country.
 
-## 🎯 Decision
+## Decision
 
 We will hold every rule to one test: it drops an advert only when it is sure. Anything less goes to the review with a doubt, or into the note in words.
 
@@ -39,7 +39,7 @@ We rejected:
 
 With your own `locations_ok`, the places that pass and drop stay as they were. This adds no setting. The [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists apply, and [vault writes](../checklists/vault-writes.md) for the board's Pay column.
 
-## 📈 Consequences
+## Consequences
 
 - More adverts reach the review, within `max_reviews_per_run`. Titles in another order add some for everyone.
 - Some adverts that passed are now dropped: pay that was not read before can be under the floor. So can a "$" that is your own.
