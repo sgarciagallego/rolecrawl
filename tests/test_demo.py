@@ -337,6 +337,16 @@ class DemoFolder(unittest.TestCase):
         note.write_text("Start here: my own list\n", encoding="utf-8")
         self.assertFalse(demo.earlier_demo(note.parent))
 
+    def test_a_demo_without_its_note_is_known_by_its_settings_and_so_is_a_folder_in_it(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        made = root / "demo"
+        (made / demo.ABOUT).mkdir(parents=True)
+        self.assertFalse(demo.is_in(made))
+        (made / demo.ABOUT / "config.toml").touch()
+        self.assertTrue(demo.is_in(made))
+        self.assertTrue(demo.is_in(made / "Mine" / "Job search"))
+        self.assertFalse(demo.is_in(root))
+
     @unittest.skipIf(sys.platform == "win32", "Windows takes any ~name for a folder beside your own")
     def test_the_home_of_someone_who_is_not_there_is_no_crash(self) -> None:
         ran = run_demo(self.home, "--folder", "~nobody-of-that-name/demo")

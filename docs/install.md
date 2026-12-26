@@ -3,7 +3,7 @@
 
 # Installing rolecrawl
 
-Every step on Linux, macOS and Windows, from nothing to the end of the setup. Go to your system, and follow its steps in order.
+Every step on Linux, macOS and Windows, from nothing to a finished setup. Go to your system, and follow its steps.
 
 <a id="choose-a-way"></a>
 
@@ -184,7 +184,7 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |
 | Kinds of job | Permanent, a contract, and so on |
 | Job titles | Two or three, in few words. If none is a software job, it asks for your field too |
-| Where your matches go | Enter takes your Obsidian vault if you have one, and otherwise a new folder, `Notes` |
+| Where your matches go | Enter takes your Obsidian vault if you have one, never the demo's, and otherwise a new folder, `Notes` |
 
 It shows all your answers before it saves them.
 

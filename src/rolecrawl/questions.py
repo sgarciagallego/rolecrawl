@@ -24,6 +24,7 @@ from . import (
     asking,
     choose_ai,
     cv,
+    demo,
     draft,
     files,
     places,
@@ -463,10 +464,15 @@ def ask_notes(s: Setup) -> None:
                     f"Notes in {path} would be lost with the container. Your vault is {new}, so give that, or a folder "
                     "in it."
                 )
-            return path
+            return path if path == now else kept(path)
         if not 1 <= int(text) <= len(folders):
             raise ValueError(f"{text} is not on the list. Type a number from 1 to {len(folders)}, or a folder.")
-        return folders[int(text) - 1]
+        return kept(folders[int(text) - 1])
+
+    def kept(path: str) -> str:
+        if demo.is_in(Path(path).expanduser()):
+            raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
+        return path
 
     asking.explain(
         "Each match is saved as a note. Obsidian, a free app, shows them as cards in columns.",
@@ -488,6 +494,8 @@ def notes_line(s: Setup) -> str:
 def vaults() -> list[Path]:
     """Obsidian's own list of vaults, the open one first and then the last used. It is read, and never written.
 
+    What `demo` made is left out: the tutorial says to delete it, and real notes would go with it.
+
     Obsidian keeps it in its system folder ("Data storage" in its help), and as a Flatpak or a Snap in that one's own.
     """
     home = Path.home()
@@ -507,7 +515,7 @@ def vaults() -> list[Path]:
             found += [(not v.get("open"), -float(v.get("ts") or 0), Path(v["path"])) for v in listed]
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue  # none there, or in a shape this version does not know: the question goes on without it
-    return list(dict.fromkeys(path for _, _, path in sorted(found) if path.is_dir()))
+    return list(dict.fromkeys(path for _, _, path in sorted(found) if path.is_dir() and not demo.is_in(path)))
 
 
 CV_STEP = Step("Your CV", (ask_cv, find_name), cv_line)
