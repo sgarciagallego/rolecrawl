@@ -182,10 +182,10 @@ What the page is for.
 |---|---|
 | Find what you want to do | The commonest tasks, in the reader's own words, each with the page or the part that has it |
 | Get started, Every day, Make it yours, Keep it running, On other devices | Tutorials and how-to guides |
-| Understand it | What explains: how it works, what is sent, its sources and limits |
+| Understand it | Explanations, and what is read to know rolecrawl: what is sent, its sources and its limits |
 | Look it up | Reference |
 
-- **Put a page in by its kind.** A test names the few reference pages that stand among the guides, as readers look for them there.
+- **Put a page in by its kind.** A test names the few reference pages that stand in another group, with the reason.
 - **Give a page a title that no other title could stand for.** The line beside it says what only that page has, in words that a newcomer knows.
 - **Never move a page to another address.** An installed rolecrawl links to it, and GitHub sends nobody on.
 - **Before you change the arrangement, test it.** Give someone who has not seen the guides a list of questions, and let them only follow links. Count the answers on the first page, before and after.

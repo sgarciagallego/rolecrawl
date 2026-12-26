@@ -32,9 +32,9 @@ Below are all the pages: first those you follow, then those that explain, and la
 ## 🚀 Get started
 
 - **[Try rolecrawl on made-up adverts](tutorial.md):** see it work before you give it anything of yours
-- **[Choosing an AI](choosing-an-ai.md):** compare the AIs, what they cost, and the free ones
 - **[Installing rolecrawl](install.md):** put it on Linux, macOS or Windows, and answer its questions
 - **[Your evidence and your master CV](evidence-and-master-cv.md):** write down what you have done, for the AI to work from
+- **[Choosing an AI](choosing-an-ai.md):** compare the AIs, what they cost, and the free ones, or change yours
 
 <a id="every-day"></a>
 

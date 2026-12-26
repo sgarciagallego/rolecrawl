@@ -298,9 +298,11 @@ A new time that has passed today counts from its next day. A run that was due be
 
 ### Letters in another language
 
-`locale` is the language of all your letters, whatever language the advert is in. For one letter in German, set `locale = "de-DE"`, draft it, and set it back.
+`locale` is the language of all that the AI writes for you, whatever language the advert is in. For one letter in German, set `locale = "de-DE"`, draft it, and set it back. Ratings and notes made meanwhile are in German too.
 
-A CV keeps the language of your master CV, so name one in that language in `master_cv`. The AI gets the names of the languages in [`places.toml`](customising.md#reference-lists), and any other code as it is.
+- **A CV keeps the language of your master CV,** so name one in that language in `master_cv`.
+- **`prose_check` knows English alone,** and says nothing of a letter in another language. Read that one with more care.
+- **A language that is not in [`places.toml`](customising.md#reference-lists)** goes to the AI as its code.
 
 ### Write a rule of your own
 
@@ -320,10 +322,10 @@ A rule can also have these:
 
 | Add | For |
 |---|---|
-| `level = "warn"` | A warning to read, in place of a failure |
-| `skip_if_gap = true` | Sparing a sentence that admits a gap, such as "I haven't used Kubernetes" |
-| `in = "CV"` or `in = "Cover letter"` | One document alone, in `doc_bans` |
-| `unless = "..."` | Sparing a sentence that this regular expression finds |
+| `in = "CV"` or `in = "Cover letter"`, in `doc_bans` | One document alone |
+| `level = "warn"`, in `claim_rules` | A warning to read, in place of a failure |
+| `skip_if_gap = true`, in `claim_rules` | Sparing a sentence that admits a gap, such as "I haven't used Kubernetes" |
+| `unless = "..."`, in `claim_rules` | Sparing a sentence that this regular expression finds |
 
 `doc_bans` never reads the company and the job title above a letter's greeting, as the advert chose those words.
 

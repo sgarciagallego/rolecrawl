@@ -43,15 +43,15 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 - **The costs** are estimates in US dollars, from the makers' prices on 24 December 2026. How long the AI thinks could double any of them.
 - **"No" under "Looks up companies"** leaves that work out, and its cost too. [Another AI can do it](#an-ai-that-researches-no-companies).
 - **"You choose" and "Until you opt out"** mean that you decide. [Each AI's own part](ais.md) says how, or links the maker's policy.
-- **"No" under "Checked"** means that nobody has yet run it on the adverts we test with. Read its first verdicts with care.
+- **"No" under "Checked"** means that nobody has yet run it on our test adverts. Read its first verdicts with care.
 
 <a id="what-a-month-costs"></a>
 
 ### What a month costs
 
-A plan or a model of your own costs nothing more. With a key, 30 full days would be about $9 with DeepSeek, or $150 with Anthropic. An advert is rated once, so later days are cheaper.
+With a key, 30 full days are about $9 with DeepSeek, or $150 with Anthropic, and long thinking could double that. Once the first adverts are rated, a month costs less.
 
-`monthly_budget` in `config.toml` stops the AI at the amount you choose, and `rolecrawl status` shows what this month has cost.
+`monthly_budget` in `config.toml` stops an AI with a key at the amount you choose. It counts nothing of [Codex](ais.md#what-codex-can-cost-you) or [any other server](ais.md#any-other-server). `rolecrawl status` shows this month's cost.
 
 <a id="use-an-ai-through-its-program"></a>
 
@@ -175,7 +175,7 @@ Every AI here makes mistakes, the checked one too. What you send is your own sta
 | Say more than you have done | Read each sentence of a draft. [The checks](checks.md) find numbers and tools that are not yours, but not every claim |
 | Be misled by an advert, which a stranger wrote | Do not act on what an advert tells the AI to say. [What a draft may hold](application-rules.md#what-a-draft-may-hold) has the limits |
 
-[Compare the ratings with your decisions](look-back.md#calibration) once you have turned some jobs down. It shows whether to trust them more, or less.
+[Compare the ratings with your decisions](look-back.md#calibration) once you have turned some jobs down. It shows how far to trust them.
 
 ---
 

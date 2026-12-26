@@ -29,8 +29,16 @@ from .support import section
 ROOT = files.ROOT
 DOCS = ROOT / "docs"
 KINDS = ("tutorial", "how-to", "reference", "explanation")
-# Pages to look things up in that stand among the guides, as people look for them there (decision 0084).
-FOUND_AMONG_THE_GUIDES = ("alerts.md", "troubleshooting.md")
+# The kinds that each group of the contents holds, and the reference pages that stand elsewhere (decision 0084): people
+# look for the first two among the guides, and read the other three to understand rolecrawl, not to look one thing up.
+FOLLOWED = dict.fromkeys(
+    ("Get started", "Every day", "Make it yours", "Keep it running", "On other devices"), ("tutorial", "how-to")
+)
+GROUPS = {**FOLLOWED, "Understand it": ("explanation",), "Look it up": ("reference",)}
+ELSEWHERE = {
+    "Keep it running": ("alerts.md", "troubleshooting.md"),
+    "Understand it": ("data-sources.md", "known-limits.md", "privacy.md"),
+}
 
 
 def outside_code(markdown: str) -> str:
@@ -671,15 +679,13 @@ class Guides(unittest.TestCase):
                     self.assertIn(f"]({page.name})", section(contents, place[1]))
                     self.assertEqual(github_slug(place[1]), place[2])
 
-    def test_a_group_holds_the_pages_you_follow_or_those_you_look_things_up_in(self) -> None:
+    def test_each_group_of_the_contents_holds_pages_of_its_kinds(self) -> None:
         contents = (DOCS / "README.md").read_text(encoding="utf-8")
-        followed = ("Get started", "Every day", "Make it yours", "Keep it running", "On other devices")
-        for group in (*followed, "Understand it", "Look it up"):
+        for group, kinds in GROUPS.items():
             for name in re.findall(r"\]\(([\w-]+\.md)\)", section(contents, group)):
+                kind = (DOCS / name).read_text(encoding="utf-8").partition("\n")[0]
                 with self.subTest(group=group, page=name):
-                    kind = (DOCS / name).read_text(encoding="utf-8").partition("\n")[0]
-                    wanted = ("tutorial", "how-to") if group in followed else ("explanation", "reference")
-                    self.assertTrue(name in FOUND_AMONG_THE_GUIDES or any(k in kind for k in wanted), kind)
+                    self.assertNotEqual(any(k in kind for k in kinds), name in ELSEWHERE.get(group, ()), kind)
 
     def test_nothing_folded_holds_a_heading_or_an_anchor(self) -> None:
         # A link to a place inside a closed part can land on nothing.

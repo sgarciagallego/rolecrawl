@@ -27,7 +27,7 @@ The number of pages was not the trouble. We have 37, and uv and borgmatic have m
 
 ## 🎯 Decision
 
-**We will follow uv: guides first, then pages that explain, then pages to look things up in.** The guides keep their groups by what the reader is doing. "Understand it" is uv's Concepts, and "Look it up" its Reference. [The contents page](../documentation.md#the-contents-page) has the rules, and a test holds the groups to them.
+**We will follow uv: guides first, then pages that explain, then pages to look things up in.** The guides keep their groups by what the reader is doing. "Understand it" is uv's Concepts, and "Look it up" its Reference. What is sent, the sources and the limits are reference pages that stand in "Understand it", as people read them to know rolecrawl. [The contents page](../documentation.md#the-contents-page) has the rules, and a test holds the groups to them.
 
 **We will start the contents with a table of what people want to do,** as uv's features page does.
 

@@ -21,7 +21,14 @@ rolecrawl reads and writes plain Markdown files, so it works with any tool that 
 
 ### On a phone
 
-Install Obsidian on it, and sync your vault with one of the tools above. You can then read the notes and move cards as on a computer. The computer that runs rolecrawl acts on a move once it is on and has synced.
+Install Obsidian on it, and sync your vault with a tool that works there. [Obsidian's help](https://obsidian.md/help/sync-notes) has the steps for each:
+
+- **On any phone:** Obsidian Sync.
+- **On an iPhone, from a Mac:** iCloud Drive.
+- **On Android:** Syncthing, through the app Syncthing-Fork.
+- **With [Self-hosted LiveSync](livesync.md):** its plugin, which we have not tried on a phone.
+
+You can then read the notes and move cards as on a computer. The computer that runs rolecrawl acts on a move once it is on and has synced.
 
 [Alerts](alerts.md#on-your-phone) can tell your phone of new jobs. If the board has no colours, or shows an error in place of a status, see [A device that gets no .obsidian folder](#a-device-that-gets-no-obsidian-folder).
 

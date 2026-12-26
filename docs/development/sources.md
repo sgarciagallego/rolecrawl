@@ -122,6 +122,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| Obsidian help, sync your notes across devices | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Getting%20started/Sync%20your%20notes%20across%20devices.md> | <https://obsidian.md/help/sync-notes> | 2026-12-26 |
 | Obsidian help, how Obsidian stores data | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Files%20and%20folders/How%20Obsidian%20stores%20data.md> | <https://obsidian.md/help/Files+and+folders/How+Obsidian+stores+data> | 2026-12-21 |
 | Syncthing, understanding synchronisation | <https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst> | <https://docs.syncthing.net/users/syncing.html> | 2026-12-21 |
 | Syncthing, what things are synced | <https://raw.githubusercontent.com/syncthing/docs/main/users/faq-parts/general.rst> | <https://docs.syncthing.net/users/faq.html#what-things-are-synced> | 2026-12-23 |

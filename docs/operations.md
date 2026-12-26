@@ -23,7 +23,7 @@ To look for jobs now, type `rolecrawl run`. To have it done daily:
 
 That starts the daily run and the watcher, which acts when you move a card. If the computer is off or asleep at the time, the run starts once it wakes. On macOS and Windows, that is on the same day only.
 
-The next run reads all that the companies still have open. You miss what came and went meanwhile, and perhaps some from job feeds.
+The next run finds what is still open. You miss what came and went meanwhile, and perhaps some from Workday and the job feeds.
 
 Run the command again after an update, when you have moved rolecrawl's folder and, on Linux, when you change the times.
 
