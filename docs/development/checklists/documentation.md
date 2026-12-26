@@ -7,7 +7,7 @@ Use this for every change a user or contributor can see. The reasons and sources
 
 ## 🧾 What the change owes
 
-- [ ] **Everything new or changed that a user can meet has its reference entry.** That means each command, option, setting, status, role property and file location. Settings go in [Configuration](../../configuration.md), and the rest in [Reference](../../reference.md).
+- [ ] **Everything new or changed that a user can meet has its reference entry.** That means each command, option, setting, status, role property and file location. Settings go in [Settings](../../configuration.md), and the rest in [Reference](../../reference.md).
   Source: OpenSSF Best Practices `documentation_interface` ([criteria](https://raw.githubusercontent.com/coreinfrastructure/best-practices-badge/main/docs/criteria.md)); Diátaxis, reference "describes the machinery" ([Diátaxis](https://diataxis.fr/_sources/reference.rst.txt)).
 - [ ] **Every new task a user can do has a how-to, with numbered steps.**
   Source: Diátaxis, how-to guides ([Diátaxis](https://diataxis.fr/_sources/how-to-guides.rst.txt)); GOV.UK, A to Z style guide, "Use numbered steps instead of bullet points to guide a user through a process".

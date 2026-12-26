@@ -1,7 +1,7 @@
 <!-- Diátaxis: how-to -->
 [Guides](README.md) › [Make it yours](README.md#make-it-yours) · 6 minutes to read
 
-# Customising
+# Changing the prompts and lists
 
 What your AI assistant is asked, and the lists that the checks rely on, are plain files that you can change. Most people never need to: [your settings](configuration.md) cover more, and `writing_guides` there is the first thing to try for how your letters sound.
 

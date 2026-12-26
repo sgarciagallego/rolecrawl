@@ -10,6 +10,8 @@ One command makes rolecrawl look for jobs every day by itself, on your own compu
 
 ## 📅 Schedule it
 
+To look for jobs now, type `rolecrawl run`. To have it done daily:
+
 1. To change the time, 07:00 every day, set `run_days` and `run_times` in `config.toml`, in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows ([how to open it](your-files.md#open-your-settings)).
 2. Start it. On macOS and Windows, a run starts at once if one of today's times has passed:
 
@@ -20,6 +22,8 @@ One command makes rolecrawl look for jobs every day by itself, on your own compu
 3. Check it with `rolecrawl schedule --show`, which gives the next run.
 
 That starts the daily run and the watcher, which acts when you move a card. If the computer is off or asleep at the time, the run starts once it wakes. On macOS and Windows, that is on the same day only.
+
+The next run reads all that the companies still have open. You miss what came and went meanwhile, and perhaps some from job feeds.
 
 Run the command again after an update, when you have moved rolecrawl's folder and, on Linux, when you change the times.
 
@@ -134,7 +138,7 @@ What is left is yours, and rolecrawl never deletes it. Delete what you no longer
 
 - **Your evidence and master CV:** `Career` in your home folder. [Your files](your-files.md#files-that-you-may-add) lists others that you may have added.
 - **Your settings and data:** [rolecrawl's own folders](#rolecrawls-own-folders).
-- **Your board and notes:** `Job search` in your vault, and `.obsidian/snippets/job-tracker.css` there.
+- **Your board and notes:** `Job search` in your vault, and `.obsidian/snippets/job-tracker.css` there. Any editor opens the notes.
 
 If you made a key for rolecrawl, delete it on the site of the AI's maker. If you turned on `loginctl enable-linger` for rolecrawl alone, turn it off with `loginctl disable-linger`.
 

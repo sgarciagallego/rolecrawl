@@ -17,7 +17,7 @@ Use this for a new or changed setting, a change to a list in `src/rolecrawl/data
   Source: project rule, [Which question asks for a setting](../terminal-output.md#which-question-asks-for-a-setting).
 - [ ] **It is named as a `snake_case` noun, with the unit when there is one:** `office_days_max`, `keep_run_files_days`.
   Source: project convention, AGENTS.md's Conventions.
-- [ ] **It has a row in [Configuration](../../configuration.md)** under the group it belongs to. A test fails while any setting in `SETTINGS` has no row there, or a row names no real setting.
+- [ ] **It has a row in [Settings](../../configuration.md)** under the group it belongs to. A test fails while any setting in `SETTINGS` has no row there, or a row names no real setting.
   Source: project rule; OpenSSF Best Practices `documentation_interface`, "The project MUST provide reference documentation that describes the external interface (both input and output)" ([criteria](https://raw.githubusercontent.com/coreinfrastructure/best-practices-badge/main/docs/criteria.md)).
 - [ ] **`config.example.toml` and `config.schema.json` are rebuilt with `python3 scripts/build_reference.py`, never edited by hand.** A test compares them with `SETTINGS`, and a Claude Code hook refuses an edit to either.
   Source: project rule, AGENTS.md's Never list.

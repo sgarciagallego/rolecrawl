@@ -1,5 +1,5 @@
 <!-- Diátaxis: explanation -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 7 minutes to read
+[Guides](README.md) › [Understand it](README.md#understand-it) · 7 minutes to read
 
 # How it works
 
@@ -64,7 +64,7 @@ The AI reads each advert beside `Evidence.md`, the file that says what you have 
 1. **Do your skills fit?** High, Medium or Low.
 2. **Can you take the job?** That covers where you live, the office days and the kind of employment.
 
-A role goes on your board when the answer to the second is yes, and the first is High or Medium. An advert that does not say where it hires is kept, and its card asks you to check.
+The job goes on your board, as a role, when the answer to the second is yes and the first is High or Medium. An advert that does not say where it hires is kept, and its card asks you to check.
 
 An advert is judged once, and again only if its text changes. If the AI could not judge it, the next run tries again.
 

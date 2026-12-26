@@ -35,6 +35,8 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 | [Ollama](ais.md#ollama)<a id="ollama"></a> | `ollama` | Nothing | No | No | No |
 | [Any other server](ais.md#any-other-server)<a id="any-other-server"></a> | `openai-compatible` | Ask its owner | No | Ask its owner | No |
 
+<a id="the-ais-one-by-one"></a>
+
 ### What the table says
 
 - **A full day** is 100 adverts rated, 10 companies looked up and 2 drafts. Your first days can be like that, and later ones cheaper.
@@ -42,6 +44,14 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 - **"No" under "Looks up companies"** leaves that work out, and its cost too. [Another AI can do it](#an-ai-that-researches-no-companies).
 - **"You choose" and "Until you opt out"** mean that you decide. [Each AI's own part](ais.md) says how, or links the maker's policy.
 - **"No" under "Checked"** means that nobody has yet run it on the adverts we test with. Read its first verdicts with care.
+
+<a id="what-a-month-costs"></a>
+
+### What a month costs
+
+A plan or a model of your own costs nothing more. With a key, 30 full days would be about $9 with DeepSeek, or $150 with Anthropic. An advert is rated once, so later days are cheaper.
+
+`monthly_budget` in `config.toml` stops the AI at the amount you choose, and `rolecrawl status` shows what this month has cost.
 
 <a id="use-an-ai-through-its-program"></a>
 
@@ -77,14 +87,14 @@ A key lets rolecrawl use an AI without a plan, and its maker bills you for what 
    rolecrawl init --only ai
    ```
 
-3. In `config.toml`, set `monthly_budget` to the most you want to spend in a month, in US dollars. `20` is a good first figure.
+3. Set `monthly_budget` to the most you want to spend in a month, in US dollars. `20` is a good first figure.
 4. Have five adverts rated, and read what it says of them:
 
    ```sh
    rolecrawl run --limit 5 --no-discover
    ```
 
-Claude needs [one more package](ais.md#use-claude-with-a-key) before step 2. `rolecrawl status` shows what the AI has cost this month.
+Claude needs [one more package](ais.md#use-claude-with-a-key) before step 2.
 
 <a id="use-a-model-on-your-own-computer"></a>
 
@@ -166,12 +176,6 @@ Every AI here makes mistakes, the checked one too. What you send is your own sta
 | Be misled by an advert, which a stranger wrote | Do not act on what an advert tells the AI to say. [What a draft may hold](application-rules.md#what-a-draft-may-hold) has the limits |
 
 [Compare the ratings with your decisions](look-back.md#calibration) once you have turned some jobs down. It shows whether to trust them more, or less.
-
-<a id="the-ais-one-by-one"></a>
-
-## 🤖 The AIs, one by one
-
-[Each AI has its own part](ais.md): what you need, the model rolecrawl picks, its cost, and what its maker does with your data.
 
 ---
 

@@ -155,6 +155,8 @@ You can also have [an advert reviewed again](add-an-advert.md#review-a-role-agai
 3. If the computer was off or asleep, the run starts once it wakes. On macOS and Windows, that is on the same day only.
 4. If none of these explains it, the run was cut off. Read the end of `pipeline.log`.
 
+After days without a run, the next one reads all that the companies still have open. You miss the jobs that came and went meanwhile, and perhaps some from the job feeds.
+
 A run that added no role sends nothing to your phone, so silence can be good news.
 
 <a id="the-schedule"></a>

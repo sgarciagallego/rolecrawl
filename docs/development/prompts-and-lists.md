@@ -1,7 +1,7 @@
 <!-- Diátaxis: reference -->
 # Prompts and lists
 
-For contributors, and for anyone with a copy of their own. It says what each prompt must keep, what an older copy can lack, and how to check a change. [Customising](../customising.md) is the short version, for users.
+For contributors, and for anyone with a copy of their own. It says what each prompt must keep, what an older copy can lack, and how to check a change. [Changing the prompts and lists](../customising.md) is the short version, for users.
 
 <a id="what-a-prompt-file-holds"></a>
 

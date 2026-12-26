@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 3 minutes to read
+[Guides](README.md) › [Understand it](README.md#understand-it) · 3 minutes to read
 
 # Known limits
 
@@ -24,6 +24,7 @@ What rolecrawl cannot do, what it does less well, and what nobody has tried yet.
 | It reads job boards that it knows, and not every careers page | [Add a company](what-it-looks-for.md#a-company-or-a-careers-page), or an advert |
 | Its rules look for English words, and can misjudge other languages | Look at "Kept out by your rules" in [the run note](daily-use.md#the-run-note) |
 | It knows only the countries that the [README](../README.md#who-it-is-for) lists | [Add yours](customising.md#add-a-country) |
+| All your letters are in one language, whatever the advert's | [Change it for one letter](configuration.md#letters-in-another-language) |
 | The ratings were tested on adverts for web jobs | [Compare them with your own decisions](look-back.md#calibration) |
 | An AI makes mistakes, in a rating and in a letter | Read each one before you rely on it |
 

@@ -26,7 +26,7 @@ Pages follow [Diátaxis](https://diataxis.fr/_sources/index.rst.txt), which sort
 
 This is part of the definition of done for Show and Ask changes ([Workflow](workflow.md#definitions-of-done)):
 
-- **Everything new or changed that a user can meet has its reference entry,** in the page for its kind. That means each command, option, setting, status, role property and file location. Settings go in [Configuration](../configuration.md), and the rest in [Reference](../reference.md).
+- **Everything new or changed that a user can meet has its reference entry,** in the page for its kind. That means each command, option, setting, status, role property and file location. Settings go in [Settings](../configuration.md), and the rest in [Reference](../reference.md).
 - **An error message says by itself what to do.** It gets an entry in [Fixing problems](../troubleshooting.md) only when a person needs more than it can hold, such as steps to find the cause. A page that repeats a message hides the entries that help.
 - **A message or `--help` that sends the reader to a page uses `files.page()` or the page's web address.** An installed copy has no `docs/`. A test checks.
 - **Every new task a user can do has a how-to,** step by step, in the page for its area. A task that is part of every day goes in [Daily use](../daily-use.md) too.
@@ -172,6 +172,25 @@ What the page is for.
 - **A guide with ten `##` sections or more has a table of them** above the first, sorted by what the reader wants. An explanation has none, as its text gives the order.
 - **The last line leads back to the contents,** and to nothing else. A page that the reader needs next is linked in the text, at the step that needs it.
 
+<a id="the-contents-page"></a>
+
+### The contents page
+
+[The contents](../README.md) goes from what people do to what they look up, after uv ([its contents](https://raw.githubusercontent.com/astral-sh/uv/main/mkdocs.yml)). [Decision 0084](decisions/0084-guides-arranged-by-kind.md) says why.
+
+| Part | What it holds |
+|---|---|
+| Find what you want to do | The commonest tasks, in the reader's own words, each with the page or the part that has it |
+| Get started, Every day, Make it yours, Keep it running, On other devices | Tutorials and how-to guides |
+| Understand it | What explains: how it works, what is sent, its sources and limits |
+| Look it up | Reference |
+
+- **Put a page in by its kind.** A test names the few reference pages that stand among the guides, as readers look for them there.
+- **Give a page a title that no other title could stand for.** The line beside it says what only that page has, in words that a newcomer knows.
+- **Never move a page to another address.** An installed rolecrawl links to it, and GitHub sends nobody on.
+- **Before you change the arrangement, test it.** Give someone who has not seen the guides a list of questions, and let them only follow links. Count the answers on the first page, before and after.
+- **When someone looks on the wrong page, answer there first.** That helped more than moving pages did.
+
 ### Pictures
 
 A picture helps where words are slow: what a screen looks like, where to type, or how steps lead into each other.
@@ -192,7 +211,7 @@ A picture helps where words are slow: what a screen looks like, where to type, o
 
 After [WCAG 2.2](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json):
 
-- **Link text says where it goes:** 'see [Configuration](../configuration.md)', never 'click here'. WCAG 2.4.4 Link Purpose; GOV.UK, [add links](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/): "make it descriptive and avoid generic text like 'click here' or 'more'".
+- **Link text says where it goes:** 'see [Settings](../configuration.md)', never 'click here'. WCAG 2.4.4 Link Purpose; GOV.UK, [add links](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/): "make it descriptive and avoid generic text like 'click here' or 'more'".
 - **Every image has alt text** that says what the image shows. WCAG 1.1.1 Non-text Content.
 - **Headings go in order,** one `#` per page, then `##`, then `###`, with no level skipped, and each heading says what its section is about. WCAG 1.3.1 Info and Relationships, 2.4.6 Headings and Labels.
 - **No meaning is carried by colour or an emoji alone.** WCAG 1.4.1 "Use of Color". An emoji in a heading is decoration; the words must make sense without it.
@@ -335,12 +354,13 @@ Each command's `--help` follows clig.dev's [help](https://raw.githubusercontent.
 | Every link and picture in the README has a full address on PyPI, in Markdown and in HTML | `tests/test_packaging.py`, `DescriptionOnPyPI` |
 | The README is under 1,000 words that a reader sees | `tests/test_documentation.py`, `Writing` |
 | Every guide has the frame and is in the contents. Nothing folded holds a heading or an anchor, and no page has more than two callouts | `tests/test_documentation.py`, `Guides` |
+| Each group of the contents holds pages of its kinds, but for those that the test names | `tests/test_documentation.py`, `Guides` |
 | A how-to says where the reader's own file is when it first names it, and only a part about a clone says `./rolecrawl` | `tests/test_documentation.py`, `Guides` |
 | Every setting that names a file of the reader's is in Your files | `tests/test_documentation.py`, `YourFiles` |
 | A guide keeps to the limits for a page, a part, a paragraph, a list and a table cell | `tests/test_documentation.py`, `Scannable` |
 | Each page in `docs/` declares its Diátaxis kind | `tests/test_documentation.py`, `Kinds` |
 | Every command and option matches Reference | `tests/test_documentation.py`, `CommandsInReference` |
-| Every setting matches Configuration | `tests/test_documentation.py`, `SettingsInConfiguration` |
+| Every setting matches Settings | `tests/test_documentation.py`, `SettingsInConfiguration` |
 | The README names every country in `data/places.toml`, and no other | `tests/test_documentation.py`, `CountriesInReadme` |
 | Every status and role property is in The board and its notes | `tests/test_documentation.py`, `BoardInReference` |
 | `AGENTS.md` is under 200 lines and 32 KiB, and every command and file it names exists | `tests/test_documentation.py`, `AgentInstructions` |

@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Every day](README.md#every-day) · 10 minutes to read
+[Guides](README.md) › [Look it up](README.md#look-it-up) · 10 minutes to read
 
 # What the checks look for
 

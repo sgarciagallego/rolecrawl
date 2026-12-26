@@ -3,7 +3,7 @@
 
 # What rolecrawl looks for
 
-Change the job titles, the places, the kinds of work and the companies that rolecrawl looks for.
+Change the job titles, the pay, the hours, the places and the companies that rolecrawl looks for, or have fewer jobs on your board.
 
 <a id="before-you-begin"></a>
 
@@ -41,16 +41,38 @@ An asterisk stands for any ending, so `"engineer*"` finds "engineer" and "engine
 
 Any job title works, such as `"nurse*"`. Set `field` as well, in a few words such as `"community nursing"`, as the AI rates each advert by it. The companies that rolecrawl starts with are mostly for software jobs, so [add those that hire in your field](#a-company-or-a-careers-page).
 
+<a id="pay"></a>
+
+## 💰 Pay
+
+`rolecrawl init --only jobs` asks for the lowest yearly pay that you would take. In `config.toml`, it is `salary_floor`:
+
+```toml
+salary_floor = 45000
+```
+
+- **An advert that states less is dropped.** One with a range stays when the top of it is enough.
+- **An advert that gives no pay is kept.**
+- **The currency** is your country's, unless you set `currency`, such as `"EUR"`.
+
+[Pay](configuration.md#pay) says how pay by the hour or the day is counted.
+
 <a id="contract-part-time-or-internship-work"></a>
 
 ## 💼 Contract, part-time or internship work
 
 rolecrawl looks for permanent work until you say otherwise.
 
-1. List every kind that you would take:
+1. List every kind that you would take: `"permanent"`, `"fixed-term"`, `"contract"`, `"part-time"` or `"internship"`. Beside `"part-time"`, name a kind of contract too:
 
    ```toml
-   employment_types = ["permanent", "contract"]
+   employment_types = ["permanent", "part-time"]
+   ```
+
+   Full-time jobs then stay as well. To have part-time work alone, tell the AI in your own words:
+
+   ```toml
+   employment = "part-time only, 25 hours a week at most"
    ```
 
 2. Run `rolecrawl init`. It names each word of yours that still drops such work, like `contract*` in `title_exclude`, and offers to take it out.
@@ -129,6 +151,20 @@ A company's job board can go in your own list of job boards instead, which rolec
 | `workday` | `tenant/wdN/site`, from `tenant.wdN.myworkdayjobs.com/site` |
 
 A job board whose slug is wrong is under Sources in the run note, as giving no answer. When its platform is misspelt, `rolecrawl status` names it. [Company lists](development/pipeline.md#company-lists) says what a slug may hold.
+
+<a id="fewer-cards-or-stricter-ratings"></a>
+
+## 🎯 Fewer cards, or stricter ratings
+
+| You want | Do this |
+|---|---|
+| No work of a kind you object to, such as gambling | Set `never = ["gambling", "defence"]`. The AI then leaves it out, whatever the title |
+| Only the jobs that fit your skills best | Set `tracker_min_fit = "High"`. Medium fits then stay off the board |
+| Ratings that go by what you do best | Run `rolecrawl init --only skills`, and name your strengths |
+| What you have never done to count against a job | List it under "Known gaps" in [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career` |
+| A rule of your own for the ratings | Write it in [your own copy of `review.md`](customising.md#change-a-prompt) |
+
+[Looking back](look-back.md#calibration) compares the ratings with what you decided, so you can see which of these you need.
 
 ---
 

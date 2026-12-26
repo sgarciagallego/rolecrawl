@@ -1,11 +1,11 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Every day](README.md#every-day) · 6 minutes to read
+[Guides](README.md) › [Look it up](README.md#look-it-up) · 6 minutes to read
 
 # The rules for CVs and cover letters
 
 What a drafted letter and CV hold, and what they never say. [Drafting and checking an application](applications.md) has the steps.
 
-You can change this in [your own copy of the prompts](customising.md), except for what is checked.
+You can change this in [your own copy of the prompts](customising.md), except for what is checked. To have something never said, such as the name of an employer, [write a rule of your own](configuration.md#write-a-rule-of-your-own).
 
 <a id="what-goes-in-the-letter"></a>
 

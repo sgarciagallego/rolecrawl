@@ -1,5 +1,5 @@
 <!-- Diátaxis: how-to -->
-[Guides](README.md) › [On a server](README.md#on-a-server) · 5 minutes to read
+[Guides](README.md) › [On other devices](README.md#on-other-devices) · 5 minutes to read
 
 # Syncing your vault
 
@@ -17,7 +17,13 @@ rolecrawl reads and writes plain Markdown files, so it works with any tool that 
 | <a id="self-hosted-livesync"></a><a id="move-to-your-real-database"></a><a id="a-note-that-stops-syncing"></a><a id="restore-notes-beside-livesync"></a>Self-hosted LiveSync | On a server, [it needs a second container](livesync.md), and [some care](livesync-move.md) |
 | A network share, or Git | Nothing more to do |
 
-**On a phone,** the vault is there when your tool brings it, and moving a card works as on a computer. If the board has no colours, or shows an error in place of a status, see [A device that gets no .obsidian folder](#a-device-that-gets-no-obsidian-folder).
+<a id="on-a-phone"></a>
+
+### On a phone
+
+Install Obsidian on it, and sync your vault with one of the tools above. You can then read the notes and move cards as on a computer. The computer that runs rolecrawl acts on a move once it is on and has synced.
+
+[Alerts](alerts.md#on-your-phone) can tell your phone of new jobs. If the board has no colours, or shows an error in place of a status, see [A device that gets no .obsidian folder](#a-device-that-gets-no-obsidian-folder).
 
 <a id="a-vault-in-icloud-drive-or-onedrive"></a>
 
