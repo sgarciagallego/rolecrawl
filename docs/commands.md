@@ -231,7 +231,7 @@ The schedule starts `watch`, a run starts `discover` when it is due, and `init` 
 | `rolecrawl discover` | Looks for new companies, and adds their job boards to your list. Never during a run |
 | `rolecrawl discover --dry-run` | Lists the job boards that it would add |
 | `rolecrawl collect` | Counts today's adverts on every job board, and saves none |
-| `rolecrawl tracker` | Writes the views, property types and `Status values.md` again, over your changes. Colours that you changed stay |
+| `rolecrawl tracker` | Writes the views, property types and `rolecrawl status values.md` again, over your changes. Colours that you changed stay |
 | `rolecrawl tracker --dry-run` | Lists those files, and writes none |
 | `rolecrawl migrate` | Lists the notes in the oldest layout, one file a role, that would move into folders. So does `--dry-run` |
 | `rolecrawl migrate --apply` | Moves them |

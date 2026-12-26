@@ -8,7 +8,7 @@ It overwrites `Tracker.base` (in the tracker folder, next to Roles/), or `Job se
 while your board still has that earlier name, the vault's `job-tracker.css` snippet and the tracker's entries in `.obsidian/types.json`. It leaves
 a snippet you changed in the vault as it is, and never touches the role notes.
 
-It also writes `Status values.md` beside the board. Obsidian has no list of options for a property, and offers the
+It also writes `rolecrawl status values.md` beside the board. Obsidian has no list of options for a property, and offers the
 values that notes in the vault already have. That note has every status, so all of them are offered (decision 0042).
 """
 
@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import shutil
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -47,7 +48,8 @@ SHIPPED_CSS = {
     "b7db74f5ba05671375f23f5711661c068a45ea643686ccf1697ce22f49acb3c6",  # 5.1.0
     "59d9345b9311a94e8183cda9cd0442c664881d3dd48e27fb0ebab0d3531721a5",  # 5.3.1 to 5.14.0
     "3b123ce32ae7922d49a8769687fbae65cb95e267913f87750c4f8f8b43b37953",  # after 5.14.0, to 5.16.4
-    "2dc3a32ca7cfd6f7189c7c394de07308620a0fc7f0cb59e70eba72c8254a40b5",  # after 5.16.4
+    "2dc3a32ca7cfd6f7189c7c394de07308620a0fc7f0cb59e70eba72c8254a40b5",  # after 5.16.4, before 5.18.0
+    "187c4afcb84ab4aac6984d4f71d7d4a0eadf5af0bf8fb555125234dcba4d9334",  # from 5.18.0
 }
 # The views_digest of the base file each version wrote, from 5.0.0: an older one is rewritten by the rename of the
 # statuses (rename.py). So one you changed is told from an earlier version's. Add a line whenever the views change,
@@ -161,7 +163,10 @@ EARLIER_LABELS = {
 
 # Without this, the list in VALUES makes Obsidian take `status` for a list in every note. Yours stays if you set one.
 STATUS_TYPE = {"status": "text"}
-VALUES = "Status values.md"  # in the tracker folder, outside Roles/, so no view, count or search takes it for a role
+# In the tracker folder, outside Roles/, so no view, count or search takes it for a role. job-tracker.css hides every note
+# of this name from the file list, so it is a name that nobody gives a note of their own.
+VALUES = "rolecrawl status values.md"
+EARLIER_VALUES = "Status values.md"  # its name before 5.18.0, until write_values renames it
 # types.json stays on this computer when the sync tool leaves .obsidian out, and VALUES does not. In the words of
 # Obsidian's menu, whose other choice, Automatic (Text), sets nothing.
 ELSEWHERE = (
@@ -294,11 +299,14 @@ def unused_base(cfg: Config) -> Path | None:
 
 
 def say_unused(cfg: Config) -> None:
-    """Name a second base file nothing uses, for you to delete: rolecrawl deletes nothing in the vault."""
+    """Name a second base file or note of statuses, for you to delete: rolecrawl deletes nothing in the vault."""
     if old := unused_base(cfg):
         ui.warn(
             f"{ui.short(old)} is not used", f"{BASE} is the tracker. Delete the other in Obsidian if you do not want it"
         )
+    with suppress(OSError, SystemExit):  # one that cannot be read harms nothing beside the note in use
+        if values_state(cfg) == "current" and (second := earlier_values(cfg)):
+            ui.warn(f"{ui.short(second)} is not needed", f"{VALUES} is in its place, so you can delete it in Obsidian")
 
 
 def same_views(text: str, cfg: Config) -> bool:
@@ -442,7 +450,7 @@ def write_types(types_file: Path, types: dict[str, Any]) -> None:
 
 
 def values_note() -> str:
-    """Status values.md: a note with every status, and what it is for."""
+    """The text of VALUES: a note with every status, and what it is for."""
     return "\n".join(
         [
             "---",
@@ -460,28 +468,60 @@ def values_note() -> str:
     )
 
 
+def earlier_values(cfg: Config) -> Path | None:
+    """The note under its earlier name, or None when it is not there or is a note of your own, which stays as it is.
+
+    One that cannot be read stops, saying so: it may be rolecrawl's, and then a second would be written beside it.
+    """
+    old: Path = cfg["tracker_dir"] / EARLIER_VALUES
+    try:
+        return old if VALUES_SAYS in files.read_note(old) else None
+    except (FileNotFoundError, files.NotTextError):
+        return None
+
+
+def to_rename(cfg: Config) -> Path | None:
+    """The note under its earlier name, while there is none under its own."""
+    return None if (cfg["tracker_dir"] / VALUES).exists() else earlier_values(cfg)
+
+
+def has_every_status(text: str) -> bool:
+    """Whether a note's text lists each status of today, as written here or as Obsidian saves it."""
+    return all(re.search(rf'(?m)^\s*- "?{re.escape(s)}"?\s*$', text) for s in STATUSES)
+
+
 def values_state(cfg: Config) -> str:
-    """Whether Status values.md is "missing", "current", "earlier" (it lacks a status), or "yours": a note of your own."""
+    """Whether VALUES is "missing", "current", "earlier" (it lacks a status, or has its earlier name), or "yours"."""
     try:
         text = files.note_text(cfg["tracker_dir"] / VALUES)
     except FileNotFoundError:
-        return "missing"
+        return "earlier" if earlier_values(cfg) else "missing"
     except (OSError, ValueError, SystemExit):
         return "yours"
     if VALUES_SAYS not in text:
         return "yours"
-    return "current" if all(re.search(rf'(?m)^\s*- "?{re.escape(s)}"?\s*$', text) for s in STATUSES) else "earlier"
+    return "current" if has_every_status(text) else "earlier"
 
 
 def write_values(cfg: Config) -> bool:
-    """Write Status values.md, unless a note of your own has its name. Its type goes into types.json first."""
+    """Write VALUES, unless a note of your own has its name. Its type goes into types.json first.
+
+    One with the earlier name is renamed, with what you wrote in it. A copy of one that is written over is kept.
+    """
     if values_state(cfg) == "yours":
         return False
     types_file = paths(cfg)[2]
     types = property_types(types_file)
     if "status" not in types.get("types", {}):
         write_types(types_file, types)
-    write_note(cfg["tracker_dir"] / VALUES, values_note())
+    note = cfg["tracker_dir"] / VALUES
+    if old := to_rename(cfg):
+        files.replace(old, note)
+        if values_state(cfg) == "current":
+            return True
+    if note.is_file() and files.note_text(note) != values_note():
+        ui.warn(f"{VALUES} is written again", f"a copy of it as it was is in {ui.short(back_up(note))}")
+    write_note(note, values_note())
     return True
 
 
@@ -516,11 +556,17 @@ def css_is_earlier(css: Path) -> bool:
     return css_digest(css) in SHIPPED_CSS - {css_digest(files.find(f"templates/{CSS}"))}
 
 
-def copy_css(css: Path) -> None:
-    """Copy the vault's snippet to the backups, and say where."""
+def back_up(file: Path) -> Path:
+    """Copy one of the vault's files to the backups. Returns the folder there."""
     kept = saved_files.BACKUPS / f"tracker-{datetime.now():%Y-%m-%d-%H%M%S}"
     files.make_dir(kept)
-    shutil.copy2(css, kept / css.name)
+    shutil.copy2(file, kept / file.name)
+    return kept
+
+
+def copy_css(css: Path) -> None:
+    """Copy the vault's snippet to the backups, and say where."""
+    kept = back_up(css)
     ui.warn(f"You had changed {css.name} in the vault", f"a copy of it as it was is in {ui.short(kept)}")
 
 
@@ -566,13 +612,17 @@ def main() -> None:
     css_fate = f"kept, as {stays}" if stays else "replaced"
     if not stays and css_is_yours(css):
         css_fate += ", after a copy of it goes to the backups, as you changed it"
-    values, yours = cfg["tracker_dir"] / VALUES, values_state(cfg) == "yours"
+    values, yours, old = cfg["tracker_dir"] / VALUES, values_state(cfg) == "yours", to_rename(cfg)
+    values_fate = "kept, as it is a note of your own" if yours else "replaced"
+    if old:
+        again = "" if has_every_status(files.read_note(old)) else ", and written again, as it lacks a status"
+        values_fate = f"renamed from {old.name}{again}"
     if args.dry_run:  # the files it would write are the preview's result: stdout
         with ui.result():
             ui.item(f"{ui.short(base)}  replaced")
             ui.item(f"{ui.short(css)}  {css_fate}")
             ui.item(f"{ui.short(types_file)}  rolecrawl's property types added, yours kept")
-            ui.item(f"{ui.short(values)}  {'kept, as it is a note of your own' if yours else 'replaced'}")
+            ui.item(f"{ui.short(values)}  {values_fate}")
         say_unused(cfg)
         ui.hint("Nothing changed. Run it without --dry-run to write them.")
         return
@@ -592,7 +642,8 @@ def main() -> None:
             f"rename it and run {files.program()} tracker again, and Obsidian offers every status",
         )
     else:
-        ui.ok(f"Wrote {ui.short(values)}", "so Obsidian offers every status")
+        done = f"Renamed {old.name} to {values.name}" if old else f"Wrote {ui.short(values)}"
+        ui.ok(done, "so Obsidian offers every status")
         ui.hint(ELSEWHERE)
     properties.say_what_is_not_shown(cfg, f"{files.program()} init")
     say_unused(cfg)

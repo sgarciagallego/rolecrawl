@@ -39,7 +39,7 @@ What your AI assistant is asked, and the lists that the checks rely on, are plai
 | `templates/Evidence.md` | The form that setup makes when you give it no CV |
 | `templates/master-cv.html` | The master CV that setup makes |
 | `templates/themes/*.css` | How each theme looks. [The settings](your-cv.md) are easier |
-| `templates/job-tracker.css` | The colours of the statuses on the board |
+| `templates/job-tracker.css` | The colours of the statuses on the board, and what Obsidian hides |
 
 In `job-tracker.css`, the class of a status is `jt-s-` and its name in lower case with hyphens, such as `jt-s-to-add`.
 

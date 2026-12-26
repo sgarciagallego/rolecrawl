@@ -63,3 +63,9 @@
 ) {
   display: none;
 }
+/* The file list leaves out the note that makes Obsidian offer every status. Its name has rolecrawl in it, so no note of
+   yours goes with it. Only its row is hidden: Obsidian offers nothing from a note that its Excluded files setting names,
+   nor from one whose name starts with a dot. */
+.nav-file:has(> .nav-file-title:is([data-path="rolecrawl status values.md"], [data-path$="/rolecrawl status values.md"])) {
+  display: none;
+}

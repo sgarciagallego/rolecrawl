@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -776,17 +777,18 @@ _said: set[str] = set()  # what this run of init has told you, and does not say 
 
 
 def say_elsewhere(cfg: dict[str, Any]) -> None:
-    """Say, once in a run, what a device that does not sync .obsidian needs before Status values.md reaches it.
+    """Say, once in a run, what a device that does not sync .obsidian needs before tracker.VALUES reaches it.
 
     Each step that writes the tracker's views writes that note with them, unless a note of yours has its name.
     """
-    if tracker.ELSEWHERE not in _said and tracker.values_state(cfg) != "yours":
-        _said.add(tracker.ELSEWHERE)
-        ui.hint(tracker.ELSEWHERE)
+    with suppress(OSError, SystemExit):  # one that cannot be read: the step that would write it says so
+        if tracker.ELSEWHERE not in _said and tracker.values_state(cfg) != "yours":
+            _said.add(tracker.ELSEWHERE)
+            ui.hint(tracker.ELSEWHERE)
 
 
 def yes_to_the_note(cfg: dict[str, Any], question: str, default: bool) -> bool:
-    """yes(), for a question whose yes writes Status values.md: what your other devices need comes before it."""
+    """yes(), for a question whose yes writes tracker.VALUES: what your other devices need comes before it."""
     say_elsewhere(cfg)
     return yes(question, False, default=default)
 
@@ -794,13 +796,17 @@ def yes_to_the_note(cfg: dict[str, Any], question: str, default: bool) -> bool:
 def write_tracker_views(cfg: dict[str, Any], detail: str = "") -> None:
     """Write the tracker's Obsidian Bases views with ./rolecrawl tracker, and say how it went."""
     cmd, env = command("tracker")
-    env |= {"ROLECRAWL_QUIET": "1"}  # only warnings, to pass on what it says about a snippet you changed
+    env |= {"ROLECRAWL_QUIET": "1"}  # only warnings, to pass on what it says about a file you changed
+    earlier = cfg["tracker_dir"] / tracker.EARLIER_VALUES
+    had_earlier = earlier.is_file()
     r = subprocess.run(cmd, env=env, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode == 0:
         ui.ok("Tracker views", detail)
         for line in r.stderr.splitlines():
-            if tracker.CSS in line:
+            if tracker.CSS in line or tracker.VALUES in line:
                 ui.warn(line.strip(" !"))
+        if had_earlier and not earlier.exists():
+            ui.ok(f"Renamed {earlier.name} to {tracker.VALUES}", "so Obsidian offers every status")
         say_elsewhere(cfg)  # the command says it too, but its hints are not shown here
     else:
         ui.fail("Tracker views", last_line(r.stderr) or f"run {files.program()} tracker")
@@ -925,7 +931,7 @@ def offer_board_colours(cfg: dict[str, Any], d: bool) -> None:
 
 
 def offer_status_values(cfg: dict[str, Any], d: bool) -> None:
-    """Offer the note that makes Obsidian offer every status, to a tracker from before it (decision 0042)."""
+    """Offer the note that makes Obsidian offer every status, or its new name, to an older tracker (decision 0042)."""
     try:
         if (
             rename.pending_step(cfg)
@@ -933,17 +939,24 @@ def offer_status_values(cfg: dict[str, Any], d: bool) -> None:
             or tracker.values_state(cfg) not in ("missing", "earlier")
         ):
             return
+        old = tracker.to_rename(cfg)
         ui.heading("Status values")
-        ui.say(
-            "Obsidian offers a value for a property only once a note in the vault has it. A note beside the board, "
-            f"{tracker.VALUES}, can hold every status, so that all of them are offered."
-        )
-        ui.hint(
-            "It also makes status a text property in every note of the vault, in .obsidian/types.json, unless you gave "
-            "it a type of your own."
-        )
-        if d or not yes_to_the_note(cfg, "Add that note?", default=True):
-            ui.hint(f"Left out. {files.program()} init offers it again.")
+        if old:
+            ui.say(
+                f"{old.name}, the note that makes Obsidian offer every status, is now called {tracker.VALUES}. "
+                f"This version's {tracker.CSS} hides a note of that name from Obsidian's file list."
+            )
+        else:
+            ui.say(
+                "Obsidian offers a value for a property only once a note in the vault has it. A note beside the board, "
+                f"{tracker.VALUES}, can hold every status, so that all of them are offered."
+            )
+            ui.hint(
+                "It also makes status a text property in every note of the vault, in .obsidian/types.json, unless you "
+                "gave it a type of your own."
+            )
+        if d or not yes_to_the_note(cfg, "Rename that note?" if old else "Add that note?", default=True):
+            ui.hint(f"Left {'as it is' if old else 'out'}. {files.program()} init offers it again.")
             return
         if tracker.write_values(cfg):
             ui.ok(f"Wrote {ui.short(cfg['tracker_dir'] / tracker.VALUES)}", "Obsidian offers every status now")

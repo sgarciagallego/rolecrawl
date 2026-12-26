@@ -101,7 +101,7 @@ In `backups/` is what your vault held before a big change. Delete a copy when yo
 
 | Folder in `backups/` | Copied before |
 |---|---|
-| `tracker-<date>-<time>/` | The tracker's views were written again |
+| `tracker-<date>-<time>/` | The tracker's views, or its note of every status, were written again |
 | `change-notes-<date>-<time>/`, `remove-headings-<date>-<time>/` | Older notes were given clearer properties or lost their titles |
 | `rename-statuses-<date>-<time>/` | Generate became To draft |
 | `restructure-roles-<date>-<time>/`, `migrate-roles-<date>-<time>/` | Role notes took their present layout |
@@ -191,11 +191,13 @@ In the folder that `tracker_folder` names:
 |---|---|
 | `Tracker.base` | The board and its tables. In an older tracker it can be [`Job search tracker.base`](upgrading.md#rename-the-board) |
 | `Status.md` | What needs you, then the runs, the watcher and the AI: what `rolecrawl status` says |
-| `Status values.md` | A note that makes Obsidian offer you every status. Its warning about a property's type is expected |
+| `rolecrawl status values.md` | A note that makes Obsidian offer you every status. Its warning about a property's type is expected |
 | `Roles/` | A folder for each role, with [its five notes](board-reference.md#role-notes), its CV and its letter |
 | `Archive/` | The roles you moved to Not applying |
 | `Runs/` | [A note for each run](board-reference.md#the-run-note) |
 | `.bin/` | [The bin](undo.md#the-bin), where each folder has an `About this.txt` that says when it goes |
+
+With this version's `job-tracker` snippet on, Obsidian leaves `rolecrawl status values.md` out of its file list. Search still finds it. In an older tracker it is [`Status values.md`](upgrading.md#what-the-setup-may-ask), and shows.
 
 A role's folder can also have `Earlier documents/`, with the CV and letter from before a new draft for a role that you applied for. Nothing deletes those. A hidden `.applied` there keeps the documents of a role that you may have applied for [out of the bin](undo.md#what-is-deleted-and-what-never-is).
 
@@ -203,7 +205,7 @@ A role's folder can also have `Earlier documents/`, with the CV and letter from 
 
 | File | What it is |
 |---|---|
-| `snippets/job-tracker.css` | The board's colours. Change them in [your own copy](customising.md#change-a-file-for-yourself), as an upgrade can replace this one |
+| `snippets/job-tracker.css` | The board's colours, and what Obsidian hides. Change them in [your own copy](customising.md#change-a-file-for-yourself), as an upgrade can replace this one |
 | `types.json` | What Obsidian takes each property for. rolecrawl adds its own and keeps the rest |
 
 If your sync tool leaves `.obsidian` out, [set the type of `status` on that device](vault-sync.md#a-device-that-gets-no-obsidian-folder) yourself.

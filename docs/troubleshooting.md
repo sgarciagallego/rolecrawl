@@ -241,7 +241,7 @@ You moved a card into **To add**, and an alert says that its advert may have clo
 | A Shortlisted card shows neither "Add motivation" nor what you typed | [Get the newer tracker views](upgrading.md#get-the-newer-tracker-views) |
 | An older role has no `motivation` line | Type in its Motivation cell in the **Open roles** table, or add a property called `motivation` to its `Index` |
 | Cards set to Added stay in `Roles/` | Delete them. An older version left them there, or [you changed the card](development/board-and-watcher.md#a-card-once-its-role-is-there) |
-| Obsidian does not offer every status when you type one | Run `rolecrawl init`, and say yes to adding [`Status values.md`](files.md#in-your-vault) |
+| Obsidian does not offer every status when you type one | Run `rolecrawl init`, and say yes to adding [`rolecrawl status values.md`](files.md#in-your-vault) |
 | `status` shows as a list, or a table says `Cannot find function "lower" on type List` | On that device, [make `status` text](vault-sync.md#a-device-that-gets-no-obsidian-folder). If Obsidian asks "Display as text?", choose **Update** |
 | A card with two statuses is on no column | Open its `Index`, and remove the status you do not mean |
 | A card shows under Generate, outside the columns | Let every device sync. One of them has the board from before version 5.0.0 |
