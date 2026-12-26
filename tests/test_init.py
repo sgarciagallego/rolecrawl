@@ -1426,6 +1426,41 @@ class SetupSteps(unittest.TestCase):
         at = s.trace.events.index("call subprocess.run rolecrawl tracker")
         self.assertIn("job-tracker.css as it is, because you changed it", " ".join(s.trace.events[at + 2 : at + 4]))
 
+    def test_what_tracker_does_to_the_note_of_every_status_is_passed_on(self) -> None:
+        from rolecrawl import init, tracker
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = CFG | {"tracker_dir": Path(tmp)}
+            old = Path(tmp, tracker.EARLIER_VALUES)
+            old.write_text(tracker.values_note(), encoding="utf-8")
+
+            def ran(*_: Any, **__: Any) -> mock.Mock:
+                old.rename(old.with_name(tracker.VALUES))
+                return mock.Mock(
+                    returncode=0, stderr=f"  ! {tracker.VALUES} is written again  a copy is in ~/backups\n"
+                )
+
+            with (
+                mock.patch("rolecrawl.init.subprocess.run", side_effect=ran),
+                contextlib.redirect_stderr(io.StringIO()) as shown,
+            ):
+                init.write_tracker_views(cfg)
+        said = " ".join(shown.getvalue().split())
+        self.assertIn("a copy is in ~/backups", said)
+        self.assertIn(f"Renamed {tracker.EARLIER_VALUES} to {tracker.VALUES}", said)
+
+    def test_a_note_that_cannot_be_read_does_not_stop_the_questions_after_it(self) -> None:
+        from rolecrawl import init, tracker
+
+        for error in (PermissionError(13, "Permission denied"), files.InCloud("only in the cloud")):
+            with (
+                self.subTest(error=error),
+                mock.patch.object(tracker, "values_state", side_effect=error),
+                contextlib.redirect_stderr(io.StringIO()) as shown,
+            ):
+                init.say_elsewhere(CFG)
+            self.assertEqual(shown.getvalue(), "")
+
     def test_an_existing_setup_leaves_the_tracker_views_and_existing_files_alone(self) -> None:
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
@@ -2002,6 +2037,25 @@ class OutOfDateTrackerViews(unittest.TestCase):
                 self.assertEqual(yes.called, asked)
                 self.assertEqual(self.tracker.values_state(self.cfg), then)
                 self.assertEqual(" ".join(shown.getvalue().split()).count(self.tracker.ELSEWHERE), int(asked))
+
+    def test_a_note_with_the_earlier_name_is_renamed_only_when_you_say_yes(self) -> None:
+        from rolecrawl import init
+
+        self.base.write_text(self.tracker.base_for(self.cfg), encoding="utf-8")
+        note = self.cfg["tracker_dir"] / self.tracker.VALUES
+        old = note.with_name(self.tracker.EARLIER_VALUES)
+        old.write_text(self.tracker.values_note(), encoding="utf-8")
+        for answer in (False, True):
+            with (
+                self.subTest(answer=answer),
+                mock.patch.object(init, "yes", return_value=answer) as yes,
+                mock.patch("rolecrawl.init.ui.say") as say,
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                init.offer_status_values(self.cfg, False)
+                self.assertEqual(yes.call_args.args[0], "Rename that note?")
+                self.assertIn(f"is now called {note.name}", say.call_args.args[0])
+                self.assertEqual((old.exists(), note.exists()), (not answer, answer))
 
     def test_what_to_do_on_a_device_without_the_hidden_folder_is_said_before_the_question(self) -> None:
         from rolecrawl import init

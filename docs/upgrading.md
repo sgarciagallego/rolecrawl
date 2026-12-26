@@ -52,8 +52,8 @@ Each question is about something older or missing. If you say no, nothing change
 | "Change the labels?" | Newer labels on views you changed before 5.2.0. Your changes stay | Yes |
 | "Rewrite the tracker views?" | The board and tables as they are now | Yes, unless [you changed yours](#get-the-newer-tracker-views) |
 | "Write it?" | The board, when there is none | Yes |
-| "Add that note?" | `Status values.md`, so that Obsidian offers every status | Yes. First, make [`status` text](vault-sync.md#a-device-that-gets-no-obsidian-folder) on a device without `.obsidian` |
-| "Write this version's colours?" | Today's colours, if you never changed them | Yes |
+| "Add that note?", "Rename that note?" | `rolecrawl status values.md`, so Obsidian offers every status | Yes. First, make [`status` text](vault-sync.md#a-device-that-gets-no-obsidian-folder) on a device without `.obsidian` |
+| "Write this version's colours?" | Today's colours, and [that note hidden](files.md#in-your-vault) | Yes |
 | "Take those titles out?" | Notes from before 5.1.0 without their title | As you like |
 | "Change them now?" | [Clearer properties](#give-older-notes-the-clearer-properties) in older notes | Yes, once your vault has synced |
 | "Have the AI write them again now?" | Older roles in [the newer format](older-roles.md) | Yes |
@@ -117,16 +117,17 @@ An older version stops on a setting that it does not know, so it needs your olde
 
 | Going back to | Do this first |
 |---|---|
-| 5.16.4 or earlier | Put back [the older notes](older-roles.md#put-the-older-notes-back) of roles to draft. The bin keeps them 30 days |
-| 5.14.0 or earlier | It works with Claude alone. In place of `ai_provider = "anthropic"`, write `claude_backend = "api"` |
+| Before 5.18.0 | Rename `rolecrawl status values.md` to `Status values.md`, in your file manager |
+| Before 5.17.0 | Put back [the older notes](older-roles.md#put-the-older-notes-back) of roles to draft, kept 30 days |
+| Before 5.15.0 | Only Claude works. In place of `ai_provider = "anthropic"`, write `claude_backend = "api"` |
 | Before 5.12.0 | Nothing. It leaves out reasons typed under `dealbreaker` |
-| Before 5.1.0 | Rename `Tracker.base` to `Job search tracker.base` in Obsidian, or you get two trackers |
+| Before 5.1.0 | Rename `Tracker.base` to `Job search tracker.base` in Obsidian, or you get two |
 | 4.x | Move each card out of To draft, and later into Generate. Or [use your older notes](#put-back-the-older-roles-folder) |
 | Before 4.4.0 | Nothing. It ignores cards in To add |
 
 - **With uv,** add `--with 'anthropic>=2'` if your AI is `anthropic`. PyPI starts at 4.3.1.
-- **On a server,** the image is `ghcr.io/sgarciagallego/rolecrawl:5.13.0`, with `-claude-code` added for a Claude plan.
-- **On a server that builds its own image,** run `git -C src checkout v5.13.0`, then `docker compose build`.
+- **On a server,** the image is `ghcr.io/sgarciagallego/rolecrawl:5.13.0`, plus `-claude-code` for a Claude plan.
+- **On a server building its own image,** run `git -C src checkout v5.13.0`, then `docker compose build`.
 
 To upgrade again: `uv tool install rolecrawl@latest`, `git switch main` in a clone, or the newer image. On a server that builds its own, run `git -C src switch main`. Then follow [Upgrade](#upgrade).
 

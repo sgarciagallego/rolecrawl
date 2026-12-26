@@ -88,7 +88,7 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `backups/migrate-roles-<date>-<time>/` | A copy of the Roles folder taken by `./rolecrawl migrate --apply` |
 | `backups/restructure-roles-<date>-<time>/` | A copy of the Roles folder taken by `./rolecrawl init` before it converted role notes to the Company and Application layout |
 | `backups/rename-statuses-<date>-<time>/` | A copy of the Roles folder, the tracker's base file, CSS snippet and `types.json`, taken by `./rolecrawl init` before it renamed Generate to To draft |
-| `backups/tracker-<date>-<time>/` | A copy of the tracker's base file, CSS snippet and `types.json`, taken by `./rolecrawl init` before it rewrote views that were out of date. It has the base file alone when only its folder, a label or a column's name changed |
+| `backups/tracker-<date>-<time>/` | A copy of the tracker's base file, CSS snippet and `types.json`, taken by `./rolecrawl init` before it rewrote views that were out of date. It has the base file alone when only its folder, a label or a column's name changed. It has the snippet or `rolecrawl status values.md` alone when that was written over with a change of yours in it, which `./rolecrawl tracker` does too |
 | `backups/change-notes-<date>-<time>/` | A copy of each note `./rolecrawl init` gave the clearer properties or took the title out of, made before it changed the note. An older copy is in `remove-headings-<date>-<time>` |
 | `backups/unfinished-notes/` | The full text of each note that was cut off while it was written, and that you had changed or moved since. Each file is named after the role, the note and the time. Delete one once you have what you need from it |
 

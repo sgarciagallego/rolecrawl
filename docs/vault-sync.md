@@ -73,7 +73,8 @@ Do this once on each such device:
 
 1. Open any role's `Index`, and click [the icon beside `status`](https://obsidian.md/help/properties).
 2. Choose **Property type**, then **Text**. **Automatic (Text)** is not enough.
-3. For the colours, copy `.obsidian/snippets/job-tracker.css` from your computer to the same place there.
+3. For the colours, and to hide `rolecrawl status values.md`, copy `.obsidian/snippets/job-tracker.css` from your computer to the same place there.
+4. Turn on `job-tracker` there, in Settings, Appearance, CSS snippets.
 
 <a id="hidden-files-and-unchanged-dates"></a>
 

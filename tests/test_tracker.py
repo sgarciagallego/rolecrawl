@@ -440,8 +440,8 @@ class BadgeColours(unittest.TestCase):
             (" ".join(m[1].split()), dict(re.findall(r"([\w-]+):\s*([^;]+);", m[2])))
             for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", self.css, flags=re.S))
         ]
-        self.rules = [rule for rule in every if not rule[0].startswith((".callout", ".rolecrawl-index"))]
-        self.for_notes = [rule for rule in every if rule not in self.rules]
+        self.for_notes = [rule for rule in every if rule[0].startswith((".callout", ".rolecrawl-index"))]
+        self.rules = [rule for rule in every if rule not in self.for_notes and not rule[0].startswith(".nav-file")]
 
     def test_the_words_on_every_badge_have_a_contrast_of_at_least_4_5(self) -> None:
         pill = dict(self.rules)[".jt-pill"]
@@ -519,14 +519,16 @@ class BadgeColours(unittest.TestCase):
 
 
 class StatusValues(unittest.TestCase):
-    """Status values.md: Obsidian offers a value of a property once a note in the vault has it (decision 0042)."""
+    """VALUES: Obsidian offers a value of a property once a note in the vault has it (decision 0042)."""
 
     def setUp(self) -> None:
         tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         root = tmp / "Job search"
         self.cfg = CFG | {"vault": str(tmp), "tracker_dir": root, "roles_dir": root / "Roles"}
         self.cfg["roles_dir"].mkdir(parents=True)
-        self.types, self.note = tmp / ".obsidian" / "types.json", root / "Status values.md"
+        self.types, self.note = tmp / ".obsidian" / "types.json", root / tracker.VALUES
+        self.backups = tmp / "backups"
+        self.enterContext(mock.patch.object(saved_files, "BACKUPS", self.backups))
 
     def write(self) -> dict[str, str]:
         with contextlib.redirect_stderr(io.StringIO()):
@@ -548,7 +550,18 @@ class StatusValues(unittest.TestCase):
     def test_the_type_is_written_before_the_note_that_needs_it(self) -> None:
         with mock.patch.object(tracker, "write_note") as write:
             tracker.write_values(self.cfg)
-        self.assertEqual([call.args[0].name for call in write.call_args_list], ["types.json", "Status values.md"])
+        self.assertEqual([call.args[0].name for call in write.call_args_list], ["types.json", tracker.VALUES])
+
+    def test_the_snippet_takes_its_row_out_of_the_file_list_and_no_other(self) -> None:
+        css = files.find("templates/job-tracker.css").read_text(encoding="utf-8")
+        [(selector, rule)] = re.findall(r"^(\.nav-file[^{]*)\{([^}]*)\}", css, re.M)
+        self.assertEqual(rule.strip(), "display: none;")
+        self.assertIn("rolecrawl", tracker.VALUES)  # or a note of your own could have the name, and be hidden with it
+        # At the top of the vault, or in a folder. The slash keeps a note whose name only ends the same.
+        self.assertEqual(
+            re.findall(r"\[data-path[^\]]*\]", selector),
+            [f'[data-path="{tracker.VALUES}"]', f'[data-path$="/{tracker.VALUES}"]'],
+        )
 
     def test_no_view_count_or_card_takes_it_for_a_role(self) -> None:
         self.write()
@@ -580,6 +593,80 @@ class StatusValues(unittest.TestCase):
         self.write()
         self.assertEqual(self.note.read_text(encoding="utf-8"), "What each status means to me\n")
         self.assertEqual(tracker.values_state(self.cfg), "yours")
+
+    def test_one_with_the_earlier_name_is_renamed_and_never_a_note_of_your_own(self) -> None:
+        old = self.note.with_name(tracker.EARLIER_VALUES)
+        ours, lacking, mine = tracker.values_note(), tracker.values_note().replace("  - Offer\n", ""), "Mine\n"
+        for was, there, state, left, now in (
+            (ours, "", "earlier", None, ours),
+            (ours + mine, "", "earlier", None, ours + mine),  # what you wrote below it goes with it
+            (lacking, "", "earlier", None, ours),
+            (mine, "", "missing", mine, ours),
+            (ours, ours, "current", ours, ours),  # both, as a sync can leave: the second is yours to delete
+            (ours, mine, "yours", ours, mine),
+        ):
+            with self.subTest(was=was[-20:], there=there[-20:]):
+                self.note.unlink(missing_ok=True)
+                old.write_text(was, encoding="utf-8")
+                if there:
+                    self.note.write_text(there, encoding="utf-8")
+                self.assertEqual(tracker.values_state(self.cfg), state)
+                self.write()
+                self.assertEqual(old.read_text(encoding="utf-8") if old.exists() else None, left)
+                self.assertEqual(self.note.read_text(encoding="utf-8"), now)
+
+    def test_a_copy_of_one_that_is_written_over_is_kept(self) -> None:
+        was = tracker.values_note().replace("  - Offer\n", "") + "Mine\n"
+        for name in (tracker.EARLIER_VALUES, tracker.VALUES):
+            with self.subTest(name):
+                self.note.unlink(missing_ok=True)
+                self.note.with_name(name).write_text(was, encoding="utf-8")
+                self.write()
+                self.assertEqual(self.note.read_text(encoding="utf-8"), tracker.values_note())
+                [copy] = self.backups.rglob("*.md")
+                self.assertEqual(copy.read_text(encoding="utf-8"), was)
+                copy.unlink()
+        self.write()
+        self.assertEqual(list(self.backups.rglob("*.md")), [])  # nothing of yours in it, so nothing to keep
+
+    def test_one_that_cannot_be_read_stops_so_a_second_is_never_written_beside_it(self) -> None:
+        old = self.note.with_name(tracker.EARLIER_VALUES)
+        old.write_text(tracker.values_note(), encoding="utf-8")
+        read = files.note_text
+
+        def refused(path: Path) -> str:
+            if path == old:
+                raise OSError(5, "Input/output error", str(path))
+            return read(path)
+
+        for cloud, stop in ((True, files.InCloud), (False, OSError)):
+            with (
+                self.subTest(cloud=cloud),
+                mock.patch.object(files, "note_text", side_effect=refused),
+                mock.patch.object(files, "in_cloud", return_value=cloud),
+                self.assertRaisesRegex(stop, tracker.EARLIER_VALUES),
+            ):
+                tracker.write_values(self.cfg)
+            self.assertFalse(self.note.exists())
+
+    def test_a_second_one_from_an_earlier_version_is_named_for_you_to_delete(self) -> None:
+        old = self.note.with_name(tracker.EARLIER_VALUES)
+        ours, lacking, mine = tracker.values_note(), tracker.values_note().replace("  - Offer\n", ""), "Mine\n"
+        for was, there, said in (
+            (ours, ours, True),
+            (ours, "", False),  # it is the one in use, and gets its new name
+            (mine, ours, False),
+            (ours, mine, False),  # then it is the only one with the statuses
+            (ours, lacking, False),
+        ):
+            with self.subTest(was=was[-20:], there=there[-20:]), contextlib.redirect_stderr(io.StringIO()) as shown:
+                self.note.unlink(missing_ok=True)
+                old.write_text(was, encoding="utf-8")
+                if there:
+                    self.note.write_text(there, encoding="utf-8")
+                tracker.say_unused(self.cfg)
+                self.assertEqual(f"{old.name} is not needed" in " ".join(shown.getvalue().split()), said)
+                self.assertTrue(old.exists())
 
     def test_one_without_a_status_of_today_is_written_again_and_obsidians_own_form_is_current(self) -> None:
         self.assertEqual(tracker.values_state(self.cfg), "missing")
@@ -649,6 +736,24 @@ class Command(unittest.TestCase):
         ):
             tracker.main()
         return " ".join(shown.getvalue().split())
+
+    def test_the_preview_and_the_command_say_that_the_note_gets_its_new_name(self) -> None:
+        self.snippet(files.find(f"templates/{tracker.CSS}").read_text(encoding="utf-8"))
+        old = self.cfg["tracker_dir"] / tracker.EARLIER_VALUES
+        old.parent.mkdir()
+        lacking = tracker.values_note().replace("  - Offer\n", "")
+        renamed = f"{tracker.VALUES} renamed from {old.name}"
+        for text, fate in (
+            ("Mine\n", f"{tracker.VALUES} replaced"),
+            (lacking, f"{renamed}, and written again, as it lacks a status"),
+            (tracker.values_note(), renamed),
+        ):
+            with self.subTest(fate):
+                old.write_text(text, encoding="utf-8")
+                self.assertIn(f"{fate} Nothing changed.", " ".join(self.told("--dry-run").split()))
+                self.assertEqual([p.name for p in old.parent.iterdir()], [old.name])
+        self.assertIn(f"Renamed {old.name} to {tracker.VALUES}", " ".join(self.told().split()))
+        self.assertFalse(old.exists())
 
     def copies(self) -> list[str]:
         return [p.read_text(encoding="utf-8") for p in saved_files.BACKUPS.glob(f"*/{tracker.CSS}")]
@@ -736,7 +841,7 @@ class Command(unittest.TestCase):
         out, err, written = self.run_main("--dry-run")
         self.assertEqual(written, [])
         self.assertEqual(len(out.splitlines()), 4)
-        for name in ("Tracker.base", "job-tracker.css", "types.json", "Status values.md"):
+        for name in ("Tracker.base", "job-tracker.css", "types.json", tracker.VALUES):
             self.assertIn(name, out)
         self.assertIn("Nothing changed", err)
 
@@ -744,5 +849,5 @@ class Command(unittest.TestCase):
         out, err, written = self.run_main()
         self.assertEqual(out, "")
         self.assertEqual(len(written), 4)
-        for name in ("Tracker.base", "job-tracker.css", "types.json", "Status values.md"):
+        for name in ("Tracker.base", "job-tracker.css", "types.json", tracker.VALUES):
             self.assertIn(name, err)
