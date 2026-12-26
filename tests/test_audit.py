@@ -34,6 +34,7 @@ from unittest import mock
 
 from rolecrawl import connections, files, job_boards, job_feeds, web
 from rolecrawl.sources import SourceDownError
+from tests.support import CFG
 
 from .support import SAVED, platform_board, saved_answers, section
 
@@ -1679,32 +1680,37 @@ class PlatformsAudit(unittest.TestCase):
                 self.assertEqual(list(found), ["platform-search:greenhouse"] if said else [])
                 self.assertIn(said or "", "".join(found.values()))
 
-    def test_a_search_is_tried_on_job_boards_that_gave_a_run_adverts_and_a_fault_costs_that_one_alone(self) -> None:
+    def test_a_search_is_tried_on_job_boards_that_gave_a_run_every_advert_with_its_place(self) -> None:
         from rolecrawl import discover
 
-        boards = [{"ats": ats, "slug": f"b{n}"} for ats in ("ashby", "greenhouse", "workday") for n in range(6)]
-        health: dict[str, dict[str, Any]] = {
-            f"{b['ats']}:{b['slug']}": {"count": int(b["slug"] != "b0"), "ok": True} for b in boards
-        }
+        slugs = {"ashby": "b{}", "greenhouse": "b{}", "workday": "b{}/wd3/Jobs"}
+        boards = [{"ats": ats, "slug": slug.format(n)} for ats, slug in slugs.items() for n in range(6)]
+        health: dict[str, dict[str, Any]] = {f"{b['ats']}:{b['slug']}": {"count": 2, "ok": True} for b in boards}
         busy = {"count": 0, "ok": False, "why": "asked for fewer requests"}
-        health |= {"workday:b1": busy, "workday:b2": busy | {"count": 9}}  # the second gave some adverts first
-        fails = {
-            "greenhouse:b1": KeyError("title"),
-            "greenhouse:b2": SourceDownError("https://a.example", why=web.Refusal.BUSY),
-            "workday:b4": SourceDownError("https://a.example", why=web.Refusal.ODD),
-        }
+        health |= {"greenhouse:b0": {"count": 0, "ok": True}, "workday:b0/wd3/Jobs": busy}
+        health["workday:b1/wd3/Jobs"] = busy | {"count": 9}  # it gave some adverts, then asked for a rest
+        adverts = [advert(b["ats"], co=b["slug"].split("/")[0]) for b in boards for _ in range(2)]
+        for a in adverts:
+            a["loc"] = "" if (a["src"], a["co"]) in {("greenhouse", "b1"), ("workday", "b2")} else a["loc"]
+        light = mock.Mock(side_effect=lambda b, _cfg: [advert(b["ats"])])
+        with mock.patch.object(discover, "light", light):
+            found = audit.as_a_search_reads(boards, adverts, health)
+        asked = [call.args[0]["slug"] for call in light.call_args_list]
+        self.assertEqual(asked, ["b2", "b3", "b4", "b3/wd3/Jobs", "b4/wd3/Jobs", "b5/wd3/Jobs"])
+        self.assertEqual({p: len(some) for p, some in found.items()}, {"greenhouse": 3, "personio": 0, "workday": 3})
 
-        def light(board: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
-            if fault := fails.get(f"{board['ats']}:{board['slug']}"):
-                raise fault
-            return [advert(board["ats"])]
-
-        with mock.patch.object(discover, "light", light), self.assertLogs("audit", "WARNING") as said:
-            found = audit.as_a_search_reads(boards, health)
-        read = {platform: [len(some) for some in answers] for platform, answers in found.items()}
-        self.assertEqual(read, {"greenhouse": [0, 1], "personio": [], "workday": [1, 0, 1]})
-        self.assertIn("greenhouse:b2 as a search reads it: asked for fewer requests", said.output[1])
-        self.assertEqual(len(said.output), 3)
+    def test_a_job_board_that_turns_a_search_away_says_nothing_and_any_other_fault_counts(self) -> None:
+        board = {"ats": "greenhouse", "slug": "acme"}
+        for why in web.Refusal:
+            fault = SourceDownError("https://a.example", why=why or web.Refusal.ODD)
+            with self.subTest(why), self.assertLogs("audit", "WARNING") as said:
+                read = audit.searched(mock.Mock(side_effect=fault), board, {})
+                self.assertEqual(read, None if why in audit.TURNED_AWAY else [])
+                self.assertIn(f"greenhouse:acme as a search reads it: {fault.why}", said.output[0])
+        self.assertEqual({str(why) for why in web.Refusal} & {*audit.TURNED_AWAY}, {*audit.TURNED_AWAY})
+        self.assertNotIn(web.Refusal.NO_ANSWER, audit.TURNED_AWAY)  # an error status is one: the address may be gone
+        with self.assertLogs("audit", "WARNING"):
+            self.assertEqual(audit.searched(mock.Mock(side_effect=KeyError("title")), board, {}), [])
 
     def test_each_platform_that_a_search_reads_in_its_own_way_is_tried_that_way(self) -> None:
         from rolecrawl import ats, discover
@@ -1786,6 +1792,42 @@ print(json.dumps([said, [os.environ.get(name) for name in ("GITHUB_TOKEN", "ROLE
         self.assertRegex(said, r"No advert came in: (\d+) of \1 job boards and feeds gave no answer")
         self.assertEqual(kept, [None, None])
         self.assertIn("log: a redirect to x.example ::error::forged", done.stderr.splitlines())
+
+    def test_a_reading_holds_what_a_search_gets_too(self) -> None:
+        """In a process of its own as well, as a reading changes the environment. Only the fetching is replaced."""
+        script = f"""
+import json, sys
+from datetime import UTC, datetime
+
+sys.path.insert(0, {str(files.ROOT / "scripts")!r})
+import audit
+
+def boards():
+    from rolecrawl import collect, discover
+    advert = dict(src="greenhouse", co="acme", title="Nurse", url="https://x.example/1", loc="Leeds")
+    collect.collect = lambda: ([advert], {{"greenhouse:acme": dict(count=1, ok=True)}})
+    discover.light = lambda board, cfg: [dict(title=board["slug"], loc=cfg["search_terms"][0])]
+    return [dict(ats="greenhouse", slug="acme")], ""
+
+audit.known_boards = boards
+print(json.dumps(audit.read_for_real(audit.Context("o/r", None, datetime(2026, 12, 21, tzinfo=UTC))).searched))
+"""
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "ROLECRAWL_"))}
+        with tempfile.TemporaryDirectory() as home:
+            done = subprocess.run(
+                [sys.executable, "-I", "-c", script],
+                env={**env, "HOME": home, "PATH": ""},
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=60,
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(list(Path(home).iterdir()), [])
+        term = CFG["search_terms"][0]
+        read = {"greenhouse": [[{"title": "acme", "loc": term}]], "personio": [], "workday": []}
+        self.assertEqual(json.loads(done.stdout), read)
 
     def test_a_registry_that_fails_or_lost_a_platform_is_said_and_the_shipped_list_is_asked(self) -> None:
         from rolecrawl import discover
