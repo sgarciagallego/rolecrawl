@@ -11,7 +11,7 @@ Look through the new matches on your board, say why you want a job, and move its
 
 ## 📦 Before you begin
 
-You need a job on the board ([Quick start](../README.md#quick-start)), and the watcher, the part of rolecrawl that acts when you move a card. This starts it, together with the daily run:
+You need a job on the board ([Quick start](../README.md#quick-start)), and the watcher, the part of rolecrawl that acts when you move a card. This starts it, together with the daily run. On macOS and Windows, a run can start at once:
 
 ```sh
 rolecrawl schedule
@@ -86,13 +86,7 @@ If your table has no **Status (edit)** column, [get the newer tracker views](upg
 
 ## 📥 Add an advert the runs missed
 
-1. On the board, click the plus on the **To add** column.
-2. Type the company as the title, and paste the advert's link into **Advert link**.
-3. Close the note. After a few minutes, the job is in Shortlisted, with its rating and its notes.
-
-Or run `rolecrawl add <link>`. To see why the runs missed it, run `rolecrawl why "<company>"`.
-
-[Adding an advert](add-an-advert.md#from-the-board) says what to do for a page that rolecrawl cannot read, such as LinkedIn's.
+Click the plus on the **To add** column, and [give it the company and the link](add-an-advert.md#from-the-board). To see why the runs missed it, run `rolecrawl why "<company>"`.
 
 <a id="see-that-it-still-runs"></a>
 

@@ -122,14 +122,11 @@ Every draft is checked, also after you edit it. A new one that fails is written 
 
 A warning is only listed under "Reread before you send", in the role's `Application` note.
 
-| What | Its checks |
-|---|---|
-| <a id="when-a-document-runs-over"></a>The number of pages, the fonts and the images | [Pages and printing](checks.md#pages-and-printing) |
-| Passwords and other `[name]` values | [Private values](checks.md#private-values) |
-| Questions about the office, your right to work, and words you banned | [Words](checks.md#words) |
-| <a id="the-claim-check"></a>Numbers, tools and years that your evidence does not have | [The claim check](checks.md#the-claim-check) |
-| Whether the letter answers the job, and gives a real reason | [What a second reading asks](checks.md#what-a-second-reading-asks) |
-| <a id="what-a-program-reads"></a>Whether an employer's program can read the PDF | [What a program reads](checks.md#what-a-program-reads) |
+<a id="when-a-document-runs-over"></a>
+<a id="the-claim-check"></a>
+<a id="what-a-program-reads"></a>
+
+[What the checks look for](checks.md) has each one: [the pages and the print](checks.md#pages-and-printing), [the claims](checks.md#the-claim-check), and [what an employer's program can read](checks.md#what-a-program-reads).
 
 ---
 

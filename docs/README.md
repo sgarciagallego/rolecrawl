@@ -25,8 +25,6 @@ The guides type `rolecrawl`, as uv and pipx install it. [In a clone](install.md#
 | Find a file of yours | [Your files](your-files.md) |
 | Run it now, stop it, move it to a new computer or remove it | [Running rolecrawl](operations.md) |
 
-Below are all the pages: first those you follow, then those that explain, and last those you look things up in.
-
 <a id="get-started"></a>
 
 ## 🚀 Get started

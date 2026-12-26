@@ -9,14 +9,14 @@ Fill in two files once, and every rating, CV and letter is made from them. Your 
 
 ## 📦 Before you begin
 
-`rolecrawl init` makes both files, in `Career` in your home folder. If setup has not looked for jobs yet, start that search afterwards with `rolecrawl run --no-discover --limit 10`.
+`rolecrawl init` makes both files, in `Career` in your home folder. If setup has not looked for jobs yet, start that search afterwards. It has the AI rate ten adverts, which a key pays for: `rolecrawl run --no-discover --limit 10`.
 
 | File | What it is | When to fill it in |
 |---|---|---|
 | `Evidence.md` | What you have done, in plain text. Setup writes it from your CV | Before the first search |
 | `Master CV.html` | Your whole CV, as a web page. It starts as an empty template, whatever CV you gave | Before the first draft |
 
-Any text editor opens the first, such as Notepad. For the second, you need one that shows code. [Visual Studio Code](https://code.visualstudio.com) is free, works the same on Linux, macOS and Windows, and opens both.
+On Windows, Notepad opens both. [Visual Studio Code](https://code.visualstudio.com) is free, and does on any system. On a Mac, TextEdit hides the marks in the second.
 
 To see your CV as a PDF, you also need Chrome, Chromium or Edge. Windows has Edge, and [Installing](install.md) has the others.
 
@@ -64,7 +64,20 @@ You need no number for everything. "The monthly report now takes an hour, not tw
 
 Put in everything that you might ever want on a CV. A draft makes a copy, moves what fits the job to the top, and cuts the rest.
 
-1. Right-click `Master CV.html`, choose **Open with**, and pick your text editor. You see words between marks in angle brackets, such as `<h1>[Your name]</h1>`.
+The file is a web page, so its words stand between marks in angle brackets. You need not touch them yourself.
+
+### Let an AI fill it in
+
+Any AI assistant can do this. Its maker then gets your CV.
+
+1. Right-click `Master CV.html`, choose **Open with**, and pick Notepad, or Visual Studio Code on a Mac or Linux. Copy all of it.
+2. Give the assistant that text and your CV, and ask it to fill in the page without changing a fact.
+3. Paste its answer over the old text, and save.
+4. [See the result](#see-the-result), and read every line.
+
+### Or fill it in yourself
+
+1. Right-click `Master CV.html`, choose **Open with**, and pick your text editor.
 2. Replace the words in [square brackets], and leave the marks as they are. `<h1>[Your name]</h1>` becomes `<h1>Alex Example</h1>`.
 
    Your name is there twice, in `<title>` and in `<h1>`. So is each address, once inside its mark: `<a href="mailto:alex@example.com">alex@example.com</a>`. Change both.
@@ -81,10 +94,6 @@ rolecrawl preview
 It opens your CV and a sample letter as PDFs, with your own name on them. If they show an invented person, the template is not filled in yet.
 
 `<h2>` marks the title of a section, such as "Summary". Keep your name and contact details above the first one, as that part stands at the top of every document. Write each link as a full address, such as `github.com/you`, so that it can be read on paper too.
-
-### If you would rather not touch the marks
-
-Give an AI assistant your CV and the text of `Master CV.html`, and ask it to put the one into the other without changing a fact. Its maker then gets your CV. Read every line afterwards, as you would with a draft.
 
 <a id="how-to-know-that-it-is-enough"></a>
 

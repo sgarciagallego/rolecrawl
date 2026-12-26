@@ -12,7 +12,7 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 ## 🧭 Choose in a minute
 
 - **You pay for Claude, or for ChatGPT Plus or above?** Use its program, [Claude Code](ais.md#claude-code) or [Codex](ais.md#codex), and the work counts towards your plan.
-- **You have no plan?** [Use a key](#use-an-ai-with-a-key), and pay for what is used. `monthly_budget` stops it at an amount you choose.
+- **You have no plan, or a free one?** [Use a key](#use-an-ai-with-a-key), and pay for what is used. `monthly_budget` stops it at an amount you choose.
 - **Your plan is ChatGPT Pro or Business, or Google AI Pro or Ultra?** It can give you credit for a key each month ([OpenAI](ais.md#openai), [Gemini](ais.md#gemini)).
 - **You want nothing to leave your computer?** [Run a model on it](#use-a-model-on-your-own-computer). It costs nothing, and it makes more mistakes.
 - **You cannot decide?** Take Claude, with a plan or a key. It is the only one that was checked on our test adverts.
@@ -51,7 +51,7 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 
 With a key, 30 full days are about $9 with DeepSeek, or $150 with Anthropic, and long thinking could double that. Once the first adverts are rated, a month costs less.
 
-`monthly_budget` in `config.toml` stops an AI with a key at the amount you choose. It counts nothing of [Codex](ais.md#what-codex-can-cost-you) or [any other server](ais.md#any-other-server). `rolecrawl status` shows this month's cost.
+`monthly_budget` in `config.toml` stops an AI with a key at the amount you choose. It counts nothing of [Codex](ais.md#what-codex-can-cost-you) or [any other server](ais.md#any-other-server). `rolecrawl status` shows the month's cost.
 
 <a id="use-an-ai-through-its-program"></a>
 
@@ -81,20 +81,18 @@ The program could run commands and change files, but rolecrawl turns all of that
 A key lets rolecrawl use an AI without a plan, and its maker bills you for what is used.
 
 1. Make a key at the address in [the AI's part](ais.md). If you can set a limit on spending there, do that too.
-2. Give rolecrawl the key. This asks which AI to use, saves the key and tries it at once:
+2. For Claude, add [its package](ais.md#use-claude-with-a-key) first. Then give rolecrawl the key. This saves the key and tries it at once:
 
    ```sh
    rolecrawl init --only ai
    ```
 
-3. Set `monthly_budget` to the most you want to spend in a month, in US dollars. `20` is a good first figure.
+3. Set `monthly_budget` to the most you want to spend in a month, in US dollars, such as `20`. Until then, there is no limit.
 4. Have five adverts rated, and read what it says of them:
 
    ```sh
    rolecrawl run --limit 5 --no-discover
    ```
-
-Claude needs [one more package](ais.md#use-claude-with-a-key) before step 2.
 
 <a id="use-a-model-on-your-own-computer"></a>
 
@@ -134,13 +132,13 @@ draft_provider = "claude-code"
 ## 🔄 Switch to another AI
 
 1. Set the new one up as above, by [its program](#use-an-ai-through-its-program), [a key](#use-an-ai-with-a-key) or [your own computer](#use-a-model-on-your-own-computer).
-2. If your runs are scheduled, start them again:
+2. If your runs are scheduled, start them. On macOS and Windows, one can start at once:
 
    ```sh
    rolecrawl schedule
    ```
 
-- **To go back,** do the same with the AI you had. Its key can stay where it is, as only `ai_provider` chooses the AI.
+- **To go back,** do the same with the AI you had. Its key can stay.
 - **If you named a model yourself,** in `review_model`, `draft_model` or `research_model`, step 1 takes out one that the new AI does not have.
 - **To use another AI for one kind of work only,** leave `ai_provider` as it is. Set `draft_provider` for CVs and letters, or `research_provider` for companies.
 

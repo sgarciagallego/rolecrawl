@@ -131,12 +131,21 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | File | What it is |
 |---|---|
 | `seen.json` | Every advert already reviewed. To have one reviewed again, [add it](add-an-advert.md#review-a-role-again) |
+| `usage.json` | What your AI cost each month, and this month's calls by day |
+| `cv.json` | Where the CV is that you gave `rolecrawl init` |
+| `state.lock` | An empty file, by which a run and the watcher take turns |
+| `working/` | Which drafts, watcher and run are going on now |
+
+<details>
+<summary>What are the other files there?</summary>
+
+| File | What it is |
+|---|---|
 | `fingerprints.json` | What each reviewed advert said, to notice an edit |
 | `rated.jsonl` | The finished reviews of a run that was stopped. The next run goes on from them |
 | `cards.json` | The column that each role was last in, and what its notes held |
 | `older-notes.json` | What the AI wrote for [an older role](older-roles.md) whose notes could not be changed yet |
 | `watch.json` | The last run that the watcher started, and the work it has yet to finish |
-| `usage.json` | What your AI cost each month, and this month's calls by day |
 | `source_health.json` | Whether each job board and feed answered, with how many adverts, or why not |
 | `board_only.json` | Companies seen only on job boards, and when |
 | `direct_misses.json` | Companies whose own job board was not found. They are left for a week |
@@ -149,12 +158,11 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `bin.json` | When [the bin](undo.md#the-bin) was last emptied of what is old |
 | `status.json` | What tells this computer's lines in `Status.md` from those of another one that writes there too |
 | `notices.json` | The messages that you need to read only once, such as one about a mistake in a list |
-| `cv.json` | Where the CV is that you gave `rolecrawl init` |
 | `init_answers.json` | Your answers in a setup that has not finished, without any key. It goes once your settings are written |
 | `ai/codex/` | What Codex needs when rolecrawl starts it, such as links to your sign-in |
 | `writing/` | A note's text while it is written, in case that is cut off |
-| `state.lock` | An empty file, by which a run and the watcher take turns |
-| `working/` | Which drafts, watcher and run are going on now |
+
+</details>
 
 [What each saved file holds](development/shared-files.md#what-each-saved-file-holds) goes into each one.
 

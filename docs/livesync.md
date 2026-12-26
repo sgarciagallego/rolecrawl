@@ -61,7 +61,7 @@ Replicate the database to a second one in CouchDB, and copy the vault's folder f
    ```
 
 4. Run `remote-ls` again. Go on only if the database marked `active` is the copy.
-5. [Fetch your notes](livesync-move.md#3-fetch-your-notes) into these folders.
+5. [Fetch your notes](livesync-move.md#3-fetch-your-notes) into these folders. That page is for the real database, so if a step there fails, come back to [the part below](#if-a-step-there-fails).
 6. [Start the client](livesync-move.md#4-start-it), by the first two steps there.
 
 That address is CouchDB's own on the Docker network, as a container may not reach your public one. A plain `http://` fails. `remote-export <id>` prints it with your password, so never paste that anywhere public.

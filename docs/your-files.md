@@ -81,7 +81,7 @@ Each job has a folder in `Roles/`. You can write anywhere in its notes, and thes
 |---|---|
 | Notes on jobs, and the board | Obsidian |
 | `Evidence.md`, `config.toml`, `env` | Any text editor, such as Notepad on Windows or TextEdit on a Mac |
-| `Master CV.html`, and the HTML of a draft | A text editor that shows code, such as [Visual Studio Code](https://code.visualstudio.com), which is free |
+| `Master CV.html`, and the HTML of a draft | Notepad on Windows, or [Visual Studio Code](https://code.visualstudio.com) on any system, which is free |
 
 A double-click opens an HTML file in your browser, where you can read it and not change it. TextEdit shows it as a finished page as well, until you [tell it to show the code](https://support.apple.com/guide/textedit/work-with-html-documents-txted0b6cd61/mac). Never use Word for any of them, as it saves its own format.
 

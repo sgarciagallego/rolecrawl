@@ -45,7 +45,7 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
 
    To download an image in place of building one, set `ROLECRAWL_IMAGE` in `.env`, and run `docker compose pull`.
 5. [Fill in your evidence and master CV](evidence-and-master-cv.md), which are now in `profile/`.
-6. Try it on ten adverts:
+6. Try it on ten adverts. With a key, that costs money, so set `monthly_budget` first:
 
    ```sh
    docker compose run --rm rolecrawl run --no-discover --limit 10
@@ -53,13 +53,13 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
 
 ### Start it
 
+**If one of today's `run_times` has passed, a full run starts at once.** The first is the largest: about 110 calls to the AI, then up to 40 minutes of looking for companies. With a key, [they cost money](choosing-an-ai.md#what-a-month-costs), so set `monthly_budget` first.
+
+To wait, start it after midnight, or set `run_times` to a time still to come. For a smaller first run, set `max_reviews_per_run` lower.
+
 ```sh
 docker compose up -d
 ```
-
-**If one of today's `run_times` has passed, a full run starts at once.** The first is the largest: about 110 calls to the AI, then up to 40 minutes of looking for companies. With a key, [they cost money](choosing-an-ai.md#choose-in-a-minute).
-
-To wait, start it after midnight, or set `run_times` to a time still to come. For a smaller first run, set `max_reviews_per_run` lower.
 
 <a id="check-that-it-works"></a>
 
@@ -154,7 +154,7 @@ This stops the runs, and you can still move cards.
        command: ["watch"]
    ```
 
-2. Run `docker compose up -d`. A run in progress is cut off.
+2. Run `docker compose up -d`, which cuts off a run in progress.
 3. A minute later, check that this says "Scheduled runs are paused":
 
    ```sh
@@ -163,13 +163,18 @@ This stops the runs, and you can still move cards.
 
 To do one run meanwhile, use `docker compose exec rolecrawl rolecrawl run`. To stop everything, cards included, run `docker compose stop`.
 
-To resume, take the line out and run `docker compose up -d`. If one of today's `run_times` has passed, a run starts at once.
+Resuming starts a run at once if one of today's `run_times` has passed. To resume, take the line out and run `docker compose up -d`.
 
 <a id="updating"></a>
 
 ## 🔄 Updating
 
-Read the [release notes](../CHANGELOG.md) first. Then, beside `compose.yaml`:
+Read the [release notes](../CHANGELOG.md) first.
+
+- **For a new major version,** such as 6.0.0, run `docker compose stop` and `docker compose run --rm rolecrawl init` between the last two lines below. `init` asks before it changes anything.
+- **To go back,** change your settings and cards [as an older version needs](upgrading.md#go-back-to-an-older-version) first.
+
+Then, beside `compose.yaml`:
 
 ```sh
 git -C src pull
@@ -179,9 +184,7 @@ docker compose up -d
 
 With a published image, run `docker compose pull` in place of the second line.
 
-- **When the board changes,** such as its columns or colours, run `docker compose exec rolecrawl rolecrawl tracker`.
-- **For a new major version,** such as 6.0.0, run `docker compose stop` before the last line, then `docker compose run --rm rolecrawl init`. It shows what it will change, and asks.
-- **To go back,** change your settings and cards [as an older version needs](upgrading.md#go-back-to-an-older-version) first.
+When the board changes, such as its columns or colours, bring yours up to date. This writes over your own changes to the views: `docker compose exec rolecrawl rolecrawl tracker`.
 
 You can also [update from a script](server-extras.md#update-from-a-script).
 

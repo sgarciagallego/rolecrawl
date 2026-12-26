@@ -24,9 +24,10 @@ In this order, no advert is reviewed twice, and two machines never write to your
    | `~/.local/share/rolecrawl/` | `data/share/rolecrawl/` |
    | `~/.local/state/rolecrawl/` | `data/state/rolecrawl/` |
 
-6. Run `docker compose up -d`. The watcher waits until your vault has synced to the server.
+6. If you had a `documents_dir`, copy the folders in it to [where drafts will live](#keep-your-documents-on-the-server).
+7. Run `docker compose up -d`. The watcher waits until your vault has synced to the server.
 
-If you had a `documents_dir`, copy the folders in it to [where drafts will live](#keep-your-documents-on-the-server). After the next run, `Status.md` shows it. To go back, stop the container before you turn the schedule on.
+After the next run, `Status.md` shows it. To go back, stop the container before you turn the schedule on.
 
 <a id="your-vault-on-the-server"></a>
 
@@ -53,7 +54,10 @@ Your CVs and letters are in your vault, unless you choose a folder of the server
 
 ### Set it up
 
-Without step 2, only the server itself can open the page.
+Without step 2, only the server itself can open the page. [The bin](undo.md#the-bin) is there too: the page does not list it, but whoever types its address can open it. A proxy in front can ask for a password.
+
+> [!WARNING]
+> A CV has your address and phone number, and the page asks for no password. On a rented server, never use `0.0.0.0`, which opens it to the whole internet. At home, never forward its port on your router.
 
 1. Set `documents_dir = "/documents"` in `config.toml`.
 2. In `.env`, set `DOCUMENTS_BIND` to the server's address in your VPN, or to `0.0.0.0` on a server at home.
@@ -64,11 +68,6 @@ Without step 2, only the server itself can open the page.
    ```
 
 4. Set `documents_url` to its address, such as `http://your-server:8085`. Each role's `Application` note then links there. `DOCUMENTS_PORT` in `.env` changes the port.
-
-> [!WARNING]
-> A CV has your address and phone number, and the page asks for no password. On a rented server, never use `0.0.0.0`, which opens it to the whole internet. At home, never forward its port on your router.
-
-[The bin](undo.md#the-bin) is there too. The page does not list it, but whoever types its address can open it. A proxy in front can ask for a password.
 
 ### Change a draft
 

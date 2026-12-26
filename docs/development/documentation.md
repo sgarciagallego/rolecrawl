@@ -98,7 +98,9 @@ A code block does not count, and a code span is one word. The figures are our ow
 
 No test can judge these:
 
-- **The first sentence of a page, and of a part, gives the answer.** The most common case comes first.
+- **The first sentence of a page, and of a part, gives the answer.** The most common case comes first. In a study of 120 people, the first screen got 57% of the time spent on a page ([scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/)).
+- **What is bold can be read alone, and is still true.** "**A role that is on your board** is not rated again" says the opposite to someone who reads the bold words only.
+- **A figure has its unit where it stands.** People go straight to a part, and miss what the top of the page says of them all.
 - **A rare case is folded, or on another page.** The line that opens it is the reader's own question.
 - **How the program works inside is for contributors.** It goes on a page here in `development/`, or nowhere when the code says it. These pages need only headings that can be found.
 - **The AI is "your AI assistant" the first time on a page, then "the AI".** Write "Claude", "Claude Code" or "Anthropic" only where it is true of Claude alone, such as its sign-in or its price. A part about one AI names it in the heading. Where others have an equal, it stands beside it.
@@ -114,6 +116,8 @@ Someone who follows a guide has it open beside the program, and does what it say
 | Rule | In a guide |
 |---|---|
 | **What a task needs stands right before its steps** | What it is, where it is or how to get it, and how to check it. Home Assistant: "Keep that context close to the instruction" ([topic-based authoring](https://raw.githubusercontent.com/home-assistant/developers.home-assistant/master/docs/documenting/topic-based-authoring.md)) |
+| **A cost, a warning or a need stands before the command** | "If one of today's times has passed, a run starts at once" goes above the code that starts it. Studies support keeping the two close together ([58 comparisons](https://eric.ed.gov/?id=EJ1186641), [50 studies](https://eric.ed.gov/?id=EJ747512)). That it comes first is our own judgement, for whoever copies the code before reading on |
+| **The way without code comes first** | Where a file has marks or code in it, begin with the way that a person who never saw code can take |
 | **A step says where, then what to do, then what you see** | "In Obsidian, open `Tracker`. The board has your matches under Shortlisted." The last part can go when the next step shows it. Google: "State the action first and the result second" ([procedures](https://developers.google.com/style/procedures.md.txt)) |
 | **A file is named with its place** | The first part of a how-to that names `config.toml`, `Evidence.md` or `Master CV.html` says where it is, for each system. A test checks |
 | **A place, a need or a check may be repeated** | In the same words each time. A whole procedure is written once, and linked. Write the Docs: "Accept (some) Repetition In Documentation" ([documentation principles](https://raw.githubusercontent.com/writethedocs/www/master/docs/guide/writing/docs-principles.rst)) |

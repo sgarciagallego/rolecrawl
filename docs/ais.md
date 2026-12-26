@@ -11,7 +11,7 @@ What you need for each AI, what it costs, and what its maker does with your data
 
 What a maker does with your data comes from its own pages, as they were on 24 December 2026. Makers change this, so follow the link before you rely on it.
 
-The costs are for [a full day](choosing-an-ai.md#what-the-table-says), in US dollars. "Checked" says whether anybody has run the AI on rolecrawl's own test adverts.
+The costs are for [a full day](choosing-an-ai.md#what-the-table-says), in US dollars. "Checked: no" means that nobody has yet run it on our own test adverts. Unless it says more, it was built from what its maker publishes.
 
 <a id="on-a-plan"></a>
 
@@ -114,7 +114,7 @@ Claude, paid by use. [Use Claude with a key](#use-claude-with-a-key) has the ste
 - **In `config.toml`:** `ai_provider = "anthropic"`
 - **Key:** `ANTHROPIC_API_KEY`, from the [Claude Console](https://platform.claude.com/keys/api-keys).
 - **Model:** Sonnet. For something cheaper, set `review_model = "haiku"`, and `sonnet` for the other two model settings.
-- **Cost:** about $5, or under $4 with Haiku for reviews ([prices](https://platform.claude.com/docs/en/about-claude/pricing)).
+- **Cost:** about $5 for a full day, or under $4 with Haiku for reviews ([prices](https://platform.claude.com/docs/en/about-claude/pricing)).
 - **Research on companies:** yes.
 - **Your data:** never used for training "without your express permission" ([data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)).
 - **Checked:** yes.
@@ -164,10 +164,10 @@ In a clone, start every command in that way from now on, such as `.venv/bin/pyth
 - **In `config.toml`:** `ai_provider = "deepseek"`
 - **Key:** `DEEPSEEK_API_KEY`, from the [API keys page](https://platform.deepseek.com/api_keys).
 - **Model:** `deepseek-flash`.
-- **Cost:** about $0.30, the lowest here ([prices](https://api-docs.deepseek.com/quick_start/pricing)).
+- **Cost:** about $0.30 for a full day, the lowest here ([prices](https://api-docs.deepseek.com/quick_start/pricing)).
 - **Research on companies:** no, as its search cannot be told which sites to leave alone.
 - **Your data:** DeepSeek trains its models on it unless you opt out, and stores it in China ([privacy policy](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html)).
-- **Checked:** no. It was built from DeepSeek's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 Your evidence is personal data, so read that policy first.
 
@@ -178,10 +178,10 @@ The cost is for DeepSeek's busy hours: 01:00 to 04:00 and 06:00 to 10:00 UTC, fr
 - **In `config.toml`:** `ai_provider = "gemini"`
 - **Key:** `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com/apikey). A new key can take a minute to work.
 - **Model:** `gemini-helium`.
-- **Cost:** about $2 ([prices](https://aistudio.google.com/docs/pricing)). `review_effort = "medium"` makes it think less, and thinking is paid for.
+- **Cost:** about $2 for a full day ([prices](https://aistudio.google.com/docs/pricing)). `review_effort = "medium"` makes it think less, and thinking is paid for.
 - **Research on companies:** no. Its search cannot be kept off the banned sites, and Google's terms forbid keeping the results.
 - **Your data:** with billing on, Google keeps it for a limited time, to look for abuse ([terms](https://aistudio.google.com/docs/terms#data-use-paid)).
-- **Checked:** no. It was built from Google's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 #### Turn billing on first
 
@@ -198,20 +198,20 @@ Pro gives you $10 of [credit for a key](https://developers.google.com/profile/he
 - **In `config.toml`:** `ai_provider = "xai"`
 - **Key:** `XAI_API_KEY`, from the [xAI console](https://console.x.ai).
 - **Model:** `grok-4.7`.
-- **Cost:** about $2 ([prices](https://docs.grok.com/developers/pricing)). `review_effort = "medium"` makes it think less, and thinking is paid for.
+- **Cost:** about $2 for a full day ([prices](https://docs.grok.com/developers/pricing)). `review_effort = "medium"` makes it think less, and thinking is paid for.
 - **Research on companies:** no. Its search can leave out [five sites](https://docs.grok.com/developers/tools/web-search), and rolecrawl's list is longer.
 - **Your data:** xAI "never trains on your API inputs or outputs without your explicit permission". It keeps them for 30 days ([security](https://docs.grok.com/developers/faq/security)).
-- **Checked:** no. It was built from xAI's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 ### Mistral
 
 - **In `config.toml`:** `ai_provider = "mistral"`
 - **Key:** `MISTRAL_API_KEY`, from the [API keys page](https://console.mistral.ai/api-keys).
 - **Model:** `mistral-large-4`.
-- **Cost:** about $0.70 ([prices](https://docs.mistral.ai/inference/pricing)).
+- **Cost:** about $0.70 for a full day ([prices](https://docs.mistral.ai/inference/pricing)).
 - **Research on companies:** no, as its search cannot be told which sites to leave alone.
 - **Your data:** Mistral can improve its models with it until you turn that off. It keeps it for 30 days ([privacy policy](https://legal.mistral.ai/terms/privacy-policy)).
-- **Checked:** no. It was built from Mistral's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 **Turn billing on first,** as the free mode has no use of the API in it. Turn on pay-as-you-go and add credit, or take a plan that has API use ([errors](https://docs.mistral.ai/resources/error-glossary)).
 
@@ -222,10 +222,10 @@ Pro gives you $10 of [credit for a key](https://developers.google.com/profile/he
 - **In `config.toml`:** `ai_provider = "openai"`
 - **Key:** `OPENAI_API_KEY`, from the [API keys page](https://platform.openai.com/settings/organization/api-keys).
 - **Model:** `gpt-6.2-sol`. `gpt-6-luna` is smaller and cheaper, so read its verdicts with more care.
-- **Cost:** about $5, or about $1 with `gpt-6-luna` ([prices](https://developers.openai.com/api/docs/pricing)).
+- **Cost:** about $5 for a full day, or about $1 with `gpt-6-luna` ([prices](https://developers.openai.com/api/docs/pricing)).
 - **Research on companies:** yes.
 - **Your data:** OpenAI does not train on it unless you opt in. It may keep it for up to 30 days ([your data](https://developers.openai.com/api/docs/guides/your-data)).
-- **Checked:** no. It was built from OpenAI's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 #### Before you choose OpenAI
 
@@ -242,10 +242,10 @@ One key for the models of many makers.
 - **In `config.toml`:** `ai_provider = "openrouter"`
 - **Key:** `OPENROUTER_API_KEY`, from the [keys page](https://openrouter.ai/settings/keys).
 - **Model:** `anthropic/claude-sonnet-5.6`. Set `review_model` for another, with its maker's name first ([models](https://openrouter.ai/models)).
-- **Cost:** about $5 with that model. Credit bought by card costs 5.5% more, and $0.80 more at least ([fees](https://openrouter.ai/docs/faq)).
+- **Cost:** about $5 for a full day with that model. Credit bought by card costs 5.5% more, and $0.80 more at least ([fees](https://openrouter.ai/docs/faq)).
 - **Research on companies:** yes, by a search company called Exa. OpenRouter calls this [a beta](https://openrouter.ai/docs/guides/features/server-tools/web-search).
 - **Your data:** it goes to a company that runs the model. rolecrawl asks for only those that [do not train on it](https://openrouter.ai/docs/guides/routing/provider-selection).
-- **Checked:** no. It was built from OpenRouter's documentation, and nobody has run it with a real key yet.
+- **Checked:** no.
 
 #### Who gets your data, and what can go missing
 
@@ -282,7 +282,7 @@ Anyone on that network can then use the model, so do this only on a network that
 - **Address:** `http://localhost:9931/v1`, its usual port.
 - **Key:** none, unless you start the server with one. Then put the same in `LLAMA_API_KEY`.
 - **Research on companies:** no, as it has no web search.
-- **Checked:** no. It was built from llama.cpp's documentation, and nobody has run it with rolecrawl yet.
+- **Checked:** no.
 
 ### LM Studio
 
@@ -293,7 +293,7 @@ An app with a window.
 - **Address:** `http://localhost:1234/v1` ([its server](https://lmstudio.ai/docs/developer/openai-compat/responses)).
 - **Key:** none, unless you turn on tokens in its server settings. Then put one in `LM_API_TOKEN` ([tokens](https://lmstudio.ai/docs/developer/core/authentication)).
 - **Research on companies:** no, as rolecrawl gives it no web search.
-- **Checked:** no. It was built from LM Studio's documentation, and nobody has run it with rolecrawl yet.
+- **Checked:** no.
 
 ### Ollama
 
@@ -304,7 +304,7 @@ An app, or a program for the command line.
 - **Address:** `http://localhost:11434/v1`
 - **Key:** none.
 - **Research on companies:** no, as rolecrawl gives it no web search.
-- **Checked:** no. It was built from Ollama's documentation and source, and nobody has run it with rolecrawl yet.
+- **Checked:** no.
 
 Set the context length in the settings of its app, or by starting it with `OLLAMA_CONTEXT_LENGTH=32768 ollama serve`. With under 24 GB of video memory it starts at about 4,000, which is too little ([context length](https://docs.ollama.com/context-length)).
 
