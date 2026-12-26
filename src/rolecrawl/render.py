@@ -5,7 +5,7 @@ The HTML is the copy you keep and edit; the PDF is made from it. On the way:
 - Values kept out of the HTML are filled in. A private TOML file (`secrets_file` in config.toml)
   maps a name to a value, such as `password = "..."`, and each `[password]` in the HTML becomes
   that value in the PDF only.
-- What Claude wrote is printed as untrusted. A draft is shaped by advert text a stranger
+- What the AI wrote is printed as untrusted. A draft is shaped by advert text a stranger
   wrote. So everything after the page's <body> tag is read and written again with only what a list
   allows, or what stands in your own master CV (safe_html.py). A private value is filled in as text
   only, never in an attribute, unless your master CV holds the placeholder in that same attribute. And it
@@ -158,7 +158,7 @@ MEDIA = {
     ".svg": "image/svg+xml",
 }
 # For the page's head alone, which is your master CV's (see `parts`): what runs code, loads a document or
-# moves the page. What Claude wrote is never cleaned by pattern: safe_html.py does that.
+# moves the page. What the AI wrote is never cleaned by pattern: safe_html.py does that.
 DANGEROUS = re.compile(
     r"(?is)<(script|iframe|frame|frameset|object|embed|applet|portal|template|form)\b.*?(</\1\s*>|$)"
     r"|<(base|meta\b(?=[^>]*http-equiv)|link\b(?![^>]*rel=[\"']?stylesheet)|script|iframe|frame|object|embed|form)\b[^>]*>"

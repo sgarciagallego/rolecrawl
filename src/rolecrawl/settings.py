@@ -1030,7 +1030,7 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
             ),
         )
     c = resolve(with_defaults(keep_old_tracker(raw)))
-    # Until the file has employment_types, its own words on employment go to Claude alone (review.employment_terms).
+    # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
     c["employment_unset"] = "employment_types" not in raw
     # Which of LOOK the file has: with none, a master CV with styles of its own prints as it always did.
     c["look_set"] = tuple(k for k in LOOK if k in raw)

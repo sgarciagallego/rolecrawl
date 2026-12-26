@@ -12,7 +12,7 @@ The new research is ready before the old goes. Of the notes it was in, only the 
 are taken. Any other may hold words of yours, so it stays in its note, under "Earlier research". The notes of a role from
 before decision 0067 are in another layout, and stay in it.
 
-Asking Claude is what costs, so everything that can stop the work is tried before it. What comes of asking is kept in
+Asking the AI is what costs, so everything that can stop the work is tried before it. What comes of asking is kept in
 cards.json until the notes have it, whatever happens to them meanwhile.
 """
 
@@ -219,9 +219,9 @@ class Ended:
 
 DONE = "done"  # the notes have the new research
 KEPT = "kept"  # the old research stays, for the reason given
-PAUSED = "paused"  # Claude is out of reach, so the card waits at To add
+PAUSED = "paused"  # the AI is out of reach, so the card waits at To add
 WAITS = "waits"  # the notes cannot take what came of it yet: the watcher tries again, with no second call
-MOVED = "moved"  # you moved the card or the role before Claude was asked, or deleted it, so there is nothing to do
+MOVED = "moved"  # you moved the card or the role before the AI was asked, or deleted it, so there is nothing to do
 
 
 @dataclass
@@ -238,7 +238,7 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     """Research the company of a role at Adding again, and move its card on.
 
     A card you moved meanwhile stays where you put it, and still gets the new research, as that is paid for. What came
-    of asking Claude, a failure too, is kept until the notes and the card have it. So a vault that goes away, a full
+    of asking the AI, a failure too, is kept until the notes and the card have it. So a vault that goes away, a full
     disk or a stop never has it asked twice.
     """
     name, index = folder.name, folder / f"{roles.INDEX}.md"
@@ -248,7 +248,7 @@ def research_again(cfg: Config, folder: Path) -> Ended:
         if answer is None:
             about = _about(folder, index)
             answer = _asked(cfg, folder, index)
-    except FileNotFoundError:  # the role or the vault went away before Claude was asked
+    except FileNotFoundError:  # the role or the vault went away before the AI was asked
         answer = None
     except llm.UnavailableError as e:
         cards.ended(name)  # first, as it was never asked
@@ -293,7 +293,7 @@ def _about(folder: Path, index: Path) -> list[str]:
 
 
 def cut_off(role: str) -> None:
-    """Have the try end that a stopped watcher left while Claude was being asked: it may be paid for, so no second one."""
+    """Have the try end that a stopped watcher left while the AI was being asked: it may be paid for, so no second one."""
     cards.answered(role, _stays(CUT_OFF))
 
 
@@ -329,9 +329,9 @@ def _stays(why: str, in_full: str = "") -> dict[str, Any]:
 
 
 def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
-    """Claude's new research of a role, or _stays() with the reason for none. None when you have moved the card since."""
+    """The AI's new research of a role, or _stays() with the reason for none. None when you have moved the card since."""
     text = files.note_text(index)
-    try:  # before Claude is paid: whether the notes can be read and written again, and the old research moved
+    try:  # before the AI is paid: whether the notes can be read and written again, and the old research moved
         advert, why = _advert(folder, text)
         if advert is None:
             return _stays(why)
@@ -364,7 +364,7 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
 
 
 def _filed(cfg: Config, folder: Path, index: Path, answer: Mapping[str, Any]) -> Ended:
-    """Put what came of asking Claude in the role's notes, and move its card on."""
+    """Put what came of asking the AI in the role's notes, and move its card on."""
     site = ""
     if why := answer.get("stays"):
         files.note_text(index)  # a role that is away is logged once it is back
@@ -506,7 +506,7 @@ def _company(folder: Path, found: dict[str, Any], notes: _Notes) -> None:
     yours = [h for h in roles.COMPANY_SECTIONS if h in left]
     notes.yours |= bool(yours)
     without = roles.with_sections(top, left) if old else ""
-    # A section of yours moves under EARLIER even when Claude found nothing for it: it is about research that is gone
+    # A section of yours moves under EARLIER even when the AI found nothing for it: it is about research that is gone
     new = dict.fromkeys(yours, "") | layout.light_in_earlier_sections(found)
     notes.new[path] = roles.company_note(new, "light", existing=without)
 

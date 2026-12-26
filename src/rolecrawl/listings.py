@@ -21,7 +21,7 @@ from . import figures, places
 # A listing as every stage passes it on: src, co, title, loc, date, url, pay, employment and text,
 # plus whatever later stages add (score, verdict, pay_info and so on).
 Job = dict[str, Any]
-MAX_ADVERT = 200_000  # characters kept of one advert's text: Claude is shown the first 14,000, or 16,000 in research
+MAX_ADVERT = 200_000  # characters kept of one advert's text: the AI is shown the first 14,000, or 16,000 in research
 INVISIBLE = re.compile(r"(?i)display:\s*none|visibility:\s*hidden|font-size:\s*0")
 INVISIBLE_CHARS = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]")
 

@@ -21,7 +21,7 @@ time, start to finish:
 6. If a check fails, draft again with the failures listed, up to twice.
 
 Every draft starts from scratch: an earlier draft for the role is never read, and goes to the bin (binned.py) once
-Claude has written both documents of the new one.
+the AI has written both documents of the new one.
 The reasons for wanting the job that a letter relies on are inferred, so they're listed at
 the top of the Application note's "Reasons to want this job" for you to check.
 """
@@ -309,7 +309,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
     )
     profile = "\n\n".join(f"## {h}\n\n{application[h]}" for h in layout.PROFILE if application.get(h))
     # The advert is a stranger's words, and pasted text can reach the Ad note: kept in a block it cannot close.
-    # The research is Claude's words from web pages it read, so its two blocks are built the same way.
+    # The research is the AI's words from web pages it read, so its two blocks are built the same way.
     this = (
         f"{outside('advert', advert[:20000])}\n\n{files.DATA.format('advert')}\n\n"
         f"{outside('application_notes', prepared)}\n\n{outside('company', profile)}"
@@ -320,7 +320,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
 
 
 # The blocks the drafting and checking prompts are made of, and the parts of draft-letter.md. None may open or close inside text you did not write,
-# in any spelling Claude could take for it, with a full-width less-than sign (U+FF1C) too.
+# in any spelling the AI could take for it, with a full-width less-than sign (U+FF1C) too.
 BLOCKS = re.compile(
     r"[<\uff1c](\s*/?\s*(?:about_them|evidence|master_cv|guide|advert|application_notes|company|my[\s_-]?notes"
     r"|other_openings|wants|letter|cv|task|structure|gaps|examples?|rules|answer|your_answer)\b)",
@@ -345,7 +345,7 @@ def my_notes(index: str) -> str:
     """What you wrote under "My notes" in a role's Index, without the line a new note starts with.
 
     Read from below the last line that is that heading and nothing else: it is the Index's last section, and
-    text Claude wrote above it could hold the same words, to pass itself off as yours.
+    text the AI wrote above it could hold the same words, to pass itself off as yours.
     """
     parts = re.split(rf"(?m)^## {re.escape(roles.MY_NOTES)}[ \t]*$", index)
     text = parts[-1] if len(parts) > 1 else ""
@@ -457,7 +457,7 @@ def read_coverage(
 ) -> tuple[dict[str, str | None], dict[str, Any]]:
     """One reading: each want's answer (None when the reading left it out), and the whole answer."""
     listed = "\n".join(f"{i}. {w}" for i, w in enumerate(wants, 1))
-    # The wants come from research and the letter from Claude: neither may end its block and answer for the reading.
+    # The wants come from research and the letter from the AI: neither may end its block and answer for the reading.
     blocks = [outside("wants", listed), outside("letter", "\n".join(paragraphs))]
     if work:
         blocks.insert(0, work.blocks())  # the long part first, as Anthropic's prompting guide asks
@@ -993,7 +993,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
 
     for attempt in range(ATTEMPTS):
         first = attempt == 0
-        new: dict[Path, str] = {}  # what Claude writes, held until it has written all it was asked for
+        new: dict[Path, str] = {}  # what the AI writes, held until it has written all it was asked for
         failed = {name: [b for b in content_failures(out.bad) if b.startswith(name)] for name in ("Cover letter", "CV")}
         if first or not letter_path.exists() or failed["Cover letter"]:
             letter, new[letter_path] = written(
@@ -1205,7 +1205,7 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
 def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     """Draft a role's documents and move its card: to Ready to apply, or to Draft failed with the reason logged.
 
-    When no draft can be written right now (Claude isn't signed in, a usage limit, the budget),
+    When no draft can be written right now (the AI isn't signed in, a usage limit, the budget),
     the card goes back into To draft and the outcome says why, so it's drafted later, not failed. When the vault goes
     away meanwhile, the card cannot be moved, and the outcome says so in `away`.
     """

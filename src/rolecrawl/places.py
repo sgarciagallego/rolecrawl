@@ -170,11 +170,11 @@ def country(cfg: dict[str, Any], ref: dict[str, Any] | None = None) -> dict[str,
 
 
 def language(cfg: dict[str, Any]) -> str:
-    """The language `locale` names, in words Claude reads, such as "British English" for en-GB.
+    """The language `locale` names, in words the AI reads, such as "British English" for en-GB.
 
     The code is matched in any case, with "-" or "_". A locale missing from [languages] gets
     its language with the code after it ("English (en-ZA)"), and an unknown language the code
-    alone, which Claude reads as well. An empty locale means the shipped default, en-GB.
+    alone, which the AI reads as well. An empty locale means the shipped default, en-GB.
     """
     code = (cfg.get("locale") or "").strip().replace("_", "-") or "en-GB"
     names = {k.lower(): v for k, v in LANGUAGES.items()}

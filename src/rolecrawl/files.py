@@ -2,7 +2,7 @@
 
 Everything someone might want to change without touching the code is a plain file:
 
-- prompts/*.md: what Claude is asked. Markdown, with TOML front matter between `+++` lines
+- prompts/*.md: what the AI is asked. Markdown, with TOML front matter between `+++` lines
   that describes the prompt and lists its {{placeholders}}.
 - data/*.toml: reference lists, such as countries, currencies and the tools the claim check
   knows. TOML, with comments.
@@ -1122,7 +1122,7 @@ def prompt(name: str, /, **values: str) -> str:
 
     Every placeholder must be listed under [placeholders] in the front matter, and every
     listed one must be given, so a typo in an edited prompt stops with a clear message
-    instead of sending Claude a literal {{nmae}}.
+    instead of sending the AI a literal {{nmae}}.
     """
     meta, body = prompt_file(name)
     declared = set(meta.get("placeholders", {}))

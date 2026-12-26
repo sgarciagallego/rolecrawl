@@ -4,7 +4,7 @@ Usage:
   ./rolecrawl add <link> [<link> ...]   add each advert as a role under Shortlisted
   ./rolecrawl add --draft <link>        add it at To draft, the column for drafting, so the watcher drafts it
   ./rolecrawl add --text FILE <link>    use the advert's text from FILE when the page cannot be read
-  ./rolecrawl add --dry-run <link>      fetch it and apply the rules only: nothing sent to Claude or written
+  ./rolecrawl add --dry-run <link>      fetch it and apply the rules only: nothing sent to the AI or written
   ./rolecrawl add -                     read the links from stdin, one a line
 
 A hand-added advert is always published, even where a run would have left it out: its Index note
@@ -177,11 +177,11 @@ def add_advert(
     """Fetch one advert, run the stages for it and publish it as a role, whatever a run would have made of it.
 
     In order: the checks before work; reading the advert; the duplicate check; the gate's rules; with
-    `dry_run`, a stop there. Then Claude's review, the run's thresholds, the pay and light research, and,
+    `dry_run`, a stop there. Then the AI's review, the run's thresholds, the pay and light research, and,
     under the state lock, the role's notes, the listings seen, the advert's fingerprint, the day's
-    verdicts and the board. Raises llm.UnavailableError when Claude is out of reach, with nothing
+    verdicts and the board. Raises llm.UnavailableError when the AI is out of reach, with nothing
     remembered, and StateBusyError when the lock stays busy. A stop before work raises SystemExit.
-    `reviewed` is called once Claude's review is paid for.
+    `reviewed` is called once the AI's review is paid for.
     """
     run.stop_for_flat_notes(cfg)
     if not dry_run:
@@ -336,7 +336,7 @@ def research_it(j: Job, cfg: Config) -> None:
     """Light research for the one role, then what it found about where the employer hires.
 
     max_research_per_run caps a run, not an add. research.closed_to_home is never called: it would
-    replace Claude's reason, which the note shows as the skills reason. The finding goes in would_drop.
+    replace the AI's reason, which the note shows as the skills reason. The finding goes in would_drop.
     """
     for problem in research.research_jobs([j], cfg | {"max_research_per_run": 1}):
         log.warning("%s", problem)

@@ -415,7 +415,7 @@ def roles_kept_back(n: int) -> str:
 
 
 def decision(job: Job) -> str | None:
-    """Claude's decision on a reviewed listing: include, exclude or error."""
+    """The AI's decision on a reviewed listing: include, exclude or error."""
     found = job["verdict"].get("decision")
     return None if found is None else str(found)
 
@@ -633,7 +633,7 @@ def whole_run(args: argparse.Namespace) -> None:
     seen = set(load_state("seen.json", []))
     fingerprints = changes.load()
     loaded = copy.deepcopy(fingerprints)  # changes.save stores only what this run changes
-    edited = changes.flag_edited(jobs, seen, fingerprints)  # reviewed adverts that changed go back to Claude
+    edited = changes.flag_edited(jobs, seen, fingerprints)  # reviewed adverts that changed go back to the AI
     discards: list[dict[str, Any]] = []
     passed, dropped = gate(jobs, cfg, seen, known_roles(cfg), discards)
     files.write_text(
@@ -806,7 +806,7 @@ def stop_without_network(preview: bool) -> None:
 
 
 def show_would_review(batch: list[Job]) -> None:
-    """The listings Claude would review, best match first, for a run with --no-review."""
+    """The listings the AI would review, best match first, for a run with --no-review."""
     if not batch:
         ui.say("No advert passed the rules today, so there's nothing to review.")
         return
@@ -836,10 +836,10 @@ def reviews_counted_if_stopped(batch: list[Job], kept: Kept) -> Iterator[None]:
 
 
 def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -> tuple[list[Job], str]:
-    """Have Claude review the batch, then find the pay for each listing it includes.
+    """Have the AI review the batch, then find the pay for each listing it includes.
 
-    Returns the listings reviewed, and why Claude went out of reach partway, or "". Those left are not remembered as
-    seen, so the next run reviews them. The run stops here when Claude reviewed none.
+    Returns the listings reviewed, and why the AI went out of reach partway, or "". Those left are not remembered as
+    seen, so the next run reviews them. The run stops here when the AI reviewed none.
     """
     stopped = ""
     try:
@@ -859,7 +859,7 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
 
 
 def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
-    """What a run says when Claude went out of reach after some of its adverts were reviewed."""
+    """What a run says when the AI went out of reach after some of its adverts were reviewed."""
     done = sum(decision(j) != "error" for j in batch)
     reviewed = f"{done} of {asked} adverts {'was' if done == 1 else 'were'} reviewed"
     return names.Reason(
