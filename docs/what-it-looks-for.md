@@ -41,6 +41,8 @@ An asterisk stands for any ending, so `"engineer*"` finds "engineer" and "engine
 
 Any job title works, such as `"nurse*"`. Set `field` as well, in a few words such as `"community nursing"`, as the AI rates each advert by it. The companies that rolecrawl starts with are mostly for software jobs, so [add those that hire in your field](#a-company-or-a-careers-page).
 
+For a single job, [add its advert on the board](add-an-advert.md). That needs no change to a file.
+
 <a id="pay"></a>
 
 ## 💰 Pay

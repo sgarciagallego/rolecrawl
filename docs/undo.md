@@ -3,7 +3,7 @@
 
 # Moving a card back, and the bin
 
-Move a card back on the board, and what rolecrawl made for it goes to a bin. It waits there for 30 days, so you can take it out again. What you typed stays, and so do the documents of a role you applied for.
+Move a card back on the board, and its CV and letter go to a bin, with any correction of yours. You can take them out for 30 days. Your notes stay, and so do the documents of a role you applied for.
 
 <a id="moving-a-card-back"></a>
 <a id="move-a-card-back"></a>
@@ -28,10 +28,10 @@ If the advert has closed or its page cannot be read, the old research stays, and
 
 ### What stays when you move a card back
 
-- **What you typed:** "My notes", `motivation`, and any section or file of your own.
+- **What you typed in its notes:** "My notes", `motivation`, and any section or file of your own.
 - **The ratings, the pay and the summary,** as you may have corrected them. The Log says when new research rates the company differently.
 - **The documents of a role you applied for,** or may have.
-- **A draft you changed after you moved its card,** or that was still being written. One you changed before goes, with your changes.
+- **A draft that you change after you move its card,** or that is still being written.
 - **Research you changed.** It is folded under "Earlier research" in the same note, and no draft reads it.
 - **The advert,** when you wrote in its `Ad` note or may have applied. Otherwise the note gets the text as it reads now.
 

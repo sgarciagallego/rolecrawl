@@ -213,7 +213,7 @@ The watcher acts on your cards. `rolecrawl schedule --show` says whether it is a
 - **"The watcher is not answering":** the end of `watch.log` says why. If it does not, look at the free disk space, which can keep that line out.
 - **The card went back by itself:** the AI [cannot be reached](#the-ai-is-signed-out-or-cannot-be-reached), or the vault was away for a moment.
 - **You added the card yourself:** the watcher waits until nobody has changed it for 30 seconds.
-- **The plus on To add makes a card that never appears:** run `rolecrawl tracker`, and open the tracker again.
+- **The plus on To add makes a card that never appears:** run `rolecrawl tracker`, which resets its views, and open it again.
 - **You moved it on another device:** let that device sync first.
 
 ### A company was not researched again

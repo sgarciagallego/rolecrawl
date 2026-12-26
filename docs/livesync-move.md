@@ -58,12 +58,12 @@ docker run --rm -v <client folder>:/data --user <user>:<group> ghcr.io/vrtmrz/li
 
 ### 3. Fetch your notes
 
+`--force` replaces the client's own database, not yours. Never leave out `--write-settings`, as notes [have been deleted](https://github.com/vrtmrz/obsidian-livesync/issues/1304) without it.
+
 ```sh
 docker run --rm --network <network> -v <client folder>:/data -v <vault folder>:/vault --user <user>:<group> ghcr.io/vrtmrz/livesync-cli:<version>-cli --vault /vault fetch --force --write-settings
 find <vault folder> -name '*.md' | wc -l
 ```
-
-`--force` replaces the client's own database, not yours. Never leave out `--write-settings`, as notes [have been deleted](https://github.com/vrtmrz/obsidian-livesync/issues/1304) without it.
 
 **If it fails,** do not start `daemon`. Mend the cause and run it again. If the address or a setting was wrong, go back to part 2 with two more new folders.
 

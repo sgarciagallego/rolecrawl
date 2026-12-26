@@ -3,7 +3,7 @@
 
 # What stays and what is sent
 
-rolecrawl runs on your own computer, and collects nothing about how you use it. Your files stay there. What leaves is what an AI needs to read, and requests for adverts.
+rolecrawl runs on your own computer, keeps your files there, and collects nothing about how you use it. The AI you choose gets what it has to read of them, such as your evidence and your master CV. Job sites get requests, some with your search words and country.
 
 <a id="what-is-sent"></a>
 

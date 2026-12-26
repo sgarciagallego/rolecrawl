@@ -37,11 +37,7 @@ Versions before 5.10.0 kept no record of what they wrote in `Company`, so any li
 
 ### What rolecrawl refuses
 
-rolecrawl compares the answer with those notes. It refuses one that:
-
-- has a link, a number or a date that they do not have
-- names no gap when they name one
-- leaves out a doubt, such as "not confirmed", or a "not"
+It refuses an answer with a link, a number or a date that those notes do not have. The same goes for one that names no gap when they do, or leaves out a doubt.
 
 It compares words, not what they mean. So check the older text before you rely on a fact.
 

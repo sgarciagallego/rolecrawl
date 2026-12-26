@@ -11,7 +11,7 @@
 
 <p align="center"><img src="docs/images/board.gif" alt="A recording of the board. Jobs that fit arrive in Shortlisted, and one is dragged into the To draft column. It moves to Drafting by itself, and then to Ready to apply. Then its CV and its cover letter are shown. Each card shows how well the job fits the person's skills and values, where it is, what it pays, and its advert." width="100%"></p>
 
-<p align="center"><em>The board, with made-up jobs, in <a href="https://obsidian.md">Obsidian</a>, a free app for notes.<br>The minutes that a draft takes are cut out. Here is <a href="docs/images/board.png">a still picture</a>.</em></p>
+<p align="center"><em>The board, with made-up jobs, in <a href="https://obsidian.md">Obsidian</a>, a free app for notes.<br>The minutes that a draft takes are cut out. <a href="docs/images/board.png">A still picture</a>.</em></p>
 
 <p align="center">
   rolecrawl looks for software jobs that fit you, from your own computer.<br>
@@ -20,17 +20,19 @@
 
 <p align="center"><strong><a href="#look-around-first">Try it on made-up jobs</a></strong> &nbsp;·&nbsp; <strong><a href="#quick-start">Set it up</a></strong></p>
 
+<p align="center">Free, but for the AI: <a href="#who-it-is-for">who it suits, and what it costs</a>.</p>
+
 <a id="look-around-first"></a>
 
 ## 👀 Look around first
 
-With uv ([step 1](#quick-start)), this takes a made-up person through every step in seconds. It needs no setup and no AI:
+This takes a made-up person through every step, without an AI. It needs [uv, installed first](docs/tutorial.md#before-you-begin):
 
 ```sh
 uvx rolecrawl demo
 ```
 
-[The tutorial](docs/tutorial.md) shows you round it, in [Obsidian](https://obsidian.md).
+[The tutorial](docs/tutorial.md) shows you round it.
 
 <a id="what-it-does-for-you"></a>
 
@@ -75,12 +77,12 @@ Your files stay on it, and rolecrawl collects nothing about how you use it. It s
 
 ## 🎯 Who it is for
 
-- **The work:** software jobs, remote, hybrid or on-site. Other work is possible, [with more to set up](docs/what-it-looks-for.md#work-outside-software). The rules look for English words.
+- **The work:** software jobs, remote, hybrid or on-site. For other work, you [add the employers yourself](docs/what-it-looks-for.md#work-outside-software). The rules look for English words.
 - **The place:** jobs open to people where you live. It knows these countries: Australia, Canada, France, Germany, India, Ireland, the Netherlands, New Zealand, Poland, Portugal, Singapore, Spain, Sweden, Switzerland, the UK and the US. For another, [add it](docs/customising.md#reference-lists) before the setup.
 - **The computer:** rolecrawl runs on Linux, macOS and Windows. No person has [tried the last two](docs/known-limits.md#tested-on) yet.
 - **The cost:** rolecrawl and Obsidian are free. [The AI is yours to choose](docs/choosing-an-ai.md):
   - a plan you have, such as Claude Pro or ChatGPT Plus: usually nothing more
-  - a key, which its maker bills by use: about $0.30 to $5 for a full day
+  - a key, billed by use: about $0.30 to $5 for a full day
   - a model on your own computer: nothing, and more mistakes
 
 <a id="prerequisites"></a>

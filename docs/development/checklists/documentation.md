@@ -34,6 +34,8 @@ Use this for every change a user or contributor can see. The reasons and sources
   Source: Write the Docs, "Eliminate content overlap between separate sources" ([Write the Docs](https://raw.githubusercontent.com/writethedocs/www/master/docs/guide/writing/docs-principles.rst)); project rule, [Workflow](../workflow.md#design-notes).
 - [ ] **Someone can follow each task from the page it is on.** What it needs, where each file is and how to check it stand before the steps or in them. A step links away only when the reader has to go there.
   Source: Home Assistant, "Keep that context close to the instruction" ([Home Assistant](https://raw.githubusercontent.com/home-assistant/developers.home-assistant/master/docs/documenting/topic-based-authoring.md)); project rule, [Steps that stand on their own](../documentation.md#steps-that-stand-on-their-own).
+- [ ] **A cost, a warning or a need stands before the command it is about,** and the way without code before the one with it. A figure has its unit where it stands, and what is bold is true when read alone.
+  Source: project rule, [Steps that stand on their own](../documentation.md#steps-that-stand-on-their-own), [Pages that people can scan](../documentation.md#pages-that-people-can-scan) and [decision 0085](../decisions/0085-the-warning-before-the-step.md).
 - [ ] **A new page holds a subject that no present page can, or is of a different kind.**
   Source: project rule, [Where a change goes](../documentation.md#where-a-change-goes).
 - [ ] **A new page in `docs/` starts with `<!-- Diátaxis: <kind> -->` and is one kind only:** tutorial, how-to, reference or explanation.

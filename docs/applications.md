@@ -72,7 +72,7 @@ Correct the wording yourself, or have it written again.
 
 ### Correct the wording yourself
 
-Change the HTML file, and rolecrawl makes the PDF from it again. You need a text editor that shows code, such as [Visual Studio Code](https://code.visualstudio.com), which is free. A click on **Edit** may open your browser, which can only show it.
+Change the HTML file, and rolecrawl makes the PDF from it again. Use a text editor, never Word: Notepad on Windows, or [Visual Studio Code](https://code.visualstudio.com), which is free. **Edit** may open your browser, which can only show it.
 
 1. In the `Application` note, right-click **Edit** and choose **Show in system explorer**, or **Reveal in Finder** on a Mac. The job's folder opens.
 2. Right-click the HTML file, choose **Open with**, and pick your text editor. The letter's has "Cover letter" in its name.
@@ -83,10 +83,10 @@ The card is then in Ready to apply when every check passes, and in Draft failed 
 
 ### Have it written again
 
+The new draft starts from scratch and never reads the one before, which goes to [the bin](undo.md#the-bin) with your corrections.
+
 1. In the job's `Index` note, under "My notes", write what to say or to leave out.
 2. On the board, drag the card back into **To draft**.
-
-The new draft starts from scratch and never reads the one before, which goes to [the bin](undo.md#the-bin) once the new one is written.
 
 <a id="when-a-draft-stops"></a>
 
@@ -111,7 +111,7 @@ If you applied on another day, type the date there yourself. To keep your answer
 
 ## 🔙 Moving a card back
 
-Move a card back into Shortlisted, and its CV and letter go to a bin for 30 days. What you typed stays, and so do the documents of a job you applied for. [Moving a card back, and the bin](undo.md) says how to get something back.
+Move a card back into Shortlisted, and its CV and letter go to a bin for 30 days, with your corrections. Your notes stay, and so do the documents of a job you applied for. [Moving a card back, and the bin](undo.md) says how to get something back.
 
 <a id="rules-for-every-application"></a>
 <a id="sound-like-you"></a>

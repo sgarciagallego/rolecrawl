@@ -277,6 +277,20 @@ Once a day, it also deletes what has been in [the bin](../undo.md#the-bin) for l
 
 When it sees a card in Applied, Interviewing, Offer or Rejected, it writes `.applied` beside the role's documents. When it cannot write there, the file goes beside the role's notes. So the documents [never go to the bin](../undo.md#what-is-deleted-and-what-never-is), wherever the card goes next.
 
+<a id="when-the-date-stays-empty"></a>
+
+### When the date stays empty
+
+The watcher leaves `applied` empty when it cannot know the day. That is so in these cases:
+
+- The card was in Applied when the watcher first read it, or moved on within a minute.
+- It came to Applied from Interviewing, Offer or Rejected, or went straight to one of those.
+- It had been in one of those four columns for a minute or more before, and left with no date.
+- The role came back from `Archive/`, and may have been applied for before.
+- The move came late, by a sync tool or with the watcher off, with other changes or beside a date that a person gave.
+- The sync tool brought an older copy, the disk was full, or the clock was hours ahead.
+- There is a comment beside it, as in `applied: # ask Sam`.
+
 ### When the heartbeat is old
 
 `logs/watch.alive` is the watcher's heartbeat. It is old when the watcher has not read every card for two minutes, or could not write the file. That can mean that the watcher stopped. It can also be running, with a note it cannot read, or a full disk. A vault that is not there, or that it cannot read or write to, makes it old too, as no card is acted on then. So does a `Roles/` folder that has gone. One that is empty, or not made yet, does not.

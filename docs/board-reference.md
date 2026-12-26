@@ -77,15 +77,7 @@ The watcher's computer sets the time zone. A container is on UTC until you set `
 
 ### When the date stays empty
 
-The watcher leaves `applied` empty when it cannot know the day, and then you can type it. That is so in these cases:
-
-- The card was in Applied when the watcher first read it, or you moved it on within a minute.
-- It came to Applied from Interviewing, Offer or Rejected, or went straight to one of those.
-- It had been in one of those four columns for a minute or more before, and left with no date.
-- You brought the role back from `Archive/`, and may have applied for it before.
-- The move came late, by a sync tool or with the watcher off, with other changes or beside a date of your own.
-- The sync tool brought an older copy, the disk was full, or the clock was hours ahead.
-- You wrote a comment beside it, as in `applied: # ask Sam`.
+The watcher leaves `applied` empty when it cannot know the day, and then you can type it. Most often, the card had been in Applied before, or its note changed in other ways too while the watcher was off. [These are all the cases](development/board-and-watcher.md#when-the-date-stays-empty).
 
 <a id="the-board"></a>
 
