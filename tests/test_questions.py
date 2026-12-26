@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import asking, choose_ai, cv, files, init, parts, places, questions, saved_files, settings, ui
+from rolecrawl import asking, choose_ai, cv, demo, files, init, parts, places, questions, saved_files, settings, ui
 
 from .support import TEST_CONFIG, in_the_container, own_home, posix_only
 
@@ -176,6 +176,22 @@ class SixQuestions(Session):
         self.assertIn("9 is not on the list. Type a number from 1 to 3, or a folder.", said)
         self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Old")
 
+    def test_the_demo_and_a_folder_in_it_are_refused_as_the_vault(self) -> None:
+        made, mine = self.root / "rolecrawl-demo", self.root / "Mine"
+        made.mkdir()
+        (made / demo.START).write_text(demo.shipped(demo.START), encoding="utf-8")
+        said = self.answer(
+            self.ANSWERS | {"Where should your matches go?": [str(made), str(made / "In it"), str(mine)]}
+        )
+        self.assertEqual(said.count("The demo is there, which you delete once you have seen it."), 2)
+        self.assertEqual(Path(self.set()["vault"]).expanduser(), mine)
+
+    def test_the_new_folder_is_refused_when_a_demo_was_made_there(self) -> None:
+        with mock.patch.object(demo, "is_in", side_effect=lambda folder: folder.name == "Notes"):
+            said = self.answer(self.ANSWERS | {"Where should your matches go?": ["1", str(self.root / "Mine")]})
+        self.assertIn("The demo is there", said)
+        self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Mine")
+
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_only_a_folder_of_the_server_is_taken_as_the_vault(self) -> None:
         elsewhere = str(self.root / "Notes")
@@ -311,6 +327,14 @@ class SetUpAlready(Session):
         self.assertEqual(self.questions(), [CHECK])
         self.assertIn("Every setting checks out", said)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_enter_keeps_the_vault_in_use_even_when_it_is_the_demo(self) -> None:
+        now = self.set()["vault"]
+        with mock.patch.object(demo, "is_in", return_value=True):
+            said = self.answer({CHECK: ["8", "yes"]})
+        self.assertIn(("Where should your matches go?", now), self.asked)
+        self.assertNotIn("The demo is there", said)
+        self.assertEqual(self.set()["vault"], now)
 
     def test_the_files_of_an_earlier_setup_stand_in_for_a_cv_it_was_never_given(self) -> None:
         evidence, master = self.root / "My evidence.md", self.root / "my-cv.html"
@@ -503,9 +527,11 @@ class Reachable(unittest.TestCase):
 class VaultList(unittest.TestCase):
     def test_obsidians_own_list_is_read_with_the_open_vault_first(self) -> None:
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        for name in ("a", "b"):
+        for name in ("a", "b", "demo"):
             (home / name).mkdir()
+        (home / "demo" / demo.START).write_text(demo.shipped(demo.START), encoding="utf-8")
         listed = {
+            "0": {"path": str(home / "demo"), "ts": 10, "open": True},  # deleted once seen, so never offered
             "1": {"path": str(home / "a"), "ts": 5},
             "2": {"path": str(home / "b"), "ts": 1, "open": True},
             "3": {"path": str(home / "gone"), "ts": 9},

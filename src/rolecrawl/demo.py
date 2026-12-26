@@ -101,6 +101,18 @@ def earlier_demo(folder: Path) -> bool:
     return False
 
 
+def is_in(folder: Path) -> bool:
+    """Whether a folder is an earlier demo or lies in one, also when the note to start from is gone.
+
+    What is saved there is lost, as the tutorial says to delete the demo.
+    """
+    for at in (folder, *folder.parents):
+        with suppress(OSError):
+            if earlier_demo(at) or (at / ABOUT / "config.toml").is_file():
+                return True
+    return False
+
+
 def keep_apart(folder: Path) -> None:
     """Point every folder and file rolecrawl uses into the demo's own, for this process and what it starts."""
     if f"{__package__}.saved_files" in sys.modules:  # it looked them up when it was loaded: these would be yours
