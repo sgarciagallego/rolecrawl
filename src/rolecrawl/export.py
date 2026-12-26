@@ -6,7 +6,7 @@
 With tracker_csv_file set, run.py rewrites that file the same way after each run. The vault is the record and
 is only read here (decision 0014). The columns are COLUMNS,
 then EXTRA. Every value is hostile text from an advert or
-from Claude, so safe_cell keeps a spreadsheet from running it as a formula (OWASP, CSV injection).
+from the AI, so safe_cell keeps a spreadsheet from running it as a formula (OWASP, CSV injection).
 """
 
 from __future__ import annotations

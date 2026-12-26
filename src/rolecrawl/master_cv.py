@@ -14,7 +14,7 @@ TO_BODY = re.compile(
     r"<body\b(?:\"[^\"]*\"|'[^']*'|[^'\">])*+>"
 )
 # A page with no <body> tag: the elements of a head it starts with, each written so plainly that no browser
-# could end it elsewhere. Claude's part comes after them, so anything less plain counts as Claude's.
+# could end it elsewhere. The AI's part comes after them, so anything less plain counts as the AI's.
 _PLAIN = r"(?:\s+[a-z:-]+(?:=(?:\"[^\"<>]*\"|'[^'<>]*'|[^\s\"'<>=`]+))?)*+\s*/?>"
 TO_CONTENT = re.compile(
     r"(?is)\A(?:\s+|<!doctype(?:\s+[\w./:-]+|\s+\"[^\"<>]*\")*+\s*>|<!--(?!-?>)(?:(?!--).)*+-->|</(?:html|head)\s*>"
@@ -23,10 +23,10 @@ TO_CONTENT = re.compile(
 
 
 def parts(text: str) -> tuple[str, str]:
-    """A saved draft as (its head, from your master CV; the rest, which holds what Claude wrote).
+    """A saved draft as (its head, from your master CV; the rest, which holds what the AI wrote).
 
     The rest starts at the <body> tag, so it has your name and contact details too. A page is always written
-    head first (draft.py), and Claude's part can hold no <body> tag, so nothing in it can move the split.
+    head first (draft.py), and the AI's part can hold no <body> tag, so nothing in it can move the split.
     """
     m = (TO_BODY.match(text) if re.search(r"(?i)<body\b", text) else None) or TO_CONTENT.match(text)
     end = m.end() if m else 0

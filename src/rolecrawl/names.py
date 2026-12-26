@@ -77,7 +77,7 @@ RESULT_ADDED = "added"  # the card goes to Added
 RESULT_TRACKED = "already tracked"  # the card goes to Added, linking to the role the tracker had
 RESULT_WOULD_ADD = "would add"  # --dry-run: nothing written
 RESULT_FAILED = "failed"  # the card goes to Add failed
-RESULT_SKIPPED = "skipped"  # Claude was out of reach, so the rest of the links were left
+RESULT_SKIPPED = "skipped"  # the AI was out of reach, so the rest of the links were left
 RESULTS = (RESULT_ADDED, RESULT_TRACKED, RESULT_WOULD_ADD, RESULT_FAILED, RESULT_SKIPPED)
 
 # ---------- Drafting: a card moved into To draft, or rolecrawl draft ----------

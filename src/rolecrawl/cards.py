@@ -5,14 +5,14 @@ that nobody else put it where it is. So this keeps, by the name of the role's fo
 
 - the last status known, when the note was saved with it, and a fingerprint of the note's other text;
 - what a card that was moved back waits to have undone;
-- what came of asking Claude while a company is researched again, so nothing is paid for twice;
+- what came of asking the AI while a company is researched again, so nothing is paid for twice;
 - a fingerprint of each section of research rolecrawl wrote, so what you typed there is told from it;
 - the day you moved a card to Applied, until its note has that date, and whether a card ever left Applied or a later
   column with no date there (decision 0043).
 
 moved_back() is the one place that decides what a move undoes. Wherever it is not certain, nothing is taken away.
 A cards.json that is lost, damaged or cannot be saved makes it uncertain, and stops nothing else. What came of asking
-Claude is held in memory until it can be saved. So is that a card may have left Applied with no date.
+the AI is held in memory until it can be saved. So is that a card may have left Applied with no date.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ AHEAD = 60.0  # a note's time further ahead of the clock than this was set by a 
 WATCHED = 2 * 60.0
 SLIP = 60.0  # seconds: a card dragged to Applied or a later column and out of it within this had slipped
 # Seconds that what waits for a role is kept once its folder is gone, from when its note was last saved. You may have
-# deleted the role, and Claude's answer is not kept for good then.
+# deleted the role, and the AI's answer is not kept for good then.
 GONE_FOR = 30 * 24 * 3600.0
 DRAFTED = (names.READY_TO_APPLY, names.DRAFT_FAILED)  # the columns a finished draft leaves a card in
 # What becomes of the documents of a card that was moved back
@@ -270,7 +270,7 @@ def _card(kept: Mapping[str, Any]) -> Card | None:
 
 
 def keep(role: str, card: Card) -> None:
-    """Keep what is known of a card now. At Adding, that Claude was asked stays known: a stopped watcher left it so."""
+    """Keep what is known of a card now. At Adding, that the AI was asked stays known: a stopped watcher left it so."""
 
     def change(kept: dict[str, Any]) -> dict[str, Any]:
         entry = _without(kept, "back") if card.status == names.ADDING else _over(kept)
@@ -462,13 +462,13 @@ def forget_all_but(there: Collection[str], at_work: Collection[str] = ()) -> Non
 
 
 def _waits(role: str) -> bool:
-    """Whether an answer of Claude's or a move still has to reach this role's notes, from less than GONE_FOR ago."""
+    """Whether an answer of the AI's or a move still has to reach this role's notes, from less than GONE_FOR ago."""
     card = _card(_entry(role))
     return card is not None and time.time() - card.saved < GONE_FOR and waits(role)
 
 
 def waits(role: str) -> bool:
-    """Whether an answer of Claude's, a move or a date is still to be dealt with for this role."""
+    """Whether an answer of the AI's, a move or a date is still to be dealt with for this role."""
     card = _card(_entry(role))
     return any(again(role)) or (card is not None and (card.back is not None or card.applied != ""))
 
@@ -485,7 +485,7 @@ def once_called(advert: str, is_there: Callable[[str], bool]) -> str:
 
 
 def carry(was: str, role: str) -> None:
-    """Keep what is known of a role under the new name of its folder, what came of asking Claude above all.
+    """Keep what is known of a role under the new name of its folder, what came of asking the AI above all.
 
     When that cannot be saved, it is called again at each look. An answer held for the new name by then is the later one.
     """
@@ -509,12 +509,12 @@ def carry(was: str, role: str) -> None:
 
 
 def ask(role: str) -> bool:
-    """Say that Claude is about to be asked, before it is. False when that cannot be saved: then it must not be asked."""
+    """Say that the AI is about to be asked, before it is. False when that cannot be saved: then it must not be asked."""
     return _change(role, lambda kept: kept | {"again": {"asked": True}})
 
 
 def answered(role: str, answer: Mapping[str, Any]) -> None:
-    """Keep what came of asking Claude until the notes have it: in memory, when cards.json cannot take it."""
+    """Keep what came of asking the AI until the notes have it: in memory, when cards.json cannot take it."""
     if not _change(role, lambda kept: _without(kept, "again") | _answer(answer)):
         _held[role] = dict(answer)
 
@@ -526,7 +526,7 @@ def ended(role: str) -> None:
 
 
 def again(role: str) -> tuple[bool, dict[str, Any] | None]:
-    """Whether Claude was asked with no answer kept, and the answer when there is one."""
+    """Whether the AI was asked with no answer kept, and the answer when there is one."""
     kept = _entry(role).get("again")
     if not isinstance(kept, dict):
         return False, None
@@ -563,7 +563,7 @@ def is_yours(role: str, heading: str, text: str) -> bool:
 # module's, as the file is.
 # cards.json as last read, and which file that was: the watcher asks for every card at each look
 _read: dict[str, Any] = {}
-# What came of asking Claude that cards.json could not take yet, by role, or None once the notes have it. It counts
+# What came of asking the AI that cards.json could not take yet, by role, or None once the notes have it. It counts
 # before what the file says, and goes there with the role's next change.
 _held: dict[str, dict[str, Any] | None] = {}
 # Roles whose last known place could not be saved. What the file says of them is out of date, so nothing is known but
@@ -586,7 +586,7 @@ def _answer(answer: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _over(kept: dict[str, Any]) -> dict[str, Any]:
-    """An entry with nothing left to undo. An answer of Claude's stays until the notes have it, as it is paid for."""
+    """An entry with nothing left to undo. An answer of the AI's stays until the notes have it, as it is paid for."""
     return _without(kept, "back", *([] if "answer" in _dict(kept.get("again")) else ["again"]))
 
 

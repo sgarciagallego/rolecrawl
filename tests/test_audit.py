@@ -33,6 +33,8 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import connections, files, job_boards, job_feeds, web
+from rolecrawl.sources import SourceDownError
+from tests.support import CFG
 
 from .support import SAVED, platform_board, saved_answers, section
 
@@ -1661,6 +1663,84 @@ class PlatformsAudit(unittest.TestCase):
         self.assertEqual(self.found([], {"hibob:a": silent, "hibob:b": empty}), {})  # one answered: its form is known
         self.assertEqual(list(self.found([], {"hibob:a": silent, "hibob:b": silent})), ["platform:hibob"])
 
+    def test_a_platform_that_gives_a_search_no_place_or_nothing_is_a_finding_though_a_run_reads_it(self) -> None:
+        health = {"greenhouse:a": {"count": 1, "ok": True}}
+        whole, placeless = [advert("greenhouse")] * 2, [advert("greenhouse") | {"loc": ""}] * 2
+        for boards, said in (
+            ([whole, whole, whole], None),
+            ([whole, whole, placeless], None),  # one company can leave its places out
+            ([whole, [], []], None),  # one was read, so its form is known
+            ([placeless], None),
+            ([], None),
+            ([whole, placeless, placeless], "no place for most adverts, on 2 of 3 job boards"),
+            ([[], [], []], "nothing, on any of 3 job boards that a run can read"),
+        ):
+            with self.subTest(said, boards=len(boards)):
+                found = self.found([advert("greenhouse")], health, searched={"greenhouse": boards})
+                self.assertEqual(list(found), ["platform-search:greenhouse"] if said else [])
+                self.assertIn(said or "", "".join(found.values()))
+
+    def test_a_search_is_tried_on_job_boards_that_gave_a_run_every_advert_with_its_place(self) -> None:
+        from rolecrawl import discover
+
+        slugs = {"ashby": "b{}", "greenhouse": "b{}", "workday": "b{}/wd3/Jobs"}
+        boards = [{"ats": ats, "slug": slug.format(n)} for ats, slug in slugs.items() for n in range(6)]
+        health: dict[str, dict[str, Any]] = {f"{b['ats']}:{b['slug']}": {"count": 2, "ok": True} for b in boards}
+        busy = {"count": 0, "ok": False, "why": "asked for fewer requests"}
+        health |= {"greenhouse:b0": {"count": 0, "ok": True}, "workday:b0/wd3/Jobs": busy}
+        health["workday:b1/wd3/Jobs"] = busy | {"count": 9}  # it gave some adverts, then asked for a rest
+        adverts = [advert(b["ats"], co=b["slug"].split("/")[0]) for b in boards for _ in range(2)]
+        for a in adverts:
+            a["loc"] = "" if (a["src"], a["co"]) in {("greenhouse", "b1"), ("workday", "b2")} else a["loc"]
+        fails = {
+            "b2": SourceDownError("https://a.example", why=web.Refusal.BUSY),
+            "b3": KeyError("title"),
+            "b5/wd3/Jobs": SourceDownError("https://a.example", why=web.Refusal.NO_ANSWER),
+        }
+
+        def reads(board: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            if fault := fails.get(board["slug"]):
+                raise fault
+            return [advert(board["ats"])]
+
+        light = mock.Mock(side_effect=reads)
+        with mock.patch.object(discover, "light", light), self.assertLogs("audit", "WARNING") as said:
+            found = audit.as_a_search_reads(boards, adverts, health)
+        self.assertEqual(len(said.output), len(fails))
+        asked = [call.args[0]["slug"] for call in light.call_args_list]
+        self.assertEqual(asked, ["b2", "b3", "b4", "b3/wd3/Jobs", "b4/wd3/Jobs", "b5/wd3/Jobs"])
+        read = {platform: [len(some) for some in answers] for platform, answers in found.items()}
+        self.assertEqual(read, {"greenhouse": [0, 1], "personio": [], "workday": [1, 1]})
+
+    def test_a_job_board_that_turns_a_search_away_says_nothing_and_any_other_fault_counts(self) -> None:
+        why = web.Refusal
+        away = {why.REFUSED, why.BUSY, why.ROBOTS, why.NO_RULES, why.UNREACHED}
+        for platform, says_nothing in (("greenhouse", away), ("workday", away | {why.NO_ANSWER})):
+            for reason in {*why} - {why.NONE}:
+                light = mock.Mock(side_effect=SourceDownError("https://a.example", why=reason))
+                with self.subTest(reason, platform=platform), self.assertLogs("audit", "WARNING") as said:
+                    read = audit.searched(light, {"ats": platform, "slug": "acme"}, {})
+                    self.assertEqual(read, None if reason in says_nothing else [])
+                    self.assertIn(f"{platform}:acme as a search reads it: {reason}", said.output[0])
+
+    def test_each_platform_that_a_search_reads_in_its_own_way_is_tried_that_way(self) -> None:
+        from rolecrawl import ats, discover
+
+        with mock.patch.object(discover, "board", return_value="as a run") as board:
+            for platform in set(ats.READERS) - set(audit.SEARCHED_APART):
+                slug = "acme"
+                self.assertEqual(discover.light({"ats": platform, "slug": slug}, {}), "as a run", platform)
+            for platform in audit.SEARCHED_APART:
+                slug = "acme/wd5/Jobs" if platform == "workday" else "acme"
+                with (
+                    self.subTest(platform),
+                    mock.patch.object(discover, "workday_search", return_value=[]),
+                    mock.patch.object(discover, "must_list", return_value={"jobs": []}),
+                    mock.patch.object(discover, "personio_feed", return_value=[]),
+                ):
+                    self.assertEqual(discover.light({"ats": platform, "slug": slug}, {"search_terms": ["dev"]}), [])
+            self.assertEqual(board.call_count, len(ats.READERS) - len(audit.SEARCHED_APART))
+
     def test_a_platform_with_no_known_job_board_is_listed_and_not_called_down(self) -> None:
         reading = audit.Reading([], {}, ("pinpoint",), (), registry="it lists no job board on pinpoint")
         ctx = audit.Context(REPO, FakeGitHub(), NOW, read=lambda _ctx: reading)
@@ -1723,6 +1803,42 @@ print(json.dumps([said, [os.environ.get(name) for name in ("GITHUB_TOKEN", "ROLE
         self.assertRegex(said, r"No advert came in: (\d+) of \1 job boards and feeds gave no answer")
         self.assertEqual(kept, [None, None])
         self.assertIn("log: a redirect to x.example ::error::forged", done.stderr.splitlines())
+
+    def test_a_reading_holds_what_a_search_gets_too(self) -> None:
+        """In a process of its own as well, as a reading changes the environment. Only the fetching is replaced."""
+        script = f"""
+import json, sys
+from datetime import UTC, datetime
+
+sys.path.insert(0, {str(files.ROOT / "scripts")!r})
+import audit
+
+def boards():
+    from rolecrawl import collect, discover
+    advert = dict(src="greenhouse", co="acme", title="Nurse", url="https://x.example/1", loc="Leeds")
+    collect.collect = lambda: ([advert], {{"greenhouse:acme": dict(count=1, ok=True)}})
+    discover.light = lambda board, cfg: [dict(title=board["slug"], loc=cfg["search_terms"][0])]
+    return [dict(ats="greenhouse", slug="acme")], ""
+
+audit.known_boards = boards
+print(json.dumps(audit.read_for_real(audit.Context("o/r", None, datetime(2026, 12, 21, tzinfo=UTC))).searched))
+"""
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "ROLECRAWL_"))}
+        with tempfile.TemporaryDirectory() as home:
+            done = subprocess.run(
+                [sys.executable, "-I", "-c", script],
+                env={**env, "HOME": home, "PATH": ""},
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=60,
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(list(Path(home).iterdir()), [])
+        term = CFG["search_terms"][0]
+        read = {"greenhouse": [[{"title": "acme", "loc": term}]], "personio": [], "workday": []}
+        self.assertEqual(json.loads(done.stdout), read)
 
     def test_a_registry_that_fails_or_lost_a_platform_is_said_and_the_shipped_list_is_asked(self) -> None:
         from rolecrawl import discover

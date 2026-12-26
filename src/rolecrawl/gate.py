@@ -25,7 +25,7 @@ FULL_TIME = re.compile(r"\bfull(?: ?time| (?:or |and |\| )?part ?time)\b|\btemps
 # Other words that a job board's field has for permanent. Outside it, "unlimited" is mostly about holiday.
 ALSO_PERMANENT = re.compile(r"\b(?:perm|unlimited|indefinite|open ended)\b")
 # The one way an advert's text names this job's terms for sure: a kind just before a word for the job, or its IR35
-# status. "Our interns", "a smart contract", pay by the day and pay by the hour are left for Claude to judge.
+# status. "Our interns", "a smart contract", pay by the day and pay by the hour are left for the AI to judge.
 TERMS = re.compile(
     r"(?<!smart )\b(?:(?P<kind>permanent|contract|freelance|fixed[- ]term|part[- ]time) "
     r"(?:role|position|contract|basis|engagement)|(?:inside|outside) ir35)\b",
@@ -550,8 +550,8 @@ def other_employment(j: Job, accepted: set[str]) -> set[str]:
     """The kinds of employment that the advert surely names, when you accept none of them (employment_types).
 
     The board's field comes first. The text is read when the field names no kind of contract, or lists full-time as a
-    choice of its own ("Full-time, Contract"), which is often a permanent job. Anything less sure passes, and Claude
-    reads it next. The title is left to Claude too: "Contract Automation" can be what the job is about.
+    choice of its own ("Full-time, Contract"), which is often a permanent job. Anything less sure passes, and the AI
+    reads it next. The title is left to the AI too: "Contract Automation" can be what the job is about.
     """
     field, text = ALSO_PERMANENT.sub("permanent", plain(j["employment"])), j["text"]
     named = kinds_named(field)

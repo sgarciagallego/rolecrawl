@@ -85,7 +85,7 @@ _LOADING, _LOADED = threading.Lock(), threading.Event()
 def load_settings() -> None:
     """Read the settings this module and verify_claims need, once, before the first use of any of them.
 
-    Drafting calls this before it starts, so a mistake in config.toml stops it before Claude is asked.
+    Drafting calls this before it starts, so a mistake in config.toml stops it before the AI is asked.
     """
     global _cfg, APPS, NAME, PROSE  # noqa: PLW0603 - set once, here, instead of when the module is imported
     load_claim_settings()

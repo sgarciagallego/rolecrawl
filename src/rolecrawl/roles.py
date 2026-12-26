@@ -131,7 +131,7 @@ _NO_DOCUMENTS = re.compile(
     rf"^None yet\. Moving the role to (?:{names.TO_DRAFT}|Generate) drafts the CV and cover letter\.\s*"
 )
 _DOCUMENT_LINK = re.compile(r"- (?:\[(?P<file>.+)\]\(<(?P<url>.+)>\)|\[\[(?P<path>.+)\|(?P<note>.+)\]\])\s*")
-# What inert() makes harmless in text an advert or Claude wrote, before it goes into a note. Each matches only when
+# What inert() makes harmless in text an advert or the AI wrote, before it goes into a note. Each matches only when
 # an even number of backslashes comes before it, so "\\![](...)" is still caught: there the backslash is escaped.
 _UNESCAPED = r"(?<!\\)((?:\\\\)*)"
 _WEB = r"(?:https?://|mailto:)"  # what a link may go to; the rest (obsidian://, file:, javascript:, &#…;) is escaped
@@ -150,7 +150,7 @@ _INLINE_QUERY = re.compile(_UNESCAPED + r"`(?=\s*\$?=)")  # Dataview's inline qu
 
 
 def inert(text: str, headings: bool = True) -> str:
-    """Markdown an advert or Claude wrote, with what Obsidian would load, embed or run made plain text.
+    """Markdown an advert or the AI wrote, with what Obsidian would load, embed or run made plain text.
 
     Remote images, embeds of other notes, HTML, links to anything but a web page or an email address,
     Dataview's inline queries and Templater's commands are escaped, so they show as the characters
@@ -774,7 +774,7 @@ def light_sections(research: dict[str, Any]) -> dict[str, str]:
         if isinstance(value, list):
             value = "\n".join(f"- {v}" for v in value[:12])
         if value:
-            out[heading] = inert(str(value))  # Claude's words, steered by the pages it read
+            out[heading] = inert(str(value))  # the AI's words, steered by the pages it read
     return out
 
 

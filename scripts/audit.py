@@ -1501,10 +1501,21 @@ CLOSED = ("smartrecruiters",)
 # Platforms that turn away GitHub's network, and not every person's own: listed, not a finding.
 REFUSES_GITHUB = ("workday",)
 CHANGED = ("not there", "an answer rolecrawl cannot read")  # the reasons that no refusal explains (web.Refusal)
+# The reasons that say nothing about the form of an answer: a refusal, a request for a rest, or no connection.
+TURNED_AWAY = (
+    "refused to answer",
+    "asked for fewer requests",
+    "robots.txt says no",
+    "its robots.txt could not be read",
+    "not reached",
+)
 # Public careers pages, for the platforms that the registry lists none of, or few. HiBob has only these.
 MORE_BOARDS = {"hibob": ("save-my-exams", "proveai"), "breezy": ("breezy", "testlio", "modus-create")}
 # What an advert should have besides its title and link. A run leaves out one without those, and counts it (left_out).
 ADVERT_PARTS = ("loc", "date", "text")
+# Platforms that a search for new companies reads in a way of its own (`discover.light`), by titles and places alone.
+SEARCHED_APART = ("greenhouse", "personio", "workday")
+SEARCHED_A_DAY = 3  # job boards read on each of them as that search does, of those that gave a run adverts
 NEVER_GIVEN = {"pinpoint": ("date",), "breezy": ("text",)}  # a reader leaves these out, as the platform does
 MOSTLY = 0.5  # a part that fewer of a job board's adverts have is a part that it no longer gives
 
@@ -1518,6 +1529,7 @@ class Reading:
     platforms: tuple[str, ...]
     feeds: tuple[str, ...]
     registry: str = ""  # why the registry of companies could not be read, or what it no longer lists
+    searched: dict[str, list[list[dict[str, Any]]]] = field(default_factory=dict)  # by platform, one for each job board
 
 
 def of_the_day(boards: list[str], day: str, count: int) -> list[str]:
@@ -1558,6 +1570,49 @@ def known_boards() -> tuple[list[dict[str, str]], str]:
     return listed, ""
 
 
+def placed(adverts: list[dict[str, Any]]) -> bool:
+    """Whether most of a job board's adverts have a place. A company can leave it out of some."""
+    return sum(bool(a.get("loc")) for a in adverts) >= MOSTLY * len(adverts)
+
+
+def as_a_search_reads(
+    boards: list[dict[str, str]], adverts: list[dict[str, Any]], health: dict[str, dict[str, Any]]
+) -> dict[str, list[Any]]:
+    """What a search for new companies gets from job boards that have just given a run every advert, with its place.
+
+    One that turns it away this time is left out: that says nothing about the form of its answers.
+    """
+    from rolecrawl import discover, settings_file
+
+    cfg, found = settings_file.config(), {}
+    for platform in SEARCHED_APART:
+        gave = []
+        for board in (b for b in boards if b["ats"] == platform):
+            h, company = health.get(f"{platform}:{board['slug']}", {}), board["slug"].split("/")[0]
+            if (
+                whole(h)
+                and not h.get("why")
+                and placed([a for a in adverts if (a["src"], a["co"]) == (platform, company)])
+            ):
+                gave.append(board)
+        answers = [searched(discover.light, board, cfg) for board in gave[:SEARCHED_A_DAY]]
+        found[platform] = [a for a in answers if a is not None]
+    return found
+
+
+def searched(
+    light: Callable[..., list[dict[str, Any]]], board: dict[str, str], cfg: Any
+) -> list[dict[str, Any]] | None:
+    """One job board as a search reads it: nothing when it cannot be read that way, None when turned away."""
+    try:
+        return light(board, cfg)
+    except Exception as e:  # noqa: BLE001 - its answer is untrusted, and any fault costs a search this job board
+        why = getattr(e, "why", None)  # what a SourceDownError says of the request
+        logging.getLogger(__name__).warning("%s:%s as a search reads it: %s", *board.values(), why or repr(e))
+        unsure = why == "no answer" and board["ats"] in REFUSES_GITHUB  # it can be how such a platform refuses
+        return None if unsure or why in TURNED_AWAY else []
+
+
 def read_for_real(ctx: Context) -> Reading:
     """Read the day's job boards and every feed as a run does, in a home of its own, with the tests' made-up person."""
     with tempfile.TemporaryDirectory(prefix="rolecrawl-audit-") as home:
@@ -1577,10 +1632,12 @@ def read_for_real(ctx: Context) -> Reading:
         boards = boards_to_ask(listed, ats.READERS, ctx.now.strftime("%Y-%m-%d"))
         with mock.patch.object(collect, "load_companies", return_value=boards):
             adverts, health = collect.collect()
+        offline = collect.network_fault(adverts, health)
+        apart = {} if offline else as_a_search_reads(boards, adverts, health)
         web.save_robots()  # now, while its folder is there
-        if offline := collect.network_fault(adverts, health):
+        if offline:
             raise AuditError(str(offline))
-        return Reading(adverts, health, tuple(ats.READERS), job_feeds.JOB_FEEDS, failed)
+        return Reading(adverts, health, tuple(ats.READERS), job_feeds.JOB_FEEDS, failed, apart)
 
 
 def check_platforms(ctx: Context) -> list[Finding]:
@@ -1597,6 +1654,7 @@ def check_platforms(ctx: Context) -> list[Finding]:
         )
     for platform in reading.platforms:
         found += platform_findings(ctx, reading, platform)
+        found += search_findings(platform, reading.searched.get(platform, []))
     for feed in reading.feeds:
         parts = {n: h for n, h in reading.health.items() if n.split(":")[0] == feed}
         lost = sum(h.get("left_out") or 0 for h in parts.values())
@@ -1692,6 +1750,24 @@ def platform_findings(ctx: Context, reading: Reading, platform: str) -> list[Fin
             )
         ]
     return parts_lost(platform, adverts)
+
+
+def search_findings(platform: str, boards: list[list[dict[str, Any]]]) -> list[Finding]:
+    """What a search for new companies no longer gets from a platform, though a run still reads it."""
+    placeless = sum(not placed(some) for some in boards)
+    if most_boards(len(boards), len(boards)) and not any(boards):
+        lost = f"gives a search for new companies nothing, on any of {len(boards)} job boards that a run can read"
+    elif most_boards(placeless, len(boards)):
+        lost = f"gives a search for new companies no place for most adverts, on {placeless} of {len(boards)} job boards"
+    else:
+        return []
+    return [
+        Finding(
+            key("platform-search", platform),
+            f"{code(platform)} {lost}. So no new company there is found. Compare an answer with `light` in "
+            "`src/rolecrawl/discover.py`.",
+        )
+    ]
 
 
 def why_unchecked(platform: str, adverts: list[dict[str, Any]], boards: dict[str, dict[str, Any]]) -> str:

@@ -652,7 +652,7 @@ def _figure(text: str, shortened: bool) -> Decimal | None:
 
 
 def calls(answer: str) -> int:
-    """A whole number of calls to Claude a day."""
+    """A whole number of calls to the AI a day."""
     if not re.fullmatch(r"[0-9]+|[0-9]{1,3}(?:[., ][0-9]{3})+", answer.strip()):  # 1,000 is one, and 1,5 is not
         raise ValueError(f"{answer!r} is not a whole number. Type one such as 400, or 0 for no limit.")
     return int(re.sub(r"[., ]", "", answer))

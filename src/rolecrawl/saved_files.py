@@ -139,7 +139,7 @@ def read_reviews(path: Path) -> list[listings.Job]:
 
 # One lock for the files more than one process reads, changes and writes: a run, the watcher (and the run
 # it starts), and an add (docs/development/decisions/0008-add-an-advert-by-hand.md). It is held
-# only while those files are read and written, never while waiting for the network or Claude.
+# only while those files are read and written, never while waiting for the network or the AI.
 LOCK_FILE = "state.lock"  # in STATE; never deleted, or two processes could lock two different files
 LOCK_WAIT = 60  # seconds a second process waits; what the lock guards takes milliseconds
 LOCK_POLL = 0.2
@@ -247,7 +247,7 @@ def locked(wait: float | None = None) -> Iterator[None]:
     """Hold the state lock: others wait up to `wait` seconds (LOCK_WAIT unless given), then get StateBusyError.
 
     Re-entrant: a thread already holding it can take it again, and the file stays locked until its
-    outermost locked() ends. Never fetch or call Claude inside it.
+    outermost locked() ends. Never fetch or call the AI inside it.
     """
     wait = LOCK_WAIT if wait is None else wait
     deadline = time.monotonic() + wait
@@ -297,7 +297,7 @@ def update_state(name: str, change: Callable[[Any], Any], default: Any) -> Any:
     """Read a saved file, apply `change` to it and save what it returns, all under the state lock.
 
     `change` gets the file as it is now, never a copy read before, so what another process saved
-    meanwhile is kept. It must only compute: no network, no Claude. Returns the value saved.
+    meanwhile is kept. It must only compute: no network, no AI. Returns the value saved.
     """
     with locked():
         before = load_state(name, default)

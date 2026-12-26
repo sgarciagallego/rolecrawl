@@ -129,7 +129,7 @@ ARCHIVE_AFTER = (
     60.0  # a card stays in Not applying this long before its role is archived, so a slip can be dragged back
 )
 TELL_BY = 10 * 60.0  # seconds after which you are told of cards that could not be added, though others still are
-PAUSE = 30 * 60  # seconds to hold new drafts and adds after Claude couldn't be reached, before asking it again
+PAUSE = 30 * 60  # seconds to hold new drafts and adds after the AI couldn't be reached, before asking it again
 QUOTED = re.compile(r" \(.*\)", re.DOTALL)  # in a reason: when a limit resets, which changes, or the name of a command
 # The work that waits for the AI, each kind apart, and the steps it goes through, for the models it asks (llm.chosen).
 # Claude's plans have limits for one family of models: with Opus at its limit, a card is still added with Sonnet.
@@ -155,7 +155,7 @@ TO_ADD, ADDING, ADD_FAILED, ADDED = names.TO_ADD, names.ADDING, names.ADD_FAILED
 STAY = {names.DRAFT_WAITING: TO_DRAFT, names.ADD_WAITING: TO_ADD}
 SHORTLISTED = names.SHORTLISTED
 
-# What a stub's why_failed says, in fixed words that quote nothing from the advert or from Claude.
+# What a stub's why_failed says, in fixed words that quote nothing from the advert or from the AI.
 # The short form of each is what an alert says after the card's name.
 NO_LINK = Reason(
     f"Paste the advert's link into {names.ADVERT.label}. Paste its text below if the page cannot be read.",
@@ -182,7 +182,7 @@ CARD_SAYS = "the card says why."  # of a reason that watch.json has from a rolec
 PASTE = f" Paste the advert's text below the properties, then move the card back into {TO_ADD}."
 OR_WAIT = f" To go ahead now, {PASTE[1].lower()}{PASTE[2:]} Or wait until then, and move it back."
 ONCE_REACHED = f" Then move the card back into {TO_ADD}."
-# A busy lock is tried again at the next look, but each try repeats Claude's review and research before it
+# A busy lock is tried again at the next look, but each try repeats the AI's review and research before it
 # meets the lock. So a card that meets it this many times in a row fails.
 BUSY_LIMIT = 3
 # A role's folder Windows refuses to move this long, by the watcher's own clock, is held for good: a file left open,
@@ -226,14 +226,14 @@ def failed_in_short(out: draft.Outcome) -> str:
 
 @dataclass
 class Wait:
-    """One kind of work that waits for Claude."""
+    """One kind of work that waits for the AI."""
 
     until: float = 0.0  # no new work of this kind before it
     for_the_day: bool = False  # whether that is for the day's limit of calls, which a raised limit ends
-    why: str = ""  # for the status note, until Claude answers again
+    why: str = ""  # for the status note, until the AI answers again
     # The reason you were last told, until this work ends or no card needs it, so one that lasts for days is told once
     told: str = ""
-    asked: Future[llm.UnavailableError | None] | None = None  # whether Claude answers, asked when a pause is over
+    asked: Future[llm.UnavailableError | None] | None = None  # whether the AI answers, asked when a pause is over
 
 
 class Watcher:
@@ -634,7 +634,7 @@ class Watcher:
         back = self.moved_back(index, name, status, text, st, now)
         self.fill_in_applied(index, name, st, now)
         self.check_column(index, name, status, st, now)
-        if cards.again(name)[1] is not None:  # Claude has answered, and the notes do not have it yet
+        if cards.again(name)[1] is not None:  # the AI has answered, and the notes do not have it yet
             self.research_again(index, name, status)
             # A held file holds up no other move than a draft, which would use the research from before
             if name not in self.again_at or status in (TO_ADD, ADDING, TO_DRAFT):
@@ -1191,7 +1191,7 @@ class Watcher:
         log.info("%s: edited draft %s", folder.name, "passes" if out.ok else f"fails: {failed(out)}")
 
     def finished(self) -> None:
-        """Report each draft that has ended: tell you about a failure, and pause once if Claude can't be reached."""
+        """Report each draft that has ended: tell you about a failure, and pause once if the AI can't be reached."""
         for name, future in list(self.drafting.items()):
             if not future.done():
                 continue
@@ -1273,7 +1273,7 @@ class Watcher:
         return True
 
     def wait_for_claude(self, kind: str, why: str, for_the_day: bool = False) -> None:
-        """Hold new work of this kind for PAUSE: Claude is out of reach. Said once for each reason, however long it lasts.
+        """Hold new work of this kind for PAUSE: the AI is out of reach. Said once for each reason, however long it lasts.
 
         For the day's limit of calls (`for_the_day`, from the error's type), every kind is held until
         midnight instead, so the limit is never tried again every half hour.
@@ -1294,7 +1294,7 @@ class Watcher:
         notify.send(self.cfg, names.ALERT + what, f"{short(why, llm.COULD_NOT)} {then}")
 
     def held_back(self) -> tuple[str, str]:
-        """Which work waits for Claude, in the words of its alert, and why. The reason is empty while none does."""
+        """Which work waits for the AI, in the words of its alert, and why. The reason is empty while none does."""
         now = time.time()
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
@@ -1302,7 +1302,7 @@ class Watcher:
         return what, " ".join(dict.fromkeys(held.values()))
 
     def out_of_reach(self, kind: str) -> bool:
-        """Whether a card has to wait for Claude: during a pause, and after it until a short question is answered.
+        """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.
 
         The question comes before any card is moved. So while a limit lasts for days, the vault is left alone.
         """
@@ -1319,12 +1319,12 @@ class Watcher:
         return True
 
     def answered(self) -> None:
-        """Start work again once Claude has answered its question, or hold it for another PAUSE."""
+        """Start work again once the AI has answered its question, or hold it for another PAUSE."""
         adds = self.adding or self.again  # these two take turns
         at_work = {DRAFTS: self.drafting, FIRST: self.drafting, ADDS: adds, AGAIN: adds}
         for kind, wait in self.waits.items():
             if wait.asked is None:
-                if time.time() >= wait.until and not at_work[kind]:  # no card needed Claude for it at this look
+                if time.time() >= wait.until and not at_work[kind]:  # no card needed the AI for it at this look
                     wait.why = wait.told = ""
                 continue
             if not wait.asked.done():
@@ -1337,7 +1337,7 @@ class Watcher:
             wait.why = ""
 
     def worked(self, kind: str) -> None:
-        """Forget the reason you were told, as Claude did its part. During a pause it stays: that work began before it."""
+        """Forget the reason you were told, as the AI did its part. During a pause it stays: that work began before it."""
         if time.time() >= self.waits[kind].until:
             self.waits[kind].told = ""
 
@@ -1500,7 +1500,7 @@ class Watcher:
     def start_adding(self, stub: Path, text: str) -> None:
         """Move a settled stub to Adding and add it, or to Add failed when it gives no link.
 
-        It waits while another stub is added, while Claude is out of reach, and while a check before
+        It waits while another stub is added, while the AI is out of reach, and while a check before
         work stops, which it says once in an alert.
         """
         advert = advert_of(text)
@@ -1591,18 +1591,18 @@ class Watcher:
                 self.save(not_added=why)
 
     def finished_adding(self) -> None:
-        """Report the add that has ended, if it has: an alert for a failure, a pause for Claude."""
+        """Report the add that has ended, if it has: an alert for a failure, a pause for the AI."""
         if self.adding is None or not self.adding[1].done():
             return
         stub, future = self.adding
         self.adding = None
         try:
             out = future.result()
-        except BaseException:  # it may have paid for Claude's review, so it fails rather than being tried again
+        except BaseException:  # it may have paid for the AI's review, so it fails rather than being tried again
             log.exception("adding %s ended without a result", stub.name)
             out = end(stub, ADD_FAILED, UNEXPECTED)
         self.owe(stub.name, out.due and out.due | {"advert": self.adding_advert, "told": out.ended == ADD_FAILED})
-        if out.ended in (BUSY, STOPPED, AWAY):  # each can come after Claude's review, which is paid for: counted
+        if out.ended in (BUSY, STOPPED, AWAY):  # each can come after the AI's review, which is paid for: counted
             self.busy[stub] = self.busy.get(stub, 0) + 1
         else:  # a success, another failure or an outage ends a run of busy locks and stops
             self.busy.pop(stub, None)
@@ -2011,7 +2011,7 @@ def add_card(
     Runs in the adding pool. The stub's new status and its properties go in one write, and only
     while it is still in Adding, so a card you moved meanwhile stays where you put it. `busy_before`
     is how many times in a row it met a busy lock or a stop: at BUSY_LIMIT it fails instead of going back.
-    `reviewed` is called once Claude's review is paid for, and `spend` with the role's Index note, before the card is
+    `reviewed` is called once the AI's review is paid for, and `spend` with the role's Index note, before the card is
     moved to Added.
     """
     forget_closed_sites()  # the watcher runs for weeks, and each add is a new try
@@ -2033,7 +2033,7 @@ def add_card(
         log.error("adding %s stopped: %s", stub.name, e)
         why = f"{e} Then move the card back into {TO_ADD}.".replace("\\", "/")
         return end(stub, ADD_FAILED, Reason(why, f"{e.short} The card says what to do."))
-    except SystemExit as e:  # a check before work made again, or a stop after Claude's review
+    except SystemExit as e:  # a check before work made again, or a stop after the AI's review
         if busy_before + 1 >= BUSY_LIMIT:  # it may come after the review, so it is not tried without end
             log.error("adding %s stopped %d times in a row: %s", stub.name, BUSY_LIMIT, e.code)
             return end(stub, ADD_FAILED, CHECK_STOPPED)
@@ -2102,7 +2102,7 @@ def back_to_to_add(stub: Path, ended: str, why: str) -> AddEnded:
     """Put a stub back in To add, unchanged but for its status, and say why.
 
     When the card was moved or renamed meanwhile it is left as it is, and `ended` still says why the
-    work stopped, so a Claude outage pauses adding whatever became of the card.
+    work stopped, so an outage of the AI pauses adding whatever became of the card.
     """
     try:
         if draft.set_status(stub, TO_ADD, only_from=ADDING):

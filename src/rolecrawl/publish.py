@@ -137,7 +137,7 @@ def host_of(url: str) -> str:
 
 
 def company_of(job: Job) -> str:
-    """The company's name from Claude's review when the advert has it too, or the name the advert was collected under.
+    """The company's name from the AI's review when the advert has it too, or the name the advert was collected under.
 
     The collected name counts with the link: a job board's ID, "acmehealth", lets the review's "Acme Health" through,
     and so does one that starts with it, "acmehealthhq". With no name at all, it is the link's host.
