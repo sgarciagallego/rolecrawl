@@ -155,6 +155,8 @@ You can also have [an advert reviewed again](add-an-advert.md#review-a-role-agai
 3. If the computer was off or asleep, the run starts once it wakes. On macOS and Windows, that is on the same day only.
 4. If none of these explains it, the run was cut off. Read the end of `pipeline.log`.
 
+[Schedule it](operations.md#schedule-it) says what you can miss while the computer is off.
+
 A run that added no role sends nothing to your phone, so silence can be good news.
 
 <a id="the-schedule"></a>
@@ -230,7 +232,7 @@ You moved a card into **To add**, and an alert says that its advert may have clo
 | A card stays in Adding, or waits in To draft after you moved it into **To add** | Give it a few minutes, as its company is being researched |
 | A card stays in Not applying, on Windows | Close the role's open files, such as its PDF. If that fails, check the folder's permissions, or restart the computer |
 | You moved a card to Not applying by mistake | Run `rolecrawl restore "<Company>"` |
-| You moved a card back by mistake, and its CV and letter are gone | [Take them out of the bin](undo.md#putting-something-back), then move the card to Ready to apply |
+| You moved a card back by mistake, and its CV and letter are gone | [Take them out of the bin](undo.md#putting-something-back), check them, and move the card |
 | You moved a card back, and its CV and letter are still there | See [When a card moves back and nothing goes](undo.md#when-a-card-moves-back-and-nothing-goes) |
 | "….html changed after you moved the card back", in the Log | rolecrawl kept your changes. [Have the draft taken away](undo.md#when-a-card-moves-back-and-nothing-goes) if you do not want it |
 | "… was moved or archived while …" | Bring the role back with `rolecrawl restore "<Company>"`, and run the command again |

@@ -122,6 +122,7 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| Obsidian help, sync your notes across devices | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Getting%20started/Sync%20your%20notes%20across%20devices.md> | <https://obsidian.md/help/sync-notes> | 2026-12-26 |
 | Obsidian help, how Obsidian stores data | <https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Files%20and%20folders/How%20Obsidian%20stores%20data.md> | <https://obsidian.md/help/Files+and+folders/How+Obsidian+stores+data> | 2026-12-21 |
 | Syncthing, understanding synchronisation | <https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst> | <https://docs.syncthing.net/users/syncing.html> | 2026-12-21 |
 | Syncthing, what things are synced | <https://raw.githubusercontent.com/syncthing/docs/main/users/faq-parts/general.rst> | <https://docs.syncthing.net/users/faq.html#what-things-are-synced> | 2026-12-23 |
@@ -153,6 +154,10 @@ For a source not listed here, look for a readable form before falling back to HT
 | Microsoft Writing Style Guide, scannable content | <https://raw.githubusercontent.com/MicrosoftDocs/microsoft-style-guide/main/styleguide/scannable-content/index.md> | <https://learn.microsoft.com/en-us/style-guide/scannable-content/> | 2026-12-25 |
 | US government, plain language guidelines, write short paragraphs | <https://raw.githubusercontent.com/GSA/plainlanguage.gov/main/_pages/guidelines/concise/write-short-paragraphs.md> | <https://github.com/GSA/plainlanguage.gov> | 2026-12-25 |
 | Google developer documentation style guide | Add `.md.txt` to a page: <https://developers.google.com/style/highlights.md.txt>, `/style/code-in-text.md.txt`, `/style/placeholders.md.txt`, `/style/cross-references.md.txt`, `/style/timeless-documentation.md.txt`, `/style/procedures.md.txt`, `/style/images.md.txt` | <https://developers.google.com/style> | 2026-12-26 |
+| uv, the contents of its documentation, and its features page | <https://raw.githubusercontent.com/astral-sh/uv/main/mkdocs.yml>, <https://raw.githubusercontent.com/astral-sh/uv/main/docs/getting-started/features.md> | <https://docs.astral.sh/uv/> | 2026-12-26 |
+| borgmatic, the contents of its documentation | <https://api.github.com/repos/borgmatic-collective/borgmatic/git/trees/main?recursive=1> | <https://github.com/borgmatic-collective/borgmatic/tree/main/docs> | 2026-12-26 |
+| beets, the contents of its documentation | <https://raw.githubusercontent.com/beetbox/beets/master/docs/index.rst> | <https://github.com/beetbox/beets> | 2026-12-26 |
+| Django, the contents of its documentation | <https://raw.githubusercontent.com/django/django/main/docs/index.txt> | <https://github.com/django/django> | 2026-12-26 |
 | Home Assistant, topic-based authoring | <https://raw.githubusercontent.com/home-assistant/developers.home-assistant/master/docs/documenting/topic-based-authoring.md> | <https://github.com/home-assistant/developers.home-assistant> | 2026-12-26 |
 | Vue, writing guide for its documentation | <https://raw.githubusercontent.com/vuejs/docs/main/.github/contributing/writing-guide.md> | <https://github.com/vuejs/docs> | 2026-12-26 |
 | Django, tutorial, part 1 | <https://raw.githubusercontent.com/django/django/main/docs/intro/tutorial01.txt> | <https://github.com/django/django> | 2026-12-26 |

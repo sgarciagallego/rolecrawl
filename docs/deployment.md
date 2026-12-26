@@ -1,5 +1,5 @@
 <!-- Diátaxis: how-to -->
-[Guides](README.md) › [On a server](README.md#on-a-server) · 6 minutes to read
+[Guides](README.md) › [On other devices](README.md#on-other-devices) · 6 minutes to read
 
 # Running on a server
 

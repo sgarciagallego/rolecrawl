@@ -553,7 +553,7 @@ Two things tell you when no alert can:
 | One draft is ready, and no other can be written now | "Draft ready", naming the role | The card is in Ready to apply |
 | More than one is ready, and no other can be written now | "3 drafts ready", naming none. A draft that failed has its own alert | The cards are in Ready to apply. One you have moved on is not counted |
 
-`notify_about` in [Configuration](../configuration.md#housekeeping) says which alerts you want. The last three rows are `"new roles"` and `"drafts"`. Every other row is `"problems"`. Nothing tells you of new roles or a ready draft when you see the work end in your terminal. That is so for `./rolecrawl run`, `./rolecrawl draft` and `./rolecrawl watch --once`.
+`notify_about` in [Settings](../configuration.md#housekeeping) says which alerts you want. The last three rows are `"new roles"` and `"drafts"`. Every other row is `"problems"`. Nothing tells you of new roles or a ready draft when you see the work end in your terminal. That is so for `./rolecrawl run`, `./rolecrawl draft` and `./rolecrawl watch --once`.
 
 Alerts go to `notify_url`, and to a desktop notification: through `notify-send` on Linux, where it is installed, and through `osascript` on macOS. Windows shows no desktop alerts from rolecrawl, so set `notify_url` there. A scheduled run that was killed cannot send an alert. On Linux, systemd then sends "The run stopped" for it, without the reason. A run you start yourself at a terminal shows its stop on screen instead, and leaves `Status.md` as it was. A run counts as started at a terminal when its stderr is one, even with its input from a file.
 

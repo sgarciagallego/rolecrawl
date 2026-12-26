@@ -53,7 +53,7 @@ Reviews still under way when a run is killed are paid for again. So is company r
 
 `./rolecrawl status` shows what this month has cost so far. `Status.md` shows it too, as it was when the note was last written.
 
-The total is this program's own count. Set a spend limit on the site of your AI's maker as well, such as the Claude Console. That also covers anything else using the key. The prices in `data/models.toml` are a copy, dated in the file. A model with no price there is counted at the price of the dearest one, so a budget stops early and never late. The log says so once. Put a price that moved in your own copy ([Customising](../customising.md#your-own-prices)).
+The total is this program's own count. Set a spend limit on the site of your AI's maker as well, such as the Claude Console. That also covers anything else using the key. The prices in `data/models.toml` are a copy, dated in the file. A model with no price there is counted at the price of the dearest one, so a budget stops early and never late. The log says so once. Put a price that moved in your own copy ([Changing the prompts and lists](../customising.md#your-own-prices)).
 
 When Claude declines a question asked with a key, another Claude model can answer it in the same call. Both are paid for, and each is counted at its own price.
 

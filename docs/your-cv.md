@@ -69,7 +69,7 @@ A setting counts from the next draft. One that you have already keeps its look a
 
 The themes are `clear`, `classic` and `banner`. Each has one column and real headings, so that an employer's program can read it. Four such programs gave back every word of all three, in the right order.
 
-A document that runs a few lines over its pages is [set a little tighter](checks.md#when-a-document-runs-over).
+A CV has two pages at most, and a letter one, unless you change `cv_pages` or `letter_pages` in `config.toml`. A document that runs a few lines over its pages is [set a little tighter](checks.md#when-a-document-runs-over).
 
 <a id="set-your-colour"></a>
 

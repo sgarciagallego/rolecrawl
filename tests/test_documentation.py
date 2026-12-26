@@ -29,6 +29,16 @@ from .support import section
 ROOT = files.ROOT
 DOCS = ROOT / "docs"
 KINDS = ("tutorial", "how-to", "reference", "explanation")
+# The kinds that each group of the contents holds, and the reference pages that stand elsewhere (decision 0084): people
+# look for the first two among the guides, and read the other three to understand rolecrawl, not to look one thing up.
+FOLLOWED = dict.fromkeys(
+    ("Get started", "Every day", "Make it yours", "Keep it running", "On other devices"), ("tutorial", "how-to")
+)
+GROUPS = {**FOLLOWED, "Understand it": ("explanation",), "Look it up": ("reference",)}
+ELSEWHERE = {
+    "Keep it running": ("alerts.md", "troubleshooting.md"),
+    "Understand it": ("data-sources.md", "known-limits.md", "privacy.md"),
+}
 
 
 def outside_code(markdown: str) -> str:
@@ -550,7 +560,7 @@ def guides() -> list[Path]:
 
 def unplaced_files(markdown: str) -> list[str]:
     """The reader's own files that a how-to names before it says where they are (documentation.md, "Steps that stand")."""
-    if "how-to" not in markdown.partition("\n")[0] or "#on-a-server)" in markdown[:300]:
+    if "how-to" not in markdown.partition("\n")[0] or "#on-other-devices)" in markdown[:300]:
         return []
     problems, before = [], ""
     named: set[str] = set()
@@ -644,7 +654,7 @@ class Guides(unittest.TestCase):
                 self.assertEqual(len(problems), len(said), problems)
                 for part, problem in zip(said, problems, strict=True):
                     self.assertIn(part, problem)
-        server = self.PAGE.replace("[Every day](README.md#every-day)", "[On a server](README.md#on-a-server)")
+        server = self.PAGE.replace("[Every day](README.md#every-day)", "[On other devices](README.md#on-other-devices)")
         self.assertEqual(unplaced_files(server.replace("Words.", "Open `config.toml`.")), [])
         self.assertEqual(
             unplaced_files(self.PAGE.replace("how-to", "reference").replace("Words.", "`Evidence.md`")), []
@@ -668,6 +678,14 @@ class Guides(unittest.TestCase):
                 if place:
                     self.assertIn(f"]({page.name})", section(contents, place[1]))
                     self.assertEqual(github_slug(place[1]), place[2])
+
+    def test_each_group_of_the_contents_holds_pages_of_its_kinds(self) -> None:
+        contents = (DOCS / "README.md").read_text(encoding="utf-8")
+        for group, kinds in GROUPS.items():
+            for name in re.findall(r"\]\(([\w-]+\.md)\)", section(contents, group)):
+                kind = (DOCS / name).read_text(encoding="utf-8").partition("\n")[0]
+                with self.subTest(group=group, page=name):
+                    self.assertNotEqual(any(k in kind for k in kinds), name in ELSEWHERE.get(group, ()), kind)
 
     def test_nothing_folded_holds_a_heading_or_an_anchor(self) -> None:
         # A link to a place inside a closed part can land on nothing.

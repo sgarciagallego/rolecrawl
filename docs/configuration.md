@@ -1,7 +1,7 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Make it yours](README.md#make-it-yours) · Go to the part you need
+[Guides](README.md) › [Look it up](README.md#look-it-up) · Go to the part you need
 
-# Configuration
+# Settings
 
 Every setting is in one file, `config.toml`. Setup writes it from your answers, with a comment above each setting. You can change any of them here.
 
@@ -180,7 +180,7 @@ With no list of yours, a town that rolecrawl does not know is kept, and the AI i
 | `off_stack_must_haves` | none | Skills you lack, with their capitals, so that "Go" is not found in "go deep" |
 | `max_off_stack_terms` | `1` | How many of those an advert may require before it is dropped. Nice-to-haves do not count |
 | `max_age_days` | `180` | Adverts open longer than this are reviewed last |
-| `never` | none | Kinds of role the AI must always leave out, in words |
+| `never` | none | Kinds of work the AI must always leave out, in words, such as `["gambling", "defence"]` |
 
 - **`job_titles`** may have one other word between yours: "web engineer" finds "Web Platform Engineer".
 - **`core_titles`** keeps a "Frontend Platform Engineer" when `title_exclude` has "platform".
@@ -293,15 +293,25 @@ A new time that has passed today counts from its next day. A run that was due be
 | `doc_bans` | none | What a CV or a letter must never contain, such as a `[TODO` left in |
 | `claim_rules` | none | What a CV or a letter must never claim |
 
-- **`locale`:** the languages are in [`places.toml`](customising.md#reference-lists). One that is missing is sent as its code, such as "English (en-ZA)".
 - **`prose_check`:** the path to `prose-check.mjs`, from [technical-storyteller](https://github.com/sgarciagallego/agent-skills/tree/main/plugins/technical-storyteller), a plugin by rolecrawl's author. It needs Node.js.
 - **Without `prose_check`,** the copy that Claude Code has installed is used, and with no copy this check is left out.
+
+### Letters in another language
+
+`locale` is the language of all that the AI writes for you, whatever language the advert is in. For one letter in German, set `locale = "de-DE"`, draft it, and set it back. Ratings and notes made meanwhile are in German too.
+
+- **A CV keeps the language of your master CV,** so name one in that language in `master_cv`.
+- **`prose_check` knows English alone,** and says nothing of a letter in another language. Read that one with more care.
+- **A language that is not in [`places.toml`](customising.md#reference-lists)** goes to the AI as its code.
 
 ### Write a rule of your own
 
 A rule in `doc_bans` or `claim_rules` has a `message`, and either `words` ([a word list](#word-lists)) or `pattern` (a regular expression):
 
 ```toml
+doc_bans = [
+  { words = ["Acme"], message = "names Acme", in = "Cover letter" },
+]
 claim_rules = [
   { words = ["Kubernetes"], message = "names Kubernetes, which you've only tried", skip_if_gap = true },
   { pattern = "—", message = "contains an em dash" },
@@ -312,10 +322,10 @@ A rule can also have these:
 
 | Add | For |
 |---|---|
-| `level = "warn"` | A warning to read, in place of a failure |
-| `skip_if_gap = true` | Sparing a sentence that admits a gap, such as "I haven't used Kubernetes" |
-| `in = "CV"` or `in = "Cover letter"` | One document alone, in `doc_bans` |
-| `unless = "..."` | Sparing a sentence that this regular expression finds |
+| `in = "CV"` or `in = "Cover letter"`, in `doc_bans` | One document alone |
+| `level = "warn"`, in `claim_rules` | A warning to read, in place of a failure |
+| `skip_if_gap = true`, in `claim_rules` | Sparing a sentence that admits a gap, such as "I haven't used Kubernetes" |
+| `unless = "..."`, in `claim_rules` | Sparing a sentence that this regular expression finds |
 
 `doc_bans` never reads the company and the job title above a letter's greeting, as the advert chose those words.
 

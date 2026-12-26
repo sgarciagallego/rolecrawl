@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Get started](README.md#get-started) · 5 minutes to read
+[Guides](README.md) › [Look it up](README.md#look-it-up) · 5 minutes to read
 
 # Your files
 
@@ -9,7 +9,7 @@ Every file that is yours to write or change, where it is, and how to open it. ro
 
 ## 📁 Where they are
 
-Unless you chose other places, all of them are in your home folder:
+Unless you chose other places, all of them are in your home folder. So someone with an account of their own on the same computer has their own.
 
 ```text
 Career/
@@ -41,7 +41,7 @@ On a server, they are in [the folders beside `compose.yaml`](deployment.md#folde
 | `env` | [The key](files.md#the-key-file) of an AI that you pay by use | Setup, when you give it a key | The same |
 | `Tracker.base` | Nothing: you move the cards on it | Setup | `vault` and `tracker_folder` |
 
-[Your evidence and your master CV](evidence-and-master-cv.md) says how to fill in the first two, and [Configuration](configuration.md) has every setting.
+[Your evidence and your master CV](evidence-and-master-cv.md) says how to fill in the first two, and [Settings](configuration.md) has every setting.
 
 ### Files that you may add
 
@@ -57,7 +57,7 @@ rolecrawl works without these:
 | Your own copies of the prompts and lists | They are used in place of the shipped ones | `prompts/`, `data/` and `templates/`, beside `config.toml` |
 | Job boards that you [add by their name](what-it-looks-for.md#add-a-job-board-by-its-name) | Each run reads them, with those it found itself | `~/.local/share/rolecrawl/companies.json`, or `%LOCALAPPDATA%\rolecrawl\data\companies.json` |
 
-[Your CV in your own look](your-cv.md) has the steps for logos and fonts, and [Customising](customising.md) those for prompts and lists.
+[Your CV in your own look](your-cv.md) has the steps for logos and fonts, and [Changing the prompts and lists](customising.md) those for prompts and lists.
 
 Two more settings choose where rolecrawl puts what it makes for you. `documents_dir` keeps each CV and letter out of your vault, and `tracker_csv_file` writes [a spreadsheet of your jobs](look-back.md#keep-the-spreadsheet-up-to-date).
 

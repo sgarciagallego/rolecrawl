@@ -65,6 +65,7 @@ Your files wait in a folder called `.bin`, and are deleted for good after 30 day
 1. In your file manager, open the folder that the Log names. To see `.bin`, press `Ctrl`+`H` on Linux, or `Cmd`+`Shift`+`.` on macOS.
 2. If the role's folder has newer files with the same names, move those somewhere else.
 3. Move the files you want to the role's folder. `About this.txt`, beside them, says where each one goes.
+4. For a CV and a letter, run `rolecrawl check "<Company>"`. If it says "Ready to send", move the card to **Ready to apply**, and otherwise to **Draft failed**.
 
 Notes go in the role's folder in `Roles/`. A CV and a letter go in the one in `documents_dir`, when you have set that.
 

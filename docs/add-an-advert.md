@@ -66,6 +66,16 @@ rolecrawl add --text advert.txt --company "Example Ltd" https://www.linkedin.com
 
 Put the job's title on the first line, and the link in all the same. Leave out anything about you, such as a message that greets you by name. The text goes to a step that can read the web.
 
+<a id="a-job-that-you-applied-for-already"></a>
+
+## 📮 A job that you applied for already
+
+1. Add it [from the board](#from-the-board), as you would any other.
+2. When the card is in Shortlisted, drag it to **Applied**.
+3. After a minute, click the card's title. In the `Index` note, change `applied` to the day you sent it, such as `2026-12-15`.
+
+rolecrawl never changes a date that is there.
+
 <a id="what-you-get"></a>
 
 ## 🎯 What you get

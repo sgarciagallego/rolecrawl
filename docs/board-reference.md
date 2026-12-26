@@ -96,7 +96,7 @@ The **Pipeline** view is the board. A card shows only what decides your next mov
 | On the card | Properties | Such as |
 |---|---|---|
 | Company and role | `company`, `role` | A link to the role's `Index` note |
-| Fit | `skills`, `values` | "Skills High", in the colour of the rating |
+| Fit | `skills`, `values` | "Skills High", in the colour of the rating ([what it means](how-it-works.md#what-the-ratings-mean)) |
 | Location | `location` | "Remote, UK" |
 | Pay | `pay_min`, `pay_max`, `pay_advertised` | "€60k to €85k", with "(market)" after an estimate. Else the advert's words, such as "€600 per day", or "Pay unknown" |
 | After the pay | `listing`, `closes`, `advert_changed` | "Advert closed", or "Closes 14 Jan", orange in the last week and red once past. "Advert changed" after an edit |

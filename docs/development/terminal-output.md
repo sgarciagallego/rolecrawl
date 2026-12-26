@@ -203,7 +203,7 @@ A setting that only the user can answer goes in one of these places, and a test 
 | The six, `questions.SIX` | What no advert can be found or rated without. Adding a seventh needs a design note |
 | `--only jobs`, in `parts.PARTS` | What drops an advert, which is easier to say after seeing a list |
 | `--only skills`, in `parts.PARTS` | How to weigh the evidence, which is easier to say after seeing ratings |
-| `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Configuration](../configuration.md) describes it |
+| `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Settings](../configuration.md) describes it |
 
 <a id="checking-a-change"></a>
 
