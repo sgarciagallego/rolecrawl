@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0018. Shorter file names in the tracker, and no title heading in its notes
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 Three things in a tracker can say more than they need to:
 
@@ -17,7 +17,7 @@ Practice on titles is divided. Obsidian's own Web Clipper writes no title headin
 
 An update must not rewrite a user's notes unasked.
 
-## 🎯 Decision
+## Decision
 
 We will shorten all three, and leave what a user already has until they say otherwise.
 
@@ -34,7 +34,7 @@ We rejected:
 - **A setting for the name or for the headings.** Two names or two shapes would each need tests and docs.
 - **New properties in place of the heading.** `Index` already has the company and the role.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing breaks on an update. An earlier board and earlier notes work as they are.
 - With the inline title off, or outside Obsidian, a note shows no title.

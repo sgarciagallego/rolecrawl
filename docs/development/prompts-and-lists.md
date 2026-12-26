@@ -5,7 +5,7 @@ For contributors, and for anyone with a copy of their own. It says what each pro
 
 <a id="what-a-prompt-file-holds"></a>
 
-## 🤖 What a prompt file holds
+## What a prompt file holds
 
 A prompt file starts with front matter between `+++` lines, written in TOML. It says what the prompt is for and lists its placeholders. The prompt itself follows, in Markdown:
 
@@ -26,7 +26,7 @@ A placeholder in double braces, such as `{{language}}`, is filled in when the pr
 
 <a id="change-a-prompt"></a>
 
-## 🔧 Change a prompt
+## Change a prompt
 
 1. Copy it, as in [Change a file for yourself](../customising.md#change-a-file-for-yourself).
 2. Reword anything you like, and move placeholders around.
@@ -45,7 +45,7 @@ To use a setting the prompt lacks so far, the code has to pass it in as well. Se
 
 <a id="what-an-older-copy-can-lack"></a>
 
-## 📜 What an older copy can lack
+## What an older copy can lack
 
 A copy keeps working after an update, but can lack what the shipped prompt now has. Check yours for these:
 
@@ -76,7 +76,7 @@ A copy keeps working after an update, but can lack what the shipped prompt now h
 
 <a id="the-deep-research-prompts"></a>
 
-## 🏢 The deep research prompts
+## The deep research prompts
 
 The deep research runs in two steps ([The pipeline](pipeline.md#deep-research-runs-in-two-steps)), each with its own prompt:
 
@@ -99,7 +99,7 @@ A copy of `prompts/research-deep.md`, from an older version, is not read. Every 
 
 <a id="the-lists"></a>
 
-## 📇 The lists
+## The lists
 
 The files in `data/` are TOML, with a comment above each part saying what its fields mean.
 
@@ -117,7 +117,7 @@ What the code cannot do without is in `NEEDED` and `IN_EACH` in `files.py`. Add 
 
 <a id="check-the-shipped-files"></a>
 
-## ✅ Check the shipped files
+## Check the shipped files
 
 To check the shipped files after editing them in a clone, run the tests:
 
@@ -135,7 +135,7 @@ ROLECRAWL_REVIEW=1 python3 -m unittest
 
 <a id="add-a-setting-or-a-column"></a>
 
-## 🤝 Add a setting or a column
+## Add a setting or a column
 
 Each setting is described once, in `SETTINGS` in `src/rolecrawl/settings.py`. The comments in `config.toml`, the template `config.example.toml` and the editor schema `config.schema.json` are all made from it. After adding or changing a setting, rebuild the two shipped files:
 

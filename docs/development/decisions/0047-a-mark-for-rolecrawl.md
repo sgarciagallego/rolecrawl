@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0047. A mark for rolecrawl
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. Changed in part by two notes. The README opens with the wordmark, in HTML: [0060](0060-the-look-of-the-readme-and-the-guides.md). The drawing is now a heron: [0061](0061-the-mark-is-a-heron.md).
 
-## 🧩 Context
+## Context
 
 rolecrawl has a mark: a pointer, the gun dog that finds the bird, then stops and lets you decide. It is one drawing in one colour, blaze orange `#E04B00`. Nothing that people see shows it. A link to the repository shows GitHub's own card, with the owner's photograph. A desktop alert has no picture.
 
@@ -21,7 +21,7 @@ Of 28 established open source tools, most of them written in Python, 19 open the
 
 The orange has a contrast of 4.1 to 1 on white and 4.7 to 1 on GitHub's dark page. On GNOME's dark alerts it falls to about 2 to 1. WCAG 2.2 asks for 3 to 1 for a graphic, and leaves logos out ([Understanding 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)). We hold the mark to 3 to 1 all the same.
 
-## 🎯 Decision
+## Decision
 
 We will show the mark where someone meets rolecrawl and has to recognise it:
 
@@ -42,7 +42,7 @@ We rejected:
 
 This is an Ask change: it adds a package data pattern and paths in `scripts/areas.toml`. It was checked against these checklists: [code](../checklists/code.md), [personal data](../checklists/personal-data.md), [board](../checklists/board.md), [dependencies and releases](../checklists/dependencies-and-releases.md), [terminal output](../checklists/terminal-output.md), [documentation](../checklists/documentation.md) and [contributing](../checklists/contributing.md).
 
-## 📈 Consequences
+## Consequences
 
 - The README, PyPI, the registry, the link card and Linux alerts look like one tool.
 - Nothing breaks, and a user has nothing to do. An installed failure alert gains the icon when `./rolecrawl schedule` is next run.

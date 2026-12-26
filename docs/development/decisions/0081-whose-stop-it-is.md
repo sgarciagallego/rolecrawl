@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0081. A hidden code says which computer a stop is of
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 Two computers can share a vault through a sync tool, and both write in the one `Status.md` beside the tracker. A run or a watcher stops when a list of yours on its computer has a mistake. The other computer can have that list right. So only the one that it stopped on can tell when the stop is over.
 
@@ -20,7 +20,7 @@ How established tools do it:
 - **systemd** gives each computer a random ID. It is "confidential", and "must not be exposed in untrusted environments" ([machine-id](https://www.freedesktop.org/software/systemd/man/latest/machine-id.html)).
 - **Obsidian** hides what stands between two `%%` when a note is read. Its editor shows it ([Obsidian](https://obsidian.md/help/syntax)).
 
-## 🎯 Decision
+## Decision
 
 **We will end the line of such a stop with a hidden comment, such as `%%computer 1f3a9c%%`.** Every reader in rolecrawl takes it off first, so no command, alert or report shows it. Only this form counts, at the end of the line, or the one that an earlier version makes of it (`%\%computer 1f3a9c%\%`).
 
@@ -39,7 +39,7 @@ We rejected:
 - **Seconds in the time.** Two runs that a timer starts can still stop in the same one.
 - **The system's own ID.** It is confidential, and each system keeps it in another place.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking. A line without a code is read as before.
 - An earlier version on the other computer shows the comment as text, and drops the line about the watcher.

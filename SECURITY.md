@@ -2,13 +2,13 @@
 
 <a id="supported-versions"></a>
 
-## 🔖 Supported versions
+## Supported versions
 
 Only the latest release gets security fixes.
 
 <a id="reporting-a-vulnerability"></a>
 
-## 🚨 Reporting a vulnerability
+## Reporting a vulnerability
 
 Please report it privately, never in a public issue. Use the repository's **Security** tab, with **Report a vulnerability**, or [open the form](https://github.com/sgarciagallego/rolecrawl/security/advisories/new). Include the steps to reproduce it and what an attacker could do.
 
@@ -21,7 +21,7 @@ Please report it privately, never in a public issue. Use the repository's **Secu
 
 <a id="whats-in-scope"></a>
 
-## 🎯 What's in scope
+## What's in scope
 
 rolecrawl runs on your own machine or server. The parts worth a report are where it handles text it does not control, or secrets and files that are yours. The [threat model](docs/development/threat-model.md) names the code behind each protection, and the [gaps that are open](docs/development/threat-model.md#known-gaps).
 

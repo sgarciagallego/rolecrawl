@@ -16,7 +16,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 
 <a id="commands-to-start-with"></a>
 
-## 🚀 Commands to start with
+## Commands to start with
 
 | Command | What it does |
 |---|---|
@@ -95,7 +95,7 @@ The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. 
 
 <a id="commands-for-every-day"></a>
 
-## 🚸 Commands for every day
+## Commands for every day
 
 | Command | What it does |
 |---|---|
@@ -186,7 +186,7 @@ The role's `Index` note says what a run would have done:
 
 <a id="commands-for-when-you-need-them"></a>
 
-## 🧰 Commands for when you need them
+## Commands for when you need them
 
 | Command | What it does |
 |---|---|
@@ -219,7 +219,7 @@ It holds every number and tool to your evidence file and your `claim_rules`. It 
 
 <a id="commands-that-start-by-themselves"></a>
 
-## 🔄 Commands that start by themselves
+## Commands that start by themselves
 
 The schedule starts `watch`, a run starts `discover` when it is due, and `init` offers what `tracker` and `migrate` do.
 
@@ -250,7 +250,7 @@ It does not read the job feeds, which allow only a few readings a day. It stops 
 
 <a id="options-for-every-command"></a>
 
-## 🎯 Options for every command
+## Options for every command
 
 Put these before or after the command.
 
@@ -262,7 +262,7 @@ Put these before or after the command.
 
 <a id="short-options"></a>
 
-## 🔡 Short options
+## Short options
 
 <!-- Written from src/rolecrawl/names.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -313,7 +313,7 @@ These have no letter:
 
 <a id="output-and-exit-codes"></a>
 
-## 🚦 Output and exit codes
+## Output and exit codes
 
 A command's result goes to standard output (stdout). Everything else goes to standard error (stderr): progress, questions, warnings and errors. A scheduled run sends both to `pipeline.log`.
 
@@ -355,7 +355,7 @@ A pipe or a file gets no colour. There, a line that starts with one of those mar
 
 <a id="in-a-script"></a>
 
-## 📜 In a script
+## In a script
 
 Use an option's full name there, as it explains itself.
 
@@ -371,7 +371,7 @@ Use an option's full name there, as it explains itself.
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
 
-## 🧾 The status as JSON
+## The status as JSON
 
 `rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones may come, so let a script pass over what it does not know.
 
@@ -395,7 +395,7 @@ A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without set
 
 <a id="names"></a>
 
-## 🔤 Names
+## Names
 
 <!-- Written from src/rolecrawl/names.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -418,7 +418,7 @@ Each action has one name on the board and on the command line, so the words you 
 
 <a id="environment-variables"></a>
 
-## 🌱 Environment variables
+## Environment variables
 
 An option of a command wins over the setting it matches, as `--limit` does over `max_reviews_per_run`. Where you see "any value", what you set it to does not matter.
 
@@ -477,7 +477,7 @@ rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `
 
 <a id="deprecated-commands"></a>
 
-## 🍂 Deprecated commands
+## Deprecated commands
 
 A deprecated command works until the release that removes it, and says each time what to type instead. No command is deprecated at present.
 

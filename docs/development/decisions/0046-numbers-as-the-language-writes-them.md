@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0046. Numbers as the language writes them
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0036](0036-drafts-keep-to-the-limits-in-the-evidence.md) (the years beside a skill).
 
-## 🧩 Context
+## Context
 
 The claim check looks for each number of a draft in the person's evidence. It read every number as English writes it. So "1.000" in a German CV, a thousand, failed beside "1,000", and "1,5 %" was read as 15.
 
@@ -13,7 +13,7 @@ It also let a false claim through. A line for the whole career gave six years, a
 
 Unicode's [CLDR 48](https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-numbers-full/main/de/numbers.json) gives the signs each language writes in a number.
 
-## 🎯 Decision
+## Decision
 
 **We will read a number as the document's language writes it, from CLDR.** That covers a comma as the decimal sign, and a full stop between thousands. [The claim check](../../application-rules.md#the-claim-check) says where the language comes from.
 
@@ -32,7 +32,7 @@ We rejected:
 
 This was checked against the [code](../checklists/code.md), [CVs and cover letters](../checklists/applications.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking, and English is read as before. There is no new setting or dependency. A master CV in another language needs its `lang` set.
 - Reading a number both ways can let a false one through: a German "1.000" passes beside a decimal "1.000".

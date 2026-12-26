@@ -8,7 +8,7 @@ rolecrawl reads job adverts for you, and puts the few that fit on your board. It
 <a id="the-stages-at-a-glance"></a>
 <a id="the-steps"></a>
 
-## 🧭 The steps
+## The steps
 
 | Step | Who does it | When |
 |---|---|---|
@@ -24,7 +24,7 @@ Each step costs more than the one before, so each one passes on fewer adverts. Y
 <a id="1-collect"></a>
 <a id="where-the-adverts-come-from"></a>
 
-## 📥 Where the adverts come from
+## Where the adverts come from
 
 - **Company job boards:** over 1,200 to start with. rolecrawl adds others with jobs like yours, from a public list of 35,000.
 - **Job feeds:** eight sites that let programs read their adverts, such as Remotive and Hacker News.
@@ -37,7 +37,7 @@ It never reads LinkedIn, Indeed, Glassdoor or Levels.fyi, whose terms ban bots. 
 <a id="2-filter"></a>
 <a id="your-rules-go-first"></a>
 
-## 🚧 Your rules go first
+## Your rules go first
 
 No AI takes part here. An advert is dropped when it plainly breaks one of the rules you gave at setup:
 
@@ -57,7 +57,7 @@ An advert with no salary is kept, and so is one with little text, but one that n
 <a id="when-a-review-fails"></a>
 <a id="then-the-ai-reads-the-rest"></a>
 
-## 🤖 Then the AI reads the rest
+## Then the AI reads the rest
 
 The AI reads each advert beside `Evidence.md`, the file that says what you have done. It answers two questions:
 
@@ -71,7 +71,7 @@ An advert is judged once, and again only if its text changes. If the AI could no
 <a id="skills-fit-on-skills-alone"></a>
 <a id="what-the-ratings-mean"></a>
 
-## 🎯 What the ratings mean
+## What the ratings mean
 
 | Skills | Means |
 |---|---|
@@ -88,7 +88,7 @@ The ratings were checked on adverts for web jobs, so read them with more care in
 
 <a id="what-you-get-on-the-board"></a>
 
-## 📋 What you get on the board
+## What you get on the board
 
 Each role that fits becomes a card, with a folder of notes behind it. The notes say why it fits, what to check, and what it pays.
 
@@ -102,7 +102,7 @@ A role stays on your board when you change a rule or your evidence, with the rat
 <a id="drafting"></a>
 <a id="what-happens-to-your-cv"></a>
 
-## 📝 What happens to your CV
+## What happens to your CV
 
 Nothing happens to it until you move a card into **To draft**. This then takes 5 to 15 minutes:
 
@@ -116,7 +116,7 @@ Nothing happens to it until you move a card into **To draft**. This then takes 5
 
 <a id="how-it-is-kept-true"></a>
 
-## ✅ How it is kept true
+## How it is kept true
 
 An AI can make things up, so a draft is not trusted:
 
@@ -128,7 +128,7 @@ A claim in plain words can still get through, so read both before you send them.
 
 <a id="what-the-ai-is-sent"></a>
 
-## 📤 What the AI is sent
+## What the AI is sent
 
 | For | It gets |
 |---|---|
@@ -145,7 +145,7 @@ With a model on your own computer, nothing is sent to an AI elsewhere. [What sta
 <a id="when-the-ai-is-out-of-reach"></a>
 <a id="what-it-costs"></a>
 
-## 💰 What it costs
+## What it costs
 
 rolecrawl is free, but the AI may cost something:
 

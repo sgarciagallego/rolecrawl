@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0013. A role that only says "Remote" stays eligible
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 An advert may give "Remote" as its only location, and name no country. The review then marks `open_to_home` as "Not stated".
 
@@ -13,7 +13,7 @@ The prompt says that a role marked No is not eligible. If it never says what "No
 
 The rest of the pipeline is clear. The gate never drops a role for missing information. `settle_location` keeps a role that is Not stated, and marks it for the user to check. Only the prompt needs to say it.
 
-## 🎯 Decision
+## Decision
 
 We will add one sentence to `prompts/review.md`, after the one about No:
 
@@ -37,7 +37,7 @@ We also rejected:
 
 This was checked against the [prompts](../checklists/prompts.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A remote role that does not say where it hires reaches the tracker with "Needs a look", when its skills fit.
 - A role that is No is still left out.

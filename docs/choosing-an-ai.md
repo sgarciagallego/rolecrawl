@@ -9,7 +9,7 @@ Your AI assistant reads the adverts, looks up the companies and writes your lett
 
 <a id="choose-in-a-minute"></a>
 
-## 🧭 Choose in a minute
+## Choose in a minute
 
 - **You pay for Claude, or for ChatGPT Plus or above?** Use its program, [Claude Code](ais.md#claude-code) or [Codex](ais.md#codex), and the work counts towards your plan.
 - **You have no plan, or a free one?** [Use a key](#use-an-ai-with-a-key), and pay for what is used. `monthly_budget` stops it at an amount you choose.
@@ -55,7 +55,7 @@ With a key, 30 full days are about $9 with DeepSeek, or $150 with Anthropic, and
 
 <a id="use-an-ai-through-its-program"></a>
 
-## 💻 Use an AI through its program
+## Use an AI through its program
 
 This is for a plan that you pay for already, with Claude or ChatGPT. rolecrawl starts the maker's own program, and asks it one thing at a time.
 
@@ -76,7 +76,7 @@ The program could run commands and change files, but rolecrawl turns all of that
 
 <a id="use-an-ai-with-a-key"></a>
 
-## 🔑 Use an AI with a key
+## Use an AI with a key
 
 A key lets rolecrawl use an AI without a plan, and its maker bills you for what is used.
 
@@ -96,7 +96,7 @@ A key lets rolecrawl use an AI without a plan, and its maker bills you for what 
 
 <a id="use-a-model-on-your-own-computer"></a>
 
-## 🏠 Use a model on your own computer
+## Use a model on your own computer
 
 Adverts, your evidence and your letters then stay on that computer.
 
@@ -129,7 +129,7 @@ draft_provider = "claude-code"
 <a id="switch-claude-backend"></a>
 <a id="switch-to-another-ai"></a>
 
-## 🔄 Switch to another AI
+## Switch to another AI
 
 1. Set the new one up as above, by [its program](#use-an-ai-through-its-program), [a key](#use-an-ai-with-a-key) or [your own computer](#use-a-model-on-your-own-computer).
 2. If your runs are scheduled, start them. On macOS and Windows, one can start at once:
@@ -144,7 +144,7 @@ draft_provider = "claude-code"
 
 <a id="an-ai-that-researches-no-companies"></a>
 
-## 🔍 An AI that researches no companies
+## An AI that researches no companies
 
 LinkedIn, Indeed, Glassdoor and Levels.fyi ban bots, so an AI may search the web here only if it can be kept off them. Its maker's terms must also let rolecrawl keep what it finds.
 
@@ -162,7 +162,7 @@ research_provider = "claude-code"
 
 <a id="what-any-ai-can-get-wrong"></a>
 
-## 🤔 What any AI can get wrong
+## What any AI can get wrong
 
 Every AI here makes mistakes, the checked one too. What you send is your own statement, so read it before anyone else does.
 

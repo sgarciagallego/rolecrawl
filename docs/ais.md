@@ -15,7 +15,7 @@ The costs are for [a full day](choosing-an-ai.md#what-the-table-says), in US dol
 
 <a id="on-a-plan"></a>
 
-## 💳 On a plan
+## On a plan
 
 ### Claude Code
 
@@ -103,7 +103,7 @@ Your own Claude Code settings file has no effect here, as rolecrawl's calls neve
 
 <a id="with-a-key"></a>
 
-## 🔑 With a key
+## With a key
 
 Where a maker offers it, rolecrawl asks that nothing you send is stored. Most still keep it for about 30 days, to look for abuse.
 
@@ -255,7 +255,7 @@ When no such company runs a model, rolecrawl stops and says so. OpenRouter itsel
 
 <a id="on-your-own-computer"></a>
 
-## 🏠 On your own computer
+## On your own computer
 
 These cost nothing, and what you send stays on the computer that runs the model. [Use a model on your own computer](choosing-an-ai.md#use-a-model-on-your-own-computer) has the steps, and says how large a model to take.
 
@@ -324,7 +324,7 @@ Any server that speaks OpenAI's Responses protocol. One that speaks only the old
 
 <a id="set-one-up-by-hand"></a>
 
-## 🔧 Set one up by hand
+## Set one up by hand
 
 `rolecrawl init --only ai` does all of this for you. By hand:
 

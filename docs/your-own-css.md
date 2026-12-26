@@ -7,7 +7,7 @@ For when no [theme](your-cv.md) will do, and you know CSS. A `<style>` block in 
 
 <a id="write-your-own-css"></a>
 
-## 🔧 Write your own CSS
+## Write your own CSS
 
 1. Keep a copy of your master CV, `Master CV.html` in `Career` in your home folder.
 2. Open the file in a [text editor that shows code](your-files.md#open-a-file), and add a block like this above `</head>`. For US Letter, write `size: letter`:
@@ -30,7 +30,7 @@ To go back to a theme, delete the block. `rolecrawl preview --all` shows how tha
 
 <a id="use-your-settings-in-it"></a>
 
-## 🎨 Use your settings in it
+## Use your settings in it
 
 `accent`, `heading_font` and `body_font` reach your styles as CSS variables:
 
@@ -45,7 +45,7 @@ To go back to a theme, delete the block. `rolecrawl preview --all` shows how tha
 
 <a id="its-fonts-images-and-layout"></a>
 
-## 📐 Its fonts, images and layout
+## Its fonts, images and layout
 
 A PDF is printed without the internet, from the folder of your master CV:
 
@@ -74,7 +74,7 @@ Each draft replaces everything from the first `<h2>` on. A box that opens above 
 
 <a id="when-something-does-not-load"></a>
 
-## 🚧 When something does not load
+## When something does not load
 
 A draft prints your master CV first, before the AI is asked for anything. What did not load is named in the terminal or the log, and again in the role's `Application` note. The draft goes on, as only the look is affected.
 

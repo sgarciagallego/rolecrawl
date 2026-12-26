@@ -7,7 +7,7 @@ Every file that is yours to write or change, where it is, and how to open it. ro
 
 <a id="where-they-are"></a>
 
-## 📁 Where they are
+## Where they are
 
 Unless you chose other places, all of them are in your home folder. So someone with an account of their own on the same computer has their own.
 
@@ -31,7 +31,7 @@ On a server, they are in [the folders beside `compose.yaml`](deployment.md#folde
 
 <a id="what-each-one-is-for"></a>
 
-## 📇 What each one is for
+## What each one is for
 
 | File | What you write in it | Who makes it | The setting that moves it |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Each job has a folder in `Roles/`. You can write anywhere in its notes, and thes
 
 <a id="open-a-file"></a>
 
-## 🔧 Open a file
+## Open a file
 
 | File | Open it with |
 |---|---|
@@ -105,7 +105,7 @@ To see the folder itself, or another hidden one:
 
 <a id="after-you-change-one"></a>
 
-## ✅ After you change one
+## After you change one
 
 Save it, and run `rolecrawl doctor`. It checks your settings, your evidence, your master CV and your own copies of prompts and lists, and says how to mend a mistake. For a logo, a photo or a font, run `rolecrawl preview`.
 
@@ -120,7 +120,7 @@ Jobs that are on your board stay there, with the ratings they have. An advert th
 
 <a id="what-rolecrawl-does-with-them"></a>
 
-## 🛟 What rolecrawl does with them
+## What rolecrawl does with them
 
 - **`Evidence.md` and `Master CV.html`** are never changed once you have filled them in. A draft is made from a copy.
 - **`config.toml`** changes only when you run `rolecrawl init`. When your answers change, the file from before stays beside it, as `config.toml.<date>-<time>.bak`.

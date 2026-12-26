@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0076. No import is let off
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 [Decision 0070](0070-imports-point-one-way.md) gave every module a layer, with a test that fails on an import from a higher one. 22 imports broke the rule on that day. They went on a list in `scripts/layers.toml`, which the test let off and which could only get shorter. An exception on the [workflow page](../workflow.md#keeping-the-standard) allowed for it, as no other check here may have a list of ignored failures.
 
@@ -15,7 +15,7 @@ An empty list still lets something through. The test could never tell that an im
 
 [Packwerk](https://github.com/Shopify/packwerk/blob/main/USAGE.md) and [ArchUnit](https://www.archunit.org/userguide/html/000_Index.html#_freezing_arch_rules), whose lists 0070 took as its model, keep one for the time that old faults remain.
 
-## 🎯 Decision
+## Decision
 
 **1. The list goes,** and with it the code that read it and the two messages about an entry that was out of date. Any import from a higher layer, and any loop inside a layer, now fails the test.
 
@@ -30,7 +30,7 @@ An empty list still lets something through. The test could never tell that an im
 | Keep the empty list for the next time | Someone in a hurry would use it, and nothing but a reader would stop them. Both ways out are open without it: move what the lower module needs down, or pass it in |
 | Keep it, with a test that it is empty | The same rule as no list at all, with more code to read |
 
-## 📈 Consequences
+## Consequences
 
 - A change that needs an import the wrong way has to move code first. That is more work on that day.
 - The test reads import lines alone. [The page on the code](../pipeline.md#the-code) says what it does not see.

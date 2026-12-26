@@ -5,13 +5,13 @@ For contributors, and for anyone who runs it with Podman. It says what the conta
 
 <a id="what-is-tested"></a>
 
-## 🧪 What is tested
+## What is tested
 
 Before a release is published, its images are built and started on Linux, for Intel and AMD (`amd64`) and for ARM (`arm64`). No automatic check uses Podman. It was tried by hand, on Fedora with SELinux on: see [Podman](#podman).
 
 <a id="try-a-change-in-it"></a>
 
-## 🔬 Try a change in it
+## Try a change in it
 
 The tests run on a computer, and some of what rolecrawl says is wrong only in a container. So try a changed command, question or message in the image too. This puts your code over the image's, and keeps everything in one new folder:
 
@@ -37,7 +37,7 @@ In a test, `support.in_the_container()` stands in for all of this.
 
 <a id="podman"></a>
 
-## 📦 Podman
+## Podman
 
 Podman without root needs three things Docker does not:
 
@@ -85,7 +85,7 @@ This was tried with Podman 6.2.1 and podman-compose 1.6.0: setup, the watcher, i
 
 <a id="what-the-container-may-do"></a>
 
-## 🔒 What the container may do
+## What the container may do
 
 `compose.yaml` starts the `rolecrawl` service with no Linux capabilities, and no program in it can gain more rights than it started with. The browser that makes the PDFs has no sandbox of its own there, so the container is what holds it. If you copied `compose.yaml` before they were in it, add its `init`, `cap_drop`, `security_opt` and `pids_limit` lines to yours. Then run `docker compose up -d`. Never add `pids_limit` without `init`: each PDF would leave processes behind until no more could start.
 
@@ -107,7 +107,7 @@ That is about 900. A browser starts about one more thread for each extra core, w
 
 <a id="how-claude-code-runs-in-it"></a>
 
-## 🤖 How Claude Code runs in it
+## How Claude Code runs in it
 
 rolecrawl runs the unmodified Claude Code with your own token. Anthropic documents that use for scripts ([Claude Code authentication](https://code.claude.com/docs/en/authentication)).
 
@@ -115,6 +115,6 @@ Keep the token in `.env`. rolecrawl never passes an `ANTHROPIC_API_KEY` left the
 
 <a id="licences-in-the-image"></a>
 
-## 📄 Licences in the image
+## Licences in the image
 
 rolecrawl's own code is under the [MIT licence](../../LICENCE), and its data lists keep the licences given in [Data sources and terms](../data-sources.md#credits). The two fonts it comes with, Public Sans and Newsreader, are under the [SIL Open Font License](https://openfontlicense.org/open-font-license-official-text/). Python, the Python packages, Chromium, Node.js, git, Poppler and the other Debian packages each keep their own. The image whose tag ends in `-claude-code` also holds Claude Code, unmodified. Claude Code is Anthropic's, not part of rolecrawl and not under the MIT licence: "© Anthropic PBC. All rights reserved." Your use of it is under [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance). rolecrawl is not made or endorsed by Anthropic.

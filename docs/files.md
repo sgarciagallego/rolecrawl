@@ -15,7 +15,7 @@ Where rolecrawl keeps each thing, and what you may delete. In a file's name, `<d
 
 <a id="where-your-files-live"></a>
 
-## 📁 Where your files live
+## Where your files live
 
 rolecrawl's own folder holds only the program, so you can update it or delete it and lose nothing. What is yours is in four folders:
 
@@ -42,7 +42,7 @@ Save it as UTF-8. Line endings from Windows are read the same.
 
 <a id="your-settings"></a>
 
-## 🔧 Your settings
+## Your settings
 
 In `~/.config/rolecrawl/`:
 
@@ -62,7 +62,7 @@ Two more go wherever `config.toml` says:
 
 <a id="the-key-file"></a>
 
-## 🔑 The key file
+## The key file
 
 `~/.config/rolecrawl/env` holds the key of your AI, and every command reads it when it starts. `rolecrawl init --only ai` writes it for you, or you can do it yourself:
 
@@ -86,7 +86,7 @@ A key never chooses the AI: `ai_provider`, `research_provider` and `draft_provid
 
 <a id="what-is-worth-a-backup"></a>
 
-## 💾 What is worth a backup
+## What is worth a backup
 
 In `~/.local/share/rolecrawl/`:
 
@@ -109,7 +109,7 @@ In `backups/` is what your vault held before a big change. Delete a copy when yo
 
 <a id="history-and-logs"></a>
 
-## 📜 History and logs
+## History and logs
 
 In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can let two programs write the same file at once.
 
@@ -168,7 +168,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 
 <a id="what-you-can-delete"></a>
 
-## 🧹 What you can delete
+## What you can delete
 
 Everything in `~/.cache/rolecrawl/`, as it is made again. Backup tools skip the folder by its `CACHEDIR.TAG`.
 
@@ -183,7 +183,7 @@ Everything in `~/.cache/rolecrawl/`, as it is made again. Backup tools skip the 
 
 <a id="in-your-vault"></a>
 
-## 📓 In your vault
+## In your vault
 
 In the folder that `tracker_folder` names:
 
@@ -214,7 +214,7 @@ The CVs and letters go to `<documents_dir>/<Company>, <Role> - <Location>/` in p
 
 <a id="how-files-are-named"></a>
 
-## 🔤 How files are named
+## How files are named
 
 | What | Its name |
 |---|---|
@@ -229,7 +229,7 @@ On Windows, a path of 260 characters or more stops the command with a message, u
 
 <a id="outside-these-folders"></a>
 
-## 🧭 Outside these folders
+## Outside these folders
 
 | File | What it is |
 |---|---|
@@ -244,7 +244,7 @@ On Windows, a path of 260 characters or more stops the command with a message, u
 
 <a id="csv-export"></a>
 
-## 📤 CSV export
+## CSV export
 
 `rolecrawl export` writes every role, one a line, as [Looking back](look-back.md) shows. With `tracker_csv_file` set, each run writes that file too. rolecrawl never reads either back.
 
@@ -294,7 +294,7 @@ The roles come in the order of their folders, those in `Archive/` last, and the 
 
 <a id="linux-macos-and-windows"></a>
 
-## 🌍 Linux, macOS and Windows
+## Linux, macOS and Windows
 
 <!-- Written from src/rolecrawl/systems.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -329,7 +329,7 @@ rolecrawl runs on Linux, macOS and Windows. Developing rolecrawl itself needs Li
 
 <a id="tested-on"></a>
 
-## 🧪 Tested on
+## Tested on
 
 The project's own tests run on all three, and only Linux has been tried by a person so far. [Known limits](known-limits.md#tested-on) has the table.
 

@@ -7,7 +7,7 @@ Change the job titles, the pay, the hours, the places and the companies that rol
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
 What you look for is in your settings, `config.toml`, in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows ([how to open it](your-files.md#open-your-settings)). Change it in one of two ways:
 
@@ -18,7 +18,7 @@ A change counts from the next run. `rolecrawl run` starts one now, and "Kept out
 
 <a id="job-titles-and-words"></a>
 
-## 🔎 Job titles and words
+## Job titles and words
 
 Your titles are a line of `rolecrawl init`. For the words that drop a title, `rolecrawl init --only jobs` asks again, and shows those it has seen most. In `config.toml`, these are lists:
 
@@ -45,7 +45,7 @@ For a single job, [add its advert on the board](add-an-advert.md). That needs no
 
 <a id="pay"></a>
 
-## 💰 Pay
+## Pay
 
 `rolecrawl init --only jobs` asks for the lowest yearly pay that you would take. In `config.toml`, it is `salary_floor`:
 
@@ -61,7 +61,7 @@ salary_floor = 45000
 
 <a id="contract-part-time-or-internship-work"></a>
 
-## 💼 Contract, part-time or internship work
+## Contract, part-time or internship work
 
 rolecrawl looks for permanent work until you say otherwise.
 
@@ -87,7 +87,7 @@ A day rate is shown as the advert gives it, with the most it can come to in a ye
 <a id="places"></a>
 <a id="remote-work-and-towns-you-can-reach"></a>
 
-## 📍 Remote work, and towns you can reach
+## Remote work, and towns you can reach
 
 | You want | Set |
 |---|---|
@@ -100,7 +100,7 @@ A hybrid or on-site job is dropped when it is in none of your `commutable` towns
 
 <a id="a-second-country"></a>
 
-## 🌍 A second country
+## A second country
 
 `country` is where you live, and takes one country. For work elsewhere, it depends on the job:
 
@@ -115,7 +115,7 @@ Leave `locations_ok` alone, as it replaces the whole list of places. Whether you
 
 <a id="a-company-or-a-careers-page"></a>
 
-## 🏢 A company or a careers page
+## A company or a careers page
 
 Add the company to `watchlist` in `config.toml`, and every run looks at its careers page:
 
@@ -156,7 +156,7 @@ A job board whose slug is wrong is under Sources in the run note, as giving no a
 
 <a id="fewer-cards-or-stricter-ratings"></a>
 
-## 🎯 Fewer cards, or stricter ratings
+## Fewer cards, or stricter ratings
 
 | You want | Do this |
 |---|---|

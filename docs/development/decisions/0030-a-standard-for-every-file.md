@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0030. A standard for every file
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23
 
-## 🧩 Context
+## Context
 
 People and AI agents both change rolecrawl, and have only the repository to go by. Each change should follow the recognised practice for what it touches. Two things stood in the way:
 
@@ -22,7 +22,7 @@ What established projects do:
 | [Google, what to look for in a review](https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/looking-for.md) | "Make sure the CL follows the appropriate style guides" |
 | [Google, the standard of review](https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/standard.md) | "if a reviewer makes it very difficult for _any_ change to go in, then developers are disincentivized to make improvements in the future" |
 
-## 🎯 Decision
+## Decision
 
 **1. One map covers the whole repository.** `scripts/areas.toml` gives each area its files, its standard and its checklist. A test fails when a tracked file has no area. No pattern may take in everything in a folder, or a new kind of file would pass unseen. The table on the workflow page is written from the map.
 
@@ -50,7 +50,7 @@ What established projects do:
 | A module's whole path, when one part of it matters to an area | Tried on past changes, it asked small fixes for a fifth box |
 | Ask the author which areas apply | That is what the empty boxes did |
 
-## 📈 Consequences
+## Consequences
 
 **What becomes easier.** A contributor is told which lists to read, by name. A file of a new kind cannot arrive without someone choosing its standard.
 

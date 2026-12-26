@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0016. Claude Code is never given an API key
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. [0049](0049-any-ai-can-do-the-work.md) widens it to every AI.
 
-## 🧩 Context
+## Context
 
 rolecrawl reaches Claude through the backend that `claude_backend` names. `claude-code` runs `claude -p` on the user's plan. `api` uses an API key, and is billed for each call.
 
@@ -13,7 +13,7 @@ Claude Code uses an API key ahead of a plan. In print mode, "the key is always u
 
 Every command reads the key file ([decision 0012](0012-linux-macos-and-windows.md)). So a key saved for the `api` backend can also reach Claude Code. The API account is then billed, with no message, while the settings say to use the plan.
 
-## 🎯 Decision
+## Decision
 
 We will never pass `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` to Claude Code, whatever set them. `claude_backend` is the only switch, so what rolecrawl spends follows the setting.
 
@@ -32,7 +32,7 @@ We rejected:
   - a service that uses another settings folder
 - **Letting a key switch the backend.** Money would then follow whatever happens to be in the environment.
 
-## 📈 Consequences
+## Consequences
 
 - A key saved for the `api` backend costs nothing while `claude-code` is set.
 - Someone who ran Claude Code on a key or a gateway's token must sign in, or change to the `api` backend. That is a breaking change.

@@ -5,7 +5,7 @@ Each part of the project follows an established standard. This page lists them, 
 
 <a id="code"></a>
 
-## 🐍 Code
+## Code
 
 | Area | Standard | Enforced by |
 |---|---|---|
@@ -24,7 +24,7 @@ Each part of the project follows an established standard. This page lists them, 
 
 <a id="files-and-settings"></a>
 
-## 📁 Files and settings
+## Files and settings
 
 | Area | Standard | Enforced by |
 |---|---|---|
@@ -47,7 +47,7 @@ Each part of the project follows an established standard. This page lists them, 
 
 <a id="linux-macos-and-windows"></a>
 
-## 🌍 Linux, macOS and Windows
+## Linux, macOS and Windows
 
 [Decision 0012](decisions/0012-linux-macos-and-windows.md) says why. [Files and folders](../files.md#linux-macos-and-windows) lists what differs for a user.
 
@@ -62,13 +62,13 @@ Each part of the project follows an established standard. This page lists them, 
 
 <a id="terminal-output"></a>
 
-## 💻 Terminal output
+## Terminal output
 
 The command line follows the [Command Line Interface Guidelines](https://clig.dev/), [NO_COLOR](https://no-color.org/) and [FORCE_COLOR](https://force-color.org/), plus the [GNU coding standards](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html) for `--help` and `--version`. The details are in [Terminal output and prompts](terminal-output.md).
 
 <a id="the-board-notes-and-alerts"></a>
 
-## 🧭 The board, notes and alerts
+## The board, notes and alerts
 
 | Area | Standard | Enforced by |
 |---|---|---|
@@ -78,7 +78,7 @@ The command line follows the [Command Line Interface Guidelines](https://clig.de
 
 <a id="commits-releases-and-github"></a>
 
-## 🚢 Commits, releases and GitHub
+## Commits, releases and GitHub
 
 | Area | Standard | Enforced by |
 |---|---|---|
@@ -97,7 +97,7 @@ The details are in [Commits, releases and CI](releases-and-ci.md).
 
 <a id="writing"></a>
 
-## 📝 Writing
+## Writing
 
 | Area | Standard | Enforced by |
 |---|---|---|
@@ -114,7 +114,7 @@ The details are in [Commits, releases and CI](releases-and-ci.md).
 
 <a id="changes"></a>
 
-## 🔀 Changes
+## Changes
 
 | Area | Standard | Enforced by |
 |---|---|---|

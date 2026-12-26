@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0042. A card moved back undoes the work
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It builds on the bin of [0041](0041-a-bin-that-empties-after-30-days.md).
 
-## 🧩 Context
+## Context
 
 Moving a card forward makes things: research at To add, a CV and cover letter at To draft. Moving it back left them all in place, so a bad letter stayed beside the role, and a person had to find and delete it. Nothing did poor research again.
 
 Being able to undo what a drag did is a basic of good interfaces ([Nielsen Norman Group](https://www.nngroup.com/articles/user-control-and-freedom/)). But this undo takes work away because one property changed. A sync tool, an old copy of a note or rolecrawl itself can change that property too.
 
-## 🎯 Decision
+## Decision
 
 | Move | What happens |
 |---|---|
@@ -46,7 +46,7 @@ We rejected:
 
 This was checked against the [code](../checklists/code.md), [vault writes](../checklists/vault-writes.md), [board, notes and alerts](../checklists/board.md), [applications](../checklists/applications.md), [personal data](../checklists/personal-data.md), [fetching](../checklists/fetching.md), [settings](../checklists/settings.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - The watcher sometimes keeps what you wanted gone. Moving the card forward and back once more, while it runs, takes it away.
 - [Two cases can still pass for your move](../board-and-watcher.md#how-the-watcher-tells-that-you-moved-a-card-back), and then only the bin helps.

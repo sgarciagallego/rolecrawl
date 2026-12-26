@@ -5,7 +5,7 @@ Use this for a new dependency, and for a change to anything in `pyproject.toml` 
 
 <a id="dependencies"></a>
 
-## 📦 Dependencies
+## Dependencies
 
 - [ ] **The standard library first.** Ask the maintainer before adding any dependency, and say why the standard library cannot do it.
   Source: project rule, AGENTS.md's Ask first list; OpenSSF, Security-Focused Guide for AI Code Assistant Instructions, "avoid adding obscure dependencies if a standard library or well-known package can do the same job ... Do not add dependencies that may be malicious or hallucinated" ([OpenSSF guide](https://raw.githubusercontent.com/ossf/wg-best-practices-os-developers/main/docs/Security-Focused-Guide-for-AI-Code-Assistant-Instructions.md)).
@@ -26,7 +26,7 @@ Use this for a new dependency, and for a change to anything in `pyproject.toml` 
 
 <a id="workflows"></a>
 
-## ⚡ Workflows
+## Workflows
 
 - [ ] **Every action is pinned to a full commit SHA, with its version in a comment.**
   Source: GitHub, Secure use reference, "Pin actions to a full-length commit SHA" ([Secure use](https://docs.github.com/api/article/body?pathname=/en/actions/reference/security/secure-use)); OpenSSF Scorecard, Pinned-Dependencies ([checks](https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md)).
@@ -49,7 +49,7 @@ Use this for a new dependency, and for a change to anything in `pyproject.toml` 
 
 <a id="the-container-and-services"></a>
 
-## 🐳 The container and services
+## The container and services
 
 - [ ] **The image runs as a user with no privileges,** and `compose.yaml` drops every capability and lets no program gain one.
   Source: OWASP, Docker security: "Configuring the container to use an unprivileged user is the best way to prevent privilege escalation attacks" and "The most secure setup is to drop all capabilities `--cap-drop all` and then add only required ones" ([OWASP](https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Docker_Security_Cheat_Sheet.md)).
@@ -60,7 +60,7 @@ Use this for a new dependency, and for a change to anything in `pyproject.toml` 
 
 <a id="commits-and-releases"></a>
 
-## 🚢 Commits and releases
+## Commits and releases
 
 - [ ] **The pull request's title is a Conventional Commit** (`type(scope): summary`), since a squash merge makes it the commit. The commit-msg hook and CI check every commit.
   Source: [Conventional Commits 1.0](https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md); project rule, [Commits, releases and CI](../releases-and-ci.md).

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0075. Moved code keeps its checks
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 `common.py` has 2,182 lines on many subjects, from your settings to fetching a page. `collect.py` and `watch.py` are nearly as large, or larger. The 22 imports that [decision 0070](0070-imports-point-one-way.md) lists point the wrong way, most of them because one small thing is in the wrong module. Mending either means moving code from one module to another, in many small changes.
 
@@ -30,7 +30,7 @@ How others handle it:
 | Rust | A check of its own reads the file that says who is told about which path. It fails on one "which doesn't exist" ([tidy](https://raw.githubusercontent.com/rust-lang/rust/main/src/tools/tidy/src/triagebot.rs)). It cannot see a path that is missing |
 | Google | "moving and renaming a class should be in a different CL from fixing a bug in that class" ([small changes](https://raw.githubusercontent.com/google/eng-practices/master/review/developer/small-cls.md)) |
 
-## 🎯 Decision
+## Decision
 
 **1. Code that moves takes its checks with it, in the same change.** What a change to that code owed before, it owes after. So:
 
@@ -65,7 +65,7 @@ Each of those needs a note of its own.
 | A test that asks for the areas of a new module | It can see that a module has no area but code. It cannot tell whether that is right, and for 20 modules today it is |
 | Folders in place of flat files, so that an area could name a folder | At least twelve checks look for `src/rolecrawl/*.py` and in no folder under it |
 
-## 📈 Consequences
+## Consequences
 
 - A move is one kind of change, with one list to go through.
 - Four of the seven lists still rest on a person looking.

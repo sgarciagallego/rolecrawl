@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0057. A page for what the message cannot say
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25.
 
-## 🧩 Context
+## Context
 
 Every error message a person can meet had to have an entry in the docs. The entries were rows of one table at the end of the page on running rolecrawl, "Fixing it". It had 296 rows, in no order a reader could see.
 
@@ -19,7 +19,7 @@ Other tools do this:
 - clig.dev asks that an error is written for people, and says how to fix it. It also asks for a link to the web docs in the help text ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
 - Diátaxis calls a page that leads the reader through a problem a how-to guide ([Diátaxis](https://diataxis.fr/_sources/how-to-guides.rst.txt)).
 
-## 🎯 Decision
+## Decision
 
 **We will have one page for problems, [Fixing problems](../../troubleshooting.md), ordered by what the person sees.** It opens with four steps that fit any problem. Then come the ten most likely to happen to someone new, each under its own heading. Small tables by area hold the rest.
 
@@ -36,7 +36,7 @@ We rejected:
 
 This was checked against the [documentation](../checklists/documentation.md), [terminal output](../checklists/terminal-output.md), [settings](../checklists/settings.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A person finds the likeliest problems first, and can go from heading to heading.
 - Someone who searches the docs for the words of a message may find nothing. So the message has to be good enough alone, and a review has to ask whether it is.

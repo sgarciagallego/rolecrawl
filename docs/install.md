@@ -7,7 +7,7 @@ Every step on Linux, macOS and Windows, from nothing to a finished setup. Go to 
 
 <a id="choose-a-way"></a>
 
-## 🧭 Choose a way
+## Choose a way
 
 The steps here use uv, which suits most people.
 
@@ -24,7 +24,7 @@ You type each command in a terminal, and press `Enter`. When it prints no error 
 
 <a id="install-on-linux"></a>
 
-## 🐧 Install on Linux
+## Install on Linux
 
 Open the app called Terminal, or Konsole on KDE.
 
@@ -69,7 +69,7 @@ If you have both, [show rolecrawl which one to use](#show-it-another-browser): `
 
 <a id="install-on-macos"></a>
 
-## 🍎 Install on macOS
+## Install on macOS
 
 Press `Cmd`+`Space`, type "Terminal", and press `Enter`. [No person has tried a Mac yet](known-limits.md#tested-on), only the project's own tests.
 
@@ -111,7 +111,7 @@ Then answer [its questions](#what-setup-asks).
 
 <a id="install-on-windows"></a>
 
-## 🪟 Install on Windows
+## Install on Windows
 
 Press the `Windows` key, type "PowerShell", and press `Enter`. [No person has tried Windows yet](known-limits.md#tested-on), only the project's own tests.
 
@@ -161,7 +161,7 @@ Then answer [its questions](#what-setup-asks).
 
 <a id="your-terminal-cannot-find-rolecrawl"></a>
 
-## 🔧 Your terminal cannot find rolecrawl
+## Your terminal cannot find rolecrawl
 
 It says "command not found", or on Windows "not recognized". Run this, and open a new terminal:
 
@@ -173,7 +173,7 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 
 <a id="what-setup-asks"></a>
 
-## 💬 What setup asks
+## What setup asks
 
 `rolecrawl init` asks six questions, and for your AI or your name when it cannot tell. Enter takes the answer in brackets, and `back` returns to the question before.
 
@@ -196,7 +196,7 @@ It shows all your answers before it saves them.
 
 <a id="other-ways-to-install"></a>
 
-## 🌱 Other ways to install
+## Other ways to install
 
 <a id="with-pipx"></a>
 
@@ -243,7 +243,7 @@ To change the code, go on with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 <a id="optional-extras"></a>
 
-## 🧩 Optional extras
+## Optional extras
 
 rolecrawl works without these, and `rolecrawl doctor` says which of them you lack.
 
@@ -265,7 +265,7 @@ conda install -c conda-forge poppler      # Windows, with conda
 
 <a id="finding-the-browser"></a>
 
-## 🔍 Finding the browser
+## Finding the browser
 
 rolecrawl prints with the first browser it finds. It tries `CHROME_PATH`, then these:
 

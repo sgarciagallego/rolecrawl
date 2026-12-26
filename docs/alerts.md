@@ -10,7 +10,7 @@ Linux and macOS show alerts by themselves. For your phone, or on Windows, set up
 <a id="being-told-when-something-needs-you"></a>
 <a id="on-your-phone"></a>
 
-## 📱 On your phone
+## On your phone
 
 [ntfy](https://docs.ntfy.sh/publish/) is an app that shows you what is sent to a topic, which is a name you make up.
 
@@ -33,7 +33,7 @@ It should reach your phone within a few seconds. An alert that cannot be sent le
 
 <a id="in-a-chat-or-home-assistant"></a>
 
-## 💬 In a chat or Home Assistant
+## In a chat or Home Assistant
 
 `notify_url` can be any web address that takes a message. Each alert is sent there as one piece of JSON: `{"title": "...", "message": "...", "text": "title: message"}`.
 
@@ -65,7 +65,7 @@ If Home Assistant does not take the automation as it is here, build it in its ed
 <a id="desktop-alerts"></a>
 <a id="on-your-computer"></a>
 
-## 💻 On your computer
+## On your computer
 
 | System | What you need |
 |---|---|
@@ -77,7 +77,7 @@ If alerts on Linux have no mark, run `rolecrawl schedule` again. On a server or 
 
 <a id="choose-what-you-hear-about"></a>
 
-## 📣 Choose what you hear about
+## Choose what you hear about
 
 You hear about everything until you say otherwise. For less, list what you want in `config.toml`:
 
@@ -91,7 +91,7 @@ An alert about one draft, card or note has the role's name in it, which a lock s
 
 <a id="every-alert"></a>
 
-## 🔔 Every alert
+## Every alert
 
 An alert gives the reason in a few words. The whole reason is in the card or the note that it names, or in `Status.md` beside your board.
 
@@ -131,7 +131,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 <a id="being-told-when-the-runs-stop"></a>
 <a id="if-the-computer-itself-is-off"></a>
 
-## 💓 If the computer itself is off
+## If the computer itself is off
 
 rolecrawl cannot tell you then, and a monitoring service can:
 

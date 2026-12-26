@@ -5,7 +5,7 @@ Use this for a new job source, a change to how a site is read, or any new outbou
 
 <a id="asking-politely"></a>
 
-## 🙏 Asking politely
+## Asking politely
 
 - [ ] **Every request goes through `web.get()`,** which says who is asking, follows robots.txt and paces requests. `web.fetch()` is the same request, and also says why it failed. Each address a redirect leads to is held to the same rules: robots.txt, then the pause. Two things skip robots.txt. Your own addresses, such as `notify_url`, skip pacing as well. A public API that its operator publishes for others is read under its published terms, still paced (`documented_apis` in `data/hosts.toml`). The shipped entries count beside those in a user's own copy. One is added only with the page that publishes it.
   Source: project rule, the docstring of `web.get()`.
@@ -38,7 +38,7 @@ Use this for a new job source, a change to how a site is read, or any new outbou
 
 <a id="which-sites"></a>
 
-## 📡 Which sites
+## Which sites
 
 - [ ] **Public APIs and feeds only.** LinkedIn, Indeed, Glassdoor and Levels.fyi are never read, because their terms ban bots. They are listed in `sites.NEVER_READ`, with their short links, and every AI that researches takes its blocked sites from it (`ai_claude_code.CC_BLOCKED`, `ai_anthropic.web_tools`, `ai_responses.request`). A country site of LinkedIn, Indeed or Glassdoor is known by its name (`NEVER_READ_NAMES`). The API takes no wildcard, so its list names each Glassdoor site. The list stays in the code. A user's copy of `data/hosts.toml` replaces the shipped one whole, so a list kept there could be lost. Check an address you were given against `sites.never_read()` before fetching it.
   Source: project rule, [Data sources and terms](../../data-sources.md).
@@ -49,7 +49,7 @@ Use this for a new job source, a change to how a site is read, or any new outbou
 
 <a id="what-comes-back"></a>
 
-## 📥 What comes back
+## What comes back
 
 - [ ] **Everything a site returns is untrusted.** Check its format and size before use, never run it, and never use it as a file path without cleaning it.
   Source: OpenSSF, Security-Focused Guide for AI Code Assistant Instructions, "treat all external inputs as untrusted and to validate them" ([OpenSSF guide](https://raw.githubusercontent.com/ossf/wg-best-practices-os-developers/main/docs/Security-Focused-Guide-for-AI-Code-Assistant-Instructions.md)).
@@ -62,7 +62,7 @@ Use this for a new job source, a change to how a site is read, or any new outbou
 
 <a id="testing-it"></a>
 
-## 🧪 Testing it
+## Testing it
 
 - [ ] **No test uses the network.** Fake the other side: a saved response in the test, or a patched `web.get`.
   Source: project rule, AGENTS.md's Never list.

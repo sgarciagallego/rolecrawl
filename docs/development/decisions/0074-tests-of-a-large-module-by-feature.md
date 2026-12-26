@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0074. The tests of a large module, by feature
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 The rule was one file of tests for each module. `tests/test_watch.py` had grown to 4,760 lines under it, with 22 classes of tests. `tests/test_undo.py` had 2,828 lines and 12 classes, one of them for `cards.py`. A change to one feature of the watcher meant finding its tests among those of every other.
 
@@ -16,7 +16,7 @@ How others keep the tests of a large module:
 | CPython | Turns the file into a folder, with one `test_*.py` for each feature and the shared helpers beside them. Its runner takes each file as a test module of its own ([`SPLITTESTDIRS`](https://raw.githubusercontent.com/python/cpython/main/Lib/test/libregrtest/findtests.py)) |
 | pytest | Asks for files named `test_*.py`, with "unique names" when the folders are no packages ([good practices](https://raw.githubusercontent.com/pytest-dev/pytest/main/doc/en/explanation/goodpractices.rst)). That page says nothing on the size of a file |
 
-## 🎯 Decision
+## Decision
 
 **1. A module with many tests has one file for each feature,** called `tests/test_<module>_<feature>.py`. `test_watch_drafts.py` has the tests of the drafts that the watcher starts. What belongs to no single feature stays in `tests/test_<module>.py`.
 
@@ -36,7 +36,7 @@ How others keep the tests of a large module:
 | A folder for each module, as CPython has | Three checks look in `tests/` and in no folder under it: `AssertingTests` in `test_code_health.py`, and `TestNames` and `AgentInstructions` in `test_documentation.py`. The first two would let a test in a folder pass unseen. `scripts/areas.toml` would need a new pattern too. All of that can be changed, but a folder would give nothing that the names do not |
 | A limit on the lines of a file, with a check | Four more files have over 2,500 lines, and all would have to be split at once, for no change that needs it |
 
-## 📈 Consequences
+## Consequences
 
 - A change to one feature of `watch.py` or `undo.py` has its tests in one file of 1,100 lines at most.
 - `cards.py` has a file of tests of its own, `test_cards.py`.

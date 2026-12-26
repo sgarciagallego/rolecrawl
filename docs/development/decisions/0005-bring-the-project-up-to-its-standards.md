@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0005. Bring the existing project up to its standards
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21
 
-## 🧩 Context
+## Context
 
 [Decision 0001](0001-a-tiered-workflow-for-every-change.md) gave every change a tier, checklists and checks. Code written before a rule may not meet it. A rule that applies only to new work leaves the old gaps in place. Every later change then has to work around them.
 
 Reading the whole project against its checklists and [Standards](../standards.md) finds such gaps. Most of the fixes are small and settle no design question. Many are Ask tier all the same, because they touch `llm.py`, a checklist or a check. Ask tier needs a design note, and one for each fix would say the same thing every time.
 
-## 🎯 Decision
+## Decision
 
 We will bring the whole project up to its rules before adding features.
 
@@ -30,7 +30,7 @@ We rejected:
 - **One design note for each such fix,** because they would repeat each other.
 - **Merging with a check switched off.** We turn a check on once the project passes it, as [Workflow](../workflow.md#keeping-the-standard) says.
 
-## 📈 Consequences
+## Consequences
 
 - A failing check points at the change in front of it, not at an old gap.
 - Some fixes change a message that a user sees, or stop a command that used to crash. Each gets its entry in the docs in the same pull request.

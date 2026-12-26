@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0055. The look of a CV from a few settings
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It changes one part of [0029](0029-drafts-are-printed-from-a-list-of-what-is-allowed.md): an image or a font may be named in the settings too, and not only in the master CV.
 
-## 🧩 Context
+## Context
 
 A CV and its letter take their look from the CSS in `Master CV.html`. Someone who wants their own font, colour or logo has to write CSS, and only a comment in the template says so. No command prints the result: that takes a draft, or the browser's own print preview. A new user in the United States or Canada gets A4 paper. The container has other fonts than a desktop, so the same CV comes out differently there.
 
 Tools that do this well offer few choices. [Reactive Resume](https://github.com/reactive-resume/reactive-resume) has font pairings, density, margins, text size, paper and one accent colour. [RenderCV](https://docs.rendercv.com/user_guide/yaml_input_structure/design/) shows more than 80 in one example. We looked at 179 design files that its users have published on GitHub, and 58 change the theme and nothing else. Of the 95 that set all four accent colours, 72 set the four the same.
 
-## 🎯 Decision
+## Decision
 
 **We will add ten settings, each with a default that works:** `theme`, `accent`, `heading_font`, `body_font`, `text_size`, `spacing`, `paper`, `logo`, `photo` and `letter_parts`. They are flat, as every other setting is, and shape the CV and the letter together. `init` asks for none of them, and its last line names `preview`.
 
@@ -43,7 +43,7 @@ We rejected:
 
 This was checked against the [CVs and cover letters](../checklists/applications.md), [settings](../checklists/settings.md), [terminal output](../checklists/terminal-output.md), [dependencies and releases](../checklists/dependencies-and-releases.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Someone who writes no CSS can have a CV in their own colours and fonts, and see it in a second.
 - Nobody who is set up has to do anything, so it is not a breaking change. Outside the container, a master CV that has styles prints as it did. One with no styles at all takes the default theme, and the release says so. In it, a CV that asks for Arial or Times prints in a closer font, which can move a line to another page. The release tells people with a container to look at their next draft.

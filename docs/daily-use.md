@@ -9,7 +9,7 @@ Look through the new matches on your board, say why you want a job, and move its
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
 You need a job on the board ([Quick start](../README.md#quick-start)), and the watcher, the part of rolecrawl that acts when you move a card. This starts it, together with the daily run. On macOS and Windows, a run can start at once:
 
@@ -21,7 +21,7 @@ To check it at any time, run `rolecrawl status`. Beside "Watcher", it says wheth
 
 <a id="go-through-new-matches"></a>
 
-## 🚸 Go through new matches
+## Go through new matches
 
 1. In Obsidian, open `Tracker`, in the folder `Job search`. New matches are under **Shortlisted**, which can be off to the right.
 2. Read a card. [**Skills**](how-it-works.md#what-the-ratings-mean) says how well you can do the job, and **Values** how well the company suits [what you value](applications.md#sound-like-you).
@@ -35,7 +35,7 @@ Linux and macOS show a notification when a run has ended. To hear of new jobs on
 
 <a id="what-moving-a-card-does"></a>
 
-## 🃏 What moving a card does
+## What moving a card does
 
 | You move a card | What happens |
 |---|---|
@@ -73,7 +73,7 @@ If your table has no **Status (edit)** column, [get the newer tracker views](upg
 
 <a id="apply"></a>
 
-## 📮 Apply
+## Apply
 
 1. On a card in **Ready to apply**, click the title, and then **Application** at the top of the note.
 2. Under "Documents", open the CV and the letter, and read both. "Reread before you send" says where to look first.
@@ -84,13 +84,13 @@ If your table has no **Status (edit)** column, [get the newer tracker views](upg
 
 <a id="add-an-advert-the-runs-missed"></a>
 
-## 📥 Add an advert the runs missed
+## Add an advert the runs missed
 
 Click the plus on the **To add** column, and [give it the company and the link](add-an-advert.md#from-the-board). To see why the runs missed it, run `rolecrawl why "<company>"`.
 
 <a id="see-that-it-still-runs"></a>
 
-## 💓 See that it still runs
+## See that it still runs
 
 `rolecrawl status` says what needs you, when the last and the next run are, and whether the watcher is at work. On another device, open `Status`, beside the tracker.
 
@@ -98,7 +98,7 @@ A next run that is in the past means that the runs have stopped. [Find out why](
 
 <a id="the-run-note"></a>
 
-## 📝 The run note
+## The run note
 
 Each run writes a note in `Runs/`, beside the tracker, named after the time it started, such as `2026-12-23-1830.md`. These parts of it are for you to act on:
 
@@ -113,7 +113,7 @@ Look at **Kept out by your rules** now and then, even when all is well. [The ref
 
 <a id="more-things-to-do"></a>
 
-## 📚 More things to do
+## More things to do
 
 - [See every role in a spreadsheet](look-back.md#export-your-roles-to-a-spreadsheet)
 - [Have an advert reviewed again](add-an-advert.md#review-a-role-again) that a run left out, after you changed your evidence

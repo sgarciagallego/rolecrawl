@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0082. A fingerprint says whose words it is of
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 rolecrawl keeps a fingerprint of each advert that it reviews, in `fingerprints.json` ([Edited adverts](../pipeline.md#edited-adverts)). An advert whose fingerprint differs goes to the AI again, and a tracked role is marked "Advert changed".
 
@@ -13,7 +13,7 @@ A fingerprint was kept under the advert's address alone. But a job feed can link
 
 HTTP caches know the same problem, as one address can answer in several versions. A cache keeps which request headers a stored answer was chosen by. It uses the answer only for a request whose headers match ([RFC 9111, section 4.1](https://www.rfc-editor.org/rfc/rfc9111.html#section-4.1)).
 
-## 🎯 Decision
+## Decision
 
 **1. We will keep beside each fingerprint whose words it is of.** That is `"of": "employer"`, or the feed's name, such as `"of": "remotive"`.
 
@@ -35,7 +35,7 @@ Each was tried beside the decision, over the same seven courses of runs. In six 
 | A mark on a feed's fingerprint alone | Three stay wrong. When the job board cannot be read for a day, the feed's copy is an edit again. A feed that still has the old words hides a change by the employer |
 | One mark for every feed | One stays wrong. On a day when only another feed lists the advert, its words are an edit |
 
-## 📈 Consequences
+## Consequences
 
 - All seven courses are right, so such an advert is paid for once. A test holds each of them.
 - **The weak spot:** a change that the employer makes before a run has read their first copy is not noticed. That is one run as a rule, and longer while their job board cannot be read. Only one more request before the review could show it. The rule from before sent it to the AI, as it did every such advert.

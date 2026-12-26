@@ -9,7 +9,7 @@ One container does both jobs: it starts the runs, and acts when you move a card.
 
 <a id="what-you-need"></a>
 
-## 📦 What you need
+## What you need
 
 - **Docker with Compose,** or [Podman](development/container.md#podman), which needs one more file.
 - **Room on the disk:** about 1.1 GB, or 1.4 GB with Claude Code.
@@ -20,7 +20,7 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
 
 <a id="quick-start"></a>
 
-## 🚀 Quick start
+## Quick start
 
 ### Set it up
 
@@ -63,7 +63,7 @@ docker compose up -d
 
 <a id="check-that-it-works"></a>
 
-## ✅ Check that it works
+## Check that it works
 
 Run `docker compose ps`. It says `healthy` once the watcher has looked at the board. Then move a card into **To draft**, and it goes through **Drafting** to **Ready to apply**.
 
@@ -75,7 +75,7 @@ To watch it work, run `docker compose logs -f`, whose lines are also kept in `da
 
 <a id="folders"></a>
 
-## 📁 Folders
+## Folders
 
 | Beside `compose.yaml` | In the container | Holds |
 |---|---|---|
@@ -104,7 +104,7 @@ sudo chown -R <user ID>:<group ID> config profile data documents
 
 <a id="settings-on-a-server"></a>
 
-## 🔧 Settings on a server
+## Settings on a server
 
 | Setting | Value |
 |---|---|
@@ -118,7 +118,7 @@ A change to `config.toml` counts a few seconds after you save it. After a change
 <a id="claude-on-a-server"></a>
 <a id="the-ai-on-a-server"></a>
 
-## 🤖 The AI on a server
+## The AI on a server
 
 | You have | In `config.toml` | In `.env` |
 |---|---|---|
@@ -142,7 +142,7 @@ The work counts towards your plan's limits, which [assume ordinary, individual u
 
 <a id="pause-the-daily-runs"></a>
 
-## 💤 Pause the daily runs
+## Pause the daily runs
 
 This stops the runs, and you can still move cards.
 
@@ -167,7 +167,7 @@ Resuming starts a run at once if one of today's `run_times` has passed. To resum
 
 <a id="updating"></a>
 
-## 🔄 Updating
+## Updating
 
 Read the [release notes](../CHANGELOG.md) first.
 
@@ -190,7 +190,7 @@ You can also [update from a script](server-extras.md#update-from-a-script).
 
 <a id="more-for-a-server"></a>
 
-## 🧰 More for a server
+## More for a server
 
 | To | Read |
 |---|---|

@@ -9,7 +9,7 @@ Run each `docker compose` command in the folder that has `compose.yaml`, such as
 
 <a id="move-from-your-own-computer"></a>
 
-## 🚚 Move from your own computer
+## Move from your own computer
 
 In this order, no advert is reviewed twice, and two machines never write to your vault at once.
 
@@ -31,7 +31,7 @@ After the next run, `Status.md` shows it. To go back, stop the container before 
 
 <a id="your-vault-on-the-server"></a>
 
-## 📓 Your vault on the server
+## Your vault on the server
 
 rolecrawl needs your notes as Markdown files in a folder, which `VAULT_DIR` in `.env` names.
 
@@ -43,7 +43,7 @@ rolecrawl needs your notes as Markdown files in a folder, which `VAULT_DIR` in `
 
 <a id="keep-your-documents-on-the-server"></a>
 
-## 📄 Keep your documents on the server
+## Keep your documents on the server
 
 Your CVs and letters are in your vault, unless you choose a folder of the server for them:
 
@@ -75,7 +75,7 @@ Open the folder from your computer over SFTP, which most file managers can do. E
 
 <a id="add-an-advert"></a>
 
-## ➕ Add an advert
+## Add an advert
 
 The easiest way is [from the board](add-an-advert.md#from-the-board), on any device that has your vault. On the server itself, use a terminal:
 
@@ -85,7 +85,7 @@ docker compose exec rolecrawl rolecrawl add <link>
 
 <a id="what-it-costs"></a>
 
-## 💰 What it costs
+## What it costs
 
 Three limits keep the cost down, and each stops what the others miss:
 
@@ -120,7 +120,7 @@ The first runs cost more, as every open advert is new to them.
 
 <a id="update-from-a-script"></a>
 
-## 🔄 Update from a script
+## Update from a script
 
 `init` asks before it changes your notes. In a script, tell it to go ahead, and it still backs them up first:
 

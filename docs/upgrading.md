@@ -7,7 +7,7 @@ Get the new version, run the setup again, and start the schedule again. Your set
 
 <a id="upgrade"></a>
 
-## 🔄 Upgrade
+## Upgrade
 
 When the first number of the version goes up, as from 4.x to 5.0.0, read the [release notes](../CHANGELOG.md) first. Other commands then stop until `init` has done its part.
 
@@ -43,7 +43,7 @@ git reset --keep origin/main
 
 <a id="what-the-setup-may-ask"></a>
 
-## 💬 What the setup may ask
+## What the setup may ask
 
 Each question is about something older or missing. If you say no, nothing changes. Views and notes are copied first, to the bin or to `backups/` in [your data folder](files.md#where-your-files-live).
 
@@ -94,7 +94,7 @@ A rename in your file manager would break those links. Afterwards, let your othe
 
 <a id="go-back-to-an-older-version"></a>
 
-## 🔙 Go back to an older version
+## Go back to an older version
 
 An older version stops on a setting that it does not know, so it needs your older `config.toml` too. That is in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows. The oldest version that works on macOS and Windows is 5.0.0.
 
@@ -133,7 +133,7 @@ To upgrade again: `uv tool install rolecrawl@latest`, `git switch main` in a clo
 <a id="upgrading-from-an-older-version"></a>
 <a id="from-before-version-5"></a>
 
-## ⏳ From before version 5
+## From before version 5
 
 From 4.x, stop the schedule with `rolecrawl schedule --off` before you upgrade, as an older watcher could undo what `init` does.
 

@@ -7,7 +7,7 @@ What rolecrawl cannot do, what it does less well, and what nobody has tried yet.
 
 <a id="when-something-else-suits-you-better"></a>
 
-## 🧭 When something else suits you better
+## When something else suits you better
 
 - **You want applications sent for you.** rolecrawl never applies. It writes, and you send.
 - **You look mainly on LinkedIn, Indeed or Glassdoor.** Their terms ban programs, so you [give it each advert](add-an-advert.md#when-the-page-cannot-be-read) from there yourself.
@@ -17,7 +17,7 @@ What rolecrawl cannot do, what it does less well, and what nobody has tried yet.
 <a id="jobs-it-can-miss"></a>
 <a id="jobs-it-can-miss-or-misjudge"></a>
 
-## 🔎 Jobs it can miss or misjudge
+## Jobs it can miss or misjudge
 
 | Limit | What you can do |
 |---|---|
@@ -39,7 +39,7 @@ rolecrawl does as each site asks, and never works round it. [Data sources](data-
 <a id="tested-on"></a>
 <a id="what-nobody-has-tried"></a>
 
-## 🧪 What nobody has tried
+## What nobody has tried
 
 | System | Tested on every change | Tried by a person |
 |---|---|---|
@@ -61,7 +61,7 @@ Windows shows no alerts of its own. To be told of new jobs there, [set up your p
 
 <a id="on-a-server"></a>
 
-## 📡 On a server
+## On a server
 
 - **It has no web page.** You see the board in Obsidian, with your vault [synced](vault-sync.md).
 - **LiveSync's own way out of a conflict** is untested here. [The guide](livesync.md) says where it comes in.

@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0037. Short CV summaries, and a limit on pages
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0021](0021-working-hours-and-language-in-the-prompts.md), which asked for exactly `cv_pages` pages.
 
-## 🧩 Context
+## Context
 
 In a test with invented people, a tailored CV's summary ran to about 106 words. Every CV filled two pages, even for a college leaver whose master CV has one. The prompt asked for exactly `cv_pages` pages, so a short career was told at more length to fill them.
 
 The National Careers Service asks for "a few short lines that sum up who you are and what you hope to do", and for "2 pages or fewer" ([CV sections](https://nationalcareers.service.gov.uk/careers-advice/cv-sections)). Prospects says CVs should be "no longer than two A4 pages" ([How to write a CV](https://www.prospects.ac.uk/careers-advice/cvs-and-cover-letters/how-to-write-a-cv)). Both give a limit, not a length to reach. No source was found on a last page that is nearly empty.
 
-## 🎯 Decision
+## Decision
 
 **The summary has two to four lines:** who the person is, what fits this job best, and one piece of proof. It gets shorter by leaving facts out. It never joins two, or adds a word that says more about the work than the master CV or the evidence does.
 
@@ -54,7 +54,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [settings](../checklists/settings.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - **People will notice.** A short career that had two pages can now get one. Nobody has to do anything, so it is not a breaking change ([Versions](../releases-and-ci.md#versions)).
 - A CV under `cv_pages` no longer fails. Someone who wants every page filled can say so in their own copy of the prompt.

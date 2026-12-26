@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0044. Properties with clear names, and none that nobody uses
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0039](0039-role-notes-that-follow-your-decision.md): notes that exist can be rewritten, by `init`. It also changes what [0009](0009-one-vocabulary.md) says a renamed property costs.
 
-## 🧩 Context
+## Context
 
 Three of the properties in a role's notes need explaining, or have no use:
 
@@ -15,7 +15,7 @@ Three of the properties in a role's notes need explaining, or have no use:
 
 "Every extra unit of information in an interface competes with the relevant units of information" ([Nielsen Norman Group](https://www.nngroup.com/articles/aesthetic-minimalist-design/)). A name should use the reader's words, by [the same group's second heuristic](https://www.nngroup.com/articles/ten-usability-heuristics/). For an interface that others use, [Semantic Versioning](https://semver.org/) asks for a minor release that deprecates before a major one that removes.
 
-## 🎯 Decision
+## Decision
 
 | Before | Now |
 |---|---|
@@ -53,7 +53,7 @@ We rejected:
 
 This was checked against the [code](../checklists/code.md), [settings and migration](../checklists/settings.md), [vault writes](../checklists/vault-writes.md), [board, notes and alerts](../checklists/board.md), [terminal output](../checklists/terminal-output.md), [personal data](../checklists/personal-data.md), [contributing](../checklists/contributing.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - You have to do nothing. Until you say yes in `init`, the Dealbreaker column does not show the reasons in older notes. `init` says so before it writes the new views, and `./rolecrawl tracker` after. `calibrate` and the export have the reasons all the same.
 - A search, template or other base file of your own that names `why_not` or a tag finds nothing in the changed notes. `init` says so before it asks.

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0009. One vocabulary across the board, the command line and the docs
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. [0044](0044-properties-with-clear-names.md) changes part of it: a property is renamed in a minor release while its earlier name is still read.
 
-## 🧩 Context
+## Context
 
 The board, the command line and the docs can use different words for one action, or one word, such as "board", for two things. A user who learns one then cannot find the other.
 
@@ -18,7 +18,7 @@ Job trackers, command-line tools, project boards and writing guides give some cl
 
 A rename has a cost, which depends on where the name is stored. [Versions](../releases-and-ci.md#versions) gives it for each kind.
 
-## 🎯 Decision
+## Decision
 
 We will give each concept one name, and the common one where the evidence gives it.
 
@@ -45,7 +45,7 @@ We rejected:
 
 Some names stay on purpose, because a new one would break notes or scripts for a word that is already clear. They are the `listing` and `closes` keys, the `Ad` note, the `tracker` command and `migrate --apply`. So are `schedule`, Not applying, the `tracker_*` settings and the Pipeline view.
 
-## 📈 Consequences
+## Consequences
 
 - A user who learns one route finds the other, because both use the same words.
 - Renaming a status or a property needs a major release and a step in `init`. A command needs a deprecated alias first.

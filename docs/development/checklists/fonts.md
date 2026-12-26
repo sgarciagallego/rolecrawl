@@ -5,7 +5,7 @@ Use this for a change to a font that ships with rolecrawl (`templates/fonts/`), 
 
 <a id="a-font-that-ships"></a>
 
-## 📦 A font that ships
+## A font that ships
 
 - [ ] **Its licence lets anyone ship it, cut it down and print it into a PDF.** The licence's own file stands beside the font.
   Source: SIL Open Font License, condition 2: a copy may be bundled with software "provided that each copy contains the above copyright notice and this license" ([OFL](https://openfontlicense.org/documents/OFL.txt)).
@@ -22,7 +22,7 @@ Use this for a change to a font that ships with rolecrawl (`templates/fonts/`), 
 
 <a id="a-font-of-someones-own"></a>
 
-## 🔤 A font of someone's own
+## A font of someone's own
 
 - [ ] **A damaged or strange file is passed over, never a crash.** Any file can be in a `fonts` folder.
   Source: project rule, because a print must not depend on what else is in that folder.
@@ -33,7 +33,7 @@ Use this for a change to a font that ships with rolecrawl (`templates/fonts/`), 
 
 <a id="testing-it"></a>
 
-## 🧪 Testing it
+## Testing it
 
 - [ ] **Each theme's PDF still reads back,** and is printed in the font that its theme names. Look at a printed page as well, at full size.
   Source: project rule, [What a program reads](../drafting.md#what-a-program-reads).

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0085. The warning before the step
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26.
 
-## 🧩 Context
+## Context
 
 Decisions [0083](0083-guides-that-stand-on-their-own.md) and [0084](0084-guides-arranged-by-kind.md) put what a step needs on its page, and made the page easier to find. Neither asked what somebody takes in who only skims it ([#564](https://github.com/sgarciagallego/rolecrawl/issues/564)).
 
@@ -18,7 +18,7 @@ So two AI agents read the guides as pictures of what GitHub shows. One played an
 
 The best-supported finding in the studies is that people learn better when what belongs together stands close together. One review of [58 comparisons with 2,426 people](https://eric.ed.gov/?id=EJ1186641) found it, and so did one of [50 studies](https://eric.ed.gov/?id=EJ747512). In a third study, of 120 people, the first screen got [57% of the time](https://www.nngroup.com/articles/scrolling-and-attention/) spent on a page. None of them was about people who look for a job, or about pages on GitHub. That a warning should come first is our own judgement.
 
-## 🎯 Decision
+## Decision
 
 **We will put a cost, a warning or a need before the command that it is about.** [Steps that stand on their own](../documentation.md#steps-that-stand-on-their-own) has the rule.
 
@@ -35,7 +35,7 @@ We rejected:
 
 This is an Ask change, as it changes a convention. It was checked against the [documentation](../checklists/documentation.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Someone who copies the commands from top to bottom passes the warnings first. We went through every guide for them, and may have missed some.
 - Whoever changes a guide has one more thing to look at, which nothing checks for them.

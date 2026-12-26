@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0052. Change a setting without opening the file
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It changes one rule in [What an option may do](../terminal-output.md#what-an-option-may-do): "Commands have one level."
 
-## 🧩 Context
+## Context
 
 rolecrawl has 74 settings, and 26 of them are lists. To change one, you find `config.toml`, find the line, and write TOML with the right quotes and brackets. Someone who has never seen the format can break the file by leaving out one quotation mark. The parts exist to do better: `settings.check` tests a value, `answers.py` reads what people type, and `files.set_toml` changes one line and keeps the comments.
 
@@ -13,7 +13,7 @@ rolecrawl has 74 settings, and 26 of them are lists. To change one, you find `co
 
 [Terminal output and prompts](../terminal-output.md) says that "Commands have one level", as a second "would need its words to match across every command".
 
-## 🎯 Decision
+## Decision
 
 We will add `config`, the one command with second words:
 
@@ -43,7 +43,7 @@ We rejected:
 
 This was checked against the [settings](../checklists/settings.md), [terminal output](../checklists/terminal-output.md), [personal data](../checklists/personal-data.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A message can end with the exact command that puts something right, such as `rolecrawl config remove title_exclude junior`.
 - `config.toml` stays the one place where settings live. Its comments survive, except one inside a list that is changed. Editing it by hand works as before, so nobody has to do anything, and it is not a breaking change.

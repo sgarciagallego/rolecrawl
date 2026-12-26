@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0039. Role notes and a board that follow your decision
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. [0044](0044-properties-with-clear-names.md) changes part of it: `why_not` became `dealbreaker`, `depth` and the tags went, and `init` offers to change the notes that exist.
 
-## 🧩 Context
+## Context
 
 You read a role's notes and card to decide, to write or to check. Much of what they showed did none of these. Some properties are seldom filled in, and "Needs a look" marked too many roles to tell any apart. A new `Application` note was a list of empty sections. Why you want the job, which a letter needs most, had no place of its own.
 
@@ -23,7 +23,7 @@ What Obsidian allows:
 - **You type in the note, not on the card.** In that code a card's values are read-only, and a table's can be edited. Obsidian "works similarly on mobile as it does on desktop" ([mobile app](https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Getting%20started/Mobile%20app.md)).
 - **Empty columns stay.** With an order of its own, the board draws every column. A status left out of that order hides its cards.
 
-## 🎯 Decision
+## Decision
 
 **`motivation` holds one rough sentence on why you want the job.** It comes first with `status`, `why_not` and `applied`, the other properties you edit. A Shortlisted card without one shows "Add motivation". Up to three facts from the light research stand under Summary, to react to. They are never worded as reasons.
 
@@ -53,7 +53,7 @@ We rejected:
 
 [Reference](../../reference.md#role-properties) has the properties, notes and card. This was checked against the [code](../checklists/code.md), [settings](../checklists/settings.md), [vault writes](../checklists/vault-writes.md), [board](../checklists/board.md), [applications](../checklists/applications.md), [personal data](../checklists/personal-data.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking. There is no new setting, command or call to Claude.
 - Older notes keep every value and section. You add `motivation` to one yourself, in the note or in the Open roles table.

@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0036. Drafts keep to the limits in the evidence
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. Changed in part by [0046](0046-numbers-as-the-language-writes-them.md), which no longer counts a career's total in a summary as years in a tool. Changed in part by [0068](0068-a-new-draft-is-asked-again-for-a-tools-years.md) too, which has the AI asked once more for such years.
 
-## 🧩 Context
+## Context
 
 An evidence file often says what limits a piece of work: it is not in use yet, others shared it, a figure is an estimate. Drafts have passed over such lines. They have also given a career's total as years in one tool, and named an agency's client as if it were the employer. Some borrowed words from the prompt's examples. The claim check reads numbers and tools, so it saw none of this.
 
 An untrue line costs the person most. Prospects, a UK careers service, says "Don't exaggerate your abilities, as you'll need to back up your claims at interview" ([How to write a CV](https://www.prospects.ac.uk/careers-advice/cvs-and-cover-letters/how-to-write-a-cv)). A UK government recruiter asks for a clear account of shared work: "the panel needs to understand what you did" ([Digital Trade blog](https://digitaltrade.blog.gov.uk/2020/07/15/getting-hired-in-the-digital-data-and-technology-team-what-does-a-good-job-application-look-like/)). No source was found on naming an agency's client, so that rule rests on the first.
 
-## 🎯 Decision
+## Decision
 
 **Both drafting prompts have a rule for limits, for years beside a skill, and for agency work.** What the person writes under "My notes" comes first, as it is newer. Two example openings that closed alike have new closings.
 
@@ -54,7 +54,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md), [personal data](../checklists/personal-data.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking. There is no new setting or dependency. `COVERAGE_SCHEMA` gains `beyond`.
 - A draft makes no more calls unless a check fails. The letter prompt is about 250 tokens longer and the CV's about 220. The reading went from 2,190 tokens to 6,484 with 9 KB of evidence, and grows with the file.

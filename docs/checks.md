@@ -13,7 +13,7 @@ That part says what failed too, and the Log in the same note says when. [Drafts 
 
 <a id="pages-and-printing"></a>
 
-## 📏 Pages and printing
+## Pages and printing
 
 | Must be true | If not |
 |---|---|
@@ -38,7 +38,7 @@ This works for [a theme](your-cv.md#pick-a-theme), and for the styles that came 
 
 <a id="private-values"></a>
 
-## 🔒 Private values
+## Private values
 
 A value such as `[password]` comes from your `secrets_file` when a PDF is made ([how to set one up](application-rules.md#what-a-draft-may-hold)).
 
@@ -72,7 +72,7 @@ Any other value, such as `[street]` or `[phone]`, is never pushed into a letter.
 
 <a id="words"></a>
 
-## 💬 Words
+## Words
 
 | Must be true | If not |
 |---|---|
@@ -88,7 +88,7 @@ Any other value, such as `[street]` or `[phone]`, is never pushed into a letter.
 
 <a id="the-claim-check"></a>
 
-## 🔢 The claim check
+## The claim check
 
 It compares both documents with your evidence, without an AI. `rolecrawl check --claims "<Company>"` runs it alone.
 
@@ -129,7 +129,7 @@ Numbers are read as the document's language writes them: "1.000" in a German CV 
 <a id="what-a-second-reading-asks"></a>
 <a id="what-only-a-new-draft-is-checked-for"></a>
 
-## 🔍 What a second reading asks
+## What a second reading asks
 
 A new draft is read once more by the AI, in a request that had no part in writing it. A document you edit yourself is not read again.
 
@@ -153,7 +153,7 @@ A reason under "My notes" does not count here, as notes may hold none. To make a
 
 <a id="what-a-program-reads"></a>
 
-## 📖 What a program reads
+## What a program reads
 
 Many employers have a program put your CV into a form. So rolecrawl reads each PDF as a program would, and compares it with the page. This needs poppler.
 
@@ -178,7 +178,7 @@ A document in [a theme](your-cv.md#pick-a-theme) is also marked as one that a sc
 <a id="without-poppler"></a>
 <a id="where-the-text-comes-from"></a>
 
-## 📦 Without poppler
+## Without poppler
 
 [Poppler](install.md#optional-extras) lets the checks read your PDFs. Without it, some are left out, as the tables say. The others read the HTML that the PDF was printed from, and the note says so once.
 

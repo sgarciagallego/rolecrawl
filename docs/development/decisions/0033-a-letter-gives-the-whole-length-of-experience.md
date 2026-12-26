@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0033. A letter gives the whole length of experience
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0021](0021-working-hours-and-language-in-the-prompts.md).
 
-## 🧩 Context
+## Context
 
 A drafted letter can open with how long the last job lasted, and never say how long the person has worked. Someone with six years of experience then reads as someone with two.
 
@@ -16,7 +16,7 @@ Two parts of the prompts can lead there:
 
 Neither is proven to be the cause. No check looks at it, since the claim check allows a plain count such as "2 years".
 
-## 🎯 Decision
+## Decision
 
 **The opening gives the total, and never the length of one job.** The letter prompt and the research that suggests openings both say so. The total is given once, when the evidence states it or its dates show it. The latest job is named for the work done there. Someone new to the field, on a course or changing career says what they do now or have just finished, with no count of years.
 
@@ -32,7 +32,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking. No setting, schema or dependency changes.
 - Someone whose whole career is one job passes when their evidence gives its length as years of experience, or the letter says "two years of experience". Otherwise the letter can fail.

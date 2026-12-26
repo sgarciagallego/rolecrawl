@@ -5,7 +5,7 @@ Use this for any change that writes, moves or deletes a note or file in the user
 
 <a id="writing-a-note"></a>
 
-## 📝 Writing a note
+## Writing a note
 
 - [ ] **A role's notes are written whole only when they are created.** After that, change `Index` with `set_field`, change the others through `layout.py` (`with_log_line`, `record`, `renewed`), and write through `vault_files.change_note`. Two things write a whole note again. One is deep research, for `Company` and `Preparation`. What it replaces and may be the user's is kept under "Earlier research" (`layout.renewed`). The other is `reformat.py`, for an older role that the user asked `init` to move, with copies in the bin first. Research done again after a card was moved back (`undo.py`) takes text out of both notes, and first puts copies of them in the bin.
   Source: project rule, AGENTS.md's Gotchas: the user may be editing the same note on another device.
@@ -52,7 +52,7 @@ Use this for any change that writes, moves or deletes a note or file in the user
 
 <a id="changing-a-status"></a>
 
-## 🚦 Changing a status
+## Changing a status
 
 - [ ] **A status changes only through `draft.set_status(..., only_from=...)`,** which reads the note again and changes it only if it still has the status the work started from. A card the user moved meanwhile stays where they put it. `only_from` is required, and a test in `tests/test_draft.py` fails if anything else calls `set_field` on `status`.
   Source: project rule, AGENTS.md's Gotchas and [The board and the watcher](../board-and-watcher.md#the-watcher).
@@ -69,7 +69,7 @@ Use this for any change that writes, moves or deletes a note or file in the user
 
 <a id="moving-and-deleting"></a>
 
-## 🚚 Moving and deleting
+## Moving and deleting
 
 - [ ] **Nothing in the vault is deleted, except from the bin.** A role the user passes on is moved to `Archive/`, in the same layout, and can be restored. Anything else that rolecrawl takes away goes to [the bin](../../undo.md#the-bin) with `binned.put`, and a line in the role's Log says so. A note that keeps some of its text stays, and a copy goes (`copies=True`).
   Source: project rule; [Syncing your vault](../../vault-sync.md) warns that "deletions sync too". A note deleted here while it is edited elsewhere can come back as a conflict.
@@ -99,7 +99,7 @@ Use this for any change that writes, moves or deletes a note or file in the user
 
 <a id="testing-it"></a>
 
-## 🧪 Testing it
+## Testing it
 
 - [ ] **Tests write to the tests' temporary folder only,** through `CFG`, never to a real vault.
   Source: project rule, AGENTS.md's Gotchas.
