@@ -1609,7 +1609,8 @@ def searched(
     except Exception as e:  # noqa: BLE001 - its answer is untrusted, and any fault costs a search this job board
         why = getattr(e, "why", None)  # what a SourceDownError says of the request
         logging.getLogger(__name__).warning("%s:%s as a search reads it: %s", *board.values(), why or repr(e))
-        return None if why in TURNED_AWAY else []
+        unsure = why == "no answer" and board["ats"] in REFUSES_GITHUB  # it can be how such a platform refuses
+        return None if unsure or why in TURNED_AWAY else []
 
 
 def read_for_real(ctx: Context) -> Reading:

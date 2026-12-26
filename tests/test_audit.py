@@ -1692,25 +1692,36 @@ class PlatformsAudit(unittest.TestCase):
         adverts = [advert(b["ats"], co=b["slug"].split("/")[0]) for b in boards for _ in range(2)]
         for a in adverts:
             a["loc"] = "" if (a["src"], a["co"]) in {("greenhouse", "b1"), ("workday", "b2")} else a["loc"]
-        light = mock.Mock(side_effect=lambda b, _cfg: [advert(b["ats"])])
-        with mock.patch.object(discover, "light", light):
+        fails = {
+            "b2": SourceDownError("https://a.example", why=web.Refusal.BUSY),
+            "b3": KeyError("title"),
+            "b5/wd3/Jobs": SourceDownError("https://a.example", why=web.Refusal.NO_ANSWER),
+        }
+
+        def reads(board: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            if fault := fails.get(board["slug"]):
+                raise fault
+            return [advert(board["ats"])]
+
+        light = mock.Mock(side_effect=reads)
+        with mock.patch.object(discover, "light", light), self.assertLogs("audit", "WARNING") as said:
             found = audit.as_a_search_reads(boards, adverts, health)
+        self.assertEqual(len(said.output), len(fails))
         asked = [call.args[0]["slug"] for call in light.call_args_list]
         self.assertEqual(asked, ["b2", "b3", "b4", "b3/wd3/Jobs", "b4/wd3/Jobs", "b5/wd3/Jobs"])
-        self.assertEqual({p: len(some) for p, some in found.items()}, {"greenhouse": 3, "personio": 0, "workday": 3})
+        read = {platform: [len(some) for some in answers] for platform, answers in found.items()}
+        self.assertEqual(read, {"greenhouse": [0, 1], "personio": [], "workday": [1, 1]})
 
     def test_a_job_board_that_turns_a_search_away_says_nothing_and_any_other_fault_counts(self) -> None:
-        board = {"ats": "greenhouse", "slug": "acme"}
-        for why in web.Refusal:
-            fault = SourceDownError("https://a.example", why=why or web.Refusal.ODD)
-            with self.subTest(why), self.assertLogs("audit", "WARNING") as said:
-                read = audit.searched(mock.Mock(side_effect=fault), board, {})
-                self.assertEqual(read, None if why in audit.TURNED_AWAY else [])
-                self.assertIn(f"greenhouse:acme as a search reads it: {fault.why}", said.output[0])
-        self.assertEqual({str(why) for why in web.Refusal} & {*audit.TURNED_AWAY}, {*audit.TURNED_AWAY})
-        self.assertNotIn(web.Refusal.NO_ANSWER, audit.TURNED_AWAY)  # an error status is one: the address may be gone
-        with self.assertLogs("audit", "WARNING"):
-            self.assertEqual(audit.searched(mock.Mock(side_effect=KeyError("title")), board, {}), [])
+        why = web.Refusal
+        away = {why.REFUSED, why.BUSY, why.ROBOTS, why.NO_RULES, why.UNREACHED}
+        for platform, says_nothing in (("greenhouse", away), ("workday", away | {why.NO_ANSWER})):
+            for reason in {*why} - {why.NONE}:
+                light = mock.Mock(side_effect=SourceDownError("https://a.example", why=reason))
+                with self.subTest(reason, platform=platform), self.assertLogs("audit", "WARNING") as said:
+                    read = audit.searched(light, {"ats": platform, "slug": "acme"}, {})
+                    self.assertEqual(read, None if reason in says_nothing else [])
+                    self.assertIn(f"{platform}:acme as a search reads it: {reason}", said.output[0])
 
     def test_each_platform_that_a_search_reads_in_its_own_way_is_tried_that_way(self) -> None:
         from rolecrawl import ats, discover
