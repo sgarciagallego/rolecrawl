@@ -327,7 +327,7 @@ def take_note(page: Page, folder: Path, name: str) -> bytes:
         "Emulation.setDeviceMetricsOverride", width=NOTE_WIDTH, height=1000, deviceScaleFactor=SCALE, mobile=False
     )
     page.run("app.changeTheme('moonstone'); app.workspace.leftSplit.collapse(); app.workspace.rightSplit.collapse()")
-    note = json.dumps(str((card(folder, company).parent / f"{name}.md").relative_to(folder)))
+    note = json.dumps((card(folder, company).parent / f"{name}.md").relative_to(folder).as_posix())
     page.run(f"app.workspace.openLinkText({note}, '', false, {{state: {{mode: 'preview'}}}}).then(() => 1)")
     page.wait(f"Boolean(document.querySelector('.markdown-preview-view {part}'))", f"The note {name}")
     time.sleep(2)  # for the sidebars to slide away and the note to settle
