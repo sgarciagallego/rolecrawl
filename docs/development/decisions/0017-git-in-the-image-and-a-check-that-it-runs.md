@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0017. Git in the image, and a check that the image runs
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 Some faults in an image show only when it runs:
 
@@ -14,7 +14,7 @@ Some faults in an image show only when it runs:
 
 Only a check that runs the image before it is published catches them. Docker's guide has a step that runs an image between its build and its push ([test before push](https://docs.docker.com/build/ci/github-actions/test-before-push.md)).
 
-## 🎯 Decision
+## Decision
 
 We will install git, and run every image before it is published.
 
@@ -33,7 +33,7 @@ We rejected:
 
 This was checked against the [dependencies](../checklists/dependencies-and-releases.md), [fetching](../checklists/fetching.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A container finds new companies as a desktop does. The user only has to pull the new image.
 - The image grows by less than a tenth on amd64. arm64 is not measured.

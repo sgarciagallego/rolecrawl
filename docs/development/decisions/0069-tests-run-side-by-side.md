@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0069. The tests run side by side
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26.
 
-## 🧩 Context
+## Context
 
 A pull request waits for the slowest of its required checks, and so does the release after it. In four pull requests on 25 December 2026, the tests on Windows took 10 to 15 minutes. Those on Linux took 3 to 9.
 
@@ -21,7 +21,7 @@ How established projects do it:
 | `unittest` | Runs tests one after another, and has no option for more |
 | [unittest-parallel](https://pypi.org/project/unittest-parallel/) | Runs `unittest` in several processes, as a package to install |
 
-## 🎯 Decision
+## Decision
 
 **1. A script of our own runs up to four files of tests at once.** `scripts/run_tests.py` gives each file a new process, with the standard library alone. It fails when a file fails, when a process ends without a result, and when it finds no tests. The commit hook uses it, and so does CI on Python 3.12 to 3.14, macOS and Windows.
 
@@ -39,7 +39,7 @@ How established projects do it:
 | Install a package for it | Nothing is installed on macOS and Windows, which shows that rolecrawl needs nothing. The script is short |
 | Run fewer tests on a pull request | A fault that only Windows has would reach `main` |
 
-## 📈 Consequences
+## Consequences
 
 - On one computer the whole suite takes about 65 seconds, where it took 230.
 - The output of a file comes when it is done, so a run shows nothing of a test that is still going. A file that hangs is stopped after 10 minutes on macOS and Windows, and its output names the test ([CI in detail](../releases-and-ci.md#ci-in-detail)).

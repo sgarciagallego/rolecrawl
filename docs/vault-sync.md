@@ -7,7 +7,7 @@ rolecrawl reads and writes plain Markdown files, so it works with any tool that 
 
 <a id="find-your-sync-tool"></a>
 
-## 🧭 Find your sync tool
+## Find your sync tool
 
 | You sync with | What to know |
 |---|---|
@@ -34,7 +34,7 @@ You can then read the notes and move cards as on a computer. The computer that r
 
 <a id="a-vault-in-icloud-drive-or-onedrive"></a>
 
-## 📓 A vault in iCloud Drive or OneDrive
+## A vault in iCloud Drive or OneDrive
 
 Both can take a file's contents off your computer to save space, and download them again when you open it. rolecrawl sets off no such download when it looks at the board. So it cannot see a card whose note is only in the cloud.
 
@@ -57,7 +57,7 @@ A run, `init`, `calibrate` and `export` may download the notes they need. Where 
 
 <a id="syncthing"></a>
 
-## 🔁 Syncthing
+## Syncthing
 
 It [collects changes for 10 seconds](https://raw.githubusercontent.com/syncthing/docs/main/users/syncing.rst) before it sends them. A change that it did not notice waits for its full scan, once an hour.
 
@@ -65,7 +65,7 @@ When a note is changed on two devices at once, you get a second copy with `.sync
 
 <a id="a-device-that-gets-no-obsidian-folder"></a>
 
-## 🔤 A device that gets no .obsidian folder
+## A device that gets no .obsidian folder
 
 Some tools leave out hidden folders, and `.obsidian` is one. rolecrawl puts two files in it: one has the board's colours, and the other tells Obsidian that `status` is text. Without that, the board still works, but the table views show an error in place of a status.
 
@@ -88,7 +88,7 @@ With Self-hosted LiveSync, an edit made outside Obsidian that leaves a file's da
 
 <a id="what-rolecrawl-does-to-stay-out-of-the-way"></a>
 
-## 🤝 What rolecrawl does to stay out of the way
+## What rolecrawl does to stay out of the way
 
 It waits until a note has been still for three seconds, and changes one property at a time. What you type in `motivation` or under "My notes", it never touches. [Beside a sync tool](development/shared-files.md#beside-a-sync-tool) has the rest.
 

@@ -11,7 +11,7 @@
 
 <p align="center"><img src="docs/images/board.gif" alt="A recording of the board. Jobs that fit arrive in Shortlisted, and one is dragged into the To draft column. It moves to Drafting by itself, and then to Ready to apply. Then its CV and its cover letter are shown. Each card shows how well the job fits the person's skills and values, where it is, what it pays, and its advert." width="100%"></p>
 
-<p align="center"><em>The board, with made-up jobs, in <a href="https://obsidian.md">Obsidian</a>, a free app for notes.<br>The minutes that a draft takes are cut out. Here is <a href="docs/images/board.png">a still picture</a>.</em></p>
+<p align="center"><em>The board, with made-up jobs, in <a href="https://obsidian.md">Obsidian</a>, a free app for notes.<br>The minutes that a draft takes are cut out. <a href="docs/images/board.png">A still picture</a>.</em></p>
 
 <p align="center">
   rolecrawl looks for software jobs that fit you, from your own computer.<br>
@@ -20,21 +20,23 @@
 
 <p align="center"><strong><a href="#look-around-first">Try it on made-up jobs</a></strong> &nbsp;·&nbsp; <strong><a href="#quick-start">Set it up</a></strong></p>
 
+<p align="center">Free, but for the AI: <a href="#who-it-is-for">who it suits, and what it costs</a>.</p>
+
 <a id="look-around-first"></a>
 
-## 👀 Look around first
+## Look around first
 
-With uv ([step 1](#quick-start)), this takes a made-up person through every step in seconds. It needs no setup and no AI:
+This takes a made-up person through every step, without an AI. It needs [uv, installed first](docs/tutorial.md#before-you-begin):
 
 ```sh
 uvx rolecrawl demo
 ```
 
-[The tutorial](docs/tutorial.md) shows you round it, in [Obsidian](https://obsidian.md).
+[The tutorial](docs/tutorial.md) shows you round it.
 
 <a id="what-it-does-for-you"></a>
 
-## 🔎 What it does for you
+## What it does for you
 
 - **Too many adverts to read?** It reads over 1,200 company job boards, and drops the jobs that break your rules.
 - **Which ones suit you?** An AI compares the rest with your experience, and the matches become cards on your board.
@@ -44,7 +46,7 @@ uvx rolecrawl demo
 <a id="what-it-will-not-do"></a>
 <a id="disclaimer"></a>
 
-## ✋ What it will not do
+## What it will not do
 
 - **Apply for you.** You send every application yourself.
 - **Be right every time.** Read every CV and letter before you send it, as it is your own statement.
@@ -53,7 +55,7 @@ uvx rolecrawl demo
 <a id="what-leaves-your-computer"></a>
 <a id="using-it-securely"></a>
 
-## 📤 What leaves your computer
+## What leaves your computer
 
 Your files stay on it, and rolecrawl collects nothing about how you use it. It sends:
 
@@ -65,7 +67,7 @@ Your files stay on it, and rolecrawl collects nothing about how you use it. It s
 
 <a id="how-it-works"></a>
 
-## 🏗️ How it works
+## How it works
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg"><img src="docs/images/how-it-works-light.svg" alt="Six steps in two rows. Every day, by itself: rolecrawl reads adverts, your rules filter them, and the AI rates the rest. When you decide: you choose a card, the AI drafts a CV and a letter, and you apply." width="540"></picture></p>
 
@@ -73,20 +75,20 @@ Your files stay on it, and rolecrawl collects nothing about how you use it. It s
 
 <a id="who-it-is-for"></a>
 
-## 🎯 Who it is for
+## Who it is for
 
-- **The work:** software jobs, remote, hybrid or on-site. Other work is possible, [with more to set up](docs/what-it-looks-for.md#work-outside-software). The rules look for English words.
+- **The work:** software jobs, remote, hybrid or on-site. For other work, you [add the employers yourself](docs/what-it-looks-for.md#work-outside-software). The rules look for English words.
 - **The place:** jobs open to people where you live. It knows these countries: Australia, Canada, France, Germany, India, Ireland, the Netherlands, New Zealand, Poland, Portugal, Singapore, Spain, Sweden, Switzerland, the UK and the US. For another, [add it](docs/customising.md#reference-lists) before the setup.
 - **The computer:** rolecrawl runs on Linux, macOS and Windows. No person has [tried the last two](docs/known-limits.md#tested-on) yet.
 - **The cost:** rolecrawl and Obsidian are free. [The AI is yours to choose](docs/choosing-an-ai.md):
   - a plan you have, such as Claude Pro or ChatGPT Plus: usually nothing more
-  - a key, which its maker bills by use: about $0.30 to $5 for a full day
+  - a key, billed by use: about $0.30 to $5 for a full day
   - a model on your own computer: nothing, and more mistakes
 
 <a id="prerequisites"></a>
 <a id="what-you-need"></a>
 
-## 📦 What you need
+## What you need
 
 - **An AI.** Claude is the one checked on our test adverts, with a plan [from about $20 a month](https://claude.com/pricing).
 - **Obsidian 1.14 or later.**
@@ -96,7 +98,7 @@ Your files stay on it, and rolecrawl collects nothing about how you use it. It s
 
 <a id="quick-start"></a>
 
-## 🚀 Quick start
+## Quick start
 
 It takes about half an hour, in a terminal. If you have never used one, follow [Installing rolecrawl](docs/install.md), which leaves nothing out.
 
@@ -137,7 +139,7 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 
 <a id="draft-your-first-application"></a>
 
-## 📝 Draft your first application
+## Draft your first application
 
 1. **Fill in `Master CV.html`,** beside `Evidence.md`, with all you might put on a CV. [Each step is here](docs/evidence-and-master-cv.md#your-master-cv), and `rolecrawl preview` shows the result.
 2. **Start the daily run,** which also watches the board. On macOS and Windows, it can start a run at once:
@@ -151,7 +153,7 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 
 <a id="learn-more"></a>
 
-## 📚 Learn more
+## Learn more
 
 | To | Read |
 |---|---|
@@ -165,7 +167,7 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 
 <a id="getting-help"></a>
 
-## 🛟 Getting help
+## Getting help
 
 - **A bug, or a job judged wrongly:** open an [issue](https://github.com/sgarciagallego/rolecrawl/issues). Leave out your settings and anything personal.
 - **A security problem:** [report it privately](SECURITY.md).
@@ -176,12 +178,12 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 <a id="credits"></a>
 <a id="data-sources-and-terms"></a>
 
-## 🙏 Credits
+## Credits
 
 rolecrawl finds new companies for you in the [career-ops employer registry](https://github.com/career-ops-hq/career-ops/tree/main/employers), kept by its contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Most of the list it starts with comes from [`ats-company-slugs`](https://github.com/datakit457/ats-company-slugs) and [`ats-career-boards`](https://github.com/7bshiup/ats-career-boards). [Data sources](docs/data-sources.md#credits) has every credit and licence.
 
 <a id="licence"></a>
 
-## 📄 Licence
+## Licence
 
 The code is under the [MIT licence](LICENCE), with no warranty. The fonts and lists it ships [have their own](docs/data-sources.md#licences).

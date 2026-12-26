@@ -9,7 +9,7 @@ You can change this in [your own copy of the prompts](customising.md), except fo
 
 <a id="what-goes-in-the-letter"></a>
 
-## 💌 What goes in the letter
+## What goes in the letter
 
 The letter makes the case for meeting you, in this order:
 
@@ -60,7 +60,7 @@ What was left out is in the role's `Preparation` note, where "If they ask about 
 
 <a id="what-goes-on-the-cv"></a>
 
-## 📄 What goes on the CV
+## What goes on the CV
 
 A draft chooses from your master CV and puts it in order. It adds nothing that is neither there nor in `Evidence.md`:
 
@@ -79,7 +79,7 @@ Your contact details are copied as they stand, so give these in your master CV:
 
 <a id="the-limits-your-evidence-gives"></a>
 
-## 🎯 The limits your evidence gives
+## The limits your evidence gives
 
 Both documents keep to what `Evidence.md` says of a piece of work, even where your master CV passes over it:
 
@@ -96,7 +96,7 @@ Write each limit in the same bullet as the work. If one no longer holds, "My not
 
 <a id="what-a-draft-may-hold"></a>
 
-## 🔒 What a draft may hold
+## What a draft may hold
 
 An advert is written by a stranger, who could try to get something harmful into your CV. So scripts, forms and anything from another site are taken out, even when you add them yourself.
 
@@ -116,20 +116,17 @@ The PDF then gets the value and the HTML never does, whatever word in lower case
 <a id="where-the-text-comes-from"></a>
 <a id="what-is-checked"></a>
 
-## ✅ What is checked
+## What is checked
 
 Every draft is checked, also after you edit it. A new one that fails is written again, up to three times in all. Your own edit never is, so correct it and save it again.
 
 A warning is only listed under "Reread before you send", in the role's `Application` note.
 
-| What | Its checks |
-|---|---|
-| <a id="when-a-document-runs-over"></a>The number of pages, the fonts and the images | [Pages and printing](checks.md#pages-and-printing) |
-| Passwords and other `[name]` values | [Private values](checks.md#private-values) |
-| Questions about the office, your right to work, and words you banned | [Words](checks.md#words) |
-| <a id="the-claim-check"></a>Numbers, tools and years that your evidence does not have | [The claim check](checks.md#the-claim-check) |
-| Whether the letter answers the job, and gives a real reason | [What a second reading asks](checks.md#what-a-second-reading-asks) |
-| <a id="what-a-program-reads"></a>Whether an employer's program can read the PDF | [What a program reads](checks.md#what-a-program-reads) |
+<a id="when-a-document-runs-over"></a>
+<a id="the-claim-check"></a>
+<a id="what-a-program-reads"></a>
+
+[What the checks look for](checks.md) has each one: [the pages and the print](checks.md#pages-and-printing), [the claims](checks.md#the-claim-check), and [what an employer's program can read](checks.md#what-a-program-reads).
 
 ---
 

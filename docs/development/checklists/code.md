@@ -5,7 +5,7 @@ Use this for any change to Python or shell code, and to its tests. Ruff, mypy an
 
 <a id="the-code"></a>
 
-## 🐍 The code
+## The code
 
 - [ ] **It does what is needed now, in the simplest way that reads clearly,** and in the style of the code around it. No option, layer or parameter is there for a need nobody has yet.
   Source: Google, what to look for in a code review: "Encourage developers to solve the problem they know needs to be solved *now*, not the problem that the developer speculates *might* need to be solved in the future" ([Google](https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/looking-for.md)); PEP 20, "Simple is better than complex" ([PEP 20](https://raw.githubusercontent.com/python/peps/main/peps/pep-0020.rst)).
@@ -28,7 +28,7 @@ Use this for any change to Python or shell code, and to its tests. Ruff, mypy an
 
 <a id="the-tests"></a>
 
-## 🧪 The tests
+## The tests
 
 - [ ] **A test fails without the change.** Undo the change, see it fail, and put the change back. The edges are tested too: nothing, one, too many, and the wrong kind.
   Source: Google, "Will the tests actually fail when the code is broken?" ([Google](https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/looking-for.md)).

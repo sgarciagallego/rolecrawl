@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0066. A daily check of every job board platform
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25
 
-## 🧩 Context
+## Context
 
 rolecrawl reads 12 platforms and eight job feeds that other people run. Any of them can change its answer, close its robots.txt or start to refuse, with no commit here. The tests read saved answers without the network, so they go on passing. A user then finds out by missing adverts.
 
@@ -16,7 +16,7 @@ What established sources say:
 - Martin Fowler describes tests that compare an outside service with its stand-ins. "Often running just once a day is plenty", and a failure should "trigger a task" without breaking the build ([Contract test](https://martinfowler.com/bliki/ContractTest.html)).
 - Spidermon, which watches Scrapy's crawlers, checks two things after a crawl. One is the number of items ([monitors](https://raw.githubusercontent.com/scrapinghub/spidermon/master/docs/monitors.rst)). The other is the share of them with each field filled in ([field coverage](https://raw.githubusercontent.com/scrapinghub/spidermon/master/docs/howto/required-fields-coverage-validation.rst)).
 
-## 🎯 Decision
+## Decision
 
 **We will read real job boards on every platform once a day,** and every job feed, with rolecrawl's own readers. It is a new audit, `platforms`, under [the rules for the others](0015-scheduled-audits.md). It keeps one rolling issue, a finding never turns a run red, and no agent takes part. `python3 scripts/audit.py platforms` runs it by hand.
 
@@ -34,7 +34,7 @@ We rejected:
 
 This is an Ask change: it adds a workflow job and an audit. It was checked against the checklists for [code](../checklists/code.md), [fetching](../checklists/fetching.md), [dependencies and releases](../checklists/dependencies-and-releases.md), [contributing](../checklists/contributing.md) and [documentation](../checklists/documentation.md).
 
-## 📈 Consequences
+## Consequences
 
 - A platform that stops working is known within a day, by an issue that says what to check.
 - GitHub's network is not a user's. The first run from there read Breezy, which refuses some home networks. Workday refused it, and answers some home networks. `REFUSES_GITHUB` lists such platforms, and they need a reading from a person's own machine.

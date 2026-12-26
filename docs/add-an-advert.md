@@ -5,9 +5,11 @@
 
 When you find a job yourself, give rolecrawl the advert's link, on the board or on the command line. Your AI assistant rates it like any other advert, and it goes on your board even if your rules would have dropped it.
 
+With a key, you pay for that rating, and for a look at the company.
+
 <a id="from-the-board"></a>
 
-## 📋 From the board
+## From the board
 
 This needs the watcher, which `rolecrawl schedule` starts.
 
@@ -31,7 +33,7 @@ Run `rolecrawl init`, and say yes to [the newer tracker views](upgrading.md#get-
 
 <a id="from-the-command-line"></a>
 
-## 💻 From the command line
+## From the command line
 
 ```sh
 rolecrawl add https://jobs.ashbyhq.com/example/1234
@@ -50,7 +52,7 @@ It prints `added` and the path of the role's `Index` note, or `already tracked` 
 
 <a id="when-the-page-cannot-be-read"></a>
 
-## 📄 When the page cannot be read
+## When the page cannot be read
 
 Give rolecrawl the advert's text for a page that it could not read, and for these sites:
 
@@ -58,17 +60,19 @@ Give rolecrawl the advert's text for a page that it could not read, and for thes
 - SmartRecruiters, while it turns automated readers away, and the companies on Pinpoint that do the same
 - Breezy, when it refuses your network
 
+Leave out anything about you, such as a message that greets you by name. The text goes to a step that can read the web.
+
 **On the board,** paste the text into the card's note, below the properties. **On the command line,** save it to a file and give both:
 
 ```sh
 rolecrawl add --text advert.txt --company "Example Ltd" https://www.linkedin.com/jobs/view/1234
 ```
 
-Put the job's title on the first line, and the link in all the same. Leave out anything about you, such as a message that greets you by name. The text goes to a step that can read the web.
+Put the job's title on the first line, and the link in all the same.
 
 <a id="a-job-that-you-applied-for-already"></a>
 
-## 📮 A job that you applied for already
+## A job that you applied for already
 
 1. Add it [from the board](#from-the-board), as you would any other.
 2. When the card is in Shortlisted, drag it to **Applied**.
@@ -78,20 +82,20 @@ rolecrawl never changes a date that is there.
 
 <a id="what-you-get"></a>
 
-## 🎯 What you get
+## What you get
 
 The role has the same notes as any other. If a run would have left it out, "Your rules" at the top of its `Index` says for what.
 
 Open the fold below that table for the setting behind each rule. That can show you [a rule that is too strict](what-it-looks-for.md#job-titles-and-words).
 
-Each advert costs one rating and one look at the company. `max_calls_per_day` and `monthly_budget` count these, and the limits for a run do not.
+`max_calls_per_day` and `monthly_budget` count what each advert costs, and the limits for a run do not.
 
 When the AI is out of reach, the card waits in To add, and is tried again by itself. On the command line, run the command again later.
 
 <a id="review-a-role-again"></a>
 <a id="have-an-advert-reviewed-again"></a>
 
-## 🔁 Have an advert reviewed again
+## Have an advert reviewed again
 
 A run rates each advert once, and again only when its text changes. After you change your evidence, add the advert yourself:
 
@@ -103,7 +107,7 @@ The run note has the link of each one under "Worth knowing" or "Turned down by t
 
 If its page is closed or cannot be read, [give the advert's text](#when-the-page-cannot-be-read) too.
 
-**A role that is on your board** is not rated again. Correct `skills` or `values` in its `Index` yourself.
+**A role that is on your board is not rated again.** Correct `skills` or `values` in its `Index` yourself.
 
 **A role in `Archive/`** comes back with `rolecrawl restore "<Company>"`.
 

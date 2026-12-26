@@ -1,17 +1,17 @@
 <!-- Diátaxis: explanation -->
 # 0015. Scheduled audits
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 Some drift comes with no commit. A link breaks, a setting is changed on GitHub, or the model behind an alias moves. Other drift builds up over many changes that each look fine, such as a limit that nobody lowers. A check that runs on each change cannot see either kind.
 
 What limits the design is that one person maintains the project. Findings must be few, and each must say what to do.
 
-## 🎯 Decision
+## Decision
 
 We will give each kind of drift one home:
 
@@ -49,7 +49,7 @@ We rejected:
 - **A licence scan on a timer.** A release's licence does not change, so it is checked when a pin moves.
 - **Fedora's versions read by machine.** Its package API can list a build that is still in testing.
 
-## 📈 Consequences
+## Consequences
 
 - Drift ends in an issue assigned to the maintainer. That takes up to a week for the repository's settings and the dependencies, and about a month for links and limits.
 - The maintainer has up to four rolling issues and one quarterly issue to read. Quarterly is a judgement: no source gives a figure for a project with one maintainer.

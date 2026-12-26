@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0060. The look of the README and the guides
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25. Changed in part by [0063](0063-no-next-link-at-the-end-of-a-guide.md): the line at the end leads back to the contents, and no longer says where to go next.
 
-## 🧩 Context
+## Context
 
 The README said everything a newcomer needs, in one column of equal sections. Its mark, its name and its slogan stood at the left, one under the other. A visitor who asked "what will it not do?" or "what leaves my computer?" had to find the answer inside a list about something else. Nothing showed how the parts fit together.
 
@@ -19,7 +19,7 @@ What the places that show these pages allow:
 
 Three READMEs were read for their layout alone: [uv](https://github.com/astral-sh/uv), [Atuin](https://github.com/atuinsh/atuin) and [career-ops](https://github.com/career-ops-hq/career-ops). All three centre their pictures, and give one for light and one for dark. Two open with a centred name, a line and links, before the text begins at the left.
 
-## 🎯 Decision
+## Decision
 
 **We will centre the opening of the README, and put its parts in the order a visitor asks.** The opening is the wordmark, the slogan, links, the recording, what rolecrawl is, and two ways to go on. Then it says how to try it, what it does, what it will not do, what leaves the computer and how it works. The install comes after.
 
@@ -45,7 +45,7 @@ We rejected:
 
 This is an Ask change: it changes a convention. It was checked against the [code](../checklists/code.md), [documentation](../checklists/documentation.md), [dependencies and releases](../checklists/dependencies-and-releases.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A visitor meets the limits and the privacy of rolecrawl before the install.
 - Every anchor still works, and a user has nothing to do.

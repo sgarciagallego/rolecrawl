@@ -16,7 +16,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 
 <a id="commands-to-start-with"></a>
 
-## 🚀 Commands to start with
+## Commands to start with
 
 | Command | What it does |
 |---|---|
@@ -33,19 +33,23 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 | `rolecrawl run --discover` | Looks for new companies afterwards, even when that is not due |
 | `rolecrawl run --no-discover` | Does not look for new companies. A run takes one of these two |
 | `rolecrawl run --no-review` | Lists the adverts that your AI assistant would review, and stops there |
-| `rolecrawl run --dry-run --limit 5` | Reviews five adverts and writes nothing. `--limit` takes a whole number from 1 |
+| `rolecrawl run --dry-run --limit 5` | Has the AI rate five adverts, which can cost money, and adds none to the board |
 | `rolecrawl run --from <file>` | Uses the adverts that an earlier run saved. `--from -` reads them from stdin |
 | `rolecrawl schedule` | Runs rolecrawl at your `run_days` and `run_times`, and keeps the watcher going |
 | `rolecrawl schedule --show` | Says when it runs, and whether anything watches the board |
 | `rolecrawl schedule --off` | Stops both |
 
-### More on demo
+<a id="more-on-demo"></a>
+
+### demo in detail
 
 It needs no setup and no AI, downloads nothing, and reads none of your files. [Try rolecrawl on made-up adverts](tutorial.md) goes through it with you.
 
 What it makes goes into a new folder, `~/rolecrawl-demo`, or `/documents/rolecrawl-demo` in a container. It stops if that is there already.
 
-### More on init
+<a id="more-on-init"></a>
+
+### init in detail
 
 The first setup asks six questions, and a seventh when Claude Code is not the only AI that is ready. `back` goes to the question before.
 
@@ -55,7 +59,9 @@ With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The firs
 
 A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
 
-### More on init --from
+<a id="more-on-init---from"></a>
+
+### init --from in detail
 
 It reads a Word (`.docx`), OpenDocument (`.odt`), PDF, HTML or text file, without the AI. Word reads best. A PDF needs `pdftotext`, and one in two columns can come out in an odd order.
 
@@ -63,7 +69,9 @@ It leaves out what looks like your email address, phone number and street, so re
 
 In a container, put the file in `profile/` first, and give its name alone.
 
-### More on init --defaults
+<a id="more-on-init---defaults"></a>
+
+### init --defaults in detail
 
 Every setting takes its default, and nothing is scheduled. The name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
 
@@ -71,19 +79,23 @@ It never gives [older roles the same headings](older-roles.md), also with `--for
 
 Without `search_terms` in `config.toml`, it searches for your job titles. If you take hybrid or on-site work and have no `commutable`, it uses the town in `home`. When it has neither, it stops and says what to add.
 
-### More on run
+<a id="more-on-run"></a>
+
+### run in detail
 
 Only a full run looks for new companies, once your board is up to date. One with `--no-review`, `--dry-run` or `--from` never does.
 
 The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. With `--from`, it does not check the network first.
 
-### More on schedule
+<a id="more-on-schedule"></a>
+
+### schedule in detail
 
 [Running rolecrawl](operations.md#schedule-it) has the steps for each system. On Linux without systemd, it prints lines for `crontab -e` instead, and `--off` says to remove them. From a copy that will not last, such as one that `uvx` started, it schedules nothing and says how to keep rolecrawl.
 
 <a id="commands-for-every-day"></a>
 
-## 🚸 Commands for every day
+## Commands for every day
 
 | Command | What it does |
 |---|---|
@@ -102,7 +114,9 @@ The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. 
 
 `"Acme"` stands for a company's name, or any part of the role's folder name that no other role has.
 
-### More on status
+<a id="more-on-status"></a>
+
+### status in detail
 
 It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now. What it cannot find out is "not known", and it does not wait for a vault that takes over five seconds to answer.
 
@@ -112,7 +126,9 @@ Any other command stops when it needs such a list. A run or a watcher that the s
 
 On Linux it reads the timer's files, so it does not see a timer that is enabled but stopped. `rolecrawl doctor` does.
 
-### More on doctor
+<a id="more-on-doctor"></a>
+
+### doctor in detail
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
@@ -120,7 +136,9 @@ It changes none of your files and asks the AI nothing. So it can say that you ar
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 
-### More on why
+<a id="more-on-why"></a>
+
+### why in detail
 
 Words of the job's title after the company pick out one advert: `rolecrawl why "Acme frontend"`. It looks in your tracker and its archive, the bin, the AI's verdicts, and the adverts of the last `keep_run_files_days`.
 
@@ -128,7 +146,9 @@ A dropped advert is held to your settings as they are now, so ask again after a 
 
 It changes nothing and asks the AI nothing. In a terminal a list ends after 25 adverts, and a pipe gets them all. When it knows nothing of an advert, it says where it looked, and the exit code is 1.
 
-### More on draft
+<a id="more-on-draft"></a>
+
+### draft in detail
 
 It stops when the role has no advert, the AI is out of reach or your master CV is still the template. The card then stays where it is. If you move the card as the draft starts, it asks you to run it again.
 
@@ -166,7 +186,7 @@ The role's `Index` note says what a run would have done:
 
 <a id="commands-for-when-you-need-them"></a>
 
-## 🧰 Commands for when you need them
+## Commands for when you need them
 
 | Command | What it does |
 |---|---|
@@ -183,19 +203,23 @@ The role's `Index` note says what a run would have done:
 | `rolecrawl export --output FILE` | Writes the CSV to a file, whose name must end in `.csv`. `--output -` is stdout |
 | `rolecrawl calibrate` | Compares the AI's ratings with [what you decided](look-back.md#compare-the-ratings-with-your-decisions). It writes nothing |
 
-### More on preview
+<a id="more-on-preview"></a>
+
+### preview in detail
 
 It uses neither the AI nor the network, and changes nothing of yours. Until you fill in your master CV, it prints an invented person's. A value from `secrets_file` shows as its name, such as `[password]`.
 
 With no screen, as over SSH, or with nobody at a terminal, it only says where the PDFs are. The exit code is 1 when no draft could be made from this master CV ([See how it looks](your-cv.md#see-how-it-looks)).
 
-### More on check --claims
+<a id="more-on-check---claims"></a>
+
+### check --claims in detail
 
 It holds every number and tool to your evidence file and your `claim_rules`. It also reads the years given to one skill, and how a letter's opening gives your years. The pages, `doc_bans` and the prose check are left out.
 
 <a id="commands-that-start-by-themselves"></a>
 
-## 🔄 Commands that start by themselves
+## Commands that start by themselves
 
 The schedule starts `watch`, a run starts `discover` when it is due, and `init` offers what `tracker` and `migrate` do.
 
@@ -207,22 +231,26 @@ The schedule starts `watch`, a run starts `discover` when it is due, and `init` 
 | `rolecrawl discover` | Looks for new companies, and adds their job boards to your list. Never during a run |
 | `rolecrawl discover --dry-run` | Lists the job boards that it would add |
 | `rolecrawl collect` | Counts today's adverts on every job board, and saves none |
-| `rolecrawl tracker` | Writes the tracker's views, colours, property types and `Status values.md` again, over any change of yours |
+| `rolecrawl tracker` | Writes the views, property types and `Status values.md` again, over your changes. Colours that you changed stay |
 | `rolecrawl tracker --dry-run` | Lists those files, and writes none |
 | `rolecrawl migrate` | Lists the notes in the oldest layout, one file a role, that would move into folders. So does `--dry-run` |
 | `rolecrawl migrate --apply` | Moves them |
 
-### More on watch --once
+<a id="more-on-watch---once"></a>
+
+### watch --once in detail
 
 It leaves whatever must wait a while first. That is a card you add, a card you moved back or into Applied or Not applying, and anything for the bin. It says which cards it left.
 
-### More on collect
+<a id="more-on-collect"></a>
+
+### collect in detail
 
 It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer, or when their silence leaves it with no advert.
 
 <a id="options-for-every-command"></a>
 
-## 🎯 Options for every command
+## Options for every command
 
 Put these before or after the command.
 
@@ -234,7 +262,7 @@ Put these before or after the command.
 
 <a id="short-options"></a>
 
-## 🔡 Short options
+## Short options
 
 <!-- Written from src/rolecrawl/names.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -285,7 +313,7 @@ These have no letter:
 
 <a id="output-and-exit-codes"></a>
 
-## 🚦 Output and exit codes
+## Output and exit codes
 
 A command's result goes to standard output (stdout). Everything else goes to standard error (stderr): progress, questions, warnings and errors. A scheduled run sends both to `pipeline.log`.
 
@@ -327,7 +355,7 @@ A pipe or a file gets no colour. There, a line that starts with one of those mar
 
 <a id="in-a-script"></a>
 
-## 📜 In a script
+## In a script
 
 Use an option's full name there, as it explains itself.
 
@@ -343,7 +371,7 @@ Use an option's full name there, as it explains itself.
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
 
-## 🧾 The status as JSON
+## The status as JSON
 
 `rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones may come, so let a script pass over what it does not know.
 
@@ -367,7 +395,7 @@ A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without set
 
 <a id="names"></a>
 
-## 🔤 Names
+## Names
 
 <!-- Written from src/rolecrawl/names.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -390,7 +418,7 @@ Each action has one name on the board and on the command line, so the words you 
 
 <a id="environment-variables"></a>
 
-## 🌱 Environment variables
+## Environment variables
 
 An option of a command wins over the setting it matches, as `--limit` does over `max_reviews_per_run`. Where you see "any value", what you set it to does not matter.
 
@@ -449,7 +477,7 @@ rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `
 
 <a id="deprecated-commands"></a>
 
-## 🍂 Deprecated commands
+## Deprecated commands
 
 A deprecated command works until the release that removes it, and says each time what to type instead. No command is deprecated at present.
 

@@ -5,7 +5,7 @@ Read this before writing or changing anything a user or contributor reads: the R
 
 <a id="four-kinds-of-page"></a>
 
-## 🧭 Four kinds of page
+## Four kinds of page
 
 Pages follow [Diátaxis](https://diataxis.fr/_sources/index.rst.txt), which sorts documentation by what the reader needs at that moment:
 
@@ -22,7 +22,7 @@ Pages follow [Diátaxis](https://diataxis.fr/_sources/index.rst.txt), which sort
 
 <a id="what-every-change-owes"></a>
 
-## 🧾 What every change owes
+## What every change owes
 
 This is part of the definition of done for Show and Ask changes ([Workflow](workflow.md#definitions-of-done)):
 
@@ -37,7 +37,7 @@ This is part of the definition of done for Show and Ask changes ([Workflow](work
 
 <a id="where-a-change-goes"></a>
 
-## 📍 Where a change goes
+## Where a change goes
 
 A new feature becomes part of the pages that exist, so that a reader meets it where they look for it. This holds for the pages for users and for developers alike.
 
@@ -52,7 +52,7 @@ Steps 1, 3 and 6 are project rules. No test can judge them, so the reviewer read
 
 <a id="style"></a>
 
-## 📝 Style
+## Style
 
 Write after the GOV.UK content design guidance and style guide, which set plain British English. Use the Google developer documentation style guide for technical conventions: code, commands and placeholders. Where they disagree, as on spelling, GOV.UK wins.
 
@@ -75,7 +75,7 @@ These rules cover the README, every page in `docs/`, `CONTRIBUTING.md`, `SECURIT
 
 <a id="pages-that-people-can-scan"></a>
 
-## 🔎 Pages that people can scan
+## Pages that people can scan
 
 Someone opens a guide with one question, and looks for the answer without reading the rest. So a guide has only what a person wants to do or to know. [Decision 0062](decisions/0062-guides-that-people-can-scan.md) says why.
 
@@ -98,7 +98,9 @@ A code block does not count, and a code span is one word. The figures are our ow
 
 No test can judge these:
 
-- **The first sentence of a page, and of a part, gives the answer.** The most common case comes first.
+- **The first sentence of a page, and of a part, gives the answer.** The most common case comes first. In a study of 120 people, the first screen got 57% of the time spent on a page ([scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/)).
+- **What is bold can be read alone, and is still true.** "**A role that is on your board** is not rated again" says the opposite to someone who reads the bold words only.
+- **A figure has its unit where it stands.** People go straight to a part, and miss what the top of the page says of them all.
 - **A rare case is folded, or on another page.** The line that opens it is the reader's own question.
 - **How the program works inside is for contributors.** It goes on a page here in `development/`, or nowhere when the code says it. These pages need only headings that can be found.
 - **The AI is "your AI assistant" the first time on a page, then "the AI".** Write "Claude", "Claude Code" or "Anthropic" only where it is true of Claude alone, such as its sign-in or its price. A part about one AI names it in the heading. Where others have an equal, it stands beside it.
@@ -107,13 +109,15 @@ A test counts the words of each guide. No page is let off. When one grows past t
 
 <a id="steps-that-stand-on-their-own"></a>
 
-## 👣 Steps that stand on their own
+## Steps that stand on their own
 
 Someone who follows a guide has it open beside the program, and does what it says. Each trip to another page costs them their place. So a guide holds what its steps need, and [decision 0083](decisions/0083-guides-that-stand-on-their-own.md) says why.
 
 | Rule | In a guide |
 |---|---|
 | **What a task needs stands right before its steps** | What it is, where it is or how to get it, and how to check it. Home Assistant: "Keep that context close to the instruction" ([topic-based authoring](https://raw.githubusercontent.com/home-assistant/developers.home-assistant/master/docs/documenting/topic-based-authoring.md)) |
+| **A cost, a warning or a need stands before the command** | "If one of today's times has passed, a run starts at once" goes above the code that starts it. Studies support keeping the two close together ([58 comparisons](https://eric.ed.gov/?id=EJ1186641), [50 studies](https://eric.ed.gov/?id=EJ747512)). That it comes first is our own judgement, for whoever copies the code before reading on |
+| **The way without code comes first** | Where a file has marks or code in it, begin with the way that a person who never saw code can take |
 | **A step says where, then what to do, then what you see** | "In Obsidian, open `Tracker`. The board has your matches under Shortlisted." The last part can go when the next step shows it. Google: "State the action first and the result second" ([procedures](https://developers.google.com/style/procedures.md.txt)) |
 | **A file is named with its place** | The first part of a how-to that names `config.toml`, `Evidence.md` or `Master CV.html` says where it is, for each system. A test checks |
 | **A place, a need or a check may be repeated** | In the same words each time. A whole procedure is written once, and linked. Write the Docs: "Accept (some) Repetition In Documentation" ([documentation principles](https://raw.githubusercontent.com/writethedocs/www/master/docs/guide/writing/docs-principles.rst)) |
@@ -133,7 +137,7 @@ What nobody has tried, and what rolecrawl cannot do, goes in [Known limits](../k
 
 <a id="how-the-pages-look"></a>
 
-## 🎨 How the pages look
+## How the pages look
 
 The pages that people read look like one set, so a reader finds the same thing in the same place. [Decision 0060](decisions/0060-the-look-of-the-readme-and-the-guides.md) says why.
 
@@ -207,37 +211,41 @@ A picture helps where words are slow: what a screen looks like, where to type, o
 
 <a id="accessibility"></a>
 
-## 👀 Accessibility
+## Accessibility
 
 After [WCAG 2.2](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json):
 
 - **Link text says where it goes:** 'see [Settings](../configuration.md)', never 'click here'. WCAG 2.4.4 Link Purpose; GOV.UK, [add links](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/): "make it descriptive and avoid generic text like 'click here' or 'more'".
 - **Every image has alt text** that says what the image shows. WCAG 1.1.1 Non-text Content.
 - **Headings go in order,** one `#` per page, then `##`, then `###`, with no level skipped, and each heading says what its section is about. WCAG 1.3.1 Info and Relationships, 2.4.6 Headings and Labels.
-- **No meaning is carried by colour or an emoji alone.** WCAG 1.4.1 "Use of Color". An emoji in a heading is decoration; the words must make sense without it.
+- **No meaning is carried by colour or an emoji alone.** WCAG 1.4.1 "Use of Color".
 
-### Emojis in headings
+<a id="emojis-in-headings"></a>
 
-Each `##` heading has one emoji before its words, and no other heading has any. Above it goes an anchor with the address it has without the emoji:
+### Headings and their addresses
 
-```markdown
-<a id="quick-start"></a>
+A heading is words alone, with no emoji. A screen reader says an emoji's name before the words, so "🧾 Fill in your evidence" is heard as "receipt Fill in your evidence".
 
-## 🚀 Quick start
-```
+Most people who use a screen reader go through a long page by its headings ([WebAIM's survey](https://webaim.org/projects/screenreadersurvey10/)).
 
-- **Link to the plain address,** `#quick-start`. GitHub deletes the emoji but keeps the space after it, so the heading's own address is `#-quick-start` ([its filter](https://raw.githubusercontent.com/gjtorikian/html-pipeline/v2.14.3/lib/html/pipeline/toc_filter.rb)).
-- **Never remove an anchor.** Released versions print some of these addresses, such as `docs/commands.md`.
-- **Use a single character that is drawn as an emoji by default.** Some emojis are several characters, and leave an invisible one in the address. The README may use five of them, because the anchor above each one keeps its links working.
-- **One meaning, one emoji,** the same one on every page where it can be.
+- **A new heading needs no anchor,** as GitHub makes its address from the words: `## Quick start` is `#quick-start`. Two kinds do, and a test asks for each. They are a part that the README links to in itself, and one that an answer in `cli.py` links to.
+- **When you change the words of a heading, keep its old address.** Put it in an anchor above, with a blank line between:
+
+  ```markdown
+  <a id="old-words"></a>
+
+  ## New words
+  ```
+
+- **Never remove an anchor.** Released versions print some of these addresses, such as `docs/commands.md`. PyPI makes no address from a heading, so the README's links need the anchors there.
 - **`AGENTS.md` and the design notes have no anchors.** Link to the whole file.
-- **These keep their own headings:** `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, GitHub's forms and templates, the prompts and templates in the package, and the notes written in the vault.
+- **These keep their own headings:** `CODE_OF_CONDUCT.md`, which others wrote, and `CHANGELOG.md`, which release-please writes.
 
-A test asks this form of every page. [Decision 0019](decisions/0019-documentation-that-stands-on-its-own.md) says why.
+A test looks for emojis in the headings of every other page. [Decision 0086](decisions/0086-headings-without-emojis.md) says why.
 
 <a id="names"></a>
 
-## 🔤 Names
+## Names
 
 Give one thing one name: on the board, on the command line, in messages and in the docs. `names.py` holds each name used in more than one place, once. That is its status, property key, label, command, option, result word and alert. A name with one use stays where it is used. Build the tracker file, the help, the messages and [Names](../commands.md#names) in the reference from it, or test them against it.
 
@@ -276,7 +284,7 @@ The tests cover the names in `names.py`. Check other text against this section y
 
 <a id="the-readme-and-contributor-pages"></a>
 
-## 🤝 The README and contributor pages
+## The README and contributor pages
 
 - **The README** says what the project does, why it's useful, how to get started, where to get help and who maintains it ([GitHub, about READMEs](https://docs.github.com/api/article/body?pathname=/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)). With the pages it links to, it covers how to install, start and use rolecrawl. It also says how to use it securely (OpenSSF Best Practices `documentation_basics`, [criteria](https://raw.githubusercontent.com/coreinfrastructure/best-practices-badge/main/docs/criteria.md)).
 - **Contributor pages** are GitHub's community health files ([GitHub](https://docs.github.com/api/article/body?pathname=/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)): `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, the issue forms and the pull request template. The contributing guide follows the Good Docs Project's [contributing guide template](https://gitlab.com/tgdp/templates/-/raw/main/contributing-guide/guide_contributing-guide.md) where its sections apply. Those are welcome, ground rules, before you start, environment setup and contribution workflow.
@@ -286,7 +294,7 @@ The tests cover the names in `names.py`. Check other text against this section y
 
 <a id="the-mark"></a>
 
-## 🐦 The mark
+## The mark
 
 rolecrawl's mark is a heron: the bird that lets nearly everything pass, and waits for the one worth taking. Its head and neck also draw an r. It is one drawing in one colour, blaze orange `#E04B00` ([decision 0061](decisions/0061-the-mark-is-a-heron.md)). [Decision 0047](decisions/0047-a-mark-for-rolecrawl.md) says where it is shown, and why nowhere else.
 
@@ -310,7 +318,7 @@ rolecrawl's mark is a heron: the bird that lets nearly everything pass, and wait
 <a id="the-picture-of-the-board"></a>
 <a id="the-pictures-of-the-board"></a>
 
-## 📸 The pictures of the board
+## The pictures of the board
 
 `docs/images/board.gif` is what a visitor to the README sees of rolecrawl. Jobs arrive, one is dragged to To draft, and its CV and letter come back. `docs/images/board.png` is the still one, linked under it. A script takes both, so that anyone can take them again when the cards, the columns or their colours change:
 
@@ -334,13 +342,13 @@ It needs Obsidian 1.14 or later, at the path you give, and ffmpeg 5.1 or later f
 
 <a id="command-help"></a>
 
-## 💻 Command help
+## Command help
 
 Each command's `--help` follows clig.dev's [help](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md) and documentation sections. It gives a one-line description, then examples first among the details. It shows the same commands and options as [Commands](../commands.md), which is the web version. An example that names a file uses a path outside the clone, such as `~/Documents/roles.csv`. A test checks every command and option in `--help` appears on that page, and every one it names exists.
 
 <a id="checks"></a>
 
-## ✅ Checks
+## Checks
 
 | Rule | Checked by |
 |---|---|

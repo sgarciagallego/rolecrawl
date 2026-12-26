@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0040. Letters that make the case
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0038](0038-letters-as-connected-prose.md) (the opening, and gaps in the letter) and of [0034](0034-examples-and-tags-in-the-letter-prompt.md) (the examples).
 
-## 🧩 Context
+## Context
 
 A letter answered what the advert wants in turn, so the strongest work got no more room than the third. It gave the reason for applying half a sentence, and seldom said what the work had to do with the job. It also had to say which of the top three wants the person lacked. In a test, 10 of 16 letters did, 16 times in all.
 
@@ -17,7 +17,7 @@ People who advise on letters say otherwise:
 
 Against that, [Adam Grant](https://adamgrant.substack.com/p/in-a-job-interview-this-is-how-to) tells of an applicant who opened with what she lacked, and got the job. It is one story.
 
-## 🎯 Decision
+## Decision
 
 - **The letter makes one case.** The opening gives who, the role and the strongest proof. That proof is then told fully, beside the fact in the advert it meets. A shorter second proof follows, then why this company, and a wish to talk.
 - **It never says what the person lacks, and never hints that they have it.** The nearest real work is given as exactly what it was. With nothing near, the want is left out. The [three exceptions](../../application-rules.md#what-the-letter-says-about-gaps) are an advert that asks, a legal requirement, and the person's own request.
@@ -77,7 +77,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking, and there is no new setting, call or dependency.
 - The letter prompt is about 540 words longer, or a quarter. The whole letters are the largest part.

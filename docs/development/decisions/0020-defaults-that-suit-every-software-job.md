@@ -1,15 +1,15 @@
 <!-- Diátaxis: explanation -->
 # 0020. Defaults that suit every software job
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. Changed in part by [0026](0026-a-rule-drops-only-what-it-is-sure-of.md), which counts a rate against the floor, and keeps a fixed-term role for someone who takes contracts. Also by [0050](0050-setup-in-six-questions.md): job titles stand in for strengths until you give them.
 
-## 🧩 Context
+## Context
 
 rolecrawl is for software jobs of any kind, in any country its sources cover. Some defaults suit one kind better than others. A feed limited to one category hides other jobs. A list of tools from one field misses an invented claim in another. Examples from one field or country fit other people less well. A rule that drops every contract advert hides them from someone who wants one. A search that `init` adds by itself is one the user never chose.
 
-## 🎯 Decision
+## Decision
 
 We will favour no specialism in a default, a list or a prompt. What differs between people is a setting. Each change takes the simplest form that does this.
 
@@ -32,7 +32,7 @@ The employment types follow Google's list for [job postings](https://developers.
 
 We rejected We Work Remotely's "All Programming" feed, because it holds only the newest 25 adverts. We also rejected a setting for each site's category: `job_titles` already says what a person wants.
 
-## 📈 Consequences
+## Consequences
 
 - **None of this is breaking.** Nobody has to do anything after upgrading. Copies of prompts and lists in `~/.config/rolecrawl/` still win, so they keep the older wording.
 - **The feeds hold more.** The four together hold many times more adverts than one. Reading them is three more requests.

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0049. Any AI can do the work
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It widens [0010](0010-remaining-threats.md), [0011](0011-claude-code-carries-only-what-rolecrawl-sends.md) and [0016](0016-claude-code-is-never-given-an-api-key.md) from Claude to every AI. It changes three rules: "Only `init` asks", how a command takes a name, and [Choosing a name](../documentation.md#choosing-a-name).
 
-## 🧩 Context
+## Context
 
 rolecrawl works with Claude only, through Claude Code or an API key. Someone who pays for ChatGPT, Gemini or Grok has to pay for a second AI. Someone who wants nothing to leave their computer can have no advert rated and no letter drafted.
 
@@ -15,7 +15,7 @@ Only `llm.py` reaches the AI, in three ways: a verdict in a fixed form, a piece 
 - **Research must keep off the sites that rolecrawl never reads.** Few AIs can be told which sites to leave alone. Some answer from memory instead of searching. DeepSeek says that what its API does not support is "silently ignored" ([Responses API](https://api-docs.deepseek.com/guides/responses_api)).
 - **Each company treats what you send in its own way.** Some train their models on it.
 
-## 🎯 Decision
+## Decision
 
 **We will let one setting, `ai_provider`, name the AI that does the work.** `research_provider` and `draft_provider` name another for one step. A model setting left empty means rolecrawl's own pick for that AI, and `draft_model` and `research_model` still follow `review_model`. A model's name never decides which AI is used. It is passed on as it is written, except for Claude's three short names, such as `sonnet`.
 
@@ -58,7 +58,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [settings](../checklists/settings.md), [personal data](../checklists/personal-data.md), [fetching](../checklists/fetching.md), [terminal output](../checklists/terminal-output.md) and [dependencies](../checklists/dependencies-and-releases.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nobody who is set up has to do anything, so it is not a breaking change. `claude_backend` keeps working for ever, as another way to write `claude-code` or `anthropic`. When both are there, `ai_provider` wins, with a warning. Updating writes nothing to `config.toml`: a new setup writes `ai_provider`, and `ai` puts it in place of the old line.
 - Someone who switches and then goes back to an older version has to take the new lines out first. The steps for going back say so.

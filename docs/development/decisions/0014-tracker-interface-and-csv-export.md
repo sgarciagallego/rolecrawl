@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0014. One reader for the tracker, and a CSV export
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 Users may want their roles in a spreadsheet, or in another place. Yet the vault is more than a place that rolecrawl writes to. It is where the user moves a card, and what rolecrawl reads to know what they decided.
 
@@ -16,7 +16,7 @@ What limits the design:
 
 Established practice warns against an interface with one real user: "duplication is far cheaper than the wrong abstraction" ([Sandi Metz](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)). But YAGNI "does not apply to effort to make the software easier to modify" ([Martin Fowler](https://martinfowler.com/bliki/Yagni.html)).
 
-## 🎯 Decision
+## Decision
 
 We will keep the vault as the only record, and export copies of it.
 
@@ -40,7 +40,7 @@ We rejected:
 - **OWASP's tab in front of a formula.** A reader cannot see it, so cannot tell that the value changed.
 - **Options for the format or the columns,** until there is a second format.
 
-## 📈 Consequences
+## Consequences
 
 - Another file format is one class and one entry in `FORMATS`, with no change to the pipeline. A destination that is not a file needs a different interface.
 - The copy is out of date as soon as a card moves.

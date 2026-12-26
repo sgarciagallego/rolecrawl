@@ -20,7 +20,7 @@ Most messages say what to do, so this page has only what needs more room than a 
 <a id="the-likeliest-problems"></a>
 <a id="start-here"></a>
 
-## 🧭 Start here
+## Start here
 
 1. **Read the last message to its end.** It names the setting, the file or the command to look at.
 2. **If there was no message, run `rolecrawl status`.** It says what needs you, and how to put it right.
@@ -47,7 +47,7 @@ Get-Content -Tail 50 $env:LOCALAPPDATA\rolecrawl\state\logs\watch.log
 
 <a id="setup-and-settings"></a>
 
-## 🔧 Setup and settings
+## Setup and settings
 
 ### Your terminal cannot find rolecrawl
 
@@ -85,7 +85,7 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 
 <a id="the-ai"></a>
 
-## 🤖 The AI
+## The AI
 
 ### The AI is signed out, or cannot be reached
 
@@ -122,7 +122,7 @@ An advert that the AI has declined twice is [not asked about again](development/
 
 <a id="runs"></a>
 
-## 📅 Runs
+## Runs
 
 ### No advert came in
 
@@ -194,7 +194,7 @@ Two others are worth a look when they last for days:
 
 <a id="cards-and-the-board"></a>
 
-## 🃏 Cards and the board
+## Cards and the board
 
 ### The board is empty
 
@@ -213,7 +213,7 @@ The watcher acts on your cards. `rolecrawl schedule --show` says whether it is a
 - **"The watcher is not answering":** the end of `watch.log` says why. If it does not, look at the free disk space, which can keep that line out.
 - **The card went back by itself:** the AI [cannot be reached](#the-ai-is-signed-out-or-cannot-be-reached), or the vault was away for a moment.
 - **You added the card yourself:** the watcher waits until nobody has changed it for 30 seconds.
-- **The plus on To add makes a card that never appears:** run `rolecrawl tracker`, and open the tracker again.
+- **The plus on To add makes a card that never appears:** run `rolecrawl tracker`, which resets its views, and open it again.
 - **You moved it on another device:** let that device sync first.
 
 ### A company was not researched again
@@ -248,7 +248,7 @@ You moved a card into **To add**, and an alert says that its advert may have clo
 
 <a id="adding-an-advert"></a>
 
-## 📥 Adding an advert
+## Adding an advert
 
 ### rolecrawl cannot read the page
 
@@ -268,7 +268,7 @@ When the message is "to a site rolecrawl never reads", do the same. LinkedIn, In
 
 <a id="drafts-and-their-checks"></a>
 
-## 📝 Drafts and their checks
+## Drafts and their checks
 
 <a id="finding-the-browser"></a>
 <a id="using-a-browser-it-cannot-find"></a>
@@ -314,7 +314,7 @@ When your evidence has the number in another form, such as "1,000" for "1.000", 
 <a id="read-a-crash-report"></a>
 <a id="report-a-problem"></a>
 
-## 🛟 Report a problem
+## Report a problem
 
 If nothing here helps, open an issue with the bug report form on the [issues page](https://github.com/sgarciagallego/rolecrawl/issues). Say what you typed, what you expected and what the message said, and paste what `rolecrawl doctor --report` prints. Leave out your settings, your CV and anything else personal.
 

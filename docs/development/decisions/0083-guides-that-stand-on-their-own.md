@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0083. Guides that stand on their own
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26.
 
-## 🧩 Context
+## Context
 
 [Decision 0062](0062-guides-that-people-can-scan.md) made the guides short enough to scan. Following one from its first step to its last was still hard, because what a step needs was often on another page:
 
@@ -26,7 +26,7 @@ Projects whose guides people praise, or that are installed as rolecrawl is, do o
 
 We also looked at ASD-STE100 Simplified Technical English, a controlled language for maintenance manuals. It settles what a sentence may mean, and has little to say about where to put what a step needs.
 
-## 🎯 Decision
+## Decision
 
 **We will write each step so that it can be done from the page it is on.** It says where, then what to do, then what the reader sees when that matters. What a task needs stands right before its steps. [Steps that stand on their own](../documentation.md#steps-that-stand-on-their-own) has the rules.
 
@@ -48,7 +48,7 @@ We rejected:
 
 This is an Ask change, as it changes a convention. It was checked against the [documentation](../checklists/documentation.md), [contributing](../checklists/contributing.md) and [code](../checklists/code.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A reader who installed rolecrawl can copy any command from a guide.
 - A place that changes has to be changed in every guide that says it. The test names each one.

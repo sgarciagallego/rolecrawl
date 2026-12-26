@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0063. No "Next" link at the end of a guide
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25. It changes one part of [0060](0060-the-look-of-the-readme-and-the-guides.md): what the last line of a guide says.
 
-## 🧩 Context
+## Context
 
 Since 0060, most guides have ended with "Next:" and a link to one other guide. A test asked for it on every page but a reference.
 
@@ -15,7 +15,7 @@ Where a next page is needed, the link came too late. Someone who chose an AI met
 
 Google's style guide for documentation says that each link is "a chance for the reader to leave the page and lose their place". It asks for a link once, "in the location where it's most useful to the reader" ([cross-references](https://developers.google.com/style/cross-references)).
 
-## 🎯 Decision
+## Decision
 
 **We will end every guide with a link to the contents, and no "Next" link.** The first line of a guide has the same link, and names the group of the page.
 
@@ -30,7 +30,7 @@ We rejected:
 
 This is an Ask change: it changes a convention. It was checked against the [documentation](../checklists/documentation.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - A guide ends when its question is answered.
 - A writer has to see where a reader needs another page, as no last line stands in for it.

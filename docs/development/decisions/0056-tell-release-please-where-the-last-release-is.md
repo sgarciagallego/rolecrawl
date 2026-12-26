@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0056. Tell release-please where the last release is
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24.
 
-## 🧩 Context
+## Context
 
 A co-author line was taken out of 16 commit messages on `main` on 24 December 2026. No file, author or date changed. A commit's ID covers its message and the commit before it. So every commit from the first of those onwards got a new ID, 79 in all.
 
@@ -15,7 +15,7 @@ release-please finds the last release by its commit, and gathers the changes mad
 
 Its documentation has a setting for this. `last-release-sha` lets you "manually set the commit sha release-please will use from which to gather commits for the current release". It is "never ignored: remove/change it once a good release PR is merged" ([manifest releaser](https://github.com/googleapis/release-please/blob/main/docs/manifest-releaser.md#configfile)).
 
-## 🎯 Decision
+## Decision
 
 **We will set `last-release-sha` in `release-please-config.json` to the commit on `main` that made 5.14.0, and take it out after the next release.** What to do in such a case is in [Releases and CI](../releases-and-ci.md#releases).
 
@@ -26,7 +26,7 @@ We rejected two other ways:
 
 This was checked against the [dependencies, workflows and releases](../checklists/dependencies-and-releases.md), [documentation](../checklists/documentation.md) and [contributing](../checklists/contributing.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - The next release lists only what changed since 5.14.0, with the right version.
 - Someone has to take the setting out after that release. Left in, it does nothing while the newest release is on `main`, and misleads whoever reads it.

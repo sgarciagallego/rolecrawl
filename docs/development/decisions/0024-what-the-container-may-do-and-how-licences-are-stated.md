@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0024. What the container may do, and how licences are stated
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 **Rights.** On a server, rolecrawl runs in one container. It prints CVs and letters with Chromium, whose own sandbox cannot start there. So the container is the only boundary around a browser that opens pages made from adverts and Claude's answers. Docker advises users "to remove all capabilities except those explicitly required for their processes" ([Docker Engine security](https://docs.docker.com/engine/security.md)).
 
@@ -16,7 +16,7 @@ Accepted, 2026-12-22
 - The package's `License-Expression` applies to the file that holds it, "not the project overall" ([core metadata](https://packaging.python.org/en/latest/_sources/specifications/core-metadata.rst.txt)).
 - An image's `licenses` label names the licences "under which contained software is distributed" ([OCI annotations](https://raw.githubusercontent.com/opencontainers/image-spec/main/annotations.md)).
 
-## 🎯 Decision
+## Decision
 
 We will give the container only what a run needs, and state the licence of everything we publish.
 
@@ -41,7 +41,7 @@ We rejected:
 
 This was checked against the [dependencies](../checklists/dependencies-and-releases.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - **None of this is breaking.** A `compose.yaml` copied earlier keeps working without the limits. To have them, a user copies four lines.
 - **A program that starts others without end is stopped** before it takes the whole server.

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0067. One format for every note
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-25
 
-## 🧩 Context
+## Context
 
 A person reads dozens of role notes, and opens each with a question. Do I want this job? Is it ready to send? What will they ask me? Today the answer is hard to find:
 
@@ -26,7 +26,7 @@ What the research says:
 
 None of these studies tested notes about jobs. Obsidian shows tables, tick boxes and folded callouts without a plugin ([Obsidian](https://help.obsidian.md/callouts)).
 
-## 🎯 Decision
+## Decision
 
 **We will give every note fixed headings, in a fixed order.** The code writes the headings and the rows of each table. The AI fills them in and never adds one. A heading with nothing under it stays, and says "Not found", "Not given" or "None".
 
@@ -74,7 +74,7 @@ We rejected:
 
 This is an Ask change: it changes prompts and the schemas an AI answers in. It was checked against the checklists for [the board](../checklists/board.md), [vault writes](../checklists/vault-writes.md), [prompts](../checklists/prompts.md), [applications](../checklists/applications.md), [code](../checklists/code.md), [personal data](../checklists/personal-data.md) and [documentation](../checklists/documentation.md).
 
-## 📈 Consequences
+## Consequences
 
 - With the new format all 29 questions have an answer in both roles. Half of the answers come within 110 words, and the last after 415. These count words, and not the time a person takes.
 - The review, research and drafting prompts and their schemas change, so each owes a golden run. Drafting reads what the research prepared, so letters are compared before and after.

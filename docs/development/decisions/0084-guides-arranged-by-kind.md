@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0084. Guides arranged by kind
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26.
 
-## 🧩 Context
+## Context
 
 [Decision 0083](0083-guides-that-stand-on-their-own.md) put what a step needs on the page of the step. It left open whether someone finds that page ([#559](https://github.com/sgarciagallego/rolecrawl/issues/559)).
 
@@ -25,7 +25,7 @@ Most projects that we looked at keep the two kinds apart:
 
 The number of pages was not the trouble. We have 37, and uv and borgmatic have more.
 
-## 🎯 Decision
+## Decision
 
 **We will follow uv: guides first, then pages that explain, then pages to look things up in.** The guides keep their groups by what the reader is doing. "Understand it" is uv's Concepts, and "Look it up" its Reference. What is sent, the sources and the limits are reference pages that stand in "Understand it", as people read them to know rolecrawl. [The contents page](../documentation.md#the-contents-page) has the rules, and a test holds the groups to them.
 
@@ -45,7 +45,7 @@ We rejected:
 
 This is an Ask change, as it changes a convention. It was checked against the [documentation](../checklists/documentation.md), [contributing](../checklists/contributing.md) and [code](../checklists/code.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 What fresh agents found on the first page they opened, under the same rules:
 

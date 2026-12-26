@@ -5,7 +5,7 @@ Use this for a new command or option, and for any change to what a command print
 
 <a id="a-command"></a>
 
-## 🔧 A command
+## A command
 
 - [ ] **A new command is a `main()` listed in `COMMANDS` in `cli.py`, and in the group of `GROUPS` where someone would look for it.** `--help` shows the groups in that order. Another command is started with `files.command()`, never by path to `./rolecrawl`.
   Source: project rule, AGENTS.md's Conventions; clig.dev, "Display the most common flags and commands at the start of the help text" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
@@ -36,7 +36,7 @@ Use this for a new command or option, and for any change to what a command print
 
 <a id="output"></a>
 
-## 💻 Output
+## Output
 
 - [ ] **Everything a person reads goes through `ui.py`.** No raw ANSI codes.
   Source: project rule, AGENTS.md's Conventions.
@@ -59,7 +59,7 @@ Use this for a new command or option, and for any change to what a command print
 
 <a id="errors"></a>
 
-## 🚨 Errors
+## Errors
 
 - [ ] **A command stops with `sys.exit("message")`,** which `cli.py` shows as an error and turns into exit code 1.
   Source: project rule, AGENTS.md's Conventions; clig.dev, "Return zero exit code on success, non-zero on failure" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
@@ -76,7 +76,7 @@ Use this for a new command or option, and for any change to what a command print
 
 <a id="questions"></a>
 
-## 💬 Questions
+## Questions
 
 - [ ] **Questions use `ui.ask` and `ui.confirm`, and follow [Questions](../terminal-output.md#questions):** short and plain, examples in the hint, the default in brackets, `[Y/n]` naming its subject.
   Source: project rule, [Terminal output and prompts](../terminal-output.md).

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0032. The tests on macOS are optional for merging
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0012](0012-linux-macos-and-windows.md).
 
-## 🧩 Context
+## Context
 
 CI runs the tests on macOS twice for each change, on the oldest and the newest Python. Both were required checks, so a pull request could not merge until a Mac had run them.
 
@@ -20,7 +20,7 @@ What GitHub documents:
 | [Troubleshooting required checks](https://docs.github.com/api/article/body?pathname=/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) | "Successful check statuses are `success`, `skipped`, and `neutral`". So a cancelled check blocks the merge |
 | [Workflow syntax](https://docs.github.com/api/article/body?pathname=/en/actions/reference/workflows-and-actions/workflow-syntax) | `timeout-minutes` is how long "to let a job run". No setting for how long a job may wait was found |
 
-## 🎯 Decision
+## Decision
 
 **1. The tests on macOS run on every change, and none waits for them.** The ruleset "Protect main" requires every other job. macOS stays a [supported system](0012-linux-macos-and-windows.md).
 
@@ -45,7 +45,7 @@ What GitHub documents:
 | `continue-on-error` on the macOS jobs | The run would pass when the tests fail there, so nothing would show it |
 | A release that waits for macOS | A security fix could wait for a Mac |
 
-## 📈 Consequences
+## Consequences
 
 **What becomes easier.** A change merges once Linux and Windows pass, whether or not a Mac is free.
 

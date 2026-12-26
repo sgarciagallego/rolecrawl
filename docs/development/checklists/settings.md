@@ -5,7 +5,7 @@ Use this for a new or changed setting, a change to a list in `src/rolecrawl/data
 
 <a id="a-new-setting"></a>
 
-## 🔧 A new setting
+## A new setting
 
 - [ ] **Anything specific to one person is a setting, never a value in the code.** Names, places, skills, rules and preferences all count.
   Source: project rule, AGENTS.md's Always and Never lists.
@@ -26,7 +26,7 @@ Use this for a new or changed setting, a change to a list in `src/rolecrawl/data
 
 <a id="what-setup-asks"></a>
 
-## 💬 What setup asks
+## What setup asks
 
 - [ ] **Someone new can answer the question where they sit.** It gives an example, a default or a list to pick from, and says when it can be left for later.
   Source: Nielsen, 5 and 6: "Avoid slips by providing helpful constraints and good defaults" ([Nielsen Norman Group](https://www.nngroup.com/articles/ten-usability-heuristics/)); WCAG 2.2, 3.3.2: "Labels or instructions are provided when content requires user input" ([WCAG 2.2 data](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json)).
@@ -37,14 +37,14 @@ Use this for a new or changed setting, a change to a list in `src/rolecrawl/data
 
 <a id="a-shipped-list"></a>
 
-## 📇 A shipped list
+## A shipped list
 
 - [ ] **An entry in `data/` suits anyone who might use rolecrawl, and can be checked.** The comment above its part says what the fields mean and where the values come from.
   Source: project rule, [Reference lists](../../customising.md#reference-lists).
 
 <a id="files-the-program-writes"></a>
 
-## 📁 Files the program writes
+## Files the program writes
 
 - [ ] **TOML is for files people edit and JSON for files the program writes.**
   Source: project convention, AGENTS.md; TOML "aims to be a minimal configuration file format that's easy to read" ([TOML](https://raw.githubusercontent.com/toml-lang/toml/main/toml.md)).
@@ -55,7 +55,7 @@ Use this for a new or changed setting, a change to a list in `src/rolecrawl/data
 
 <a id="a-breaking-change"></a>
 
-## 💥 A breaking change
+## A breaking change
 
 - [ ] **Ask the maintainer first.** A change that makes a user do something is a major version.
   Source: project rule, AGENTS.md's Ask first list; Semantic Versioning, "Major version X ... MUST be incremented if any backward incompatible changes are introduced" ([SemVer](https://raw.githubusercontent.com/semver/semver/master/semver.md)).

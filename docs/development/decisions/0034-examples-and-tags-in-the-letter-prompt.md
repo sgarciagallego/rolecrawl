@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0034. Examples and tags in the letter prompt
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. Changed in part by [0038](0038-letters-as-connected-prose.md), which rewords the four examples, and by [0040](0040-letters-that-make-the-case.md), which replaces them with three short letters.
 
-## 🧩 Context
+## Context
 
 Letters for one person can open with almost the same sentence. It happens most easily when several are drafted at the same time, because none is told how the others open.
 
@@ -13,7 +13,7 @@ The project also had no standard for how a prompt is written. Anthropic publishe
 
 The guide offers varied examples as a way to steer tone and structure. Whether they help here needed a test.
 
-## 🎯 Decision
+## Decision
 
 **The letter prompt has tagged parts, four example openings and more reasons.** Every earlier rule stays, and the answer's fields keep their names. The examples are of invented people: two with long careers, one new to the field and one changing career. The prompt says that nothing in them may appear in a letter, and that part 2 of the letter's structure sets what an opening says. The new tags join `BLOCKS` in `draft.py`, so an advert cannot open one. The prompt is about 330 words longer, most of it the examples.
 
@@ -39,7 +39,7 @@ The guide offers varied examples as a way to steer tone and structure. Whether t
 
 This was checked against the [prompts](../checklists/prompts.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking. No setting, schema or dependency changes.
 - The test does not show that letters now open less alike. Most openings still start "I'm a" or "I" and name the role early.

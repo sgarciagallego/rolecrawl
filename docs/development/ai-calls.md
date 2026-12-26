@@ -5,7 +5,7 @@ For contributors: how a call to the AI is counted, paused and stopped, and what 
 
 <a id="spend"></a>
 
-## 💰 Spend
+## Spend
 
 Each call to an AI counts towards the day's limit, `max_calls_per_day`, whichever AI it is. A review, a light research, each of the two steps of a deep research, a letter and a CV each count one. A letter or CV sent back for [a tool's years](decisions/0068-a-new-draft-is-asked-again-for-a-tools-years.md) counts one more. So does [the separate reading of a letter](drafting.md#what-only-a-new-draft-is-checked-for). So does the [short question](#when-the-ai-is-out-of-reach) that ends a pause, once for each model that answers. A call counts once, however many requests it makes inside. Only [a second try](pipeline.md#when-a-review-fails), after an answer without the form that was asked for, counts as one more. A call is counted just before it is sent, in `usage.json` in your state folder. A call refused first, by `monthly_budget` or a missing key, is not counted. Nor is a question that is too long for the AI. The same goes for a call the AI refuses before doing any work: signed out, your plan's limit, no credit, or no `claude` command. So an outage never uses up the day.
 
@@ -60,7 +60,7 @@ When Claude declines a question asked with a key, another Claude model can answe
 <a id="when-claude-is-out-of-reach"></a>
 <a id="when-the-ai-is-out-of-reach"></a>
 
-## 📵 When the AI is out of reach
+## When the AI is out of reach
 
 The AI is out of reach when no call would work, whatever it asked. You are signed out, a limit is reached, the account has no credit, the model does not exist or the computer is offline. A usage limit can last for days, and an account that is signed out stays so until you sign in. The first card that meets such a stop goes back to its column, and one alert says why. That kind of work then pauses for 30 minutes. For the day's limit of calls, all of it pauses until midnight.
 
@@ -77,7 +77,7 @@ If a card needs the AI after the pause, the watcher first asks each of those mod
 
 <a id="what-claude-code-is-given"></a>
 
-## 🤖 What Claude Code is given
+## What Claude Code is given
 
 Left alone, `claude -p` adds your own Claude Code setup to every request. That would include your CLAUDE.md files and Claude's memory of you. Giving it a system prompt of rolecrawl's own does not stop that. rolecrawl turns that off for every call it makes, the review, research and drafts alike:
 

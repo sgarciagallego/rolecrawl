@@ -5,7 +5,7 @@ Read this before changing what a command prints or asks. Everything a person rea
 
 <a id="which-stream"></a>
 
-## 🔀 Which stream
+## Which stream
 
 clig.dev's basics: "The primary output for your command should go to `stdout`" and "Log messages, errors, and so on should all be sent to `stderr`" ([clig.dev](https://clig.dev/#the-basics)).
 
@@ -22,7 +22,7 @@ The scheduled run, the watcher's daily run and the container all capture both st
 
 <a id="output"></a>
 
-## 💻 Output
+## Output
 
 | Use | Helper | Looks like |
 |---|---|---|
@@ -52,7 +52,7 @@ These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
 <a id="errors-and-exit-codes"></a>
 
-## 🚨 Errors and exit codes
+## Errors and exit codes
 
 Stop a command with `sys.exit("message")`. `cli.py` shows the message as a red ✗ line on stderr, last on screen where it's read, and exits with code 1. Write the message for a person: what's wrong, then how to fix it, such as "The salary must be a whole number, such as 60000."
 
@@ -88,7 +88,7 @@ Docstrings, comments and the pages for contributors keep `./rolecrawl`, as they 
 
 <a id="options-every-command-takes"></a>
 
-## 🔧 Options every command takes
+## Options every command takes
 
 `cli.py` takes these from anywhere on the line and passes each on as an environment variable, so a command it starts honours them too:
 
@@ -141,7 +141,7 @@ Something that is hard to undo is confirmed first, with a flag that confirms it 
 
 <a id="deprecating-a-command-or-option"></a>
 
-## 🌅 Deprecating a command or option
+## Deprecating a command or option
 
 A command or option a user may have typed into a script is an interface. Renaming one follows clig.dev's [Future-proofing](https://clig.dev/#future-proofing): "Keep changes additive where you can" and "Warn before you make a non-additive change". Here that means:
 
@@ -155,7 +155,7 @@ For a command, add it to `DEPRECATED` in `cli.py`, with what to type instead and
 
 <a id="questions"></a>
 
-## 💬 Questions
+## Questions
 
 Ask with `asking.ask`, which asks again for an answer it cannot read, and with `ui.confirm` for yes or no. A question looks like this:
 
@@ -180,7 +180,7 @@ Ask with `asking.ask`, which asks again for an answer it cannot read, and with `
 
 <a id="running-setup-again"></a>
 
-## 🔁 Running setup again
+## Running setup again
 
 A second `./rolecrawl init` keeps what is set, as `npm init` (it is "strictly additive", [npm](https://docs.npmjs.com/cli/v11/commands/npm-init/)) and [`aws configure`](https://docs.aws.amazon.com/cli/latest/reference/configure/) (Enter keeps the current value) do:
 
@@ -207,13 +207,13 @@ A setting that only the user can answer goes in one of these places, and a test 
 
 <a id="checking-a-change"></a>
 
-## ✅ Checking a change
+## Checking a change
 
 Tests use `TerminalOutput.Tty`, a `StringIO` that says it's a terminal, to check styling. A command's test captures both streams and checks its result is on stdout and nothing else is. The helpers are tested in `Streams` in `tests/test_ui.py`, and each command in its own tests. To see a change for real without touching your own settings, run it with `scripts/sandboxed.sh`.
 
 <a id="where-rolecrawl-departs-from-cligdev"></a>
 
-## 🧭 Where rolecrawl departs from clig.dev
+## Where rolecrawl departs from clig.dev
 
 The exceptions, with the reason for each:
 

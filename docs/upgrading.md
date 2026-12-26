@@ -7,7 +7,9 @@ Get the new version, run the setup again, and start the schedule again. Your set
 
 <a id="upgrade"></a>
 
-## 🔄 Upgrade
+## Upgrade
+
+When the first number of the version goes up, as from 4.x to 5.0.0, read the [release notes](../CHANGELOG.md) first. Other commands then stop until `init` has done its part.
 
 1. Get the new version:
 
@@ -24,13 +26,11 @@ Get the new version, run the setup again, and start the schedule again. Your set
    rolecrawl init
    ```
 
-3. Start the schedule on the new version:
+3. Start the schedule on the new version. On macOS and Windows, that can start a run at once:
 
    ```sh
    rolecrawl schedule
    ```
-
-When the first number of the version goes up, as from 4.x to 5.0.0, read the [release notes](../CHANGELOG.md) first. Other commands then stop until `init` has done its part.
 
 ### When `git pull` stops
 
@@ -43,7 +43,7 @@ git reset --keep origin/main
 
 <a id="what-the-setup-may-ask"></a>
 
-## 💬 What the setup may ask
+## What the setup may ask
 
 Each question is about something older or missing. If you say no, nothing changes. Views and notes are copied first, to the bin or to `backups/` in [your data folder](files.md#where-your-files-live).
 
@@ -63,13 +63,13 @@ Each question is about something older or missing. If you say no, nothing change
 
 An update can change what the board and the tables show, and yours stay as they are until you say yes.
 
+**If you changed your views, say no when `init` asks,** or if you work from the Follow up view, as both would go. To add only the field for your reason, choose `motivation` in the view's **Properties** menu.
+
 1. Run `rolecrawl init`. On a server, run `docker compose run --rm rolecrawl init`.
 2. Say yes to "Rewrite the tracker views?". The lines above it say which views you have, and what goes.
 3. Close the tracker in Obsidian, and open it again.
 
 It worked when the Open roles view has a **Status (edit)** column.
-
-**Say no if you changed your views,** or if you work from the Follow up view, as both would go. To add only the field for your reason, choose `motivation` in the view's **Properties** menu.
 
 `rolecrawl tracker` writes the views too, but without asking and without a copy.
 
@@ -94,7 +94,7 @@ A rename in your file manager would break those links. Afterwards, let your othe
 
 <a id="go-back-to-an-older-version"></a>
 
-## 🔙 Go back to an older version
+## Go back to an older version
 
 An older version stops on a setting that it does not know, so it needs your older `config.toml` too. That is in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows. The oldest version that works on macOS and Windows is 5.0.0.
 
@@ -110,7 +110,7 @@ An older version stops on a setting that it does not know, so it needs your olde
    | In a clone | `git checkout v5.13.0` |
    | On a server | Set `ROLECRAWL_IMAGE` in `.env` to that version's image, then run `docker compose pull` |
 
-5. Run `rolecrawl tracker`, or `docker compose run --rm rolecrawl tracker`, for the views of that version. If it says "not a setting", delete that line and run it again.
+5. For that version's views, over your own changes to them, run `rolecrawl tracker`, or `docker compose run --rm rolecrawl tracker`. If it says "not a setting", delete that line and repeat.
 6. Start it with `rolecrawl schedule`, or `docker compose up -d`.
 
 ### What an older version does not know
@@ -133,11 +133,13 @@ To upgrade again: `uv tool install rolecrawl@latest`, `git switch main` in a clo
 <a id="upgrading-from-an-older-version"></a>
 <a id="from-before-version-5"></a>
 
-## ⏳ From before version 5
+## From before version 5
+
+From 4.x, stop the schedule with `rolecrawl schedule --off` before you upgrade, as an older watcher could undo what `init` does.
 
 `rolecrawl init` moves what older versions kept elsewhere: settings in `config.json`, data in the project's folder, folders called `agentic-job-scout`, and older notes. It shows what it will do, and asks. A file that it would write over stays where it is, for you to sort out.
 
-From 4.x, stop the schedule with `rolecrawl schedule --off` before you upgrade, as an older watcher could undo what `init` does. Notes in the older one-file layout can also be moved with `rolecrawl migrate --apply`.
+Notes in the older one-file layout can also be moved with `rolecrawl migrate --apply`.
 
 Four things are different in 5.0.0:
 

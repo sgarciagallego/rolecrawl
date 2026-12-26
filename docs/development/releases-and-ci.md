@@ -5,7 +5,7 @@ Read this before writing a commit, changing a workflow or making a release.
 
 <a id="commit-messages"></a>
 
-## 💬 Commit messages
+## Commit messages
 
 Commits follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/) with commitlint's [`config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional) rules. `scripts/check_commit_msg.py` checks them as a commit-msg hook, and CI checks every commit in a pull request.
 
@@ -26,7 +26,7 @@ A `feat` or `fix` summary becomes a line in the changelog, so write it for someo
 
 <a id="releases"></a>
 
-## 🚢 Releases
+## Releases
 
 [release-please](https://github.com/googleapis/release-please) keeps a release pull request open, updated on every push to `main`.
 
@@ -67,7 +67,7 @@ release-please looks for the commit of the last release on `main`. When that com
 
 <a id="ci-in-detail"></a>
 
-## 🔬 CI in detail
+## CI in detail
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request. It also runs every Wednesday at 06:11 UTC, so `main` is tested when nothing has changed. A new runner image or a Python point release can break it with no commit here. A pull request merges only once every job passes, but for the tests on macOS, which [are optional](#when-the-tests-fail-on-macos). A newer push to a pull request stops its older run. No push stops a run on `main`, as GitHub marks the commit of a stopped run as failed ([decision 0072](decisions/0072-every-run-on-main-finishes.md)).
 
@@ -173,7 +173,7 @@ Anything else stops the check, naming the package, so read that package's licenc
 
 <a id="tested-on-macos-and-windows"></a>
 
-## 🧪 Tested on macOS and Windows
+## Tested on macOS and Windows
 
 Linux is tested in CI on every change, and by hand. macOS and Windows are tested in CI only. CI is the project's set of automatic checks. GitHub often has no Mac free, so a change may merge before its tests have run there. This is what CI proves, and what is still to be tried on a real machine. If you use rolecrawl on a Mac or a Windows machine, please [report](https://github.com/sgarciagallego/rolecrawl/issues) what works and what fails. When someone confirms an item on a real machine, it leaves the last column. It goes in the list under the table, with who tried it and when.
 
@@ -209,7 +209,7 @@ Tried on a real Mac or Windows machine: nothing yet.
 
 <a id="what-a-release-publishes"></a>
 
-## 📦 What a release publishes
+## What a release publishes
 
 Publishing a GitHub Release starts two workflows:
 
@@ -293,7 +293,7 @@ What a rename costs depends on where the name is stored:
 
 <a id="checks-on-the-code"></a>
 
-## ✅ Checks on the code
+## Checks on the code
 
 | Workflow | When | Checks |
 |---|---|---|
@@ -308,7 +308,7 @@ The coverage floor only goes up: raise `fail_under` in `pyproject.toml` when tes
 
 <a id="scheduled-audits"></a>
 
-## ⏰ Scheduled audits
+## Scheduled audits
 
 Some drift needs no commit: a setting changed in GitHub's interface, a workflow GitHub turned off, a score that fell. A check on each change cannot see it. So `scripts/audit.py` looks on a schedule, and `.github/workflows/audit.yml` runs it. [Decision 0015](decisions/0015-scheduled-audits.md) says why these audits and no others.
 
@@ -443,7 +443,7 @@ Each audit exits 1 when there are findings, 0 when there are none and 2 when it 
 
 <a id="the-repositorys-settings"></a>
 
-## 🔧 The repository's settings
+## The repository's settings
 
 The repository audit checks these. GitHub shows some of them only to an admin, which the job's token is not. So the maintainer checks those by hand with `--admin`, in each quarterly review. A test compares this table with the settings the script expects, so change both together.
 
@@ -465,7 +465,7 @@ The project has one maintainer, so pull requests need no approving review, and S
 
 <a id="workflow-security"></a>
 
-## 🔒 Workflow security
+## Workflow security
 
 Workflows follow [GitHub's security hardening guide](https://docs.github.com/en/actions/reference/security/secure-use), and the audits of [zizmor](https://docs.zizmor.sh/audits/):
 

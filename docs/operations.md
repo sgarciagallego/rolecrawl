@@ -8,7 +8,7 @@ One command makes rolecrawl look for jobs every day by itself, on your own compu
 <a id="running-it"></a>
 <a id="schedule-it"></a>
 
-## 📅 Schedule it
+## Schedule it
 
 To look for jobs now, type `rolecrawl run`. To have it done daily:
 
@@ -62,7 +62,7 @@ No window opens, though a program that a run starts, such as Claude Code, may sh
 
 <a id="see-that-it-runs"></a>
 
-## 💓 See that it runs
+## See that it runs
 
 `rolecrawl status` says what needs you, when the last and the next run are, and whether the watcher is at work. To find out whether the next run can work, use `rolecrawl doctor`.
 
@@ -74,7 +74,7 @@ The logs have the rest: `pipeline.log` for runs, and `watch.log` for your cards 
 
 <a id="stop-it"></a>
 
-## ✋ Stop it
+## Stop it
 
 ```sh
 rolecrawl schedule --off
@@ -84,7 +84,7 @@ This stops the daily run and the watcher, and `rolecrawl schedule` starts them a
 
 <a id="rename-or-move-the-tracker-folder"></a>
 
-## 📁 Rename or move the tracker folder
+## Rename or move the tracker folder
 
 Obsidian does not tell rolecrawl of the new place, so the board goes empty and the runs stop until you do.
 
@@ -96,7 +96,7 @@ Obsidian does not tell rolecrawl of the new place, so the board goes empty and t
 
 <a id="back-up-and-restore"></a>
 
-## 💾 Back up and restore
+## Back up and restore
 
 Your vault has the board and the notes, so back it up as you do already. Then copy these to a safe place:
 
@@ -121,7 +121,7 @@ On this computer or another:
 
 <a id="uninstall"></a>
 
-## 👋 Uninstall
+## Uninstall
 
 1. To keep your CVs and letters, copy `Roles` and `Archive` out of `Notes/Job search/`. Each has a folder for every job.
 2. Stop it with `rolecrawl schedule --off`. On macOS and Windows, this also takes the schedule off the system.
@@ -169,7 +169,7 @@ schtasks /delete /tn rolecrawl\watch /f
 
 <a id="on-another-page"></a>
 
-## 🔎 On another page
+## On another page
 
 | About | Go to |
 |---|---|

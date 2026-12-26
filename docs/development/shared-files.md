@@ -5,7 +5,7 @@ For contributors: how a run and the watcher save the same files without losing a
 
 <a id="shared-files-and-the-lock"></a>
 
-## 🔐 Shared files and the lock
+## Shared files and the lock
 
 A run and the watcher are separate programs, and both save some of the same files. They take turns through one lock on `state.lock`, in your state folder. The lock binds rolecrawl's own programs only. Obsidian and your sync tool neither take a lock on a note nor respect one. So [the watcher's own rules](board-and-watcher.md#the-watcher) do that work. It waits until a note is still, and changes a status only if it is the one it expected.
 
@@ -71,7 +71,7 @@ On Windows, an `APPDATA` or `LOCALAPPDATA` that is unset or relative is read as 
 
 <a id="what-each-saved-file-holds"></a>
 
-## 🧾 What each saved file holds
+## What each saved file holds
 
 [Files and folders](../files.md) is the short list, for users.
 
@@ -132,6 +132,6 @@ Keep this folder on a local disk. On a network file system such as NFS, the lock
 
 <a id="beside-a-sync-tool"></a>
 
-## 🔄 Beside a sync tool
+## Beside a sync tool
 
 rolecrawl is written to sit beside a sync tool. It waits until a note has been still for three seconds, and writes each new note once. It changes one property at a time, and never touches what you type in `motivation` or under "My notes" in a role's `Index`. Researching a role again does replace the text of its `Company` and `Preparation` notes. What may be yours there is folded under "Earlier research" in the same note, so keep your own remarks in My notes.

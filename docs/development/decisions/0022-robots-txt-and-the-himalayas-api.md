@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0022. A robots.txt parser of our own, and the Himalayas API on its own terms
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22
 
-## 🧩 Context
+## Context
 
 The README says that each site's robots.txt is followed as [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.txt) says. Python's `urllib.robotparser` reads the file, and what it does depends on the version. Before 3.13.14 and 3.14.5, `*` and `$` were plain characters, and the first matching line won instead of the longest. Ubuntu 24.04 and Debian 13 ship such versions. Newer ones still misread `&` and `=` beside a wildcard, a byte order mark, and a `Crawl-delay` between two names.
 
@@ -13,7 +13,7 @@ The README says that each site's robots.txt is followed as [RFC 9309](https://ww
 
 The API's terms say "Use the applicationLink for every Apply button, unchanged." rolecrawl replaces a job feed's link with the employer's own advert when it finds one.
 
-## 🎯 Decision
+## Decision
 
 **We will read robots.txt with a small module of our own,** `src/rolecrawl/robots.py`, with the standard library only. It gives the same answer on every Python. Its tests hold the RFC's own examples. The longest rule wins, and an allow wins a tie. It keeps only the rules for rolecrawl and for `*`, each once. It uses no regular expression for a site's patterns. So the worst file we could build takes under half a second and 15 MB.
 
@@ -37,7 +37,7 @@ We rejected:
 
 This was checked against the [fetching](../checklists/fetching.md), [vault writes](../checklists/vault-writes.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Some pages that an older Python let through are now left alone, and some that it refused are read.
 - An address of over 2,000 characters is refused on a site that has rules, because comparing it with every rule takes time.

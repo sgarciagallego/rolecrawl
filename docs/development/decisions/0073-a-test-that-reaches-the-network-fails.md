@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0073. A test that reaches the network fails
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-26
 
-## 🧩 Context
+## Context
 
 No test may use the network. Nothing checked it. Each test puts a stand-in on the name that the code looks up. When code moves to another module, a stand-in left on the old name replaces nothing, and the test asks the real site.
 
@@ -21,7 +21,7 @@ How established tools do this:
 | [Django](https://raw.githubusercontent.com/django/django/main/django/test/testcases.py) | A `SimpleTestCase` may not use the database. Its methods raise an `AssertionError` that names the test and says what to do | The test passes |
 | [CPython](https://raw.githubusercontent.com/python/cpython/main/Doc/library/test.rst) | A test that needs the network asks for it by name, and is skipped unless the run allows it | Nothing stops a test that forgets to ask |
 
-## 🎯 Decision
+## Decision
 
 **1. Python itself says who reaches out.** `tests/no_network.py` adds an audit hook ([PEP 578](https://raw.githubusercontent.com/python/peps/main/peps/pep-0578.rst)). Python calls it before each lookup of a host and each connection, whichever library asks. The hook may "raise an exception to abort the operation" ([Python](https://raw.githubusercontent.com/python/cpython/main/Doc/library/sys.rst)). Ours refuses every host but this computer. The error names the host, the test and the line that asked, and says what to do.
 
@@ -44,7 +44,7 @@ The test that asked for pay figures has an advert that states its pay. The stand
 | Raise an error that `except Exception` does not catch | A thread or a child process still hides it |
 | Run the tests with no network, by `unshare` | It works on Linux alone, and a caught error still passes |
 
-## 📈 Consequences
+## Consequences
 
 - A test whose stand-in is on the wrong name fails, and says which site it asked. So code can move between modules with less risk.
 - A test that needs a connection to fail uses a port that nothing listens on, from `support.closed_port`.

@@ -15,7 +15,7 @@ Where rolecrawl keeps each thing, and what you may delete. In a file's name, `<d
 
 <a id="where-your-files-live"></a>
 
-## 📁 Where your files live
+## Where your files live
 
 rolecrawl's own folder holds only the program, so you can update it or delete it and lose nothing. What is yours is in four folders:
 
@@ -42,7 +42,7 @@ Save it as UTF-8. Line endings from Windows are read the same.
 
 <a id="your-settings"></a>
 
-## 🔧 Your settings
+## Your settings
 
 In `~/.config/rolecrawl/`:
 
@@ -62,7 +62,7 @@ Two more go wherever `config.toml` says:
 
 <a id="the-key-file"></a>
 
-## 🔑 The key file
+## The key file
 
 `~/.config/rolecrawl/env` holds the key of your AI, and every command reads it when it starts. `rolecrawl init --only ai` writes it for you, or you can do it yourself:
 
@@ -86,7 +86,7 @@ A key never chooses the AI: `ai_provider`, `research_provider` and `draft_provid
 
 <a id="what-is-worth-a-backup"></a>
 
-## 💾 What is worth a backup
+## What is worth a backup
 
 In `~/.local/share/rolecrawl/`:
 
@@ -109,7 +109,7 @@ In `backups/` is what your vault held before a big change. Delete a copy when yo
 
 <a id="history-and-logs"></a>
 
-## 📜 History and logs
+## History and logs
 
 In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can let two programs write the same file at once.
 
@@ -131,12 +131,21 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | File | What it is |
 |---|---|
 | `seen.json` | Every advert already reviewed. To have one reviewed again, [add it](add-an-advert.md#review-a-role-again) |
+| `usage.json` | What your AI cost each month, and this month's calls by day |
+| `cv.json` | Where the CV is that you gave `rolecrawl init` |
+| `state.lock` | An empty file, by which a run and the watcher take turns |
+| `working/` | Which drafts, watcher and run are going on now |
+
+<details>
+<summary>What are the other files there?</summary>
+
+| File | What it is |
+|---|---|
 | `fingerprints.json` | What each reviewed advert said, to notice an edit |
 | `rated.jsonl` | The finished reviews of a run that was stopped. The next run goes on from them |
 | `cards.json` | The column that each role was last in, and what its notes held |
 | `older-notes.json` | What the AI wrote for [an older role](older-roles.md) whose notes could not be changed yet |
 | `watch.json` | The last run that the watcher started, and the work it has yet to finish |
-| `usage.json` | What your AI cost each month, and this month's calls by day |
 | `source_health.json` | Whether each job board and feed answered, with how many adverts, or why not |
 | `board_only.json` | Companies seen only on job boards, and when |
 | `direct_misses.json` | Companies whose own job board was not found. They are left for a week |
@@ -149,18 +158,17 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `bin.json` | When [the bin](undo.md#the-bin) was last emptied of what is old |
 | `status.json` | What tells this computer's lines in `Status.md` from those of another one that writes there too |
 | `notices.json` | The messages that you need to read only once, such as one about a mistake in a list |
-| `cv.json` | Where the CV is that you gave `rolecrawl init` |
 | `init_answers.json` | Your answers in a setup that has not finished, without any key. It goes once your settings are written |
 | `ai/codex/` | What Codex needs when rolecrawl starts it, such as links to your sign-in |
 | `writing/` | A note's text while it is written, in case that is cut off |
-| `state.lock` | An empty file, by which a run and the watcher take turns |
-| `working/` | Which drafts, watcher and run are going on now |
+
+</details>
 
 [What each saved file holds](development/shared-files.md#what-each-saved-file-holds) goes into each one.
 
 <a id="what-you-can-delete"></a>
 
-## 🧹 What you can delete
+## What you can delete
 
 Everything in `~/.cache/rolecrawl/`, as it is made again. Backup tools skip the folder by its `CACHEDIR.TAG`.
 
@@ -175,7 +183,7 @@ Everything in `~/.cache/rolecrawl/`, as it is made again. Backup tools skip the 
 
 <a id="in-your-vault"></a>
 
-## 📓 In your vault
+## In your vault
 
 In the folder that `tracker_folder` names:
 
@@ -206,7 +214,7 @@ The CVs and letters go to `<documents_dir>/<Company>, <Role> - <Location>/` in p
 
 <a id="how-files-are-named"></a>
 
-## 🔤 How files are named
+## How files are named
 
 | What | Its name |
 |---|---|
@@ -221,7 +229,7 @@ On Windows, a path of 260 characters or more stops the command with a message, u
 
 <a id="outside-these-folders"></a>
 
-## 🧭 Outside these folders
+## Outside these folders
 
 | File | What it is |
 |---|---|
@@ -236,7 +244,7 @@ On Windows, a path of 260 characters or more stops the command with a message, u
 
 <a id="csv-export"></a>
 
-## 📤 CSV export
+## CSV export
 
 `rolecrawl export` writes every role, one a line, as [Looking back](look-back.md) shows. With `tracker_csv_file` set, each run writes that file too. rolecrawl never reads either back.
 
@@ -286,7 +294,7 @@ The roles come in the order of their folders, those in `Archive/` last, and the 
 
 <a id="linux-macos-and-windows"></a>
 
-## 🌍 Linux, macOS and Windows
+## Linux, macOS and Windows
 
 <!-- Written from src/rolecrawl/systems.py by scripts/build_reference.py: change it there, then run that. -->
 
@@ -321,7 +329,7 @@ rolecrawl runs on Linux, macOS and Windows. Developing rolecrawl itself needs Li
 
 <a id="tested-on"></a>
 
-## 🧪 Tested on
+## Tested on
 
 The project's own tests run on all three, and only Linux has been tried by a person so far. [Known limits](known-limits.md#tested-on) has the table.
 

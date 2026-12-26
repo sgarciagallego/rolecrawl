@@ -7,7 +7,7 @@ Where rolecrawl's adverts and lists come from, how it treats each site it reads,
 
 <a id="if-you-run-a-site"></a>
 
-## 🚪 If you run a site
+## If you run a site
 
 People run rolecrawl on their own computers, for their own job search. So its requests come from many addresses, and each names itself: `rolecrawl/<version>`, with a link to the project.
 
@@ -22,7 +22,7 @@ To slow it down, give it a `Crawl-delay`, which it keeps up to 10 seconds. If so
 
 <a id="what-it-reads"></a>
 
-## 📥 What it reads
+## What it reads
 
 It reads public APIs, public feeds, and careers pages that allow it:
 
@@ -42,7 +42,7 @@ Workday, HiBob and Workable's search are read through the addresses that their o
 
 <a id="how-it-reads-a-site"></a>
 
-## 🤝 How it reads a site
+## How it reads a site
 
 - **It follows robots.txt** ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)), also where a redirect leads.
 - **It spaces its requests out,** more where a site asks. Lever and Workday get one a second.
@@ -69,7 +69,7 @@ rolecrawl is built to stay within the terms that its sources publish. If a sourc
 
 <a id="credits"></a>
 
-## 🙏 Credits
+## Credits
 
 ### Adverts
 
@@ -99,7 +99,7 @@ The career-ops registry credits three lists in turn. Two are under CC BY 4.0: AT
 
 <a id="licences"></a>
 
-## 📄 Licences
+## Licences
 
 | Part | Licence |
 |---|---|

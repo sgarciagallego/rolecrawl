@@ -7,7 +7,7 @@ The tiers are adapted from [Ship / Show / Ask](https://martinfowler.com/articles
 
 <a id="which-tier"></a>
 
-## 🚦 Which tier
+## Which tier
 
 | Tier | A change is this tier when | Examples |
 |---|---|---|
@@ -49,7 +49,7 @@ CI judges a pull request with the base branch's copy of `scripts/check_change.py
 
 <a id="definitions-of-done"></a>
 
-## ✅ Definitions of done
+## Definitions of done
 
 A definition of done is "a formal description of the state of the Increment when it meets the quality measures required for the product" ([the Scrum Guide](https://scrumguides.org/scrum-guide.html)). A change is done when every line for its tier is true.
 
@@ -81,7 +81,7 @@ Everything in Show, and:
 
 <a id="steps"></a>
 
-## 👣 Steps
+## Steps
 
 1. **Find the tier** under [Which tier](#which-tier). If it's Ask, write the design note first and wait for the maintainer to accept it. Nothing else starts until then.
 2. **Open an issue** with the "Planned change" form for Show and Ask: what changes for the user, and acceptance criteria someone else could check.
@@ -93,7 +93,7 @@ Everything in Show, and:
 
 <a id="checklists"></a>
 
-## 📋 Checklists
+## Checklists
 
 <!-- Written from scripts/areas.toml by scripts/build_reference.py: change it there, then run that. -->
 
@@ -117,7 +117,7 @@ Every file in the repository belongs to one area or more. Each area follows a re
 
 <a id="which-checklists-a-pull-request-owes"></a>
 
-## 🧾 Which checklists a pull request owes
+## Which checklists a pull request owes
 
 CI finds the areas of the changed files, and fails until the box of each one is ticked or answered. A box that does not apply stays empty and says why, after its name or on an indented line below:
 
@@ -138,7 +138,7 @@ In an agent that reads [Agent Skills](https://agentskills.io/specification.md), 
 
 <a id="when-no-standard-fits"></a>
 
-## 🔭 When no standard fits
+## When no standard fits
 
 A test fails when a tracked file has no area. When the file is of a kind the project has already, add its path to that area in `scripts/areas.toml`. For a new kind of file, tool, technology or thing a user sees, do this before you write the code:
 
@@ -153,7 +153,7 @@ A test fails when a tracked file has no area. When the file is of a kind the pro
 
 <a id="review"></a>
 
-## 🔎 Review
+## Review
 
 The author of a change cannot be its reviewer. An agent's review of an agent's work is a second reading, not an independent one, so the maintainer still reads every Ask change.
 
@@ -163,7 +163,7 @@ The author of a change cannot be its reviewer. An agent's review of an agent's w
 
 <a id="design-notes"></a>
 
-## 🎯 Design notes
+## Design notes
 
 Ask changes start with a design note. It keeps the reason for a decision in the repository, beside the code it shaped. It is in [Nygard's format](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions): title, status, context, decision, consequences. Copy [the template](decisions/template.md) to `docs/development/decisions/NNNN-short-title.md`, numbered in order. A number is never reused, and one may be skipped. The maintainer accepts it by setting its status to Accepted.
 
@@ -176,7 +176,7 @@ Ask changes start with a design note. It keeps the reason for a decision in the 
 
 <a id="keeping-the-standard"></a>
 
-## 📏 Keeping the standard
+## Keeping the standard
 
 - **A rule that must never be broken is a check,** not only a line in AGENTS.md. An instruction is followed most of the time, not every time. Claude Code's guidance: "For a rule you don't want left to Claude's judgment, use a hook, a deny rule, or a managed setting" ([Claude Code](https://code.claude.com/docs/en/best-practices.md)). [Standards](standards.md) names the check behind each standard.
 - **Each kind of drift is caught where it shows soonest, with the fewest false findings.** What a change causes is a test, a hook or a CI check. What moves with no commit is a scheduled audit. What needs judgement is the quarterly review.

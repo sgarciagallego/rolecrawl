@@ -10,7 +10,7 @@ You will see why each advert was kept or left out, what rolecrawl writes about a
 <a id="background"></a>
 <a id="who-the-demo-is-about"></a>
 
-## 💡 Who the demo is about
+## Who the demo is about
 
 Robin Example is a made-up learning designer in Cork. The employers and their adverts are made up too, but the rules, the notes, the board and the checks are the real ones.
 
@@ -18,21 +18,28 @@ No AI is asked anything. What your AI assistant would answer was saved beforehan
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
-You need:
+You type commands in a terminal. In it, install uv, which runs rolecrawl without installing it:
 
-- **Linux, macOS or Windows,** with [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs rolecrawl without installing it.
+| On | Open a terminal | Install uv |
+|---|---|---|
+| Windows | Press the `Windows` key, type "PowerShell", and press `Enter` | `winget install --id=astral-sh.uv -e`, then close PowerShell and open it again |
+| macOS | Press `Cmd`+`Space`, type "Terminal", and press `Enter` | With [uv's own installer](https://docs.astral.sh/uv/getting-started/installation/), then open a new terminal |
+| Linux | Open the app called Terminal, or Konsole on KDE | `sudo dnf install uv` on Fedora, or uv's own installer, and then a new terminal |
+
+You also need:
+
 - **[Obsidian](https://obsidian.md) 1.14 or later,** which is free and shows the board.
 - **Chrome or Chromium,** for the CV and the letter as PDFs. On macOS and Windows, Edge does too. Without one, they are web pages.
 
 <a id="steps"></a>
 
-## 👣 Steps
+## Steps
 
 ### 1. Run the demo
 
-Type this in a terminal:
+Type this in the terminal, and press `Enter`:
 
 ```sh
 uvx rolecrawl demo
@@ -55,7 +62,7 @@ After a few seconds, it has gone through five steps: read, filter, rate, track a
 ...
 ```
 
-All it made is in one new folder in your home folder, `rolecrawl-demo`.
+All it made is in one new folder, `rolecrawl-demo`. It is in your home folder, which is `C:\Users\<your name>` on Windows.
 
 ### 2. Open the board
 
@@ -96,13 +103,13 @@ Click its title, and `status` at the top says To draft. With your own details, t
 
 ### 7. Clean up
 
-Close the vault in Obsidian, then delete the folder `rolecrawl-demo`. rolecrawl wrote nothing anywhere else.
+Close the vault in Obsidian, then delete the folder `rolecrawl-demo`. rolecrawl wrote nothing anywhere else. To use it on real jobs, go on to [Installing rolecrawl](install.md).
 
 uv keeps a copy of rolecrawl, which `uv cache clean rolecrawl` deletes. The browser that made the PDFs may keep a few files where it always does.
 
 <a id="summary"></a>
 
-## 🏁 Summary
+## Summary
 
 You saw a whole run. Of eight adverts, a rule left out three. The AI rated five, and four of those went on the board.
 
@@ -110,7 +117,7 @@ Robin would now read the CV and the letter, change them and send them. rolecrawl
 
 <a id="next-steps"></a>
 
-## 📚 Next steps
+## Next steps
 
 - **[Quick start](../README.md#quick-start):** set rolecrawl up for yourself. Your ratings depend on what you have done, and on [the AI you choose](choosing-an-ai.md).
 - **[Settings](configuration.md):** find every setting, and the rules that leave an advert out.

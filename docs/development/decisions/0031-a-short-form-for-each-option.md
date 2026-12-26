@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0031. A long and a short form for each option
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0003](0003-the-command-line-follows-clig-dev.md).
 
-## 🧩 Context
+## Context
 
 Every option has a long name, such as `--dry-run`, but no rule or test keeps it so. Only `-h`, `-V`, `-q` and `-o` were short. Someone who types the same commands each day wants less to type.
 
@@ -26,7 +26,7 @@ Tools with commands of their own choose like this:
 
 Two single-purpose tools settle a letter each. [wget](https://www.gnu.org/software/wget/manual/wget.txt) has `-i` for `--input-file`, where `-` is stdin. [fswatch](https://raw.githubusercontent.com/emcrisostomo/fswatch/master/fswatch/src/fswatch.cpp), a watcher, has `-1` for "Exit fswatch after the first set of events is received."
 
-## 🎯 Decision
+## Decision
 
 **1. Every option has a full name.** None may have a letter only, the options that every command takes included. A script is read long after it is written, and full names explain themselves there. So the documentation's scripts, cron lines and examples use them too.
 
@@ -62,7 +62,7 @@ Rejected:
 
 This was checked against the [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Daily commands are shorter to type. Every long name works as before, and so does one cut short, such as `--no-rev`. It is not a breaking change.
 - `--help` shows both forms on one line.

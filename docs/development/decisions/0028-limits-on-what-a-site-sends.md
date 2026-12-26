@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0028. Limits on what a site sends, and runs that keep what they have done
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-22. Changed in part by [0079](0079-one-limit-for-a-whole-answer.md), which counts the whole answer and not the body alone.
 
-## 🧩 Context
+## Context
 
 A run reads thousands of adverts from sites it does not control, with nobody watching. A site can send too much, send it too slowly, or send something in a form nobody planned for. Claude can go out of reach in the middle of a run. Without a rule for each, one of them stops the whole run, or makes it start again from nothing.
 
@@ -13,7 +13,7 @@ A time limit on each read is not a limit on the whole answer. Requests says of i
 
 Scrapy, an established crawler, limits both. Its defaults are 180 seconds for a download and 1 GiB for a body, and "Bigger responses are aborted and ignored" ([Scrapy](https://raw.githubusercontent.com/scrapy/scrapy/master/docs/topics/settings.rst)). OWASP asks applications that use a language model to "Set timeouts and throttle processing", and to keep "partial functionality rather than complete failure" ([LLM10](https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM10_UnboundedConsumption.md)).
 
-## 🎯 Decision
+## Decision
 
 **We will limit each answer and each advert.**
 
@@ -44,7 +44,7 @@ We rejected:
 
 This was checked against the [fetching](../checklists/fetching.md), [prompts](../checklists/prompts.md), [vault writes](../checklists/vault-writes.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking, and a user has nothing to do.
 - On a very slow connection, a large job board can count as no answer every day. The log names it.

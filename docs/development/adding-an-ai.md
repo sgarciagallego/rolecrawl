@@ -5,7 +5,7 @@ How to let rolecrawl use one more AI. That is a program with a plan of its own, 
 
 <a id="check-that-it-can-be-used-at-all"></a>
 
-## 🚧 Check that it can be used at all
+## Check that it can be used at all
 
 An AI reads a stranger's advert beside your evidence. So it has to clear all five of these before any code is written:
 
@@ -21,7 +21,7 @@ It may research companies only if it can be kept off every site in `sites.NEVER_
 
 <a id="what-to-write"></a>
 
-## 🧱 What to write
+## What to write
 
 | An AI that | Needs |
 |---|---|
@@ -100,7 +100,7 @@ The one function that opens a connection has to ask `ai_program.switched_off()` 
 
 <a id="test-it"></a>
 
-## 🧪 Test it
+## Test it
 
 No test starts an AI or reaches the network. `ROLECRAWL_NO_AI` is set for every one. A test with a stand-in lifts it with `support.ai_allowed()`. While it is set, code must not look for an AI's program either: your computer may have it, and GitHub's do not.
 
@@ -124,7 +124,7 @@ No test starts an AI or reaches the network. `ROLECRAWL_NO_AI` is set for every 
 
 <a id="finish-it"></a>
 
-## ✅ Finish it
+## Finish it
 
 1. Run `python3 scripts/build_reference.py`, which puts the new choice in the settings template and its schema.
 2. Add the AI to `ai_provider` in [Settings](../configuration.md#how-the-ai-reviews), and its keys to [Environment variables](../commands.md#environment-variables).

@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0038. Letters as connected prose
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It changes part of [0034](0034-examples-and-tags-in-the-letter-prompt.md) (the four examples). Changed in part by [0040](0040-letters-that-make-the-case.md): the shape of the letter, and gaps, which it no longer names.
 
-## 🧩 Context
+## Context
 
 A drafted letter could read as separate facts in a row. The prompt gave each fact "one or two sentences", the research handed over ready-made sentences, and a check on sentences over 30 words said "consider splitting".
 
@@ -15,7 +15,7 @@ Guidance on flow is about links, not length:
 - "Put in the topic position the old information that links backward" ([Gopen and Swan](https://prod.lsa.umich.edu/content/dam/sweetland-assets/sweetland-documents/Graduates/DWG/The-Science-of-Scientific-Writing.pdf)). The topic position is the start of a sentence.
 - "Vary sentence patterns and length" ([MIT](https://web.mit.edu/21w732/www/Handouts/guideline-tech-write.htm)). It is about technical writing, and does not speak of links between sentences.
 
-## 🎯 Decision
+## Decision
 
 - **Each sentence takes up something from the one before.** Only what the evidence connects is connected.
 - **The opening is plain.** One sentence says who the person is and the role. Then a company fact leads to one piece of their own work, and what the two have in common.
@@ -48,7 +48,7 @@ We rejected:
 
 This was checked against the [prompts](../checklists/prompts.md), [CVs and cover letters](../checklists/applications.md), [code](../checklists/code.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Nothing is breaking, and there is no new setting, call or dependency.
 - Letters still open alike. "I'm applying to be your" stood in 11 of the 16, though the four examples now name the role in four ways. In use the writer also sees how the person's other letters open, which this test left out.

@@ -8,7 +8,7 @@ See every role in a spreadsheet, or how well your AI assistant's ratings match w
 <a id="export-your-roles-to-a-spreadsheet"></a>
 <a id="see-every-role-in-a-spreadsheet"></a>
 
-## 📤 See every role in a spreadsheet
+## See every role in a spreadsheet
 
 ```sh
 rolecrawl export --output ~/Documents/roles.csv
@@ -49,7 +49,7 @@ rolecrawl export | head
 <a id="calibration"></a>
 <a id="compare-the-ratings-with-your-decisions"></a>
 
-## 📊 Compare the ratings with your decisions
+## Compare the ratings with your decisions
 
 ```sh
 rolecrawl calibrate

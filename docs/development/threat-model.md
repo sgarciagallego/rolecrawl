@@ -7,7 +7,7 @@ It describes the current code. Each mitigation names the function or file that d
 
 <a id="trust"></a>
 
-## 🤝 Trust
+## Trust
 
 | Input | Trusted? | Why |
 |---|---|---|
@@ -24,7 +24,7 @@ It describes the current code. Each mitigation names the function or file that d
 
 <a id="assets"></a>
 
-## 💎 Assets
+## Assets
 
 | Asset | Where | Harm if lost or leaked |
 |---|---|---|
@@ -40,7 +40,7 @@ It describes the current code. Each mitigation names the function or file that d
 
 <a id="threats-and-mitigations"></a>
 
-## 🔒 Threats and mitigations
+## Threats and mitigations
 
 ### Prompt injection (LLM01)
 
@@ -281,7 +281,7 @@ A run and the watcher are separate processes. Several files are read, changed an
 <a id="known-gaps"></a>
 <a id="gaps-in-todays-code"></a>
 
-## 🚧 Known gaps
+## Known gaps
 
 These are open. Nothing in the code prevents them.
 

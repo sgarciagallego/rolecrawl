@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0012. rolecrawl on Linux, macOS and Windows
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-21. Changed in part by [0032](0032-macos-tests-are-optional-for-merging.md), which lets a pull request merge without the tests on macOS.
 
-## 🧩 Context
+## Context
 
 Folders, schedules, ways of printing a PDF, text encoding and file names differ between systems. Code that assumes Linux leaves people on macOS and Windows with only the container.
 
@@ -17,7 +17,7 @@ What limits the design:
 
 Other tools split on where files belong on macOS ([Sources](../sources.md#linux-macos-and-windows)). Ruff and jj both moved theirs from `~/Library` to `~/.config`, and no tool was found that moved the other way. Syncthing describes one process that starts at login on every system, with no timer.
 
-## 🎯 Decision
+## Decision
 
 We will support Linux and macOS in full. Windows is for running rolecrawl, not for developing it.
 
@@ -53,7 +53,7 @@ Some details in the code rest on these facts:
 - **Windows:** most programs do not share the right to delete a file they have open, so a rename is tried again for a moment.
 - **Encoding:** Ruff's rule misses many calls, so a test checks the rest.
 
-## 📈 Consequences
+## Consequences
 
 - People on macOS and Windows can use rolecrawl without the container.
 - Every change must pass on three systems. A contributor on Linux sees a Windows failure only in CI.

@@ -7,7 +7,7 @@ Every step on Linux, macOS and Windows, from nothing to a finished setup. Go to 
 
 <a id="choose-a-way"></a>
 
-## 🧭 Choose a way
+## Choose a way
 
 The steps here use uv, which suits most people.
 
@@ -24,7 +24,7 @@ You type each command in a terminal, and press `Enter`. When it prints no error 
 
 <a id="install-on-linux"></a>
 
-## 🐧 Install on Linux
+## Install on Linux
 
 Open the app called Terminal, or Konsole on KDE.
 
@@ -42,14 +42,14 @@ Open the app called Terminal, or Konsole on KDE.
    ```
 
 3. Install the program of your AI, and sign in: [Codex](ais.md#install-codex-and-sign-in), or [Claude Code](https://code.claude.com/docs/en/setup). For that one, run `claude` once, and leave it with `/exit`.
-4. Install Git, which finds more companies to read, and a browser, which prints your CV and letters. On Fedora or Debian:
+4. Install Git, which finds more companies to read, and a browser, which prints your CV and letters.
+
+   On Ubuntu, install Git alone, and take [Google Chrome](#a-browser-on-ubuntu). On Fedora or Debian:
 
    ```sh
    sudo dnf install git chromium
    sudo apt install git chromium
    ```
-
-   On Ubuntu, install Git alone, and take [Google Chrome](#a-browser-on-ubuntu) as the browser.
 5. Install [Obsidian](https://obsidian.md) 1.14 or later, which shows the board.
 6. Run the setup:
 
@@ -69,7 +69,7 @@ If you have both, [show rolecrawl which one to use](#show-it-another-browser): `
 
 <a id="install-on-macos"></a>
 
-## 🍎 Install on macOS
+## Install on macOS
 
 Press `Cmd`+`Space`, type "Terminal", and press `Enter`. [No person has tried a Mac yet](known-limits.md#tested-on), only the project's own tests.
 
@@ -111,7 +111,7 @@ Then answer [its questions](#what-setup-asks).
 
 <a id="install-on-windows"></a>
 
-## 🪟 Install on Windows
+## Install on Windows
 
 Press the `Windows` key, type "PowerShell", and press `Enter`. [No person has tried Windows yet](known-limits.md#tested-on), only the project's own tests.
 
@@ -155,14 +155,13 @@ Then answer [its questions](#what-setup-asks).
 
 - **Your settings and keys** are in `%APPDATA%\rolecrawl\` ([how to open it](your-files.md#open-your-settings)). Never share or sync that folder. The rest is in `%LOCALAPPDATA%\rolecrawl\`.
 - **There are no desktop alerts.** To be told of new roles, [set `notify_url`](alerts.md).
-- **To read a CV that is a PDF,** setup needs [poppler](#optional-extras). The `pdftotext` that comes with Git runs lines together, so it is not used.
 - **You cannot develop rolecrawl there,** only use it.
 
 [Linux, macOS and Windows](files.md#linux-macos-and-windows) lists every difference.
 
 <a id="your-terminal-cannot-find-rolecrawl"></a>
 
-## 🔧 Your terminal cannot find rolecrawl
+## Your terminal cannot find rolecrawl
 
 It says "command not found", or on Windows "not recognized". Run this, and open a new terminal:
 
@@ -174,13 +173,13 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 
 <a id="what-setup-asks"></a>
 
-## 💬 What setup asks
+## What setup asks
 
 `rolecrawl init` asks six questions, and for your AI or your name when it cannot tell. Enter takes the answer in brackets, and `back` returns to the question before.
 
 | It asks for | What to give |
 |---|---|
-| Your CV | Drag the file onto the window, and press Enter. Word reads best |
+| Your CV | Drag the file onto the window, and press Enter. Word reads best, and a PDF needs [poppler](#optional-extras) |
 | Where you live | Your country |
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |
 | Kinds of job | Permanent, a contract, and so on |
@@ -191,13 +190,13 @@ It shows all your answers before it saves them.
 
 ### After the questions
 
-1. At "Look for jobs now?", [check `Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career`, before you say yes.
+1. At "Look for jobs now?", [check `Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career`, before you say yes. The AI then rates ten adverts, which a key pays for.
 2. At "Run it on a schedule", say yes to have it run every day and watch your board, as `rolecrawl schedule` does.
 3. [Open the board](../README.md#quick-start), step 6 of the quick start.
 
 <a id="other-ways-to-install"></a>
 
-## 🌱 Other ways to install
+## Other ways to install
 
 <a id="with-pipx"></a>
 
@@ -244,7 +243,7 @@ To change the code, go on with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 <a id="optional-extras"></a>
 
-## 🧩 Optional extras
+## Optional extras
 
 rolecrawl works without these, and `rolecrawl doctor` says which of them you lack.
 
@@ -266,7 +265,7 @@ conda install -c conda-forge poppler      # Windows, with conda
 
 <a id="finding-the-browser"></a>
 
-## 🔍 Finding the browser
+## Finding the browser
 
 rolecrawl prints with the first browser it finds. It tries `CHROME_PATH`, then these:
 

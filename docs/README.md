@@ -7,7 +7,7 @@ The guides type `rolecrawl`, as uv and pipx install it. [In a clone](install.md#
 
 <a id="find-what-you-want-to-do"></a>
 
-## 🧭 Find what you want to do
+## Find what you want to do
 
 | You want to | Go to |
 |---|---|
@@ -25,11 +25,9 @@ The guides type `rolecrawl`, as uv and pipx install it. [In a clone](install.md#
 | Find a file of yours | [Your files](your-files.md) |
 | Run it now, stop it, move it to a new computer or remove it | [Running rolecrawl](operations.md) |
 
-Below are all the pages: first those you follow, then those that explain, and last those you look things up in.
-
 <a id="get-started"></a>
 
-## 🚀 Get started
+## Get started
 
 - **[Try rolecrawl on made-up adverts](tutorial.md):** see it work before you give it anything of yours
 - **[Installing rolecrawl](install.md):** put it on Linux, macOS or Windows, and answer its questions
@@ -38,7 +36,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 
 <a id="every-day"></a>
 
-## 🚸 Every day
+## Every day
 
 - **[Daily use](daily-use.md):** go through the jobs it found, and see what moving a card does
 - **[Drafting and checking an application](applications.md):** have a CV and a letter written, read them, change them and apply
@@ -48,7 +46,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 
 <a id="make-it-yours"></a>
 
-## 🎨 Make it yours
+## Make it yours
 
 - **[What rolecrawl looks for](what-it-looks-for.md):** change the titles, pay, hours, places and companies, or get fewer cards
 - **[Your CV in your own look](your-cv.md):** choose a theme, a colour or a font
@@ -57,7 +55,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 
 <a id="keep-it-running"></a>
 
-## 🔄 Keep it running
+## Keep it running
 
 - **[Fixing problems](troubleshooting.md):** find what a message means, what to do about it, and what to read in the logs
 - **[Running rolecrawl](operations.md):** schedule it, know what happens while your computer is off, stop it, back it up or uninstall it
@@ -68,7 +66,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 <a id="on-a-server"></a>
 <a id="on-other-devices"></a>
 
-## 📡 On other devices
+## On other devices
 
 - **[Syncing your vault](vault-sync.md):** have the board on your phone, or on more than one computer
 - **[Running on a server](deployment.md):** run it on a machine that is always on
@@ -78,7 +76,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 
 <a id="understand-it"></a>
 
-## 💡 Understand it
+## Understand it
 
 - **[How it works](how-it-works.md):** know how jobs are found, left out and rated, and how a letter is kept true
 - **[What stays and what is sent](privacy.md):** know what leaves your computer, and who gets it
@@ -87,7 +85,7 @@ Below are all the pages: first those you follow, then those that explain, and la
 
 <a id="look-it-up"></a>
 
-## 📖 Look it up
+## Look it up
 
 - **[Your files](your-files.md):** each file that is yours, where it is and how to open it
 - **[Settings](configuration.md):** every line that you can change in `config.toml`

@@ -9,7 +9,7 @@ Choose a theme, your colour, your font, a logo and the paper, for your CV and yo
 
 <a id="before-you-begin"></a>
 
-## 📦 Before you begin
+## Before you begin
 
 - **`config.toml`, your settings,** is in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows. [Open it](your-files.md#open-your-settings) in a text editor.
 - **`Master CV.html`, your whole CV,** is in `Career` in your home folder. [Fill it in](evidence-and-master-cv.md#your-master-cv) first, or you see an invented person's CV here.
@@ -27,7 +27,7 @@ Nothing, until you set one of these. As long as you never changed the styles tha
 
 <a id="see-how-it-looks"></a>
 
-## 👀 See how it looks
+## See how it looks
 
 ```sh
 rolecrawl preview
@@ -51,7 +51,7 @@ A setting counts from the next draft. One that you have already keeps its look a
 
 <a id="pick-a-theme"></a>
 
-## 🎨 Pick a theme
+## Pick a theme
 
 1. Compare them on your own CV with `rolecrawl preview --all`.
 2. Set the one you like:
@@ -73,7 +73,7 @@ A CV has two pages at most, and a letter one, unless you change `cv_pages` or `l
 
 <a id="set-your-colour"></a>
 
-## 🌈 Set your colour
+## Set your colour
 
 Give it as `#` and six digits, as colour pickers show it:
 
@@ -85,7 +85,7 @@ It is used for headings and lines, and for the band in `banner`, whose words are
 
 <a id="use-your-font"></a>
 
-## 🔤 Use your font
+## Use your font
 
 Public Sans and Newsreader come with rolecrawl, and either works with any theme. To use another:
 
@@ -104,7 +104,7 @@ Public Sans and Newsreader come with rolecrawl, and either works with any theme.
 
 <a id="add-a-logo-or-a-photo"></a>
 
-## 📷 Add a logo or a photo
+## Add a logo or a photo
 
 1. Put the image in the folder of your master CV, as an SVG, PNG, JPEG or WebP file.
 2. Name it:
@@ -120,7 +120,7 @@ A phone writes into a photo where it was taken, which may be your home. rolecraw
 
 <a id="change-the-paper"></a>
 
-## 📄 Change the paper
+## Change the paper
 
 You get US Letter when your `country` is the United States or Canada, and A4 anywhere else. To choose it yourself, set this to `letter` or `A4`:
 
@@ -130,7 +130,7 @@ paper = "letter"
 
 <a id="choose-what-stands-above-a-letter"></a>
 
-## 💌 Choose what stands above a letter
+## Choose what stands above a letter
 
 A letter has the date and the company's name above its greeting. To leave one out, or to add the job's title, list what you want. `[]` leaves out all of them:
 
@@ -144,7 +144,7 @@ The date is the day of the draft. A check warns you once it is three days old, s
 <a id="write-your-own-css"></a>
 <a id="your-own-css"></a>
 
-## 🔧 Your own CSS
+## Your own CSS
 
 If you know CSS, you can shape the whole page yourself, fonts, images and layout included: [Your own CSS](your-own-css.md) says how.
 

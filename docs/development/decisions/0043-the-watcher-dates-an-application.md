@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0043. The watcher dates an application
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-23. It uses the record of each card that [0042](0042-a-card-moved-back-undoes-the-work.md) keeps.
 
-## 🧩 Context
+## Context
 
 After applying, a person had to move the card to Applied and then type the date in `applied`. The second step is easy to forget, and the Applied view is sorted by that date.
 
@@ -13,7 +13,7 @@ The date also protects the documents that were sent. rolecrawl takes a role as a
 
 The watcher reads a status and never a move. Since 0042 it keeps the last status known of each card, so it can tell that a card has just come to Applied.
 
-## 🎯 Decision
+## Decision
 
 **The watcher writes the day of the move in an empty `applied`,** once a minute has passed. The minute is there for a slip, as it is for Not applying. It counts from when the note last changed, and from when the watcher first saw the move. A sync tool can bring a move late, with the copy that takes it back a moment behind. A drag and an edit of `status` count alike.
 
@@ -51,7 +51,7 @@ We rejected:
 
 [After you apply](../../applications.md#after-you-apply) has the rules for a user. This was checked against the [code](../checklists/code.md), [vault writes](../checklists/vault-writes.md), [board, notes and alerts](../checklists/board.md), [applications](../checklists/applications.md), [settings](../checklists/settings.md), [personal data](../checklists/personal-data.md), [terminal output](../checklists/terminal-output.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - Moving the card is the only step left, and more roles have a date that protects what was sent.
 - The note gets one more write, a minute after the move. It is one more revision for a sync tool.

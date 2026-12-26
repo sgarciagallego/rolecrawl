@@ -12,7 +12,7 @@ What each column, card and note holds, and who writes it. [Daily use](daily-use.
 
 <a id="statuses"></a>
 
-## 🚦 Statuses
+## Statuses
 
 Each column of the board is a value of a role's `status`, in this order:
 
@@ -36,7 +36,7 @@ A card you add also has the status Added, once its role is there. That is no col
 
 <a id="what-the-watcher-does"></a>
 
-## 👀 What the watcher does
+## What the watcher does
 
 `rolecrawl watch` is the part of rolecrawl that acts on your board, and `rolecrawl schedule` keeps it going. It looks every two seconds:
 
@@ -77,19 +77,11 @@ The watcher's computer sets the time zone. A container is on UTC until you set `
 
 ### When the date stays empty
 
-The watcher leaves `applied` empty when it cannot know the day, and then you can type it. That is so in these cases:
-
-- The card was in Applied when the watcher first read it, or you moved it on within a minute.
-- It came to Applied from Interviewing, Offer or Rejected, or went straight to one of those.
-- It had been in one of those four columns for a minute or more before, and left with no date.
-- You brought the role back from `Archive/`, and may have applied for it before.
-- The move came late, by a sync tool or with the watcher off, with other changes or beside a date of your own.
-- The sync tool brought an older copy, the disk was full, or the clock was hours ahead.
-- You wrote a comment beside it, as in `applied: # ask Sam`.
+The watcher leaves `applied` empty when it cannot know the day, and then you can type it. Most often, the card had been in Applied before, or its note changed in other ways too while the watcher was off. [These are all the cases](development/board-and-watcher.md#when-the-date-stays-empty).
 
 <a id="the-board"></a>
 
-## 📋 The board
+## The board
 
 The **Pipeline** view is the board. A card shows only what decides your next move:
 
@@ -116,7 +108,7 @@ The other views are tables:
 
 <a id="cards-you-add"></a>
 
-## ➕ Cards you add
+## Cards you add
 
 The plus on the To add column makes a card for [an advert that you found](add-an-advert.md). It is a note in `Roles/`, named after the title you type.
 
@@ -137,7 +129,7 @@ A minute after it is Added, the card goes to [the bin](undo.md#the-bin). One tha
 
 <a id="role-notes"></a>
 
-## 📓 Role notes
+## Role notes
 
 Each role is a folder in `Roles/`, named "Company, Role - Location". The location is your country, your region or Worldwide, and is left out when the advert gives none or the job's title has it. In the folder are five notes, and each answers one question:
 
@@ -227,7 +219,7 @@ They have other headings, such as Summary, Fit and Before you apply, and no `Pre
 
 <a id="role-properties"></a>
 
-## 🔖 Role properties
+## Role properties
 
 Every new `Index` note has these, in this order. Those under "Yours to edit" are for you, and rolecrawl writes the others.
 
@@ -268,7 +260,7 @@ Type the address yourself then, or correct one that is wrong. rolecrawl never ch
 
 <a id="the-run-note"></a>
 
-## 📰 The run note
+## The run note
 
 Each run writes one, such as `Runs/2026-12-23-1830.md`, named by when it started. [Daily use](daily-use.md#the-run-note) says which parts are for you to act on. Every run has the same parts, and one with nothing in it says "None".
 

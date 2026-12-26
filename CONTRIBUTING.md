@@ -13,7 +13,7 @@ rolecrawl only reads public job boards and feeds, within their terms. A change t
 
 <a id="rolecrawl-overview"></a>
 
-## 🔭 rolecrawl overview
+## rolecrawl overview
 
 rolecrawl is a job search pipeline you run for yourself. It collects adverts, drops the ones that break your rules, has an AI review the rest, and tracks them in Obsidian. The [README](README.md) says what it does and how to use it.
 
@@ -21,7 +21,7 @@ It's written in Python, standard library only, and almost all of it is written b
 
 <a id="ground-rules"></a>
 
-## 🤝 Ground rules
+## Ground rules
 
 - **Be kind.** Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Follow the project's rules.** They're in [AGENTS.md](AGENTS.md). It's written for coding agents, but its conventions and boundaries are the rules for everyone.
@@ -30,7 +30,7 @@ It's written in Python, standard library only, and almost all of it is written b
 
 <a id="share-ideas"></a>
 
-## 💬 Share ideas
+## Share ideas
 
 For anything bigger than a bug fix, open an issue first with the **Planned change** form. Say what changes for the user, and give acceptance criteria someone else could check.
 
@@ -38,7 +38,7 @@ Changes are sorted into three tiers, Ship, Show and Ask, by the paths they touch
 
 <a id="before-you-start"></a>
 
-## 📦 Before you start
+## Before you start
 
 You need:
 
@@ -51,7 +51,7 @@ You only need Claude Code or an API key to run the golden review cases, after ch
 
 <a id="environment-setup"></a>
 
-## 🔧 Environment setup
+## Environment setup
 
 1. Fork the repository on GitHub, then clone your fork:
 
@@ -100,7 +100,7 @@ Nothing needs installing to run the code. `./rolecrawl` only puts `src/` on the 
 
 <a id="best-practices"></a>
 
-## 📐 Best practices
+## Best practices
 
 - **Conventions:** [AGENTS.md](AGENTS.md) has the conventions and boundaries. [Standards](docs/development/standards.md) lists the standard each part follows and what enforces it.
 - **Checks:** mypy runs in strict mode, so every function needs type hints. Ruff adds rules for security, unused arguments, blind `except Exception` and `subprocess` calls without `check`. Where a rule is broken on purpose, the line says why in its `noqa` comment.
@@ -120,13 +120,13 @@ Nothing needs installing to run the code. `./rolecrawl` only puts `src/` on the 
 
 <a id="content-style-guide"></a>
 
-## 📝 Content style guide
+## Content style guide
 
 Docs, `--help` and messages follow [Documentation](docs/development/documentation.md): plain British English after GOV.UK, the four Diátaxis kinds of page, and the accessibility rules. Short sections and tables, no em dashes, no negative contractions, and sentences of 25 words or fewer. A test checks the parts a test can.
 
 <a id="contribution-workflow"></a>
 
-## 🔀 Contribution workflow
+## Contribution workflow
 
 Every change follows [the workflow](docs/development/workflow.md). In short:
 
@@ -201,6 +201,6 @@ Some drift needs no commit, such as a setting changed in GitHub or a workflow Gi
 
 <a id="licence"></a>
 
-## 📄 Licence
+## Licence
 
 By contributing, you agree that your contribution is released under the [MIT licence](LICENCE).

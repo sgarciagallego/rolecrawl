@@ -1,11 +1,11 @@
 <!-- Diátaxis: explanation -->
 # 0048. A spent card goes to the bin
 
-## 🚦 Status
+## Status
 
 Accepted, 2026-12-24. It changes part of [0008](0008-add-an-advert-by-hand.md), where the spent card stays at Added. It uses the bin of [0041](0041-a-bin-that-empties-after-30-days.md).
 
-## 🧩 Context
+## Context
 
 A card you add becomes a role: a folder in `Roles/`, with the advert in its `Ad` note. The card itself stayed beside that folder, at Added. So the file list showed two entries with one name, and nothing said which to use. The person had to find and delete each card.
 
@@ -17,7 +17,7 @@ Established tools take the first item away once the second is safe:
 - **A draft that was sent.** The JMAP standard for mail has a step for this. It sends the message, "and if successful", it "moves it from the drafts folder" to the sent folder ([RFC 8621, 7.5.1](https://www.rfc-editor.org/rfc/rfc8621.txt)).
 - **A note merged into another.** Obsidian's own "adds a note to another and removes the first one" ([Note composer](https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Plugins/Note%20composer.md)).
 
-## 🎯 Decision
+## Decision
 
 **We will move the card to the bin, under its role's name, a minute after it reaches Added.** It goes through `binned.put`, and the role's Log says where it is. This holds for a role the tracker had already too. The minute lets a sync tool carry the card's last change before the note goes.
 
@@ -40,7 +40,7 @@ We rejected:
 
 This was checked against the [code](../checklists/code.md), [vault writes](../checklists/vault-writes.md), [board, notes and alerts](../checklists/board.md), [personal data](../checklists/personal-data.md), [contributing](../checklists/contributing.md) and [documentation](../checklists/documentation.md) checklists.
 
-## 📈 Consequences
+## Consequences
 
 - `Roles/` has one entry for each role that was added by hand. Nobody has to do anything, so it is not a breaking change.
 - A card takes with it only what its role has: the link and the advert. The card is deleted after `keep_binned_days`.
