@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import binned, draft, files, layout, restore, roles, watch
+from rolecrawl import binned, files, layout, restore, roles, watch
 
 from .support import CV, DRAFTED, LETTER, MINUTE, ROLE, Board
 
@@ -179,12 +179,26 @@ class TurnedDown(Board):
         self.assertEqual(self.in_bin(), {"CV and cover letter": DRAFTED})
 
     def test_documents_that_cannot_be_read_hold_up_no_role_either(self) -> None:
-        index = self.role("Ready to apply")
-        refused = PermissionError(errno.EACCES, os.strerror(errno.EACCES), "/a/path/of/yours")
-        with mock.patch.object(draft, "earlier", side_effect=refused):
-            self.moved_back(index, TO)
-        self.assert_documents_stayed("Their folder could not be read: Permission denied. Delete them yourself")
-        self.assertNotIn("/a/path/of/yours", self.log_of(self.archived()))
+        self.cfg["apps_dir"] = self.root.parent / "Applications"
+        index = self.role("Ready to apply", documents=False)
+        docs = self.cfg["apps_dir"] / ROLE
+        docs.mkdir(parents=True)
+        files.write_text(docs / DRAFTED[0], "a CV")
+        listed = Path.iterdir
+
+        def refused(path: Path) -> Any:
+            if path == docs:
+                raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+            return listed(path)
+
+        self.wait(6)
+        self.drag(index, TO)
+        with mock.patch.object(Path, "iterdir", refused):
+            self.wait(MINUTE + 10)
+        log = self.log_of(self.archived())
+        self.assertIn("could not be read: Permission denied. Delete them yourself when you no longer need them.", log)
+        self.assertNotIn(str(docs), log)
+        self.assertTrue((docs / DRAFTED[0]).exists())
         self.alert.assert_not_called()
 
     def test_a_card_moved_on_while_its_files_move_stays_on_the_board(self) -> None:
@@ -228,31 +242,55 @@ class TurnedDown(Board):
         self.assertEqual(self.documents(self.archived()), DRAFTED)
         self.assertEqual(self.in_bin(), {})
 
+    def test_a_note_that_cannot_be_written_keeps_them_too(self) -> None:
+        index = self.role("Ready to apply")
+        writable = os.access
+        with mock.patch.object(os, "access", lambda p, mode: Path(p).name != "Application.md" and writable(p, mode)):
+            self.moved_back(index, TO)
+        self.assertEqual(self.documents(self.archived()), DRAFTED)
+        self.assertEqual(self.in_bin(), {})
+
+    def killed_between_two_files(self, name: str) -> Path:
+        """A role whose card was moved to Not applying, with two of its files in the bin and two where they were."""
+        index = self.role("Ready to apply", name)
+        self.wait(6)
+        watch.beat(False, self.now)
+        self.drag(index, TO)
+        move, moved = binned._move, list[Path]()
+
+        def killed(src: Path, dst: Path) -> None:
+            if len(moved) == 2:
+                raise KeyboardInterrupt
+            moved.append(src)
+            move(src, dst)
+
+        with (
+            mock.patch.object(binned, "_move", side_effect=killed),
+            mock.patch.object(binned, "_put_back", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            self.wait(MINUTE + 10)
+        self.assertEqual(len(self.documents(index)), 2)
+        watch.beat(False, self.now)
+        return index
+
+    def test_a_card_moved_on_after_such_a_kill_has_its_whole_draft_again(self) -> None:
+        for to in ("Ready to apply", "Applied"):
+            with self.subTest(to):
+                index = self.killed_between_two_files(f"Killed, then {to}")
+                self.now += 10
+                self.watcher = self.start()
+                self.wait(20)
+                self.drag(index, to)
+                self.wait(MINUTE + 10)
+                self.assertEqual(self.documents(index), DRAFTED)
+                self.assertEqual(self.in_bin(index.parent.name), {})
+
     def test_a_watcher_killed_between_two_files_leaves_no_half_a_draft_in_the_bin(self) -> None:
-        move = binned._move
         for later, there in ((10, []), (3600, DRAFTED)):
             with self.subTest(later):
                 name = f"Killed, {later} seconds"
-                index = self.role("Ready to apply", name)
-                self.wait(6)
-                watch.beat(False, self.now)
-                self.drag(index, TO)
-                moved: list[Path] = []
-
-                def killed(src: Path, dst: Path, moved: list[Path] = moved) -> None:
-                    if len(moved) == 2:
-                        raise KeyboardInterrupt
-                    moved.append(src)
-                    move(src, dst)
-
-                with (
-                    mock.patch.object(binned, "_move", side_effect=killed),
-                    mock.patch.object(binned, "_put_back", side_effect=KeyboardInterrupt),
-                    self.assertRaises(KeyboardInterrupt),
-                ):
-                    self.wait(MINUTE + 10)
-                self.assertEqual(len(self.documents(index)), 2)
-                watch.beat(False, self.now)
+                self.killed_between_two_files(name)
                 self.now += later
                 self.watcher = self.start()
                 self.wait(MINUTE + 10)

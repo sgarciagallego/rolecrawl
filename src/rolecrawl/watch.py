@@ -742,6 +742,8 @@ class Watcher:
             card = cards.Card(status, saved, cards.rest_of(text), back, cards.advert_in(text))
         card = cards.asked(name, before, card, text, lambda: binned.was_sent(self.cfg, name, text))
         if before is None or before.status != status:
+            if before and before.back and before.back.documents == cards.TAKE:
+                undo.put_back_half(self.cfg, name, before.back.since)
             going = work_on(draft.work_name(index.parent)) == "going"  # ./rolecrawl draft is at it
             back = cards.moved_back(before, replace(card, saved=st.st_mtime), seen, now, drafting=going)
         else:
