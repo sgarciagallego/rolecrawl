@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-23. It changes one rule of the [checklist for vault writes](../checklists/vault-writes.md#moving-and-deleting), that nothing is ever deleted.
+Accepted, 2026-12-23. It changes one rule of the [checklist for vault writes](../checklists/vault-writes.md#moving-and-deleting), that nothing is ever deleted. [0089](0089-how-long-documents-are-kept.md) changes what never goes in the bin.
 
 ## Context
 

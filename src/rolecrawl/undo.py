@@ -3,6 +3,7 @@
   Ready to apply or Draft failed, to Shortlisted    the CV and cover letter go to the bin
   Shortlisted, into To add                          the company is researched again, and the old research goes there
   Ready to apply or Draft failed, into To add       both
+  Ready to apply or Draft failed, to Not applying   the CV and cover letter, before the role is archived (decision 0089)
 
 cards.moved_back() decides whether a move counts. The watcher waits a minute, then calls take_documents(), and
 research_again() in the thread that adds the cards you add. Whatever is taken away goes through binned.put(), and what
@@ -19,6 +20,7 @@ cards.json until the notes have it, whatever happens to them meanwhile.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections.abc import Mapping
 from contextlib import suppress
@@ -113,44 +115,88 @@ def take_documents(cfg: Config, folder: Path, status: str, back: cards.Back, owe
     index = files.note_text(folder / f"{roles.INDEX}.md")
     if frontmatter(index, "status") != status:
         return False
-    drafts, _ = draft.earlier(cfg, folder, draft.company_of(folder, index))
+    archived = status == names.NOT_APPLYING  # it is about to be
+    moved, otherwise = _moved(status), draft.DELETE_THEM if archived else draft.TO_BIN_THEM
+    docs = roles.documents_folder(cfg, folder.name)
+    try:
+        binned.put_back_half(cfg, docs, binned.DRAFT, back.since)
+        drafts, _ = draft.earlier(cfg, folder, draft.company_of(folder, index))
+    except FileNotFoundError:  # you renamed or moved the role this moment
+        raise
+    except OSError as e:
+        raise binned.BinError(f"Their folder could not be read: {e.strerror or e}.") from e
     if not drafts:
         if aside := binned.put_since(cfg, folder.name, binned.DRAFT, back.since):  # stopped before the Log said so
             _say_binned(cfg, folder, status, aside)
         elif back.came_from == names.READY_TO_APPLY:  # it had a draft, so its folder is away, or you moved the files
-            where = binned.where(cfg, roles.documents_folder(cfg, folder.name))
+            where = binned.where(cfg, docs)
             _log(
                 cfg,
                 folder,
-                f"the card moved back into {status}. Its CV and cover letter are not in `{where}`, so none moved.",
+                f"the card moved {moved}. Its CV and cover letter are not in `{where}`, so none moved.",
             )
         return True
     edited = [p.name for p in drafts if p.suffix == ".html" and p.stat().st_mtime > back.since]
     if owed or binned.was_sent(cfg, folder.name, index):
-        line = f"you moved the card back into {status}. The employer may have its CV and cover letter, so they stay where they are."
+        line = (
+            f"you moved the card {moved}. The employer may have its CV and cover letter, so they stay where they are."
+        )
     elif back.documents == cards.LATE:
         line = (
-            f"the card moved back into {status} while rolecrawl was not watching. It could have been in {names.APPLIED} "
-            f"meanwhile, so its CV and cover letter stay. {draft.TO_BIN_THEM}"
+            f"the card moved {moved} while rolecrawl was not watching. It could have been in {names.APPLIED} "
+            f"meanwhile, so its CV and cover letter stay. {otherwise}"
         )
     elif back.documents == cards.UNSURE:
-        line = f"the card moved back into {status}. {NOT_CERTAIN}, so its CV and cover letter stay. {draft.TO_BIN_THEM}"
+        line = f"the card moved {moved}. {NOT_CERTAIN}, so its CV and cover letter stay. {otherwise}"
     elif edited:
-        line = f"`{edited[0]}` changed after you moved the card back into {status}, so the CV and cover letter stay."
+        line = f"`{edited[0]}` changed after you moved the card {moved}, so the CV and cover letter stay."
     else:
-        why = f"You moved the card back into {status}."
-        aside = binned.put(cfg, roles.documents_folder(cfg, folder.name), binned.DRAFT, why, drafts)
+        if archived:  # the board no longer has it to look at, so its note has to say where they went
+            _stop_if_it_cannot_say(folder / f"{roles.APPLICATION}.md")
+        binned.stop_if_held(drafts)  # before a folder is made for them, as this is tried again and again
+        aside = binned.put(cfg, docs, binned.DRAFT, f"You moved the card {moved}.", drafts)
         _say_binned(cfg, folder, status, aside)
         return True
     _log(cfg, folder, line)
-    log.info("%s moved back into %s, and its CV and cover letter stay: its Log says why", folder.name, status)
+    log.info("%s moved %s, and its CV and cover letter stay: its Log says why", folder.name, moved)
     return True
 
 
+def put_back_half(cfg: Config, name: str, since: float) -> None:
+    """Undo a move to the bin that a stop left half done, for a card that has left the column that asked for it.
+
+    Nothing else would: take_documents() is called for the column the card is in now. It never raises, as the card has
+    to be acted on where it is.
+    """
+    try:
+        binned.put_back_half(cfg, roles.documents_folder(cfg, name), binned.DRAFT, since)
+    except (binned.BinError, OSError) as e:
+        log.warning("part of the draft of %s is in the bin, and could not be moved back: %s", name, e)
+
+
+def _stop_if_it_cannot_say(note: Path) -> None:
+    """Raise binned.BinError when a note that is to say where the documents went cannot be read or written."""
+    try:
+        if note.is_file():
+            files.note_text(note)
+            binned.stop_if_held([note])
+            if not os.access(note, os.W_OK):
+                raise binned.BinError(f"{note.name} cannot be written to, so it could not say where they are.")
+    except files.NotTextError as e:
+        raise binned.BinError(e.summary) from e
+    except OSError as e:
+        raise binned.BinError(f"{note.name} could not be read: {e.strerror or e}.") from e
+
+
+def _moved(status: str) -> str:
+    """How the Log says where a card went: back into a column, or to Not applying, which it was never in before."""
+    return f"to {status}" if status == names.NOT_APPLYING else f"back into {status}"
+
+
 def _say_binned(cfg: Config, folder: Path, status: str, aside: binned.Item) -> None:
-    line = f"you moved the card back into {status}, so its CV and cover letter are in the bin, {_where(cfg, aside)}"
+    line = f"you moved the card {_moved(status)}, so its CV and cover letter are in the bin, {_where(cfg, aside)}"
     _log(cfg, folder, line, letter_gone=True)
-    log.info("%s was moved back into %s, so its CV and cover letter went to the bin", folder.name, status)
+    log.info("%s was moved %s, so its CV and cover letter went to the bin", folder.name, _moved(status))
 
 
 def send_back(cfg: Config, index: Path, status: str, back: cards.Back | None) -> str:
@@ -166,9 +212,13 @@ def send_back(cfg: Config, index: Path, status: str, back: cards.Back | None) ->
     return Reason(line, f"{NOT_CERTAIN}. If you did, move it into {names.TO_ADD} once more.")
 
 
-def cannot_take(cfg: Config, folder: Path, why: str) -> None:
-    """Say in the Log that the documents could not be moved yet. The watcher says it once, and keeps trying."""
-    _log(cfg, folder, f"its CV and cover letter could not be moved to the bin yet. {why} rolecrawl keeps trying.")
+def cannot_take(cfg: Config, folder: Path, why: str, archived: bool = False) -> bool:
+    """Say in the Log that the documents could not be moved yet. The watcher says it once, and keeps trying.
+
+    With `archived` the role goes to Archive all the same, where nothing tries again. Returns whether the Log has it.
+    """
+    yet, then = ("", draft.DELETE_THEM) if archived else (" yet", "rolecrawl keeps trying.")
+    return _log(cfg, folder, f"its CV and cover letter could not be moved to the bin{yet}. {why} {then}")
 
 
 def _where(cfg: Config, aside: binned.Item) -> str:
@@ -185,6 +235,14 @@ def _log(cfg: Config, folder: Path, line: str, letter_gone: bool = False) -> boo
     path = folder / f"{roles.APPLICATION}.md"
 
     def logged(old: str) -> str:
+        try:
+            return relisted(old)
+        except OSError:  # the documents cannot be listed, so what the note says of them stays as it is
+            if not old:
+                raise
+            return (layout.log_line if layout.fixed(folder) else roles.log_line)(old, line)
+
+    def relisted(old: str) -> str:
         if layout.fixed(folder):
             had = layout.without_letter(folder.name, old) if letter_gone and old else old
             if letter_gone and layout.is_logged(old, line):

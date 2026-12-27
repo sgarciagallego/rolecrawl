@@ -19,8 +19,8 @@ you add, and acts on these:
 - To draft: the card moves to Drafting, the CV and cover letter are drafted and checked
   (draft.py), and it moves to Ready to apply, or to Draft failed with the reason in the role's
   Application note. Several cards are drafted at once, up to `draft_workers`.
-- Not applying: after a minute, so a slip can be dragged back, the role's folder moves to
-  Archive/, beside Roles/. It leaves the board, and
+- Not applying: after a minute, so a slip can be dragged back, the draft of a role you never applied for goes to the
+  bin (undo.py, decision 0089), and the role's folder moves to Archive/, beside Roles/. It leaves the board, and
   is still remembered, so it isn't found again and still counts in the calibration report.
   `./rolecrawl restore "<Company>"` brings one back.
 - Applied: after a minute too, an empty `applied` in the role's note gets the day you moved the card there
@@ -662,19 +662,50 @@ class Watcher:
             if work_on(draft.work_name(index.parent)) == "cut":
                 self.draft_again(index)
         elif status == NOT_APPLYING:
-            self.archive_later(index, name, now)
+            self.archive_later(index, name, now, back)
         elif back or status in (TO_ADD, ADDING):
             if self.still(index, st, now) >= undo.UNDO_AFTER or status == ADDING:
                 self.undo(index, name, status, back)
         else:
             self.edited_drafts(index.parent, now)
 
-    def archive_later(self, index: Path, name: str, now: float) -> None:
-        """Archive a role in Not applying, once its card has been there long enough not to be a slip."""
-        if self.still(index, index.stat(), now) >= ARCHIVE_AFTER:
-            self.archive(index.parent)
-        else:
+    def archive_later(self, index: Path, name: str, now: float, back: cards.Back | None) -> None:
+        """Archive a role in Not applying, once its card has been there long enough not to be a slip.
+
+        A draft that is to go to the bin first waits for the watcher's own clock too, as in undo(). The card is read
+        again after that: moving files takes a moment, and you can move it on meanwhile.
+        """
+        if back is not None and back.documents == cards.TAKE and self.clock() < self.undo_at.get(name, 0.0):
+            return
+        if self.still(index, index.stat(), now) < ARCHIVE_AFTER:
             self.may_be_a_slip.add(name)
+        elif not (back and back.documents) or (
+            self.ready_for_archive(index, name, back) and frontmatter(files.note_text(index), "status") == NOT_APPLYING
+        ):
+            self.archive(index.parent)
+
+    def ready_for_archive(self, index: Path, name: str, back: cards.Back) -> bool:
+        """Put the draft of a role you turned down in the bin, or log why it stays. False when the role has to wait.
+
+        A bin that cannot be used holds up no role. Its Log says so once, also when its folder is held after that and
+        both are tried again at the next look.
+        """
+        if (work := start_work(draft.work_name(index.parent))) is None:
+            return False  # ./rolecrawl draft has just started, and moves the card itself
+        try:
+            if not undo.take_documents(self.cfg, index.parent, names.NOT_APPLYING, back, owed=name in self.unmarked):
+                return False  # the card has moved on this moment
+        except (binned.BinError, files.PathTooLong) as e:
+            if name not in self.undo_again:
+                said = undo.cannot_take(self.cfg, index.parent, str(e), archived=True)
+                why = ". Its Log says why" if said else ""
+                log.warning("cannot move the documents of %s to the bin, so they stay%s", name, why)
+            self.undo_again[name] = self.clock()
+            return True
+        finally:
+            end_work(work)
+        cards.taken(name)
+        return True
 
     # ---------- cards moved back ----------
 
@@ -711,6 +742,8 @@ class Watcher:
             card = cards.Card(status, saved, cards.rest_of(text), back, cards.advert_in(text))
         card = cards.asked(name, before, card, text, lambda: binned.was_sent(self.cfg, name, text))
         if before is None or before.status != status:
+            if before and before.back and before.back.documents == cards.TAKE:
+                undo.put_back_half(self.cfg, name, before.back.since)
             going = work_on(draft.work_name(index.parent)) == "going"  # ./rolecrawl draft is at it
             back = cards.moved_back(before, replace(card, saved=st.st_mtime), seen, now, drafting=going)
         else:
@@ -1153,6 +1186,8 @@ class Watcher:
         if called != name:  # an older role has the name there, and what is kept is about this one
             cards.carry(name, called)
         self.let_go(name)
+        self.undo_at.pop(name, None)  # nothing comes next for its card (in_their_minute)
+        self.undo_again.pop(name, None)
 
     def let_go(self, name: str) -> None:
         """Forget that a role's folder was held: it was archived, or its card left Not applying."""
@@ -1733,7 +1768,7 @@ class Watcher:
         added = {
             stub.name for stub, ((_, _, text), _) in self.stub_seen.items() if frontmatter(text, "status") == ADDED
         }
-        return waits | {Path(name).stem for name in added & set(self.spent)}
+        return (waits | {Path(name).stem for name in added & set(self.spent)}) - self.may_be_a_slip
 
     def idle(self) -> bool:
         at_work = self.drafting or self.run is not None or self.adding is not None or self.again is not None

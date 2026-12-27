@@ -40,12 +40,12 @@ Linux and macOS show a notification when a run has ended. To hear of new jobs on
 | You move a card | What happens |
 |---|---|
 | Into **To draft** | Your AI assistant writes a CV and letter. The card moves to Ready to apply or Draft failed |
-| To Not applying | Its folder moves to `Archive/`, off the board. `rolecrawl restore "<Company>"` brings it back |
 | To Applied | `applied` gets the day you moved it, unless it has a date |
 | Back to Shortlisted | Its CV and letter go to a bin for 30 days |
-| Back into **To add** | The same, and its company is researched again |
+| To Not applying | The same, and its folder moves to `Archive/`. `rolecrawl restore` brings only that back |
+| Back into **To add** | They go, and its company is researched again |
 
-A draft starts within seconds and usually takes 5 to 15 minutes. It is finished even if you move the card back. Every other move waits a minute, in case of a slip.
+A draft starts within seconds and usually takes 5 to 15 minutes. It is finished even if you move the card back. Other moves wait a minute, in case of a slip.
 
 - [Statuses](board-reference.md#statuses) says what each column means, and [Moving a card back](undo.md) what stays.
 - Before you turn a job down, say why in `dealbreaker`, below `motivation`. You can then [compare the AI's ratings](look-back.md#calibration) with your own.

@@ -203,6 +203,47 @@ class PuttingInTheBin(BinCase):
         self.assertEqual(len(set(made)), 8)
         self.assertEqual(sorted(p.name for p in self.bin.rglob("*.html")), [f"{n}.html" for n in range(8)])
 
+    def half(self, *moved: str) -> Path:
+        """An item with only the files `moved` in it, as a stop halfway through put() leaves it."""
+        item = self.put()
+        for p in list(item.iterdir()):
+            if p.name not in (binned.ABOUT, *moved):
+                p.rename(self.docs / p.name)
+        return item
+
+    def put_back_half(self) -> None:
+        binned.put_back_half(self.cfg, self.docs, WHAT, self.clock.timestamp() - 60)
+
+    def test_half_of_what_was_to_go_is_moved_back_beside_the_rest(self) -> None:
+        item = self.half("Alex Example - Acme.pdf")
+        self.put_back_half()
+        self.assertFalse(item.exists())
+        self.assertTrue((self.docs / "Alex Example - Acme.html").is_file())
+        self.assertTrue((self.docs / "Alex Example - Acme.pdf").is_file())
+
+    def test_a_whole_item_and_an_older_half_stay_in_the_bin(self) -> None:
+        whole = self.put()
+        self.put_back_half()
+        self.assertEqual(len(list(whole.iterdir())), 3)
+        self.clock += timedelta(days=1)
+        older = self.half("Alex Example - Acme.pdf")
+        binned.put_back_half(self.cfg, self.docs, WHAT, self.clock.timestamp() + 60)
+        self.assertTrue((older / "Alex Example - Acme.pdf").is_file())
+
+    def test_an_item_you_took_a_file_out_of_yourself_is_no_half(self) -> None:
+        item = self.half("Alex Example - Acme.pdf")
+        (self.docs / "Alex Example - Acme.html").rename(self.docs.parent / "mine.html")
+        self.put_back_half()
+        self.assertTrue((item / "Alex Example - Acme.pdf").is_file())
+
+    def test_a_half_never_takes_the_place_of_a_newer_file(self) -> None:
+        item = self.half("Alex Example - Acme.pdf")
+        self.document("Alex Example - Acme.pdf", "newer")
+        with self.assertRaisesRegex(binned.BinError, "could not be moved back"), self.assertLogs("bin", "WARNING"):
+            self.put_back_half()
+        self.assertTrue((item / "Alex Example - Acme.pdf").is_file())
+        self.assertEqual((self.docs / "Alex Example - Acme.pdf").read_text(encoding="utf-8"), "newer")
+
     def test_the_bin_emptied_between_its_folders_being_made_is_made_again(self) -> None:
         real, taken = Path.mkdir, [False]
 

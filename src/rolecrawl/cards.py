@@ -91,13 +91,15 @@ def moved_back(before: Card | None, after: Card, seen: float, now: float, drafti
     `after.saved` is the note's own time, and `seen` is when the watcher last read the note. It counts as your move when
     the note was saved after the last time known, and nothing else in it changed. An old copy that a sync tool brings
     late is older, and one edited on a device that was behind has other changes too. For the documents the watcher
-    must also have been looking. A card that is moved back during its draft keeps what that draft writes.
+    must also have been looking. A card in Not applying undoes its draft alone, and its role is archived whatever comes
+    of that (decision 0089). A card that is moved back during its draft keeps what that draft writes.
 
     No card belongs in Adding, so one you put there is sent back. Where it came from is kept, as from To add: it can
     go on from either within its minute, and nothing is taken yet.
     """
     to_add, on_the_way = after.status == names.TO_ADD, (names.TO_ADD, names.ADDING)
-    if after.status not in (names.SHORTLISTED, *on_the_way):
+    leaves = (names.SHORTLISTED, names.NOT_APPLYING)  # nothing but its draft is undone there
+    if after.status not in (*leaves, *on_the_way):
         return None
     if before is None:
         return Back("", after.saved) if to_add else None
@@ -106,7 +108,7 @@ def moved_back(before: Card | None, after: Card, seen: float, now: float, drafti
     if before.status in on_the_way:
         came_from = before.back.came_from if before.back else ""
     drafted = not drafting and (before.status in DRAFTED or waits != "")
-    if not drafted and after.status == names.SHORTLISTED:
+    if not drafted and after.status in leaves:
         return None
     yours = before.saved < after.saved <= now + AHEAD and before.rest == after.rest
     watched = _was_looking(after, seen, now)

@@ -217,7 +217,7 @@ Nine rules keep it safe beside a sync tool and beside you:
 - One watcher runs at a time on a computer. A second one stops with a message, so no card is acted on twice.
 - Each card is handled on its own. A role whose `Index` cannot be read or acted on is reported once and skipped. The container's health check fails until it can be. An unreadable card you add, or a note that is only in the cloud, is skipped too, and the watcher still counts as healthy.
 - It keeps running when the disk is full, when the vault is away, and when `config.toml` gets a mistake. It logs each failure once and keeps trying, so work that waited goes on by itself once that is over. [Its heartbeat](board-and-watcher.md#when-the-heartbeat-is-old) grows old meanwhile, if it cannot be written or the cards cannot be read.
-- Windows refuses to move a file that another program has open. So there, moving a folder or replacing a saved file waits up to two seconds for it. A role in Not applying whose folder is still held stays on the board. The folder moves whole or not at all, so nothing is ever half moved. The log says so once, and the next look tries again. After 2 hours, one alert names the folder, and the watcher keeps trying.
+- Windows refuses to move a file that another program has open. So there, moving a folder or replacing a saved file waits up to two seconds for it. A role in Not applying whose folder is still held stays on the board. The folder moves whole or not at all, though its CV and letter can be in the bin before it does. The log says so once, and the next look tries again. After 2 hours, one alert names the folder, and the watcher keeps trying.
 - A role moved out of `Roles/` while it's being researched or drafted is left where you put it. Its notes and card are not written back, the watcher's log says so, and no alert is sent. Drafts already saved in `documents_dir` stay there.
 
 It polls rather than listening for file events. With a few dozen small notes that costs nothing, and it behaves the same on every file system and inside a container. It also never misses a note written into a folder made a moment before, as a program that waits for file events can.
@@ -262,7 +262,7 @@ macOS and Windows can also start a program at a set time, and rolecrawl does not
 | Adding, on a role, when it starts | A stopped watcher left it there. With the AI's answer kept, writes that into the notes. When it stopped while the AI was at work, sets Shortlisted, keeps the old research and sends the same alert |
 | Any status, on a role whose notes could not take its new research | Keeps the AI's answer, and tries every minute to write it. After 10 minutes, sends the alert "New research is waiting", once. The Log says so too, unless it is in the note that is held. A card at To draft waits for it |
 | To draft | Sets Drafting, then drafts the role ([Drafting](../how-it-works.md#drafting)). Up to `draft_workers` roles at once: the other cards wait at To draft |
-| Not applying | After a minute, moves the role's folder to `Archive/`, beside `Roles/`. The minute lets you put right a slip. `./rolecrawl restore "<Company>"` brings it back, as Shortlisted. It writes `.applied` first, as you may have applied for the role |
+| Not applying | After a minute, moves the role's folder to `Archive/`, beside `Roles/`. The minute lets you put right a slip. A card from Ready to apply or Draft failed first has its CV and cover letter put in [the bin](../undo.md#the-bin). They stay in the same cases as for Shortlisted, and when the bin or the `Application` note cannot be used ([decision 0089](decisions/0089-how-long-documents-are-kept.md)). The Log says why, [except when it cannot know](#what-new-research-and-a-move-leave-alone). `./rolecrawl restore "<Company>"` brings the role back, as Shortlisted, without what is in the bin. It writes `.applied` first, as you may have applied for the role |
 | Applied, on a role you moved there with no date in `applied` | After a minute, writes the day you moved the card in `applied`, and changes nothing else in the note. A note that cannot be written is tried again every minute. [After you apply](../applications.md#after-you-apply) says which day it is, and when the date stays empty |
 | Drafting, when it starts | Sets To draft again: a watcher stopped mid-draft left it there. A card that `./rolecrawl draft` is still drafting on this computer stays |
 | Drafting, when `./rolecrawl draft` was killed on this computer, or the vault went away before a draft could be recorded | Sets To draft again, so the role is drafted once more |
@@ -359,7 +359,7 @@ The CV and cover letter need one thing more: the watcher was looking. When it sa
 
 Three things can still pass for your move. The bin has the work for 30 days then.
 
-- **A device that was offline took the card to Applied and back.** When it syncs within two minutes of the last move, the watcher sees that move alone. So the documents go to the bin, though an employer may have them. Fill in `applied`, or let the device sync while the card is in Applied, and they stay.
+- **A device that was offline took the card to Applied, and then back or to Not applying.** When it syncs within two minutes of the last move, the watcher sees that move alone. So the documents go to the bin, though an employer may have them. Fill in `applied`, or let the device sync while the card is in Applied, and they stay.
 - **A device saved an old copy again,** with the same words and a new time.
 - **You ran `init` on a device that was behind,** and it gave older notes the clearer properties. Its old copy of a card gets a new time, and what `init` changed there does not count. So the watcher takes the status in it for your move, and the CV and cover letter go to the bin. Let the vault sync first.
 
@@ -391,7 +391,7 @@ Research done again is paid for once, and nothing is lost on the way:
 
 Until the notes have the new research, a card you move into To draft waits there, so that no draft uses the old.
 
-In one case the Log says nothing: rolecrawl did not know where the card was before you moved it to Shortlisted. That happens the first time it reads a card, such as after an update from a version without this. It happens too when [`cards.json`](../files.md#history-and-logs) was lost, or could not be saved.
+In one case the Log says nothing: rolecrawl did not know where the card was before its move to Shortlisted or Not applying. That happens the first time it reads a card, such as after an update from a version without this. It happens too when [`cards.json`](../files.md#history-and-logs) was lost, or could not be saved. A card from Draft failed may never have had a draft. So when no documents are found for it, the Log says nothing of them either.
 
 A `Research` folder holds copies of the notes that new research took text from, whole, as they were before it. That can be `Company`, `Application`, `Preparation` and `Ad`. It is never `Index`, which keeps its text.
 

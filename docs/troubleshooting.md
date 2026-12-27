@@ -231,7 +231,7 @@ You moved a card into **To add**, and an alert says that its advert may have clo
 | A card is in Add failed | Read `why_failed` on the card and put that right. Then move the card back into **To add** |
 | A card stays in Adding, or waits in To draft after you moved it into **To add** | Give it a few minutes, as its company is being researched |
 | A card stays in Not applying, on Windows | Close the role's open files, such as its PDF. If that fails, check the folder's permissions, or restart the computer |
-| You moved a card to Not applying by mistake | Run `rolecrawl restore "<Company>"` |
+| You moved a card to Not applying by mistake | Run `rolecrawl restore "<Company>"`, and [take its CV and letter out of the bin](undo.md#putting-something-back) |
 | You moved a card back by mistake, and its CV and letter are gone | [Take them out of the bin](undo.md#putting-something-back), check them, and move the card |
 | You moved a card back, and its CV and letter are still there | See [When a card moves back and nothing goes](undo.md#when-a-card-moves-back-and-nothing-goes) |
 | "….html changed after you moved the card back", in the Log | rolecrawl kept your changes. [Have the draft taken away](undo.md#when-a-card-moves-back-and-nothing-goes) if you do not want it |

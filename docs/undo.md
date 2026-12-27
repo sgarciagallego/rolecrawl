@@ -3,7 +3,7 @@
 
 # Moving a card back, and the bin
 
-Move a card back on the board, and its CV and letter go to a bin, with any correction of yours. You can take them out for 30 days. Your notes stay, and so do the documents of a role you applied for.
+Move a card back on the board, or to Not applying, and its CV and letter go to a bin, with any correction of yours. You can take them out for 30 days. Your notes stay, and so do the documents of a role you applied for.
 
 <a id="moving-a-card-back"></a>
 <a id="move-a-card-back"></a>
@@ -15,6 +15,7 @@ Move a card back on the board, and its CV and letter go to a bin, with any corre
 | From Ready to apply or Draft failed into Shortlisted | Its CV and cover letter go to the bin |
 | From Shortlisted into **To add** | Its company is researched again, and the old research goes to the bin |
 | From Ready to apply or Draft failed into **To add** | Both |
+| From Ready to apply or Draft failed to Not applying | Its CV and cover letter go to the bin, and the role to `Archive/`. `rolecrawl restore` [leaves them there](#putting-something-back) |
 
 The watcher does it once the card has been there for a minute, so you have time to undo a slip. `rolecrawl schedule` starts the watcher. The Log in the role's `Application` note says what was done, where the files are, and when they go.
 
@@ -45,6 +46,8 @@ To have the documents taken away after all, with the watcher running:
 2. Wait ten seconds.
 3. Move it back to Shortlisted.
 
+A role in `Archive/` has no card to move, so delete its CV and letter yourself.
+
 For research, move the card into **To add** once more. [How the watcher tells](development/board-and-watcher.md#how-the-watcher-tells-that-you-moved-a-card-back) has every rule.
 
 <a id="the-bin"></a>
@@ -54,7 +57,7 @@ For research, move the card into **To add** once more. [How the watcher tells](d
 Your files wait in a folder called `.bin`, and are deleted for good after 30 days. It is in the tracker's folder, `Notes/Job search/` unless you chose another, or in `documents_dir` when you have set that. These go there:
 
 - **An earlier draft,** once the AI has written both new documents. If the new draft stops before that, the earlier one stays.
-- **What a card you moved back had made for it.**
+- **What a card you moved back had made for it,** and the draft of a role you turned down.
 - **A card you [added from the board](add-an-advert.md#from-the-board),** a minute after its role is there.
 - **Research that a newer one replaced,** as copies of the notes it was in.
 - **An older role's notes,** once `init` has [given them the headings of new ones](older-roles.md).

@@ -331,8 +331,7 @@ class MovesRolecrawlMakesItself(Board):
         index = self.role("Ready to apply")
         self.wait(6)
         self.drag(index, "Not applying")
-        self.wait(MINUTE + 10)
-        self.assertFalse(index.exists())
+        roles.archive(self.cfg, index.parent)  # with its draft, as when it was not certain that you moved the card
         restore.restore(self.cfg, ROLE)
         self.wait(MINUTE + 10)
         self.assertEqual(self.status(index), "Shortlisted")
