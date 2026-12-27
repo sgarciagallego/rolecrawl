@@ -163,6 +163,30 @@ def put_since(
     return None
 
 
+def put_back_half(cfg: Config, home: Path, what: str, when: float) -> None:
+    """Move back to `home` what put() had moved since `when`, where a stop left it with only some of the files it lists.
+
+    So all of them go or none does, whatever is decided about them now. A folder is left alone when a file it lists is in
+    neither place, as you took that one out yourself. Raises BinError when one cannot be moved back.
+    """
+    since = datetime.fromtimestamp(when).replace(microsecond=0)
+    for item in _folders(folder(cfg) / home.name):
+        then = _binned_at(item.name)
+        if not then or then < since or not item.name.partition(" ")[2].startswith(what):
+            continue
+        listed = _names_in(_list_in(item))
+        moved = [p.name for p in sorted(item.iterdir()) if _plain(p.name) in listed and _real_file(p)]
+        rest = listed - {_plain(name) for name in moved}
+        if not moved or not rest or not all(_real_file(home / name) for name in rest):
+            continue
+        if stuck := _put_back(item, {home / name: name for name in moved}):
+            raise BinError(f"{stuck} is in {ui.short(item)} now, and could not be moved back. Move it first.")
+        with suppress(OSError):
+            (item / ABOUT).unlink(missing_ok=True)
+            item.rmdir()
+            item.parent.rmdir()  # only when it holds nothing else
+
+
 def _whole(item: Path, copied: Sequence[Path]) -> bool:
     """Whether a folder of the bin has all the files it lists, and the notes `copied` as they are now."""
     listed = _names_in(_list_in(item))

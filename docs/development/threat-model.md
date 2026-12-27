@@ -79,7 +79,7 @@ Open: a page the AI read can shape a draft ([Known gaps](#known-gaps)).
 | Of what `claude auth status` says, only whether you are signed in is read. Your address and organisation, which it says too, are passed over | `ai_claude_code.signed_in` |
 | Without text from `pdftotext`, the checks read the draft's HTML. Each placeholder with a value in `secrets_file` is filled with its own name, never its value, so no text, message or file holds one | `check_docs.check`, `page_text.html_text` |
 | Your folders are created readable only by you | `files.make_dir` (0700) |
-| An earlier draft is deleted after `keep_binned_days`, so copies of your CV do not pile up. The log line names the role and the date, never what was in it | `binned.empty` ([decision 0041](decisions/0041-a-bin-that-empties-after-30-days.md)) |
+| An earlier draft, and the draft of a role you turned down, is deleted after `keep_binned_days`. So copies of your CV do not pile up. The log line names the role and the date, never what was in it | `binned.empty` ([decision 0041](decisions/0041-a-bin-that-empties-after-30-days.md)), `undo.take_documents` ([decision 0089](decisions/0089-how-long-documents-are-kept.md)) |
 | `Evidence.md` started from your CV leaves out what looks like your email address, phone number and street, as it goes with every advert. They are found by their shape, so one can be missed: `init` says to read the file | `cv.without_contact`, `init.start_evidence` ([decision 0050](decisions/0050-setup-in-six-questions.md)) |
 | A PDF's properties name you and not the browser or the system that printed it | `pdf_properties.finish`, in `render.to_pdf` |
 | Tests never read your folders | `tests/__init__.py`, `CFG` in `tests/support.py` |
@@ -232,7 +232,7 @@ Outside the public-address rule, on purpose:
 
 ### Notes that start work
 
-Moving a card into To draft starts a draft, and to Not applying moves a folder. A card you add in To add starts a fetch and the AI's review, light research and pay. Then the card itself goes to the bin. Moving a card back puts its CV and cover letter in the bin, or has its company researched again. Anything that can write the vault can do all of these.
+Moving a card into To draft starts a draft. To Not applying, it puts the CV and cover letter in the bin and moves a folder. A card you add in To add starts a fetch and the AI's review, light research and pay. Then the card itself goes to the bin. Moving a card back puts its CV and cover letter in the bin, or has its company researched again. Anything that can write the vault can do all of these.
 
 | Mitigation | Where |
 |---|---|
@@ -247,7 +247,7 @@ Moving a card into To draft starts a draft, and to Not applying moves a folder. 
 | An added advert puts a job board on the list that later runs read only if the board is on a supported ATS | `job_boards.add_companies` |
 | Only fixed words are written back into a card you add, and a link to the role. The link's folder name comes from the advert and the AI's review, with the characters that could break a link or a property removed. Nothing can break its properties | `add.READ_PROBLEMS`, `watch.NO_LINK`, `watch.UNEXPECTED`, `watch.BUSY_TOO_LONG`, `files.UNSAFE`, the check in `draft.set_status` |
 | A card you add is never taken for an old one-file role note, so it cannot stop every command | `roles.is_role_note`, `roles.is_stub` |
-| A card that a sync tool, an old copy or rolecrawl itself moved back loses nothing. Two cases pass for you, and then the bin has what was taken away. A device can write the status alone, with a new time. Or a device that was offline took the card to Applied and back, and syncs within two minutes of the last move. Then the documents an employer may have go to the bin too | `cards.moved_back`, `cards.told` in `draft.set_status`, the marks of `binned.was_sent` ([decision 0042](decisions/0042-a-card-moved-back-undoes-the-work.md)) |
+| A card that a sync tool, an old copy or rolecrawl itself moved back loses nothing. Two cases pass for you, and then the bin has what was taken away. A device can write the status alone, with a new time. Or a device was offline when it took the card to Applied, then back or to Not applying. It syncs within two minutes of the last move. Then the documents an employer may have go to the bin too | `cards.moved_back`, `cards.told` in `draft.set_status`, the marks of `binned.was_sent` ([decision 0042](decisions/0042-a-card-moved-back-undoes-the-work.md)) |
 | Nothing in the vault is deleted, but for what waits in the bin once its days there are over | `roles.archive` moves; `restore.restore` brings back; `binned.put` moves an earlier draft or a card you added to the bin, or copies research there |
 | The bin deletes only the files that `About this.txt` lists, one by one, in a folder that still has the name it was given. It never follows a link. A file name in that list cannot lead out of its folder, as only names found in the folder count | `binned._delete`, `binned._listed`, `binned._real_folder`; `NeverDeleted` in `tests/test_binned.py` |
 | Drafting and adding stop at the day's limit of calls and, on the API, at the month's budget | `llm.count_call`, `llm.within_budget` |

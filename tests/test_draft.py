@@ -755,7 +755,7 @@ class WholeDraft(DraftCase):
         from rolecrawl import check_docs
 
         drafting = self.index.read_text(encoding="utf-8")
-        for to, says_why in (("Not applying", False), ("Applied", False), ("Shortlisted", True), ("To add", True)):
+        for to, says_why in (("Applied", False), ("Shortlisted", True), ("To add", True)):
 
             def moved(*_: Any, now_at: str = to) -> tuple[list[str], list[str]]:
                 self.index.write_text(drafting.replace('"Drafting"', now_at), encoding="utf-8")
@@ -774,6 +774,21 @@ class WholeDraft(DraftCase):
                     f"the card moved back into {to} during its draft, so this CV and cover letter stay. To put them in "
                 )
                 self.assertEqual(why in self.logged(), says_why)
+
+    def test_a_role_you_turn_down_during_its_draft_keeps_it_and_its_log_says_to_delete_it(self) -> None:
+        text = self.index.read_text(encoding="utf-8").replace('"Drafting"', "Not applying")
+
+        def moved(*_: Any) -> draft.Outcome:
+            self.index.write_text(text, encoding="utf-8")
+            return draft.Outcome(files=[self.folder / "Alex Example - Acme.html"])
+
+        with mock.patch.object(draft, "draft", side_effect=moved):
+            draft.generate(self.cfg, self.folder)
+        self.assertIn(
+            "the card moved to Not applying during its draft, so this CV and cover letter stay. Delete them yourself when "
+            "you no longer need them.",
+            self.logged(),
+        )
 
     def test_a_draft_of_a_role_you_applied_for_is_not_said_to_go_to_the_bin(self) -> None:
         text = self.index.read_text(encoding="utf-8").replace('"Drafting"', "Shortlisted")

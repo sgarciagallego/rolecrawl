@@ -477,6 +477,29 @@ class TheLoop(Board):
                 )
                 shutil.rmtree(index.parent)
 
+    def test_a_single_look_that_archives_a_drafted_role_says_nothing_of_it_being_left(self) -> None:
+        index = self.role("Ready to apply")
+        self.wait(6)
+        watch.beat(False, self.now)
+        self.now += 3600  # nobody watched, so its documents stay and wait for no minute of the watcher's own
+        self.drag(index, "Not applying")
+        self.now += 3600
+        said = self.one_look()
+        self.assertFalse(index.exists())
+        self.assertFalse([line for line in said if "left alone" in line], said)
+
+    def test_a_single_look_leaves_a_draft_that_waits_for_the_bin_to_a_watcher_that_goes_on(self) -> None:
+        index = self.role("Ready to apply")
+        self.wait(6)
+        self.drag(index, "Not applying")
+        self.now += 70
+        watch.beat(False, self.now)
+        self.assertEqual(
+            self.one_look(),
+            [f"1 card left alone, as what comes next waits for a minute and one look does not: {ROLE}. {self.KEEP_ON}"],
+        )
+        self.assertTrue(index.exists())
+
     def test_a_single_look_that_fails_ends_as_a_failure(self) -> None:
         with (
             mock.patch.object(roles, "index_notes", side_effect=RuntimeError("a fault")),

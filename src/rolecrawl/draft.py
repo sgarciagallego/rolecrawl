@@ -175,6 +175,7 @@ class DraftError(RuntimeError):
 
 # What to do about a CV and cover letter that stayed when their card was moved back (decision 0042)
 TO_BIN_THEM = f"To put them in the bin, move the card to {names.READY_TO_APPLY}, wait ten seconds, and move it back."
+DELETE_THEM = "Delete them yourself when you no longer need them."  # an archived role has no card to move once more
 
 
 @dataclass
@@ -1239,10 +1240,12 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     if not set_status(index, names.READY_TO_APPLY if out.ok else names.DRAFT_FAILED, only_from=names.DRAFTING):
         text = files.note_text(index)
         now_at = frontmatter(text, "status")
-        if out.files and now_at in (names.SHORTLISTED, names.TO_ADD):  # from any other column these would go to the bin
-            line = f"the card moved back into {now_at} during its draft, so this CV and cover letter stay."
+        archived = now_at == names.NOT_APPLYING  # it is about to be
+        if out.files and (archived or now_at in (names.SHORTLISTED, names.TO_ADD)):  # after a draft, these would go
+            to = f"to {now_at}" if archived else f"back into {now_at}"
+            line = f"the card moved {to} during its draft, so this CV and cover letter stay."
             sent = binned.was_sent(cfg, folder.name, text)  # then they stay wherever the card goes
-            log(cfg, folder, line if sent else f"{line} {TO_BIN_THEM}")
+            log(cfg, folder, line if sent else f"{line} {DELETE_THEM if archived else TO_BIN_THEM}")
     return out
 
 
