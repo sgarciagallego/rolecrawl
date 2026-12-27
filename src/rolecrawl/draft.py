@@ -820,7 +820,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
     """Take what is in the new draft's way out of it, so nothing is written over, and log where each part went.
 
     An earlier draft goes to the bin. That of a role you applied for, and any file that may be yours, go to a folder
-    beside it instead, which nothing deletes. Those are moved first. `company` is the one the new draft is named
+    beside it instead, where they stay (binned.how_long_kept). Those are moved first. `company` is the one the new draft is named
     after, so a name you change meanwhile hides nothing. The Index note is read now, as you may have applied since.
     """
     index = folder / f"{roles.INDEX}.md"

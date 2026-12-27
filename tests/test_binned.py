@@ -828,7 +828,7 @@ class RolesYouAppliedFor(BinCase):
         path = self.docs / ".applied"
         text = path.read_text(encoding="utf-8")
         self.assertIn("You may have applied for this role, so the employer may have its CV and cover letter.", text)
-        self.assertIn("never puts them in its bin while this file is here", text)
+        self.assertIn("they go to rolecrawl's bin only once keep_sent_days in config.toml are over", text)
         self.assertIn("delete this file", text)
         files.write_text(path, "a line of your own")
         binned.mark(self.cfg, ROLE)
@@ -975,6 +975,16 @@ class RolesYouAppliedFor(BinCase):
         self.put()
         self.look("2026-12-24")
         self.assertEqual(saved_files.load_state(binned.LOOKS, {}), {"looked": "2026-12-24"})
+
+    def test_each_kind_of_look_has_a_day_of_its_own(self) -> None:
+        self.put()
+        self.look("2026-12-24")
+        self.assertIsNone(binned.look_before(binned.SENT))
+        self.clock = datetime.fromisoformat("2026-12-26 09:00:00")
+        self.assertEqual(str(binned.look_before(binned.SENT)), "2026-12-24")
+        self.assertEqual(
+            saved_files.load_state(binned.LOOKS, {}), {"looked": "2026-12-24", "looked_at_sent": "2026-12-26"}
+        )
 
     def test_the_mark_is_never_taken_for_a_document(self) -> None:
         self.document()
@@ -1214,6 +1224,15 @@ class TheSetting(unittest.TestCase):
                 self.assertIn("keep_binned_days", str(found[0]))
         for fine in (0, 1, 30, 3650):
             self.assertEqual(settings.problems(good | {"keep_binned_days": fine}), [])
+
+    def test_so_does_keep_sent_days(self) -> None:
+        good = files.read_toml(Path(__file__).parent / "config.toml")
+        for wrong in (-1, 1.5, "365", True):
+            with self.subTest(wrong):
+                [found] = settings.problems(good | {"keep_sent_days": wrong})
+                self.assertIn("keep_sent_days", str(found))
+        for fine in (0, 1, 365, 3650):
+            self.assertEqual(settings.problems(good | {"keep_sent_days": fine}), [])
 
     def test_left_out_it_is_30(self) -> None:
         good = files.read_toml(Path(__file__).parent / "config.toml")

@@ -20,7 +20,6 @@ cards.json until the notes have it, whatever happens to them meanwhile.
 from __future__ import annotations
 
 import logging
-import os
 import time
 from collections.abc import Mapping
 from contextlib import suppress
@@ -152,7 +151,7 @@ def take_documents(cfg: Config, folder: Path, status: str, back: cards.Back, owe
         line = f"`{edited[0]}` changed after you moved the card {moved}, so the CV and cover letter stay."
     else:
         if archived:  # the board no longer has it to look at, so its note has to say where they went
-            _stop_if_it_cannot_say(folder / f"{roles.APPLICATION}.md")
+            binned.stop_if_it_cannot_say(folder / f"{roles.APPLICATION}.md")
         binned.stop_if_held(drafts)  # before a folder is made for them, as this is tried again and again
         aside = binned.put(cfg, docs, binned.DRAFT, f"You moved the card {moved}.", drafts)
         _say_binned(cfg, folder, status, aside)
@@ -172,20 +171,6 @@ def put_back_half(cfg: Config, name: str, since: float) -> None:
         binned.put_back_half(cfg, roles.documents_folder(cfg, name), binned.DRAFT, since)
     except (binned.BinError, OSError) as e:
         log.warning("part of the draft of %s is in the bin, and could not be moved back: %s", name, e)
-
-
-def _stop_if_it_cannot_say(note: Path) -> None:
-    """Raise binned.BinError when a note that is to say where the documents went cannot be read or written."""
-    try:
-        if note.is_file():
-            files.note_text(note)
-            binned.stop_if_held([note])
-            if not os.access(note, os.W_OK):
-                raise binned.BinError(f"{note.name} cannot be written to, so it could not say where they are.")
-    except files.NotTextError as e:
-        raise binned.BinError(e.summary) from e
-    except OSError as e:
-        raise binned.BinError(f"{note.name} could not be read: {e.strerror or e}.") from e
 
 
 def _moved(status: str) -> str:

@@ -169,6 +169,7 @@ LISTS_WRONG = "your lists need fixing"  # a run or the watcher cannot start, as 
 NOTE_KEPT = (
     "a note could not be finished"  # cut off by a stop, and changed or moved since: unfinished_notes.finish_writes
 )
+SENT_BINNED = "what you sent is in the bin"  # its keep_sent_days are over (sent.py)
 DRAFT_READY = "draft ready"  # one, by its role's name. More make "3 drafts ready" (notify.drafts_ready)
 ALERTS = (
     RUN_STOPPED,
@@ -185,6 +186,7 @@ ALERTS = (
     SETTINGS_WRONG,
     LISTS_WRONG,
     NOTE_KEPT,
+    SENT_BINNED,
     DRAFT_READY,
 )
 # What an alert is about, as the setting notify_about names it. Every title above is a problem but for DRAFT_READY.

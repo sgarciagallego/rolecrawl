@@ -48,6 +48,9 @@ BY_HAND = (
 )
 
 
+SENT_DAYS = 365  # keep_sent_days in a new config.toml, and what an older one is offered (decision 0089)
+
+
 class Given(NamedTuple):
     """The CV you gave: where it is, and its lines."""
 
@@ -723,7 +726,7 @@ def new(have: dict[str, Any]) -> dict[str, Any]:
         **unasked(have),
         **files.read_toml(files.SHIPPED / "config.example.toml"),
         **{"home": "", "currency": "", "salary_floor": 0, "strengths": [], "ai_provider": "claude-code"},
-        **{"tracker_folder": "Job search", "run_days": "daily", "run_times": ["07:00"]},
+        **{"tracker_folder": "Job search", "run_days": "daily", "run_times": ["07:00"], "keep_sent_days": SENT_DAYS},
         **{"evidence_file": f"{files_go}/Evidence.md", "master_cv": f"{files_go}/Master CV.html"},
         **followed({}, have),
     }

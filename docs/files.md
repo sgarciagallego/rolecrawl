@@ -155,7 +155,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `robots.json` | Each site's rules for programs, read again after a day. An older copy can serve for 30 days |
 | `rests.json` | The sites that asked rolecrawl to wait, and until when |
 | `feeds.json` | When the job feeds were last read. A run reads them at most every six hours |
-| `bin.json` | When [the bin](undo.md#the-bin) was last emptied of what is old |
+| `bin.json` | When [the bin](undo.md#the-bin) was last emptied, and when rolecrawl last looked for what you sent long ago |
 | `status.json` | What tells this computer's lines in `Status.md` from those of another one that writes there too |
 | `notices.json` | The messages that you need to read only once, such as one about a mistake in a list |
 | `init_answers.json` | Your answers in a setup that has not finished, without any key. It goes once your settings are written |
@@ -199,7 +199,7 @@ In the folder that `tracker_folder` names:
 
 With this version's `job-tracker` snippet on, Obsidian leaves `rolecrawl status values.md` out of its file list. Search still finds it. In an older tracker it is [`Status values.md`](upgrading.md#what-the-setup-may-ask), and shows.
 
-A role's folder can also have `Earlier documents/`, with the CV and letter from before a new draft for a role that you applied for. Nothing deletes those. A hidden `.applied` there keeps the documents of a role that you may have applied for [out of the bin](undo.md#what-is-deleted-and-what-never-is).
+A role's folder can also have `Earlier documents/`, with the CV and letter from before a new draft for a role you applied for. They last [as long as you choose](undo.md#how-long-what-you-sent-is-kept). A hidden `.applied` there keeps the documents of a role that you may have applied for [out of the bin](undo.md#what-is-deleted-and-what-never-is).
 
 ### In .obsidian
 

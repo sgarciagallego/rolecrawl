@@ -15,6 +15,7 @@ import time
 import unittest
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
+from datetime import datetime
 from functools import partial
 from itertools import product
 from pathlib import Path
@@ -27,6 +28,7 @@ from urllib.request import url2pathname
 from rolecrawl import (
     add,
     ai,
+    binned,
     check_docs,
     collect,
     draft,
@@ -878,6 +880,7 @@ class EveryAlert(unittest.TestCase):
             "notify.new_roles": self.new_roles,
             "notify.not_added": self.cards_not_added,
             "notify.drafts_ready": self.drafts_ready,
+            "notify.sent_binned": self.what_you_sent,
             "publish.notify": self.ends_of_a_run,
             "status.tell_hung_run": self.hung,
             "status.tell_mistaken_lists": self.lists_wrong,
@@ -920,6 +923,15 @@ class EveryAlert(unittest.TestCase):
     def drafts_ready(self) -> None:
         for ready in ([ROLE], [ROLE] * 1200):
             notify.drafts_ready(self.cfg, ready)
+
+    def what_you_sent(self) -> None:
+        until = [
+            binned._until(self.cfg | {"keep_binned_days": days}, datetime(2026, 12, 23), behind)[0]
+            for days, behind in ((0, False), (3650, False), (30, True))
+        ]
+        for how_long, n in product(until, (1, 1200)):
+            notify.sent_binned(self.cfg, [(ROLE, how_long)] * n)
+        notify.sent_binned(self.cfg, [(ROLE, how_long) for how_long in until])
 
     def cards_not_added(self) -> None:
         for why in map(short, reasons(add, watch)):

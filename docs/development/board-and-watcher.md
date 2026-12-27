@@ -135,8 +135,8 @@ Where some of what a note holds comes from:
 | `<tracker_folder>/Roles/<Company>, <Role> - <Location>/` | A role's notes ([Role notes](../board-reference.md#role-notes)), and its tailored CV and cover letter as HTML and PDF |
 | `<tracker_folder>/Roles/<title>.md` | A card you made with the plus on To add ([Cards you add](../board-reference.md#cards-you-add)). It goes to `.bin/` a minute after it is Added |
 | `<tracker_folder>/.bin/<role's folder>/<date>-<time> <what>/` | [The bin](../undo.md#the-bin): earlier drafts, cards you added, and what you moved a card back from, for `keep_binned_days`. `About this.txt` in each folder says what is there and when it goes |
-| `.../Earlier documents/<date>-<time>/` | Inside a role's folder: the CV and cover letter from before a new draft, for a role you applied for. A file of your own that had the new draft's name goes there too. Nothing deletes them |
-| `.../.applied` | Inside a role's folder: a hidden text file that says you may have applied, so its documents [never go to the bin](../undo.md#what-is-deleted-and-what-never-is). It is not listed as a document |
+| `.../Earlier documents/<date>-<time>/` | Inside a role's folder: the CV and cover letter from before a new draft, for a role you applied for. A file of your own that had the new draft's name goes there too, and stays. The rest goes to the bin once [`keep_sent_days`](#when-what-you-sent-goes-to-the-bin) are over |
+| `.../.applied` | Inside a role's folder: a hidden text file that says you may have applied, so [no move of its card](../undo.md#what-is-deleted-and-what-never-is) takes its documents away. It is not listed as a document |
 | `<tracker_folder>/Archive/` | The roles you moved to Not applying, in the same layout |
 | `<tracker_folder>/Runs/<date>-<time>.md` | One note per run, named by when it started, such as `2026-12-23-1830.md`. If that name is taken, the seconds are added. A note that is there is never replaced. Notes named by the date alone come from earlier versions, and stay as they are |
 | `.obsidian/snippets/job-tracker.css` | The colours of the tracker's pills, and what Obsidian hides: rows of a card, properties of an `Index`, and `rolecrawl status values.md` in the file list. `./rolecrawl tracker` writes it, and `./rolecrawl init` offers to when it is an earlier version's. One you changed here stays, unless you have [your own copy of the template](../customising.md#change-a-file-for-yourself), which replaces it. The rename of Generate replaces it too. Whatever replaces one you changed first copies it to `~/.local/share/rolecrawl/backups/` |
@@ -274,9 +274,9 @@ macOS and Windows can also start a program at a set time, and rolecrawl does not
 | Any other status, with a draft's HTML newer than its PDF | Prints the PDF again, runs the checks and logs the result: you edited the draft |
 | Any status, on a note only in the cloud (macOS and Windows) | Leaves the note unread, so it downloads nothing, and logs one line naming it. `Status.md` says how many notes it skips. Once the note is downloaded, it is acted on at the next look but one, as any other note |
 
-Once a day, it also deletes what has been in [the bin](../undo.md#the-bin) for longer than `keep_binned_days`, unless a run did so that day. Each thing it deletes gets one line in its log.
+Once a day, it puts what you sent [long enough ago](#when-what-you-sent-goes-to-the-bin) in the bin. Then it deletes what has been in [the bin](../undo.md#the-bin) for longer than `keep_binned_days`, unless a run did so that day. Each thing it deletes gets one line in its log.
 
-When it sees a card in Applied, Interviewing, Offer or Rejected, it writes `.applied` beside the role's documents. When it cannot write there, the file goes beside the role's notes. So the documents [never go to the bin](../undo.md#what-is-deleted-and-what-never-is), wherever the card goes next.
+When it sees a card in Applied, Interviewing, Offer or Rejected, it writes `.applied` beside the role's documents. When it cannot write there, the file goes beside the role's notes. So [the documents stay](../undo.md#what-is-deleted-and-what-never-is), wherever the card goes next.
 
 <a id="when-the-date-stays-empty"></a>
 
@@ -408,7 +408,7 @@ A file that you edit in the bin goes with the others, so move it out first.
 
 Something goes only when its last day had passed at the look before as well. So a clock that is wrong for a moment deletes nothing. If rolecrawl runs once a week, that can take a week longer.
 
-**The documents of a role you applied for never go to the bin,** as the employer may have them. When you move its card back, they stay where they are. When you have such a role drafted again, they move to `Earlier documents`, a folder beside the new ones that nothing deletes. rolecrawl takes a role as one you applied for when any of these is true:
+**Moving a card never takes away the documents of a role you applied for,** as the employer may have them. When you move its card back, they stay where they are. When you have such a role drafted again, they move to `Earlier documents`, a folder beside the new ones. rolecrawl takes a role as one you applied for when any of these is true:
 
 - its `Index` has a date in `applied`
 - its card is in Applied, Interviewing, Offer or Rejected
@@ -428,6 +428,23 @@ If you did not apply, move the card back, clear `applied`, and then delete `.app
 
 **Your own files never go to the bin.** Of a role's documents, only a page with [the name a draft gives it](../files.md#how-files-are-named) goes, with its PDF. It goes even when you edited it, so [keep a copy](../undo.md#keeping-something-longer-or-deleting-it-sooner) if you need it. Any other page or PDF stays where it is, such as a short version of your CV that you saved beside the draft. If the new draft needs its name, it moves to `Earlier documents`, and the Log says so. A draft from before you changed `company` has another name too, so it stays beside the new one.
 
+### When what you sent goes to the bin
+
+With `keep_sent_days` above 0, the watcher and a run look once a day for documents that are past it (`sent.py`, [decision 0089](decisions/0089-how-long-documents-are-kept.md)). `init` writes 365 in a new `config.toml`, and asks once where there is one already. Without the setting nothing goes.
+
+It looks at a role in Applied or Rejected, or in `Archive/`, whose `applied` begins with a date. The days count from the latest of three: that date, the one in `found`, and the last change to its documents. A role in Interviewing or Offer keeps its documents, also when you moved its folder to `Archive/` by hand. So does one there with a status that rolecrawl does not know.
+
+- **What goes:** the pages with [the name a draft gives them](../files.md#how-files-are-named) and their PDFs, from the role's documents and from `Earlier documents`. All of it goes to one folder in the bin, or none does.
+- **It goes once.** What you take out of the bin and put back stays, as the role's Log says when it went. A newer draft has a time of its own. So has a copy whose files got a new date on the way back.
+- **When roles share a folder,** all of them have to be past their days. With `documents_dir`, an archived role and a later one of its name do. When the `Index` of one is missing, cannot be read, or is only in the cloud, the documents stay.
+- **A clock that is wrong for a moment moves nothing,** as the days had to be over at the look before too. So the first look after you set it takes nothing, also after a time at `0`. Nor does a look when the role's `Index` changed on the day of the one before, or since.
+- **What it says:** a line in each role's Log, and one alert for all that went that day.
+- **A stop halfway loses nothing.** Until the Log and the alert have said so, the folder in the bin has a hidden `.unfinished`. Only then does its `About this.txt` get the line without which nothing is deleted. A later look moves the files back to where they were, and decides again. Once a Log has its line, that look says the rest instead.
+- **After a stop, a role is known by its advert,** as you may have renamed or archived it since. When it is not certain whose the files are, they stay in the bin, and nothing deletes them. The watcher's log says so every day.
+- **The bin's days then count from the look that sends the alert.** `About this.txt` has that date, and the Log can have an earlier one.
+- **What it leaves alone:** documents in the role's own folder from before you set `documents_dir`. With that set, renaming a role leaves its documents under the old name. An archived role of that name does not take them along while yours has none and still needs them. rolecrawl tells that by `company`, so move them yourself when you change that as well.
+- **When the bin or the `Application` note cannot be used,** the documents stay. A line in the watcher's log says so, and it is tried again the next day.
+
 <a id="what-init-moves-and-changes"></a>
 
 ## What `init` moves and changes
@@ -441,7 +458,7 @@ If you did not apply, move the card back, clear `applied`, and then delete `.app
 | Before version 3, folders named `agentic-job-scout`, such as `~/.config/agentic-job-scout/` | Renames them. Where a `rolecrawl` folder already exists, the files move across one by one. Any it already has stay in the old folder for you to sort out. It also replaces the old systemd timer, and keeps your schedule on if it was on. It keeps a copy of any unit file you had edited |
 | Before version 4, `Research` and `Application Documents` notes, and the `skills_fit`, `remote` and `mission` properties | Converts each role to `Company` and `Application` notes, and `skills`, `location` and `values`, after copying the Roles folder to `backups/` in your data folder. Anything you wrote in an `Index` under "My notes" is kept. Roles reviewed before `values` existed keep it empty |
 | Before version 5, the status Generate | Renames it To draft in each role's `Index` at Generate, and nothing else in the note. It writes the tracker's views again with the new column. It copies the Roles folder and the views to `backups/` in your data folder first. A card you move while it runs stays where you put it |
-| Earlier drafts in `.earlier-drafts`, a hidden folder in a role's documents | Offers to move them to [the bin](../undo.md#the-bin), where their 30 days start that day. Those of an archived role, or one you applied for, go to `Earlier documents` in its folder, which nothing deletes. So does any page or PDF that does not have [the name a draft gives](../files.md#how-files-are-named). Until you agree they stay where they are, and no command waits for it |
+| Earlier drafts in `.earlier-drafts`, a hidden folder in a role's documents | Offers to move them to [the bin](../undo.md#the-bin), where their 30 days start that day. Those of an archived role, or one you applied for, go to `Earlier documents` in its folder. So does any page or PDF that does not have [the name a draft gives](../files.md#how-files-are-named). Until you agree they stay where they are, and no command waits for it |
 | Roles from before every note had the same headings | Offers to move those in `Roles/`, and puts copies of their notes in [the bin](../undo.md#the-bin). [Older roles in the format of today](#older-roles-in-the-format-of-today) has the rules. No command waits for it |
 | Role notes in the older one-file layout | Offers to move each into a folder of its own, after copying the Roles folder to `backups/` in your data folder |
 
@@ -565,6 +582,7 @@ Two things tell you when no alert can:
 | A run or the watcher cannot start, as a list of your own that it needs has a mistake | "Your lists need fixing", naming the files. It comes once for each mistake, whichever of the two meets it first, and not at each new start. When it reached nobody, such as with no network yet, each later run tries again. So does the watcher, further and further apart, and then at each 60th start | No advert is fetched and no card is acted on. `Status.md` says what is wrong in the list, and also as the last attempt of a run. For another computer that shares the vault, it says that a watcher cannot start ([decision 0081](decisions/0081-whose-stop-it-is.md)). The heartbeat fails at each run. Once the list is right, the watcher works again from its next start. systemd, macOS and the container start it by themselves. With cron it stays stopped, and Windows tries for about four hours at most, [if it does at all](#what-starts-it-on-macos-and-windows) |
 | A note was being written when rolecrawl stopped, and has been changed since, or is not there | "A note could not be finished", naming the note and the folder with its full text | The note stays as it is. Copy what is missing from its file in `backups/unfinished-notes/` |
 | A run added roles | "4 new roles, 2 rated High". It names no company. The desktop has it at the end of every run, with what closed and what went wrong, and "No new roles today" when there are none | The cards are in Shortlisted |
+| What you sent has been kept for `keep_sent_days` | "What you sent is in the bin", naming the role, or how many roles | The files wait in the bin for `keep_binned_days`. Each role's Log names the folder |
 | One draft is ready, and no other can be written now | "Draft ready", naming the role | The card is in Ready to apply |
 | More than one is ready, and no other can be written now | "3 drafts ready", naming none. A draft that failed has its own alert | The cards are in Ready to apply. One you have moved on is not counted |
 

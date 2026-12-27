@@ -28,6 +28,7 @@ from rolecrawl import (
     roles,
     saved_files,
     schedule,
+    sent,
     settings,
     settings_file,
     ui,
@@ -804,6 +805,24 @@ class TheBin(RoleBoard):
                     self.assertTrue(w.look())
                 self.assertIn("the bin was not emptied today: config.toml", logs.output[0])
             empty.assert_called_once()
+
+    def test_what_you_sent_long_ago_is_looked_for_with_the_days_you_set_now(self) -> None:
+        w = self.watcher()
+        with mock.patch.object(sent, "put_away") as put_away:
+            for day, days in (("2026-12-23", 365), ("2026-12-24", 0)):
+                now = {"keep_binned_days": 30, "keep_sent_days": days}
+                with self.on(day), mock.patch.object(watch, "read_config", return_value=now):
+                    w.look()
+                    w.look()
+                put_away.assert_called_once_with(self.cfg | now)
+                put_away.reset_mock()
+            with (
+                self.on("2026-12-25"),
+                mock.patch.object(watch, "read_config", side_effect=SystemExit("a mistake")),
+                self.assertLogs("watch", "WARNING"),
+            ):
+                w.look()
+        put_away.assert_not_called()
 
     def test_it_waits_while_init_has_work_to_do(self) -> None:
         w = self.watcher()

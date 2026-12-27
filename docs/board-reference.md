@@ -50,7 +50,7 @@ A card you add also has the status Added, once its role is there. That is no col
 | A card in Not applying | Puts a finished draft in [the bin](undo.md#the-bin), and moves the role to `Archive/`. `rolecrawl restore` leaves the draft there |
 | A draft whose HTML you changed | Prints its PDF again, and checks it |
 
-It waits a minute before it takes anything away, archives a role or writes a date, so that you can put a slip right. From Applied on, a role's documents [never go to the bin](undo.md#what-is-deleted-and-what-never-is).
+It waits a minute before it takes anything away, archives a role or writes a date, so that you can put a slip right. From Applied on, moving a card takes no documents away. They stay [for as long as you choose](undo.md#how-long-what-you-sent-is-kept).
 
 ### When a card is not where you put it
 

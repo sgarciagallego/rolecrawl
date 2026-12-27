@@ -12,7 +12,7 @@ put() is the one way in, and empty() the one way out. The watcher and a run call
 deletes files on someone's own computer by itself. Wherever it is not sure that a file is one put() moved
 there, the file stays: a test in tests/test_binned.py holds each such case.
 
-What an employer may have never goes in. mark() leaves MARK, a hidden text file, beside the documents of a role
+What an employer may have goes in only once keep_sent_days are over (sent.py, decision 0089). mark() leaves MARK, a hidden text file, beside the documents of a role
 you may have applied for, and was_sent() looks for it. It is there and not in a list of roles, so it moves with its
 folder. Only while it cannot be written does a list have the role: unmarked().
 """
@@ -20,7 +20,9 @@ folder. Only while it cannot be written does a list have the role: unmarked().
 from __future__ import annotations
 
 import errno
+import json
 import logging
+import os
 import re
 import shutil
 import stat
@@ -44,25 +46,30 @@ KEPT = "Earlier documents"  # in a role's documents folder: what a new draft too
 MARK = ".applied"  # in a role's documents folder, or beside its notes: the employer may have its documents
 OLD = ".earlier-drafts"  # where versions before the bin put an earlier draft, for good
 DRAFT = "CV and cover letter"  # what a draft is called there
+SENT_DRAFT = "Sent CV and cover letter"  # and one you sent, once its days are over (sent.py)
+UNFINISHED = ".unfinished"  # in a folder of the bin: where each file was, until finish() says that all is done
 RESEARCH = "Research"  # what the research of a company is called there: copies of the notes it was in
-LOOKS = "bin.json"  # in the state folder: the day of the last look
+LOOKS = "bin.json"  # in the state folder: the day of the last look of each kind
+EMPTIED, SENT = "looked", "looked_at_sent"  # the look that empties the bin, and the one for what you sent (sent.py)
 STAMP = "%Y-%m-%d-%H%M%S"
 _DATED = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6})(?: .+)?")
 # The two lines of About this.txt that empty() reads. The one that names the folder is the last of the file, so a
 # file cut short never counts.
 _LIST, _FOLDER = "Files:", "Folder: "
+_SINCE = "The days count from "  # and a line after those, for one that finish() came late to
 _DAY = timedelta(days=1)
 STAYED = "The files stayed where they were."
 DISK_FULL = "The disk is full, so the files stayed where they were. Free some space first."
 # What MARK says. It counts by being there, whatever is in it, so one that a full disk left empty does too.
 MARKED = """You may have applied for this role, so the employer may have its CV and cover letter.
-rolecrawl never puts them in its bin while this file is here.
+While this file is here, they go to rolecrawl's bin only once keep_sent_days in config.toml are over.
+Without that setting, or with 0, they stay for good.
 
 If you did not apply, delete this file. First move the card back if it is in Applied or a later column, and clear
 its "applied" date.
 """
 # A second role of a name goes to Archive with the date after it (roles.archive).
-_DATE_ADDED = r" \([0-9]{4}-[0-9]{2}-[0-9]{2}\)"
+DATE_ADDED = r" \([0-9]{4}-[0-9]{2}-[0-9]{2}\)"
 
 
 class BinError(Exception):
@@ -104,13 +111,15 @@ def put(
     old: Sequence[Path],
     copies: bool = False,
     back: Path | None = None,
+    unfinished: Collection[str] | None = None,
 ) -> Item:
     """Move files of a role to the bin together, and say there what they are and why they went.
 
     `home` is the folder of the role they belong to, and are put back to, unless `back` is another. `what` names them in a few words, such as
     "CV and cover letter", and `why` is a sentence. All of them move or none does. With `copies` they stay where they
-    are and copies go: for a note that loses some of its text, and keeps what you wrote in it. Raises BinError when
-    they cannot be moved, and files.PathTooLong before anything is.
+    are and copies go: for a note that loses some of its text, and keeps what you wrote in it. With `unfinished`, the
+    adverts of the roles they belong to (cards.advert_in), none of them is ever deleted before finish(). So a stop can
+    lose nothing. Every file has to be in `home` then, or in a folder of it. Raises BinError when they cannot be moved, and files.PathTooLong before anything is.
     """
     role, when, called = home.name, now(), _names(old)
     until, reason, sure = _until(cfg, when, _clock_is_behind(old, when))
@@ -135,14 +144,131 @@ def put(
         _LIST,
         *(f"- {name}" for name in called.values()),
     ]
-    if sure:  # without the last line, nothing here is ever deleted by itself
-        about += [
-            "",
-            "rolecrawl deletes only the files listed here, and only while this folder keeps its name.",
-            f"{_FOLDER}{role}/{item.name}",
-        ]
-    _fill(item, called, "\n".join(about) + "\n", copies)
+    left = ""
+    if unfinished is not None:
+        was = {name: p.relative_to(home).as_posix() for p, name in called.items()}
+        left = json.dumps({"adverts": sorted(unfinished), "files": was, "goes": sure}, ensure_ascii=False, indent=1)
+    elif sure:
+        about += _to_delete(item)
+    _fill(item, called, "\n".join(about) + "\n", copies, left)
     return Item(item, until)
+
+
+def _to_delete(item: Path) -> list[str]:
+    """The last lines of About this.txt. Without the last one, nothing in the folder is ever deleted by itself."""
+    return [
+        "",
+        "rolecrawl deletes only the files listed here, and only while this folder keeps its name.",
+        f"{_FOLDER}{item.parent.name}/{item.name}",
+    ]
+
+
+def finish(item: Path) -> None:
+    """Say that all is done for a folder put() left unfinished. Its days count from today, whenever it was moved.
+
+    Only now does About this.txt get the line that lets the files be deleted. When that text is gone or cannot be
+    read, they stay for good.
+    """
+    about, today = item / ABOUT, now().date()
+    with suppress(OSError, ValueError, BinError):
+        text = about.read_text(encoding="utf-8")
+        last = _to_delete(item) if _left(item).goes and not _names_itself(item) else []
+        if today != _binned_on(item.name):
+            last.append(f"{_SINCE}{today}, as a stop came in between.")
+        files.write_text(about, "\n".join([text.removesuffix("\n"), *last]) + "\n", flush=True)
+    (item / UNFINISHED).unlink(missing_ok=True)
+
+
+def unfinished(cfg: Config) -> list[Item]:
+    """What put() moved and nothing finished, as a stop came first, with the days it has from today.
+
+    Not the last hour's, as that may be under way. One that cannot be opened is logged. One where the stop came before
+    the first file, so that it says nothing and holds nothing, is cleared away.
+    """
+    left = []
+    for item in (item for role in _folders(folder(cfg)) for item in _folders(role)):
+        then = _binned_at(item.name)
+        try:
+            if not then or not _is_there(item / UNFINISHED) or abs(now() - then) <= timedelta(hours=1):
+                continue
+            holds = holds_files(item)
+        except OSError as e:
+            log.warning("%s could not be looked at: %s", where(cfg, item), e.strerror or e)
+            continue
+        try:
+            goes = _left(item).goes
+        except BinError:  # whoever asks for its adverts says so
+            goes = False
+            if not holds:
+                _clear(item)
+                continue
+        left.append(Item(item, _until(cfg, now(), clock_is_behind=not goes)[0]))
+    return left
+
+
+def holds_files(item: Path) -> bool:
+    """Whether a folder of the bin holds anything but what rolecrawl says there."""
+    return any(p.name not in (ABOUT, UNFINISHED) for p in item.iterdir())
+
+
+def is_of(cfg: Config, item: Path, home: Path) -> bool:
+    """Whether About this.txt says that a folder of the bin came from `home`."""
+    try:
+        return _plain(where(cfg, home)) in _plain((item / ABOUT).read_text(encoding="utf-8")).split("\n")
+    except (OSError, ValueError):
+        return False
+
+
+def adverts_of(item: Path) -> set[str]:
+    """The adverts of the roles an unfinished folder belongs to, as put() was given them.
+
+    Raises BinError when they cannot be read, or when the folder could not be finished now.
+    """
+    stop_if_held([item / UNFINISHED])
+    if not os.access(item, os.W_OK):
+        raise BinError(f"{ui.short(item)} cannot be written to.")
+    return set(_left(item).adverts)
+
+
+@dataclass(frozen=True)
+class _Left:
+    """What an unfinished folder says of itself."""
+
+    adverts: list[str]
+    files: dict[str, str]  # where each file was in the role's folder, by its name in the bin
+    goes: bool  # whether its files are to be deleted once their days are over
+
+
+def _left(item: Path) -> _Left:
+    """What UNFINISHED says in a folder of the bin. Raises BinError when it cannot be read."""
+    try:
+        left = _Left(**json.loads((item / UNFINISHED).read_text(encoding="utf-8")))
+        if all(isinstance(x, str) for x in [*left.adverts, *left.files, *left.files.values()]):
+            return left
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        raise BinError(f"{UNFINISHED} there could not be read: {e}. Move the files back yourself.") from e
+    raise BinError(f"{UNFINISHED} there is damaged. Move the files back yourself.")
+
+
+def take_back(item: Path, home: Path) -> None:
+    """Move every file of an unfinished folder back to where it was in `home`, which can have moved since.
+
+    With a file that is in neither place, the folder stays as it is once the others are back. You took that one out, or
+    a sync tool still has to bring it. Raises BinError when one cannot be moved back.
+    """
+    called = {home / rest: name for name, rest in _left(item).files.items()}
+    if any(".." in p.parts or not p.is_relative_to(home) for p in called):
+        raise BinError(f"{UNFINISHED} there names a place outside the role's folder. Move the files back yourself.")
+    try:
+        for p, name in called.items():
+            if _is_there(item / name):
+                p.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise BinError(f"{ui.short(home)} cannot be written to: {e.strerror or e}.") from e
+    if stuck := _put_back(item, called):
+        raise BinError(f"{stuck} is in {ui.short(item)} now, and could not be moved back. Move it first.")
+    if all(_is_there(p) for p in called):
+        _clear(item)
 
 
 def put_since(
@@ -181,10 +307,16 @@ def put_back_half(cfg: Config, home: Path, what: str, when: float) -> None:
             continue
         if stuck := _put_back(item, {home / name: name for name in moved}):
             raise BinError(f"{stuck} is in {ui.short(item)} now, and could not be moved back. Move it first.")
-        with suppress(OSError):
-            (item / ABOUT).unlink(missing_ok=True)
-            item.rmdir()
-            item.parent.rmdir()  # only when it holds nothing else
+        _clear(item)
+
+
+def _clear(item: Path) -> None:
+    """Take away a folder of the bin whose files have all gone back. What someone added there stays, and so does it."""
+    with suppress(OSError):
+        (item / ABOUT).unlink(missing_ok=True)
+        (item / UNFINISHED).unlink(missing_ok=True)
+        item.rmdir()
+        item.parent.rmdir()  # only when it holds nothing else
 
 
 def _whole(item: Path, copied: Sequence[Path]) -> bool:
@@ -199,7 +331,7 @@ def _whole(item: Path, copied: Sequence[Path]) -> bool:
 
 
 def keep(cfg: Config, home: Path, old: Sequence[Path], dated: str = "") -> Item:
-    """Move what may not be binned to a folder in `home` that you can see and nothing deletes.
+    """Move what may not be binned yet to a folder in `home` that you can see.
 
     The folder is named by the time now, or as `dated` says. All of them move or none does, as with put().
     """
@@ -207,7 +339,15 @@ def keep(cfg: Config, home: Path, old: Sequence[Path], dated: str = "") -> Item:
     files.stop_if_too_long(kept_paths(home, list(called.values()), dated), to_shorten(cfg))
     item = _new_folder([home / KEPT], dated)
     _fill(item, called)
-    return Item(item, "They are never deleted")
+    return Item(item, how_long_kept(cfg))
+
+
+def how_long_kept(cfg: Config) -> str:
+    """How long what is in KEPT stays there, as a sentence with no stop."""
+    days = cfg.get("keep_sent_days")
+    if not days:
+        return "They are never deleted"
+    return f"They stay for at least {days} days after you applied, or for good if you did not"
 
 
 def paths(cfg: Config, home: Path, what: str, called: Sequence[str]) -> list[Path]:
@@ -235,6 +375,21 @@ def stop_if_held(old: Sequence[Path]) -> None:
             raise BinError(_why(e, p.name)) from e
         except OSError:  # the move itself will say what is wrong
             continue
+
+
+def stop_if_it_cannot_say(note: Path) -> None:
+    """Raise BinError when a note that is to say where a role's documents went cannot be read or written."""
+    try:
+        there = note.is_file()
+        if there:
+            files.note_text(note)
+            stop_if_held([note])
+        if not os.access(note if there else note.parent, os.W_OK):
+            raise BinError(f"{note.name} cannot be written to, so it could not say where they are.")
+    except files.NotTextError as e:
+        raise BinError(e.summary) from e
+    except OSError as e:
+        raise BinError(f"{note.name} could not be read: {e.strerror or e}.") from e
 
 
 def stop_if_refused(cfg: Config, home: Path, to_bin: bool, to_keep: bool) -> None:
@@ -340,6 +495,11 @@ def _plain(name: str) -> str:
     return unicodedata.normalize("NFC", name)
 
 
+def folded(name: str) -> str:
+    """A name in the form in which Windows and macOS compare it: "Acme" and "ACME" are one folder there."""
+    return _plain(name).casefold()
+
+
 def _new_folder(parents: Sequence[Path], name: str) -> Path:
     """Make a new folder in the last of `parents`, which are made too. A second of the same name gets " 2"."""
     n = 1
@@ -376,9 +536,14 @@ def _stop_unless_real(parent: Path) -> None:
         )
 
 
-def _fill(item: Path, called: dict[Path, str], about: str = "", copies: bool = False) -> None:
-    """Move or copy files into their new folder, after the text that says what they are. A failure leaves all as it was."""
+def _fill(item: Path, called: dict[Path, str], about: str = "", copies: bool = False, unfinished: str = "") -> None:
+    """Move or copy files into their new folder, after the text that says what they are. A failure leaves all as it was.
+
+    `unfinished` is the text of UNFINISHED, for a folder that is so until finish().
+    """
     try:
+        if unfinished:
+            files.write_text(item / UNFINISHED, unfinished, flush=True)
         if about:
             # First, as the Trash specification has it: a stop after this leaves nothing unexplained
             files.write_text(item / ABOUT, about, flush=True)
@@ -401,10 +566,7 @@ def _fill(item: Path, called: dict[Path, str], about: str = "", copies: bool = F
                     f"{stuck} is in {ui.short(item)} now, and could not be moved back. Move it first."
                 ) from e
             raise
-        with suppress(OSError):
-            (item / ABOUT).unlink(missing_ok=True)
-            item.rmdir()
-            item.parent.rmdir()  # only when it holds nothing else
+        _clear(item)
         if isinstance(e, OSError):
             raise BinError(_why(e, ABOUT)) from e
         raise
@@ -465,12 +627,12 @@ def empty(cfg: Config) -> None:
     if not isinstance(days, int) or isinstance(days, bool) or days <= 0:
         return
     try:
-        if not _real_folder(folder(cfg)) or (before := _look_before()) is None:
+        if not _real_folder(folder(cfg)) or (before := look_before()) is None:
             return
         for role in _folders(folder(cfg)):
             for item in _folders(role):
                 day = _binned_on(item.name)
-                if day and (before - day).days >= days:
+                if day and (before - day).days >= days and (before - _finished_on(item, day)).days >= days:
                     _delete(item, day)
             with suppress(OSError):
                 role.rmdir()  # only when it holds nothing
@@ -478,17 +640,18 @@ def empty(cfg: Config) -> None:
         log.warning("the bin was not emptied today: %s", e)
 
 
-def _look_before() -> date | None:
-    """Save that the bin is looked at today, and return the day of the look before, never later than yesterday.
+def look_before(kind: str = EMPTIED) -> date | None:
+    """Save that a look of this kind is taken today, and return the day of the one before, never later than yesterday.
 
-    None when the bin is to be left alone: it was looked at today already, or no earlier look is known.
+    None when nothing is to be moved or deleted: it was taken today already, or no earlier one is known.
     """
     today = now().date()
     looks: list[date | None] = []
 
     def look(kept: Any) -> dict[str, str]:
-        looks.append(_looked(kept))
-        return {"looked": today.isoformat()}
+        looks.append(_looked(kept, kind))
+        others = {k: day.isoformat() for k in (EMPTIED, SENT) if (day := _looked(kept, k))}
+        return others | {kind: today.isoformat()}  # and nothing else: earlier versions kept the names of roles there
 
     try:
         saved_files.update_state(LOOKS, look, {})
@@ -499,10 +662,16 @@ def _look_before() -> date | None:
     return None if before is None or before == today else min(before, today - _DAY)
 
 
-def _looked(kept: Any) -> date | None:
+def forget_look(kind: str) -> None:
+    """Forget the last look of this kind, so that the next one is a first, which moves and deletes nothing."""
+    with suppress(ValueError):  # damaged: look_before() starts it again
+        saved_files.update_state(LOOKS, lambda kept: {k: v for k, v in kept.items() if k != kind}, {})
+
+
+def _looked(kept: Any, kind: str = EMPTIED) -> date | None:
     """The day of the last look that bin.json holds, or None when it holds none."""
     try:
-        return date.fromisoformat(kept["looked"])
+        return date.fromisoformat(kept[kind])
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -511,6 +680,14 @@ def _binned_on(name: str) -> date | None:
     """The day a folder's name says it was put in the bin, or None when it begins with no real date and time."""
     then = _binned_at(name)
     return then and then.date()
+
+
+def _finished_on(item: Path, day: date) -> date:
+    """The day a folder's days count from: the one in its name, or a later one that finish() wrote there."""
+    for line in _list_in(item):
+        with suppress(ValueError):
+            day = max(day, date.fromisoformat(line.removeprefix(_SINCE)[:10])) if line.startswith(_SINCE) else day
+    return day
 
 
 def _binned_at(name: str) -> datetime | None:
@@ -561,10 +738,14 @@ def _in_bin(p: Path) -> str:
 def _listed(item: Path) -> set[str] | None:
     """The names About this.txt lists, or None when it does not say that rolecrawl may delete them.
 
-    It must name the folder it is in, so one that someone renamed, moved or copied is theirs.
+    It must name the folder it is in, so one that someone renamed, moved or copied is theirs. One that is unfinished
+    is not to be deleted yet.
     """
-    lines = _list_in(item)
-    return _names_in(lines) if _plain(f"{_FOLDER}{item.parent.name}/{item.name}") in lines else None
+    return _names_in(_list_in(item)) if _names_itself(item) and not _is_there(item / UNFINISHED) else None
+
+
+def _names_itself(item: Path) -> bool:
+    return _plain(f"{_FOLDER}{item.parent.name}/{item.name}") in _list_in(item)
 
 
 def _list_in(item: Path) -> list[str]:
@@ -655,7 +836,7 @@ def mark_restored(cfg: Config, folder: Path) -> None:
     that name has them there too, so they are marked as well. Raises OSError as mark() does.
     """
     mark(cfg, folder.name, folder)
-    first = re.sub(f"{_DATE_ADDED}$", "", folder.name)
+    first = re.sub(f"{DATE_ADDED}$", "", folder.name)
     if cfg.get("apps_dir") and _is_there(roles.documents_folder(cfg, first)):
         mark(cfg, first, folder)
 
@@ -697,9 +878,9 @@ def _in_archive(cfg: Config, role: str) -> bool:
 
     Any such role counts, as its status there is Not applying and no longer says whether you applied.
     """
-    called = re.compile(re.escape(_plain(role).casefold()) + f"(?:{_DATE_ADDED})?")
+    called = re.compile(re.escape(folded(role)) + f"(?:{DATE_ADDED})?")
     try:
-        return any(called.fullmatch(_plain(p.name).casefold()) for p in roles.archive_dir(cfg).iterdir())
+        return any(called.fullmatch(folded(p.name)) for p in roles.archive_dir(cfg).iterdir())
     except FileNotFoundError:
         return False
 
@@ -717,10 +898,18 @@ def drafts_among(found: Sequence[Path], drafted: Collection[str]) -> list[Path]:
     return [p for p in found if p.suffix in (".html", ".pdf") and _plain(p.stem) in pages and _real_file(p)]
 
 
+def drafts_in(home: Path, drafted: Collection[str]) -> list[Path]:
+    """The files a draft wrote in a documents folder, then those in each folder of its "Earlier documents"."""
+    places = [home] if _real_folder(home) else []
+    if places and _real_folder(home / KEPT):  # a link leads to a folder of your own
+        places += _folders(home / KEPT)
+    return [p for place in places for p in drafts_among(sorted(place.iterdir()), drafted)]
+
+
 def in_the_way(found: Sequence[Path], new: Collection[str]) -> list[Path]:
     """What has a name in `new` already, on any system: Windows and macOS take "a.html" and "A.html" for one file."""
-    called = {_plain(name).casefold() for name in new}
-    return [p for p in found if _plain(p.name).casefold() in called]
+    called = {folded(name) for name in new}
+    return [p for p in found if folded(p.name) in called]
 
 
 def old_drafts(cfg: Config) -> list[Path]:
@@ -757,8 +946,8 @@ def take_in(cfg: Config, old: Path) -> Taken:
     """Move one of old_drafts() to the bin, where its days start now, and remove its folder once that is empty.
 
     What may not be binned goes to "Earlier documents" beside it: the drafts of a role you applied for, of an archived
-    one and of one with no Index to tell, and any file with a name no draft gives. That goes first, as nothing deletes
-    it. Raises BinError or files.PathTooLong when nothing has moved.
+    one and of one with no Index to tell, and any file with a name no draft gives. That goes first, as it is
+    what may not be lost. Raises BinError or files.PathTooLong when nothing has moved.
     """
     home, found = old.parent.parent, _written(old)
     drafts = drafts_among(found, _may_go(cfg, home))

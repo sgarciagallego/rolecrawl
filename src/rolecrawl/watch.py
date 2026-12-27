@@ -85,6 +85,7 @@ from . import (
     restructure,
     roles,
     run,
+    sent,
     settings,
     spent,
     ui,
@@ -466,19 +467,21 @@ class Watcher:
         self.run_ended()
 
     def empty_bin(self) -> None:
-        """Delete what is past its date in the bin, once a day.
+        """Put what you sent long ago in the bin, and delete what is past its date there, once a day.
 
-        keep_binned_days is read again first: you may have raised it, or set it to 0, since the watcher started. While
-        the settings cannot be read, nothing is deleted.
+        Both settings are read again first: you may have raised one, or set it to 0, since the watcher started. While
+        the settings cannot be read, nothing is moved or deleted.
         """
         if self.emptied == (day := binned.now().date()):
             return
         self.emptied = day
         try:
-            days = read_config()["keep_binned_days"]
+            now = read_config()
+            days, sent_days = now["keep_binned_days"], now.get("keep_sent_days", 0)
         except (OSError, SystemExit):
             log.warning("the bin was not emptied today: config.toml cannot be read, or has a mistake")
             return
+        sent.put_away(self.cfg | {"keep_binned_days": days, "keep_sent_days": sent_days})
         binned.empty(self.cfg | {"keep_binned_days": days})
 
     # ---------- your settings, when they change ----------

@@ -138,6 +138,20 @@ class SettingsStep(unittest.TestCase):
         self.assertEqual([p.read_bytes() for p in self.root.glob("config.toml.*.bak")], [self.before])
 
 
+class WhatYouSent(SettingsStep):
+    def test_a_setup_from_before_the_setting_is_asked_and_the_answer_is_saved(self) -> None:
+        old = {k: v for k, v in files.read_toml(TEST_CONFIG).items() if k != "keep_sent_days"}
+        said = " ".join(self.run_setup(old, False).split())
+        self.assertIn("rolecrawl can keep them for a year after you applied", said)
+        self.assertEqual(files.read_toml(self.path)["keep_sent_days"], 0)  # Enter keeps everything
+        self.assertNotIn("What you sent", self.run_setup(files.read_toml(self.path), False))
+
+    def test_with_defaults_the_setting_is_left_out(self) -> None:
+        old = {k: v for k, v in files.read_toml(TEST_CONFIG).items() if k != "keep_sent_days"}
+        self.run_setup(old, True)
+        self.assertNotIn("keep_sent_days", files.read_toml(self.path))
+
+
 class PlacesWithNobodyToAsk(SettingsStep):
     """--defaults on settings that take hybrid roles and name no place to travel to."""
 
@@ -330,7 +344,7 @@ class EntriesAgainstYourEmployment(SettingsStep):
     def test_only_employment_types_is_asked_of_a_file_that_lacks_it_and_the_rest_stays(self) -> None:
         self.run_setup(self.MINE, True)
         full = files.read_toml(self.path)
-        old = {k: v for k, v in full.items() if k != "employment_types"} | {"master_cv": __file__}
+        old = {k: v for k, v in full.items() if k != "employment_types"} | {"master_cv": __file__, "keep_sent_days": 0}
         said = self.run_setup(old, False)
         self.assertEqual([q for q, _ in self.asked], ["Which kinds of job would you take?", "Is this right?"])
         self.assertNotIn("Employment you accept", said)

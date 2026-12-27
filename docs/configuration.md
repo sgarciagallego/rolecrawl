@@ -393,8 +393,9 @@ The companies whose job boards a run reads are in two files, both called `compan
 | `heartbeat_url` | none | A monitoring address called after each run, with `/fail` added after one that stops |
 | `keep_run_files_days` | `7` | Days to keep the adverts of each run, and what was dropped. The AI's verdicts stay |
 | `keep_binned_days` | `30` | Days until [the bin](undo.md#the-bin) deletes something for good. `0` keeps everything |
+| `keep_sent_days` | `0` | Days to keep [what you sent](undo.md#how-long-what-you-sent-is-kept) after you applied. `0` keeps it for good. A new setup has `365` |
 
-- **`"problems"`** is a run or a draft that failed, or work that waits.
+- **`"problems"`** is a run or a draft that failed, work that waits, or what you sent going to the bin.
 - **`"new roles"`** is the end of a run, and **`"drafts"`** a draft that you can read.
 - **With `[]`,** nothing tells you that a run stopped. On Linux, systemd still shows its own notice when a scheduled run fails.
 - **`heartbeat_url`** works with a service such as Healthchecks.io, which tells you when the runs themselves stop.
