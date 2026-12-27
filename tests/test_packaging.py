@@ -514,6 +514,13 @@ class PinnedEverywhere(unittest.TestCase):
             with self.subTest(entry.split()[0]):
                 self.assertRegex(entry, r"cooldown:\s*\n\s+default-days: 7\b")
 
+    def test_only_a_tag_can_be_published(self) -> None:
+        # Whoever may start these by hand names the version, and refs/pull/9/head would be code nobody merged.
+        for name in ("publish-image.yml", "publish-package.yml"):
+            with self.subTest(name):
+                checked_out = re.findall(r"(?m)^ +ref: (.+?)(?: #.*)?$", (WORKFLOWS / name).read_text(encoding="utf-8"))
+                self.assertEqual(checked_out, ["refs/tags/${{ github.event.release.tag_name || inputs.tag }}"])
+
     def test_each_architecture_pushed_is_scanned_first(self) -> None:
         text = (WORKFLOWS / "publish-image.yml").read_text(encoding="utf-8")
         push = text.index("push: true")
