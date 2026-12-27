@@ -30,6 +30,7 @@ We found no official period for someone looking for a job. Employers have guidan
 - `applied` has no date, or one that cannot be read
 - another role shares the documents folder, and its own time is not over
 - the days were not over at the look before this one, on an earlier day, as with the bin itself
+- it went to the bin before, and you put it back
 
 **`Earlier documents` goes with the rest,** as it holds what you sent the first time. Your own files stay, and so do the role's notes and its advert.
 
