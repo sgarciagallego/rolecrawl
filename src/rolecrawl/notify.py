@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from contextlib import suppress
 from pathlib import Path
 
@@ -118,6 +119,17 @@ def drafts_ready(cfg: Config, ready: list[str]) -> None:
         title = f"{len(ready):,} drafts ready"
         message = f"They are in {names.READY_TO_APPLY}. Read each one before you send it."
     send(cfg, names.ALERT + title, message, urgent=False, about=names.DRAFTS)
+
+
+def sent_binned(cfg: Config, gone: Sequence[tuple[str, str]]) -> None:
+    """Tell you that what you sent for these roles is in the bin: one by its role's name, more by how many they are.
+
+    With each role goes the sentence that says how long it stays there (binned.Item).
+    """
+    whose = f"{gone[0][0]}: its CV and letter" if len(gone) == 1 else f"The CVs and letters of {len(gone):,} roles"
+    until = {how_long for _, how_long in gone}
+    then = until.pop() if len(until) == 1 else "Each role's Log says how long they stay"
+    send(cfg, names.ALERT + names.SENT_BINNED, f"{whose}. {then}. Take them out to keep them.", urgent=False)
 
 
 # The whole AppleScript, fixed. The title and message reach it only as the run handler's arguments, never as part of

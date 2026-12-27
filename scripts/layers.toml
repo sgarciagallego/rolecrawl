@@ -39,6 +39,7 @@ modules = [
     "restore",
     "restructure",
     "run",
+    "sent",
     "spent",
     "status",
     "tracker",

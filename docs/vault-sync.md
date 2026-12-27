@@ -83,7 +83,7 @@ Do this once on each such device:
 - **[The bin](undo.md#the-bin)** stays on the computer that rolecrawl runs on.
 - **`.applied`,** which marks a role that you may have applied for, stays there too.
 
-So before you rename such a role's folder on another device, fill in its date in `applied`. Its documents then [never go to the bin](undo.md#what-is-deleted-and-what-never-is).
+So before you rename such a role's folder on another device, fill in its date in `applied`. Then [no move of its card](undo.md#what-is-deleted-and-what-never-is) takes its documents away.
 
 With Self-hosted LiveSync, an edit made outside Obsidian that leaves a file's date and size as they were can be missed. Its setting "Strict content check on startup" finds those.
 

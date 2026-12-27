@@ -111,6 +111,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 |---|---|---|
 | "Draft ready", or "3 drafts ready" | They are in Ready to apply. It comes once no other can be written | Read them |
 | "A draft failed" | The role's card is in Draft failed | Read the top of its `Application` |
+| "What you sent is in the bin" | The CV and letter of a role are [past the time you keep them](undo.md#how-long-what-you-sent-is-kept) | To keep them, [take them out](undo.md#putting-something-back) before the bin is emptied |
 | "Drafting is waiting" | The AI is out of reach: your sign-in, a usage limit, the month's budget or the day's calls | Put right what it names. The cards go on by themselves |
 
 ### About a card or a note

@@ -299,6 +299,9 @@ SETTINGS: dict[str, Setting] = {
     "keep_binned_days": S(
         "number", 30, "days that what rolecrawl takes away waits in the bin, before it is deleted for good; 0 keeps it"
     ),
+    "keep_sent_days": S(
+        "number", 0, "days to keep a CV and letter after you applied with them, before they go to the bin; 0 keeps them"
+    ),
     "fx_to_usd": S(
         "money", {}, "exchange rate overrides, US dollars per unit, such as { GBP = 1.27 }", tuple(places.CURRENCIES)
     ),

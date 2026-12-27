@@ -35,6 +35,7 @@ from rolecrawl import (
     roles,
     run,
     saved_files,
+    sent,
     ui,
     web,
     work_marks,
@@ -235,6 +236,7 @@ class Pipeline:
             "files.make_dir": (files, "make_dir", t.fake("make_dir")),
             "roles.flat_notes": (roles, "flat_notes", t.fake("flat_notes", self.flat)),
             "layout.refresh_documents": (layout, "refresh_documents", t.fake("refresh_documents")),
+            "sent.put_away": (sent, "put_away", t.fake("sent.put_away")),
             "binned.empty": (binned, "empty", t.fake("binned.empty")),
             "unfilled_evidence": (
                 evidence_file,
@@ -294,6 +296,7 @@ FINISH = [
     "call write_run_note",
     "call refresh_documents",
     "call prune",
+    "call sent.put_away",
     "call binned.empty",
     "call attended",
     "call notify",
@@ -411,6 +414,7 @@ class PipelineSteps(unittest.TestCase):
             },
         )
         fakes["prune"].assert_called_once_with(p.cfg["keep_run_files_days"])
+        fakes["sent.put_away"].assert_called_once_with(p.cfg)
         fakes["binned.empty"].assert_called_once_with(p.cfg)
         fakes["notify"].assert_called_once_with(p.cfg, ["Acme.md"], stats, watched=False)
         fakes["write_status"].assert_called_once_with(

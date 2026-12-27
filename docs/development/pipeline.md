@@ -455,6 +455,7 @@ rolecrawl/                 a clone of the repository
     undo.py           what moving a card back takes away; cards.py knows where each card was
     restore.py        brings an archived role back to the board
     spent.py          takes a card you added to the bin, once its role is there
+    sent.py           puts what you sent in the bin, once keep_sent_days are over
     draft.py          stage 7: the CV and cover letter; render.py prints them to PDF
     binned.py         the bin: where what is taken away waits, and what empties it
     safe_html.py      what a draft's HTML may hold

@@ -1596,6 +1596,7 @@ class Encoding(unittest.TestCase):
             "vault_files.write_together": "a role's notes, all or none, with their text saved first as write_note does",
             "unfinished_notes._keep": "the backups folder",
             "binned._fill": "the bin: copies of notes, and what is said there about the files, which are no notes of the vault",
+            "binned.finish": "the bin: from which day the files there count, when that is not the day they went",
             "binned._move": "the bin, for a file from another disk",
             "binned.mark": "a hidden text file beside a role's documents, which counts even when it is empty",
             "check_look.as_drafted": "a temporary folder",

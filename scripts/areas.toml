@@ -144,6 +144,7 @@ paths = [
     "src/rolecrawl/evidence_file.py",
     "src/rolecrawl/export.py",
     "src/rolecrawl/notify.py",
+    "src/rolecrawl/sent.py",
     "src/rolecrawl/scratch.py",
     "src/rolecrawl/data/demo/*.html",
     "src/rolecrawl/data/demo/*.md",
@@ -200,6 +201,7 @@ paths = [
     "src/rolecrawl/restore.py",
     "src/rolecrawl/restructure.py",
     "src/rolecrawl/roles.py",
+    "src/rolecrawl/sent.py",
     "src/rolecrawl/spent.py",
     "src/rolecrawl/status.py",
     "src/rolecrawl/undo.py",
@@ -208,6 +210,7 @@ paths = [
 ]
 calls = [
     "binned.*",
+    "sent.*",
     "spent.*",
     "undo.*",
     "write_note",

@@ -45,7 +45,7 @@ git reset --keep origin/main
 
 ## What the setup may ask
 
-Each question is about something older or missing. If you say no, nothing changes. Views and notes are copied first, to the bin or to `backups/` in [your data folder](files.md#where-your-files-live).
+If you say no, nothing changes. Views and notes are copied first, to the bin or to `backups/` in [your data folder](files.md#where-your-files-live).
 
 | It asks | A yes gives you | Our advice |
 |---|---|---|
@@ -57,7 +57,8 @@ Each question is about something older or missing. If you say no, nothing change
 | "Take those titles out?" | Notes from before 5.1.0 without their title | As you like |
 | "Change them now?" | [Clearer properties](#give-older-notes-the-clearer-properties) in older notes | Yes, once your vault has synced |
 | "Have the AI write them again now?" | Older roles in [the newer format](older-roles.md) | Yes |
-| "Move them now?" | Earlier drafts in [the bin](undo.md#the-bin), for 30 days. Those of a role you applied for are kept | Yes |
+| "Move them now?" | Earlier drafts in [the bin](undo.md#the-bin), but not those you applied with | Yes |
+| "Keep them for a year only?" | [What you sent](undo.md#how-long-what-you-sent-is-kept) in the bin after a year | As you like |
 
 ### Get the newer tracker views
 

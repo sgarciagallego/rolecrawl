@@ -97,6 +97,30 @@ def offer_overlaps(raw: dict[str, Any], d: bool) -> dict[str, Any]:
     return changes
 
 
+def offer_sent_days(raw: dict[str, Any], d: bool) -> dict[str, Any]:
+    """Ask a setup from before keep_sent_days, once, whether to stop keeping what you sent for good (decision 0089).
+
+    Returns the setting. Only a yes takes anything away, now or later. With --defaults nobody is there to say it.
+    """
+    if "keep_sent_days" in raw:
+        return {}
+    ui.heading("What you sent")
+    ui.say(
+        "The CV and letter of a role you applied for are kept for good, with your address and phone number in them. "
+        "rolecrawl can keep them for a year after you applied, and then put them in the bin."
+    )
+    ui.hint(
+        "There is no official period. A year covers a slow hiring process, and the six months that most UK employment "
+        "tribunal claims allow. A role in Interviewing or Offer keeps them, and so does one with no date in applied."
+    )
+    if d:
+        ui.hint(f"They stay for good. Run {files.program()} init without --defaults to be asked about it.")
+        return {}
+    days = questions.SENT_DAYS if yes("Keep them for a year only?", d) else 0
+    ui.hint(f"keep_sent_days in config.toml is {days} now, and you can change it there.")
+    return {"keep_sent_days": days}
+
+
 def say_example(raw: dict[str, Any]) -> None:
     """Say that the settings are still about the made-up person, for as long as the name is theirs."""
     if raw.get("applicant_name") == questions.EXAMPLE_NAME:
@@ -257,6 +281,7 @@ def your_settings(d: bool, given: questions.Given | None = None) -> tuple[dict[s
             questions.again(setup)
         changes = changed(raw, questions.followed(raw | changes, setup.have))
     changes |= offer_overlaps(raw | changes, d)
+    changes |= offer_sent_days(raw | changes, d)
     raw |= changes
     if legacy or changes or whole:
         ui.say()
@@ -1042,7 +1067,7 @@ def move_earlier_drafts(cfg: dict[str, Any], d: bool, force: bool = False) -> No
         f"The bin is {ui.short(binned.folder(cfg))}."
         + (" The days start when a draft is moved there." if days else "")
         + f' Drafts of a role you applied for, or archived, go to "{binned.KEPT}" in its folder. So does any other page '
-        "or PDF in there. Nothing deletes those."
+        f"or PDF in there. {binned.how_long_kept(cfg)}."
     )
     if not force and (d or not yes("Move them now?", d, default=True)):
         ui.hint(
@@ -1074,7 +1099,7 @@ def move_earlier_drafts(cfg: dict[str, Any], d: bool, force: bool = False) -> No
     if kept:
         ui.ok(
             f'Moved files of {count(kept, "earlier draft", "earlier drafts")} to "{binned.KEPT}"',
-            "nothing deletes them",
+            f"{binned.how_long_kept(cfg).lower()}",
         )
     if left:
         ui.hint(f"Run {files.program()} init again to move the rest.")

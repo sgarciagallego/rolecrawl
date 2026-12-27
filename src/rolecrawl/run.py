@@ -46,6 +46,7 @@ from . import (
     places,
     research,
     roles,
+    sent,
     ui,
     web,
 )
@@ -965,6 +966,7 @@ def report_run(
     layout.refresh_documents(cfg)  # each role's Application note lists the files saved since
     keep_csv_copy(cfg)
     prune(cfg["keep_run_files_days"])
+    sent.put_away(cfg)
     binned.empty(cfg)
     if stats.get("none_reviewed"):  # it ends as a stop: report_stop tells you, and nothing says that no role is new
         return

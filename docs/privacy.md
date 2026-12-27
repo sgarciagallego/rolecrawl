@@ -49,6 +49,7 @@ Your settings, keys, CV, notes, drafts and logs are plain files in [folders of y
 - **Role notes can name other people,** such as a recruiter whom the advert gave. Keep them for your own job search.
 - **The PDFs can hold something private,** such as your home address or a password. Send them only with the application itself.
 - **An earlier draft waits 30 days in [the bin](undo.md#the-bin),** a hidden folder, unless you applied with it. Then it is deleted for good.
+- **What you applied with stays** [for as long as you choose](undo.md#how-long-what-you-sent-is-kept), which is a year in a new setup.
 
 To remove everything, see [Uninstall](operations.md#uninstall).
 

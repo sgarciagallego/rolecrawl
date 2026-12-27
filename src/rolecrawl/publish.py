@@ -57,20 +57,24 @@ LOCATION_LABELS = {"Worldwide": "Remote, worldwide", "Unclear": "Remote, country
 
 
 def tracked_roles(
-    cfg: Config, archived: bool = True, *, on_error: Callable[[Path, BaseException], None] | None = None
+    cfg: Config,
+    archived: bool = True,
+    *,
+    on_error: Callable[[Path, BaseException], None] | None = None,
+    download: bool = True,
 ) -> Iterator[index_note.Role]:
     """Every tracked role, in Roles/ by folder name, then with `archived` in Archive/ by folder name.
 
     Each Index note is read only when it is reached, so a caller that stops early reads no further. A note
     that cannot be read (OSError, files.NotTextError, or files.InCloud for one only in the cloud) is raised, or with
     `on_error` passed to it and skipped. So a note never counts as empty, and a role is never tracked twice.
-    Only the export passes `on_error`.
+    Only the export and sent.py pass `on_error`, and only sent.py leaves a note in the cloud (roles.read_notes).
 
     Two readers keep to yaml_text.frontmatter: liveness.py, which this module imports, so the reverse would be a
     cycle, and changes.mark_tracked, which reads a note and writes it in one step.
     """
     archive = roles.archive_dir(cfg)
-    for p, text in roles.read_notes(cfg, archived, on_error):
+    for p, text in roles.read_notes(cfg, archived, on_error, download):
         yield index_note.Role(p, archive in p.parents, text)
 
 

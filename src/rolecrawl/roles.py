@@ -492,20 +492,26 @@ LOOK_AGAIN = 0.2  # seconds
 
 
 def read_notes(
-    cfg: Config, archived: bool = False, on_error: Callable[[Path, BaseException], None] | None = None
+    cfg: Config,
+    archived: bool = False,
+    on_error: Callable[[Path, BaseException], None] | None = None,
+    download: bool = True,
 ) -> Iterator[tuple[Path, str]]:
     """Every role's Index.md with its text, each read only when it is reached, in the order of index_notes.
 
     You or a sync tool can rename a role's folder after the folders are listed and before its note is read. Then they
     are listed again, and the role is read under its new name: one left out would be added to the board a second time.
     A note that cannot be read (OSError, files.NotTextError or files.InCloud) is raised, or with `on_error` passed to
-    it and skipped. A vault that goes away meanwhile is always raised (VaultAwayError).
+    it and skipped. A vault that goes away meanwhile is always raised (VaultAwayError). Without `download`, a note
+    that is only in the cloud counts as one that cannot be read: for work you did not ask for yourself.
     """
     waiting, done = index_notes(cfg, archived), set[Path]()
     missed: Counter[Path] = Counter()
     while waiting:
         note = waiting.pop(0)
         try:
+            if not download and files.in_cloud(note):
+                raise files.InCloud("it is only in the cloud")
             text = files.read_note(note)
         except (OSError, files.NotTextError, files.InCloud) as e:
             if isinstance(e, FileNotFoundError) and missed[note] < LOOKS:

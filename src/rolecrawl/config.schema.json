@@ -809,6 +809,12 @@
       "description": "Days that what rolecrawl takes away waits in the bin, before it is deleted for good; 0 keeps it.",
       "default": 30
     },
+    "keep_sent_days": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Days to keep a CV and letter after you applied with them, before they go to the bin; 0 keeps them.",
+      "default": 0
+    },
     "fx_to_usd": {
       "type": "object",
       "additionalProperties": {
