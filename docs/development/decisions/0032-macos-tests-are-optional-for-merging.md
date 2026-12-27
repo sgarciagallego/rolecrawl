@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-23. It changes part of [0012](0012-linux-macos-and-windows.md).
+Accepted, 2026-12-23. It changes part of [0012](0012-linux-macos-and-windows.md). Changed in part by [0088](0088-ask-again-for-a-mac.md), which asks GitHub again for a Mac.
 
 ## Context
 

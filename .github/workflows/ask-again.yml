@@ -1,0 +1,33 @@
+# Asks GitHub again for a Mac when it had none for CI's tests, so that more changes are tested on one and no commit
+# is marked as failed for want of a machine. scripts/ask_again.py holds the rule. A failure on a Mac is never run again.
+#
+# It starts each time a run of CI fails, and once more when a run that it asked for does. It runs on main's code alone:
+# GitHub takes this file and the checkout from main, whichever branch or fork CI ran on. Nothing of that run is fetched
+# but what GitHub says of its jobs. So its token, which can start and stop workflows, never meets code that was not
+# merged. docs/development/decisions/0088 says what else that token can do, and why it is worth having.
+name: ask again
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] it runs nothing of the run that started it
+    workflows: [CI]
+    types: [completed]
+
+permissions: {} # none by default (zizmor: excessive-permissions)
+
+jobs:
+  mac:
+    name: Ask again for a Mac
+    if: github.repository == 'sgarciagallego/rolecrawl' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out the script
+      actions: write # to run the job again, once the run is read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes, so no token is left in .git (zizmor: artipacked)
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 -I scripts/ask_again.py "$RUN_ID"

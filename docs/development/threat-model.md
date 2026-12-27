@@ -264,6 +264,7 @@ Almost all of rolecrawl is written by AI agents.
 | Generated files cannot be edited by hand | `.claude/hooks/refuse-generated-edits.py` |
 | Tests never use the network, an AI or your folders | `tests/__init__.py`, and `tests/no_network.py`, which fails a test that tries to reach another computer |
 | No agent runs in GitHub Actions. It would read untrusted pages with the repository's token in reach | Project rule: no workflow in `.github/workflows/` starts one |
+| One workflow has a token that can start others, to ask for a Mac again. It runs only what is on `main`, and reads only what GitHub says about jobs. The workflows that publish build only from a tag, and wait for the maintainer to approve them. The copies of `publish-image.yml` in older tags do not wait, so the action they need is blocked. A copy of `publish-package.yml` there can still attach files to a release, built from that release's own tag | `.github/workflows/ask-again.yml`, `ref` and `environment` in `publish-package.yml` and `publish-image.yml`, `check_approvals` and `check_admin` in `scripts/audit.py`, `TheWorkflowFiles` in `tests/test_ask_again.py` ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) |
 | The scheduled audits read outside pages and job boards, and their token can write issues. It can change no code. Text from outside reaches an issue only as a code span, on one line. No advert's text reaches one | `permissions` in `.github/workflows/audit.yml`, `code` in `scripts/audit.py` |
 
 ### State shared between processes

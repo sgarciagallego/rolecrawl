@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-26.
+Accepted, 2026-12-26. Changed in part by [0088](0088-ask-again-for-a-mac.md), which asks GitHub again for a Mac.
 
 ## Context
 

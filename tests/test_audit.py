@@ -122,6 +122,13 @@ def tag_ruleset() -> dict[str, Any]:
     }
 
 
+def environment(name: str) -> dict[str, Any]:
+    """An environment as GitHub gives it, with one person who has to approve what is published through it."""
+    person = {"type": "User", "reviewer": {"login": REPO.split("/")[0]}}
+    rules = [{"id": 1, "type": "required_reviewers", "prevent_self_review": False, "reviewers": [person]}]
+    return {"name": name, "can_admins_bypass": True, "protection_rules": rules}
+
+
 def clean() -> dict[str, Any]:
     """GitHub's and Scorecard's answers for a repository that keeps every rule."""
     return {
@@ -129,6 +136,8 @@ def clean() -> dict[str, Any]:
         f"{R}/rulesets/1": main_ruleset(),
         f"{R}/rulesets/2": tag_ruleset(),
         f"{R}/private-vulnerability-reporting": {"enabled": True},
+        f"{R}/environments/ghcr": environment("ghcr"),
+        f"{R}/environments/pypi": environment("pypi"),
         f"{R}/actions/workflows": {
             "workflows": [
                 {"id": 7, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
@@ -334,6 +343,35 @@ class RepositoryAudit(unittest.TestCase):
         answers[f"{R}/private-vulnerability-reporting"] = {"enabled": False}
         self.assertEqual(list(findings(answers)), ["private-reporting"])
 
+    def test_an_environment_that_publishes_without_asking_anyone_is_a_finding(self) -> None:
+        nobody = [{"id": 1, "type": "required_reviewers", "reviewers": []}]
+        for name in ("ghcr", "pypi"):
+            for rules in ([], nobody, [{"id": 2, "type": "wait_timer", "wait_timer": 30}]):
+                with self.subTest(name, rules=rules):
+                    answers = clean()
+                    answers[f"{R}/environments/{name}"]["protection_rules"] = rules
+                    found = findings(answers)
+                    self.assertEqual(list(found), [f"environment:{name}:approval"])
+                    self.assertIn("it asks nobody, not `owner` alone", found[f"environment:{name}:approval"])
+
+    def test_an_environment_that_asks_anyone_but_the_maintainer_is_a_finding(self) -> None:
+        other = {"type": "User", "reviewer": {"login": "someone-else"}}
+        team = {"type": "Team", "reviewer": {"slug": "a-team"}}
+        for who, others in (("`someone-else`", [other]), ("`a-team`", [team])):
+            for beside in (False, True):
+                with self.subTest(who, beside=beside):
+                    answers = clean()
+                    rule = answers[f"{R}/environments/pypi"]["protection_rules"][0]
+                    rule["reviewers"] = [*(rule["reviewers"] if beside else []), *others]
+                    found = findings(answers)
+                    self.assertEqual(list(found), ["environment:pypi:approval"])
+                    self.assertIn(who, found["environment:pypi:approval"])
+
+    def test_an_environment_that_is_missing_is_a_finding(self) -> None:
+        answers = clean()
+        answers[f"{R}/environments/ghcr"] = audit.NotFoundError("404")
+        self.assertEqual(list(findings(answers)), ["environment:ghcr:approval"])
+
     def test_a_workflow_disabled_for_inactivity_is_a_finding(self) -> None:
         answers = clean()
         answers[f"{R}/actions/workflows"]["workflows"][0]["state"] = "disabled_inactivity"
@@ -537,6 +575,13 @@ class RepositoryAudit(unittest.TestCase):
     def test_a_macos_failure_that_a_later_run_passes_gives_no_finding(self) -> None:
         self.assertEqual(self.ci_runs((run(25, "success", 1), a_mac()), (run(24, "failure", 4), a_mac("failure"))), {})
 
+    def test_a_macos_job_skipped_after_every_try_for_a_mac_is_no_result(self) -> None:
+        tries = [job(MAC, "cancelled", started=False, attempt=n) for n in (1, 2, 3, 4)]
+        never = (run(24, "success", 1), {"jobs": [*tries, job(MAC, "skipped", started=False, attempt=5)]})
+        self.assertEqual(self.ci_runs(never, (run(11, "success", 8), a_mac())), {})
+        found = self.ci_runs(never, (run(11, "success", 16), a_mac()))
+        self.assertEqual(list(found), ["optional:Tests%20on%20macos-latest:missing"])
+
     def test_a_macos_failure_stays_a_finding_when_the_next_try_of_that_run_had_no_mac(self) -> None:
         jobs = [job(MAC, "failure"), job(MAC, "cancelled", started=False, attempt=2)]
         for order in (jobs, jobs[::-1]):  # GitHub does not say which try it lists first
@@ -680,6 +725,8 @@ class AdminSettings(unittest.TestCase):
             node[last] = s.expected
         answers[R] = repo
         answers[f"{R}/vulnerability-alerts"] = None
+        answers[f"{R}/actions/permissions"] = {"enabled": True, "allowed_actions": "selected"}
+        answers[f"{R}/actions/permissions/selected-actions"] = {"patterns_allowed": ["*", "!docker/login-action@*"]}
         return answers
 
     def test_admin_settings_as_expected_give_no_finding(self) -> None:
@@ -694,6 +741,19 @@ class AdminSettings(unittest.TestCase):
             found,
             ["setting:security_and_analysis.secret_scanning_push_protection.status", "setting:vulnerability-alerts"],
         )
+
+    def test_an_action_that_older_workflows_publish_with_is_a_finding_unless_it_is_blocked(self) -> None:
+        for patterns in (None, [], ["*"], ["*", "docker/login-action@*"], ["*", "!docker/login-action@v4.8.0"]):
+            with self.subTest(patterns):
+                answers = self.admin_answers()
+                if patterns is None:  # any action may run, and GitHub then has no list to give
+                    answers[f"{R}/actions/permissions"]["allowed_actions"] = "all"
+                    del answers[f"{R}/actions/permissions/selected-actions"]
+                else:
+                    answers[f"{R}/actions/permissions/selected-actions"]["patterns_allowed"] = patterns
+                found = audit.repository(context(FakeGitHub(answers), admin=True))
+                self.assertEqual([f.key for f in found], ["setting:blocked-action"])
+                self.assertIn("`*, !docker/login-action@*`", found[0].text)
 
     def test_admin_with_a_token_that_is_not_an_admin_could_not_run(self) -> None:
         answers = clean()
@@ -2145,8 +2205,10 @@ def settings_rows() -> list[list[str]]:
 class TheSettingsPageAgrees(unittest.TestCase):
     """The settings the script expects are the ones releases-and-ci.md lists, and the page says which run checks each."""
 
+    admin = (audit.DEPENDABOT_ALERTS, audit.BLOCKED_LABEL, *(s.label for s in audit.ADMIN_SETTINGS))
+
     def test_every_expected_setting_is_named_in_the_settings_table(self) -> None:
-        labels = [*audit.WEEKLY_SETTINGS, audit.DEPENDABOT_ALERTS, *(s.label for s in audit.ADMIN_SETTINGS)]
+        labels = [*audit.WEEKLY_SETTINGS, *self.admin]
         rows = settings_rows()
         for label in labels:
             with self.subTest(label):
@@ -2158,17 +2220,35 @@ class TheSettingsPageAgrees(unittest.TestCase):
             with self.subTest(start):
                 self.assertIn(start.rstrip(", "), row[0])
 
+    def test_no_workflow_uses_the_action_that_is_blocked(self) -> None:
+        # It would fail on GitHub. The older copies of publish-image.yml are meant to (decision 0088).
+        for path in sorted((files.ROOT / ".github" / "workflows").glob("*.yml")):
+            with self.subTest(path.name):
+                self.assertNotIn(f"uses: {audit.BLOCKED_ACTION}@", path.read_text(encoding="utf-8"))
+
+    def test_every_job_that_publishes_a_release_waits_in_an_environment_the_audit_checks(self) -> None:
+        waits = []
+        for path in sorted((files.ROOT / ".github" / "workflows").glob("publish-*.yml")):
+            jobs = path.read_text(encoding="utf-8").split("\njobs:\n")[1]
+            for one in re.split(r"(?m)^(?=  [\w-]+:$)", jobs)[1:]:
+                if re.search(r"(?m)^      (packages|id-token): write", one):
+                    environment = re.search(r"(?m)^    environment:.*\n      name: (\S+)$", one)
+                    assert environment, f"{path.name}: a job publishes and names no environment:\n{one}"
+                    waits.append(environment[1])
+                elif re.search(r"(?m)^      contents: write", one):  # the release's files follow an approved job
+                    self.assertRegex(one, r"(?m)^    needs: \[build, pypi\]", path.name)
+        self.assertEqual(sorted(waits), sorted(audit.APPROVED_ENVIRONMENTS))
+
     def test_every_row_is_checked_by_the_script_or_is_a_file_in_the_repository(self) -> None:
-        labels = [*audit.WEEKLY_SETTINGS, audit.DEPENDABOT_ALERTS, *(s.label for s in audit.ADMIN_SETTINGS)]
+        labels = [*audit.WEEKLY_SETTINGS, *self.admin]
         for row in settings_rows():
             with self.subTest(row[0][:40]):
                 self.assertTrue(any(label in row[0] for label in labels) or "`.github/" in row[0])
 
     def test_the_admin_only_settings_say_they_are_read_with_admin(self) -> None:
-        admin = {s.label for s in audit.ADMIN_SETTINGS} | {audit.DEPENDABOT_ALERTS}
         for row in settings_rows():
             with self.subTest(row[0][:40]):
-                if any(label in row[0] for label in admin):
+                if any(label in row[0] for label in self.admin):
                     self.assertIn("`--admin`", row[2])
                 elif any(label in row[0] for label in audit.WEEKLY_SETTINGS):
                     self.assertIn("Weekly", row[2])

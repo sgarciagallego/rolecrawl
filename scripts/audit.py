@@ -91,6 +91,12 @@ APPROVALS = 0
 TAG_RULESET = "Protect release tags"
 TAG_RULES = ("deletion", "non_fast_forward", "update")
 TAG_TARGET = "refs/tags/v*"
+# The environments that a release is published through. Each waits for a person, as ask-again.yml's token could start
+# these workflows (decision 0088). A test compares them with the workflows.
+APPROVED_ENVIRONMENTS = ("ghcr", "pypi")
+# The older tags' copies of publish-image.yml ask nobody, and each of them uses this action. So the repository blocks
+# it, and no workflow may use it (decision 0088).
+BLOCKED_ACTION = "docker/login-action"
 CI = "ci.yml"
 REQUIRED_FROM = (CI, "change-rules.yml")  # every job in these is a required check, but for the next line's
 # How the name of each optional check starts: it runs, and a pull request may merge without it (decision 0032).
@@ -222,8 +228,9 @@ ADMIN_SETTINGS = (
     Setting("security updates", "security_and_analysis.dependabot_security_updates.status", "enabled"),
 )
 DEPENDABOT_ALERTS = "Dependabot alerts"  # read from GET .../vulnerability-alerts: 204 on, 404 off
+BLOCKED_LABEL = "Actions policy"  # read from GET .../actions/permissions, and its selected-actions
 # The labels of the settings read on every run, as the settings table names them.
-WEEKLY_SETTINGS = (MAIN_RULESET, TAG_RULESET, "Private vulnerability reporting")
+WEEKLY_SETTINGS = (MAIN_RULESET, TAG_RULESET, "Private vulnerability reporting", "Required reviewers")
 
 
 class AuditError(Exception):
@@ -614,6 +621,28 @@ def check_private_reporting(ctx: Context) -> list[Finding]:
     ]
 
 
+def check_approvals(ctx: Context) -> list[Finding]:
+    found = []
+    for name in APPROVED_ENVIRONMENTS:
+        try:
+            rules = ctx.gh.get(f"/repos/{ctx.repo}/environments/{name}").get("protection_rules") or []
+        except NotFoundError:  # GitHub makes one that is missing at the next release, and it asks nobody
+            rules = []
+        asked = [r for rule in rules if rule.get("type") == "required_reviewers" for r in rule.get("reviewers") or []]
+        # A team has a slug and no login.
+        who = [str(r["reviewer"].get("login") or r["reviewer"].get("slug")) for r in asked]
+        if who != [ctx.owner]:
+            found.append(
+                Finding(
+                    key("environment", name, "approval"),
+                    f"Before the environment {code(name)} publishes a release, it asks "
+                    f"{' or '.join(code(w) for w in who) or 'nobody'}, not {code(ctx.owner)} alone. Under Settings, "
+                    f"Environments, open {code(name)}, tick Required reviewers and name only {code(ctx.owner)}.",
+                )
+            )
+    return found
+
+
 def check_workflows(ctx: Context) -> list[Finding]:
     found = []
     for wf in ctx.gh.get_all(f"/repos/{ctx.repo}/actions/workflows", "workflows"):
@@ -859,12 +888,26 @@ def check_admin(ctx: Context) -> list[Finding]:
         ctx.gh.get(f"/repos/{ctx.repo}/vulnerability-alerts")
     except NotFoundError:
         found.append(Finding(key("setting", "vulnerability-alerts"), f"{DEPENDABOT_ALERTS} are off."))
+    policy = f"/repos/{ctx.repo}/actions/permissions"
+    # GitHub gives the list only while the policy goes by one.
+    listed = ctx.gh.get(policy).get("allowed_actions") == "selected"
+    patterns = ctx.gh.get(f"{policy}/selected-actions").get("patterns_allowed") or [] if listed else []
+    if f"!{BLOCKED_ACTION}@*" not in patterns:
+        found.append(
+            Finding(
+                key("setting", "blocked-action"),
+                f"{BLOCKED_LABEL}: {code(BLOCKED_ACTION)} is not blocked, so older copies of {code('publish-image.yml')} "
+                f"can publish without asking anyone. Under Settings, Actions, General, choose to allow select actions, "
+                f"and give {code(f'*, !{BLOCKED_ACTION}@*')} as the list.",
+            )
+        )
     return found
 
 
 REPOSITORY_CHECKS: tuple[Callable[[Context], list[Finding]], ...] = (
     check_rulesets,
     check_private_reporting,
+    check_approvals,
     check_workflows,
     check_schedules,
     check_optional,
@@ -879,7 +922,7 @@ REPOSITORY_CHECKS: tuple[Callable[[Context], list[Finding]], ...] = (
     "repository",
     "Audit: repository",
     "23 7 * * 1",
-    "The rulesets, private reporting, workflows, their scheduled runs and optional checks, CodeQL, Scorecard and Dependabot.",
+    "The rulesets, private reporting, who approves a release, workflows, their scheduled runs and optional checks, CodeQL, Scorecard and Dependabot.",
     admin_option=True,
 )
 def repository(ctx: Context) -> list[Finding]:

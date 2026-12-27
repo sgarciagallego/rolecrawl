@@ -161,7 +161,7 @@ CI runs the tests on macOS and Windows too ([decision 0012](docs/development/dec
 
 What to know before you write one:
 
-- **Keep all three systems passing.** Someone on Linux cannot run the Windows tests, so a Windows failure shows only in CI. The tests on macOS are optional, as GitHub often has no Mac free. When they fail, open the job: one with no steps never ran, and you can leave it. Otherwise, fix what failed ([how](docs/development/releases-and-ci.md#when-the-tests-fail-on-macos)).
+- **Keep all three systems passing.** Someone on Linux cannot run the Windows tests, so a Windows failure shows only in CI. The tests on macOS are optional, as GitHub often has no Mac free. When they fail, open the job: one that was skipped or has no steps never ran, and you can leave it. Otherwise, fix what failed ([how](docs/development/releases-and-ci.md#when-the-tests-fail-on-macos)).
 - **Test each system's branch on Linux too.** `on_system("win32")` from `tests/support.py` sets `sys.platform`. It also clears the variables that move rolecrawl's folders, such as `APPDATA`, and sets only those you pass.
 - **Mark only what a system lacks,** such as file modes, systemd and cron paths, or the contributor tools. Windows has no file modes.
 - **A test that changes the machine,** such as one that registers a real task, uses `github_windows_runner_only("why")`. It runs only on a Windows machine that GitHub hosts and throws away.
