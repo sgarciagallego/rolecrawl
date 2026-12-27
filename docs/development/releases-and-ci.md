@@ -38,7 +38,7 @@ A `feat` or `fix` summary becomes a line in the changelog, so write it for someo
 | `!` or `BREAKING CHANGE:` | Major: 2.0.1 to 3.0.0 | Its type's section, marked breaking |
 | `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style` | None on their own | Left out |
 
-Merging the release pull request bumps `pyproject.toml` and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z` and publishes the GitHub Release. Nobody edits `CHANGELOG.md` by hand. Before merging the release pull request, look at [the last macOS result](#when-the-tests-fail-on-macos), which no merge waits for. Settings are in `release-please-config.json`.
+Merging the release pull request bumps `pyproject.toml` and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z` and publishes the GitHub Release. The package and the image follow once the maintainer [approves them](#approve-a-release). Nobody edits `CHANGELOG.md` by hand. Before merging the release pull request, look at [the last macOS result](#when-the-tests-fail-on-macos), which no merge waits for. Settings are in `release-please-config.json`.
 
 The workflow uses the `RELEASE_PLEASE_TOKEN` secret, a fine-grained token for this repository only (Contents and Pull requests: read and write). A pull request opened with the default token starts no workflows, so without it CI would never run on the release pull request.
 
@@ -105,13 +105,16 @@ Most tests that fail only on macOS or Windows expect something that Linux alone 
 
 `Tests on macos-latest` runs on every pull request, and a pull request may merge without it. "During periods of high demand, jobs that run on macOS runners may take longer to start" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/reference/limits)). When GitHub has no Mac free, it cancels the job before its first step, after about 15 minutes. [Decision 0032](decisions/0032-macos-tests-are-optional-for-merging.md) says why no merge waits for that.
 
-GitHub marks a commit as failed for a cancelled job as for a failed one. "Successful check statuses are `success`, `skipped`, and `neutral`" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). So check first that every other job passed: one that failed is a real failure, with or without a Mac. Then open the macOS job to see which it was:
+GitHub marks a commit as failed for a cancelled job as for a failed one. "Successful check statuses are `success`, `skipped`, and `neutral`" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). So `ask-again.yml` asks for a Mac again when want of one is all that failed the run, up to four tries in all. If none came, it has the job skipped, and the mark goes ([decision 0088](decisions/0088-ask-again-for-a-mac.md)).
+
+Check first that every other job passed: one that failed is a real failure, with or without a Mac. Then open the macOS job to see which it was:
 
 | The macOS job | What it means | What to do |
 |---|---|---|
 | Is still queued | No Mac is free yet | Merge without it |
-| Was cancelled, and has no steps | No Mac came free | Merge without it. To try again, re-run that job from the run's page, "up to 30 days after its initial run" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)) |
-| Was cancelled after its first step, by a newer push to the pull request | Nothing about the code, unless one of its steps failed | Look at the newer run |
+| Was cancelled with no steps, and the run failed | No Mac came for this try | Nothing: `ask-again.yml` asks again by itself. If it does not, its log says why |
+| Was skipped | No Mac came in four tries, so nothing was tested on macOS | Merge without it. To try again, re-run that job from the run's page, "up to 30 days after its initial run" ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)) |
+| Was cancelled, and so was the whole run | A newer push or a person stopped it. That says nothing about the code, unless one of its steps failed | Look at the newer run, or run it again |
 | Failed, or was cancelled at its limit of 45 minutes | The tests fail or hang on macOS | Read its log: the name of the step says which Python. Fix the cause in the same pull request. If `main` fails there too, open an issue, or use the audit's |
 
 After a merge, the weekly [repository audit](#what-counts-as-a-finding) reads the last macOS results on `main`. It keeps a failure in its issue until a later run passes. A release does not wait for macOS either. So before merging a release pull request, look at the last macOS result on `main`:
@@ -211,12 +214,28 @@ Tried on a real Mac or Windows machine: nothing yet.
 
 ## What a release publishes
 
-Publishing a GitHub Release starts two workflows:
+Publishing a GitHub Release starts two workflows. Each waits for the maintainer to [approve it](#approve-a-release) before it publishes anything:
 
 | Workflow | Publishes |
 |---|---|
 | `publish-package.yml` | The sdist and wheel, attached to the release with a `SHA256SUMS` file. They are published to [PyPI](https://pypi.org/project/rolecrawl/) with Trusted Publishing, which needs no token and records the build's provenance ([PEP 740](https://peps.python.org/pep-0740/)) |
 | `publish-image.yml` | The container image, to GitHub's registry |
+
+<a id="approve-a-release"></a>
+
+### Approve a release
+
+Until both are approved, the release on GitHub has only its notes and the source code. GitHub ends the wait after 30 days ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/reference/limits)).
+
+1. Open the repository's Actions page. `publish package` and `publish image` each have a run that is waiting.
+2. Open each run, and check that it is for the release you have just made: its tag, and that the release started it.
+3. Choose **Review deployments**, tick the environment (`pypi` or `ghcr`), then choose **Approve and deploy** ([GitHub](https://docs.github.com/api/article/body?pathname=/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)).
+
+**Reject a run that you cannot explain.** One that no release and no person started may mean that somebody has a token of the repository's ([decision 0088](decisions/0088-ask-again-for-a-mac.md)).
+
+A run that you start by hand waits in the same way.
+
+### What each one holds
 
 PyPI shows the README on its own page, where a relative link opens nothing. So `setup.py` points each one, in Markdown or in HTML, at the release's tag on GitHub as the package is built. `README.md` itself keeps its relative links ([decision 0025](decisions/0025-readme-links-that-open-on-pypi.md)).
 
@@ -262,7 +281,9 @@ A fix that Debian or Python publishes after a release reaches the image only whe
 
 Set up once for the repository:
 
-- **PyPI:** on pypi.org, open your account, then Publishing, and add a pending publisher. Give the project `rolecrawl`, this repository, the workflow `publish-package.yml` and the environment `pypi`. Then create the `pypi` environment under the repository's Settings, Environments.
+- **PyPI:** on pypi.org, open your account, then Publishing, and add a pending publisher. Give the project `rolecrawl`, this repository, the workflow `publish-package.yml` and the environment `pypi`.
+- **Who approves a release:** under the repository's Settings, Environments, make two environments, `pypi` and `ghcr`. In each, tick Required reviewers and add the maintainer. Leave Prevent self-review off while there is one maintainer, or nobody can approve.
+- **What older tags may run:** under the repository's Settings, Actions, General, choose the option that allows select actions, and give `*, !docker/login-action@*` as the list. It allows every action but that one, which the older copies of `publish-image.yml` need ([decision 0088](decisions/0088-ask-again-for-a-mac.md)).
 - **The image's visibility:** GitHub makes a new package private. After the first release, open it under the repository's Packages and set its visibility to public, or `docker pull` asks for a login.
 - **The card for a link to the repository:** GitHub takes a PNG under 1 MB, and only by hand ([GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)). Make it from the drawing with Chrome or Chromium, from the project root. In place of `chromium`, put the name your browser has ([the names to try](../install.md#finding-the-browser)):
 
@@ -271,7 +292,7 @@ Set up once for the repository:
   ```
 
   Then open the repository's Settings. Under Social preview, choose Edit and then Upload an image. Pick `social-preview.png` in your home folder. Do it again when the drawing changes ([The mark](documentation.md#the-mark)).
-- **The release token:** a release published with the default token starts no workflows. So both rely on the `RELEASE_PLEASE_TOKEN` secret, as CI on the release pull request does. Without it, run each workflow by hand with the tag. `publish package` never replaces a file the release already has: it stops. If a run stopped part way, delete the files it attached, then run it again.
+- **The release token:** a release published with the default token starts no workflows. So both rely on the `RELEASE_PLEASE_TOKEN` secret, as CI on the release pull request does. Without it, run each workflow by hand with the tag. `publish package` never replaces a file the release already has: it stops. If a run stopped part way, delete any file it attached to the release. Then choose **Re-run failed jobs** on that run's page, which uses the files it has built already. A new run would build them again, and PyPI refuses a file whose name it already has.
 
 ### Versions
 
@@ -302,6 +323,7 @@ What a rename costs depends on where the name is stored:
 | `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `scripts/check_image.sh` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
 | `codeql.yml` | Every pull request, push to `main`, and weekly | CodeQL on the Python code and the workflows |
 | `scorecard.yml` | Every push to `main`, and weekly | [OpenSSF Scorecard](https://scorecard.dev), published so anyone can read the result |
+| `ask-again.yml` | Each time a run of `ci.yml` fails | Nothing. It asks for a Mac again when want of one is all that failed the run ([When the tests fail on macOS](#when-the-tests-fail-on-macos)) |
 | `audit.yml` | Daily, weekly, monthly or quarterly, depending on the audit, and by hand | The [scheduled audits](#scheduled-audits): what drifts from these rules with no commit |
 
 The coverage floor only goes up: raise `fail_under` in `pyproject.toml` when tests raise the figure. The monthly ratchets audit measures it on Python 3.15, the one version that both `requirements/lint.txt` and `requirements/test.txt` are locked for. When the total is 2 points or more over the floor, it asks for the floor at the total less 1. The 1-point margin covers small differences between Pythons. It is this project's choice, not a published standard. The modules with least coverage talk to the network or to the AI (`discover.py`, `run.py`, `research.py`), where tests fake the other side.
@@ -314,7 +336,7 @@ Some drift needs no commit: a setting changed in GitHub's interface, a workflow 
 
 | Audit | When (UTC) | Checks |
 |---|---|---|
-| `repository` | Mondays at 07:23 | The two rulesets against [the settings below](#the-repositorys-settings), and private vulnerability reporting. Every workflow is active, and the scheduled runs of `ci.yml`, `codeql.yml` and `scorecard.yml` passed in the last 15 days. So did the tests on macOS, the last time they ran on `main`. Each audit job passed last time. No CodeQL alert is open, no Scorecard score is under its floor, and no Dependabot pull request has waited over 14 days. The `fedora-tools` group is left out, as it waits for Fedora |
+| `repository` | Mondays at 07:23 | The two rulesets against [the settings below](#the-repositorys-settings), private vulnerability reporting, and that a release waits for approval. Every workflow is active, and the scheduled runs of `ci.yml`, `codeql.yml` and `scorecard.yml` passed in the last 15 days. So did the tests on macOS, the last time they ran on `main`. Each audit job passed last time. No CodeQL alert is open, no Scorecard score is under its floor, and no Dependabot pull request has waited over 14 days. The `fedora-tools` group is left out, as it waits for Fedora |
 | `dependencies` | Mondays at 07:37 | No action a workflow uses is archived. The Claude Code pin is under 30 days behind, and CI tests every supported Python. The alias the review uses gives the model in `REVIEWED_MODELS`. The published images have no fixed critical or high vulnerability, and their provenance verifies |
 | `links` | The 2nd of each month at 07:41 | Every outside link in the written pages, apart from the decisions, answers and has not moved for good. A decision's sources are listed in [Sources](sources.md), which is checked. A quotation of 12 characters or more in the development pages and checklists is in the words of the next outside link on its line. Some sites refuse the audit (401, 403 or 429), fail after three tries or disallow it in robots.txt. The run's log lists them, and they are not reported |
 | `platforms` | Every day at 05:17 | A few real job boards on every platform, every job feed and the registry of companies can still be read. They give adverts, and on most job boards at least half of those have a title, a link, a place, a date and a text. On three platforms the search for new companies still finds them |
@@ -348,7 +370,7 @@ The table of audits says what each one checks. These rules settle the less obvio
 **Repository**
 
 - **A cancelled or skipped run counts as neither passed nor failed.** Someone stopped it, or it had nothing to do.
-- **An optional check is judged on its own,** by its last result in any run of `ci.yml` on `main`. A failure is a finding, and so is no result in 15 days. A job counts as soon as it ends, though the rest of its run still waits. When a run was tried more than once, every try counts, the newest first. A job that GitHub cancelled before its first step is no result, and nor is one that someone stopped. If its tests had failed on the older Python by then, it is a failure. One stopped at its time limit is a failure, shown as `timed_out`.
+- **An optional check is judged on its own,** by its last result in any run of `ci.yml` on `main`. A failure is a finding, and so is no result in 15 days. A job counts as soon as it ends, though the rest of its run still waits. When a run was tried more than once, every try counts, the newest first. A job that was skipped, or that GitHub cancelled before its first step, is no result. Nor is one that someone stopped, unless its tests had failed on the older Python by then. One stopped at its time limit is a failure, shown as `timed_out`.
 - **Runs of a pull request are left out.** GitHub lists them by the name of their branch, so one from a fork's `main` would count as this repository's.
 - **A scheduled run of `ci.yml` that only optional checks kept from passing is not a finding.** If another job failed too, it is.
 - **An audit job is judged by its latest finished run,** among the last 100 runs of `audit.yml`.
@@ -456,6 +478,8 @@ The repository audit checks these. GitHub shows some of them only to an admin, w
 | Merged branches deleted | No stale branches | `--admin` |
 | Secret scanning and push protection | A key pushed by mistake is caught before it's public | `--admin` |
 | Dependabot alerts and security updates | A vulnerable dependency is reported and patched | `--admin` |
+| Required reviewers on the environments `pypi` and `ghcr`: the maintainer | No package or image is published without a person, though one workflow has a token that can start others ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | Weekly |
+| Actions policy: every action is allowed but `docker/login-action`, which is blocked | The older tags' copies of `publish-image.yml` ask nobody before they publish. Each uses that action, so none of them can run ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | `--admin` |
 | Private vulnerability reporting | Reports reach the maintainer privately ([SECURITY.md](../../SECURITY.md)) | Weekly |
 | Issue forms in `.github/ISSUE_TEMPLATE/`, blank issues off | Reports ask people to leave out their settings and anything personal | A file in the repository |
 
@@ -473,6 +497,8 @@ Workflows follow [GitHub's security hardening guide](https://docs.github.com/en/
 - **Pin every image to a digest.** Docker: "By pinning your images to a digest, you're guaranteed to always use the same image version" ([build best practices](https://docs.docker.com/build/building/best-practices.md)). To take a digest by hand, download the image's index from its registry and hash it with SHA-256. The result must be the digest that the registry names.
 - **Grant the least the job needs.** `permissions` is read-only, or empty at the top of a workflow, with any writes granted to the one job that needs them.
 - **Leave no token behind.** Every checkout sets `persist-credentials: false` unless the job pushes.
+- **A `workflow_run` workflow runs only what is on `main`.** It has a token that can write even when a fork's pull request started it. `ask-again.yml` is the one here, and it fetches nothing of that run ([decision 0088](decisions/0088-ask-again-for-a-mac.md)).
+- **Publish only from a tag, and only with an approval.** Whoever can start a workflow gives the version to build. So the checkout names `refs/tags/`, and the job that publishes names an environment with a required reviewer. A test checks both.
 - **Keep actions current** with [Dependabot](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/auto-update-actions): `.github/dependabot.yml` opens one grouped pull request a week, titled `ci(deps): bump …`, and updates both the SHA and the version comment. It also watches `requirements/` (`build(deps)`), the `Dockerfile` and `deploy/compose.yaml`, whose images are pinned to digests.
 - **Wait a week for a new release.** Every Dependabot entry has `cooldown: default-days: 7`, as zizmor's `dependabot-cooldown` audit recommends, so a compromised release has time to be caught and pulled. Security updates are never delayed.
 - **Pass values through `env:`.** No `${{ }}` expression goes inside a `run:` script, even one GitHub sets, such as a commit SHA (zizmor: `template-injection`). Quote the variable in the script: `"$BASE_SHA"`.
