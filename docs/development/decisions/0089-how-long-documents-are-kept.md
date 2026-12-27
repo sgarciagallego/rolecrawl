@@ -22,11 +22,12 @@ We found no official period for someone looking for a job. Employers have guidan
 
 **Without the setting, everything you sent is kept.** Its default is `0`, and only `init` writes 365: in a new setup, or once you say yes in one that exists. People were told that these documents are never taken away. So an update alone never does it, also where updates install themselves.
 
-**The days count from the latest of three:** the date in `applied`, the day the role was found, and the last change to its documents. So a mistyped year in `applied` takes nothing away early, and a second application starts the time again. 0041 rejected a file's own time as its age, because a sync tool can change it. Here it can only make them stay longer.
+**The days count from the latest of three:** the date in `applied`, the day the role was found, and the last change to its documents. So a mistyped year in `applied` takes nothing away early. A second application starts the time again once you type its date there, or have its documents drafted again. 0041 rejected a file's own time as its age, because a sync tool can change it. Here it can only make them stay longer.
 
 **What you sent stays, whatever its age, when:**
 
 - the card is in Interviewing or Offer, which is also where a job you accepted is
+- the role is in `Archive/` with a status rolecrawl does not know, as you may have typed that you need them
 - `applied` has no date, or one that cannot be read
 - another role shares the documents folder, and its own time is not over
 - the days were not over at the look before this one, on an earlier day, as with the bin itself
@@ -50,5 +51,5 @@ This was checked against the [code](../checklists/code.md), [settings](../checkl
 - A card you move to Not applying while no watcher runs keeps its documents. Once it is archived, only you can delete them.
 - When `applied` has no date and nothing saw the card in Applied, a role counts as one you never applied for. Its documents then have the bin's 30 days.
 - Turning down a job offer, and so archiving it, starts nothing new: the days still count from `applied`.
-- The first documents anyone sent go a year after setup, so a fault in this could stay hidden until then. The tests set the clock forward instead.
+- The first documents anyone sent go a year after setup, so a fault in this could stay hidden until then. The tests set the clock forward instead. They also stop the move at every point, as nobody is there to see one that went wrong.
 - It is not a breaking change. Nobody has to do anything, and nothing you sent goes until you say yes.
