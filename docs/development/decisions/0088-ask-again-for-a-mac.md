@@ -3,7 +3,7 @@
 
 ## Status
 
-Proposed. It changes part of [0032](0032-macos-tests-are-optional-for-merging.md) and [0072](0072-every-run-on-main-finishes.md), which both rejected a workflow that asks again.
+Accepted, 2026-12-27. It changes part of [0032](0032-macos-tests-are-optional-for-merging.md) and [0072](0072-every-run-on-main-finishes.md), which both rejected a workflow that asks again.
 
 ## Context
 
