@@ -4,6 +4,14 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.19.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.18.0...v5.19.0) (2026-12-27)
+
+
+### Added
+
+* **watch:** put the CV and letter of a role you turn down in the bin ([#576](https://github.com/sgarciagallego/rolecrawl/issues/576)) ([334fef4](https://github.com/sgarciagallego/rolecrawl/commit/334fef4664d06f01719d825b2f094adc0e1035c7))
+* **watch:** put the documents you sent in the bin after a time you choose ([#577](https://github.com/sgarciagallego/rolecrawl/issues/577)) ([8899826](https://github.com/sgarciagallego/rolecrawl/commit/88998269f6dfb2c9e3fe5b5fcc1c103cdb4350b6))
+
 ## [5.18.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.17.7...v5.18.0) (2026-12-26)
 
 
