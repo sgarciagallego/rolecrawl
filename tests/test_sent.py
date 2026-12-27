@@ -403,9 +403,8 @@ class ASharedFolder(Sent):
                 self.role("Not applying", name=f"{first} (2027-03-01)", archived=True, documents=False)
                 folder = self.role("Interviewing", name=second, documents=False)
                 docs = self.draft(self.cfg["apps_dir"] / first)
-                (self.cfg["apps_dir"] / second).symlink_to(
-                    docs, target_is_directory=True
-                )  # as macOS gives it for either
+                if not (self.cfg["apps_dir"] / second).exists():  # as Windows and macOS give the one for either name
+                    (self.cfg["apps_dir"] / second).symlink_to(docs, target_is_directory=True)
                 self.assertEqual(len(sent._homes(self.cfg)[docs]), 2)
                 self.look_twice()
                 self.assertEqual(self.here(docs), DRAFTED)
@@ -445,16 +444,13 @@ class ASharedFolder(Sent):
         self.assertEqual(self.in_bin(), [DRAFTED])
 
     def test_where_they_are_two_folders_each_has_its_own_time(self) -> None:
+        (self.root / "a").mkdir()
+        if (self.root / "A").exists():
+            self.skipTest("two names that differ only in case are one folder on this system")
         for documents_dir in (self.cfg["apps_dir"], None):
             with self.subTest(documents_dir):
                 self.cfg["apps_dir"] = documents_dir
                 folders = [self.role("Rejected", name=name) for name in ("Bolt", "BOLT")]
-                try:
-                    two = not folders[0].samefile(folders[1])
-                except FileExistsError:
-                    two = False
-                if not two:
-                    self.skipTest("they are one folder on this system")
                 self.look_twice()
                 self.assertEqual((self.in_bin("Bolt"), self.in_bin("BOLT")), ([DRAFTED], [DRAFTED]))
                 self.assertEqual([self.log_says(folder) for folder in folders], [1, 1])
