@@ -14,7 +14,7 @@ from unittest import mock
 
 from rolecrawl import cards, draft, files, names, saved_files, sent, watch
 
-from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, own_state_folder
+from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, needs_names_not_in_utf8, own_state_folder
 
 
 class WhatIsKnownOfACard(unittest.TestCase):
@@ -281,9 +281,7 @@ class AFolderWhoseNameIsNotUtf8(Board):
     """No note can hold the name, so its card is left alone and the watcher says so. No other card is worse off."""
 
     def setUp(self) -> None:
-        any_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "any"
-        any_folder.mkdir()
-        named_not_in_utf8(self, any_folder)  # skips each test where the system refuses the name
+        needs_names_not_in_utf8(self)
         super().setUp()
 
     def assert_told(self) -> None:

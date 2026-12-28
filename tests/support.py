@@ -141,6 +141,13 @@ def named_not_in_utf8(test: unittest.TestCase, folder: Path) -> Path:
         test.skipTest(f"this system takes no name that is not UTF-8: {e}")
 
 
+def needs_names_not_in_utf8(test: unittest.TestCase) -> None:
+    """Skip the test where the system refuses such a name. Ask before a subTest, as a skip in one skips that one alone."""
+    folder = Path(test.enterContext(tempfile.TemporaryDirectory())) / "any"
+    folder.mkdir()
+    named_not_in_utf8(test, folder)
+
+
 def browser_or_skip(test: unittest.TestCase) -> str:
     """The browser that prints on this machine, or skip the test, saying why it cannot print here."""
     try:

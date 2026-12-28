@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -30,7 +29,7 @@ from rolecrawl import (
     why,
 )
 
-from .support import DRAFTED, LINK, ZED, Board, named_not_in_utf8
+from .support import DRAFTED, LINK, ZED, Board, needs_names_not_in_utf8
 
 SHOWN = "Caf\\udce9, Chef"  # how you are given the name, with the odd letter as an escape
 
@@ -44,9 +43,7 @@ class AFolderThatIsLeftAlone(Board):
     """A good role beside one that no note can link to. Each kind of work does all of the good one, and none of it."""
 
     def setUp(self) -> None:
-        any_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "any"
-        any_folder.mkdir()
-        named_not_in_utf8(self, any_folder)  # skips each test where the system refuses the name
+        needs_names_not_in_utf8(self)
         super().setUp()
 
     def beside_a_good_one(self, column: str, edit: Callable[[Path], None] = lambda _: None, applied: str = "") -> Path:

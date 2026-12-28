@@ -29,7 +29,7 @@ from rolecrawl import (
 )
 from rolecrawl.index_note import Role
 
-from .support import CFG, named_not_in_utf8, own_state_folder
+from .support import CFG, named_not_in_utf8, needs_names_not_in_utf8, own_state_folder
 
 APPLIED = date(2027, 1, 10)
 OVER = APPLIED + timedelta(days=365)
@@ -425,6 +425,7 @@ class ASharedFolder(Sent):
         self.assertEqual(self.in_bin(), [DRAFTED])
 
     def test_it_stays_when_it_may_be_that_of_a_role_left_alone_as_its_folder_is_not_named_in_utf8(self) -> None:
+        needs_names_not_in_utf8(self)
         self.role("Not applying", name="Acme (2027-03-01)", archived=True, documents=False)
         # Its own days are over too, and its Log could not say so. Nor that you applied and moved the card back
         for status, applied in (("Interviewing", f"{APPLIED}"), ("Rejected", f"{APPLIED}"), ("Ready to apply", "")):
@@ -738,6 +739,7 @@ class AfterAStop(Sent):
                     saved_files.saved(binned.LOOKS).unlink()
 
     def test_a_role_left_alone_meanwhile_keeps_them_in_the_bin_until_its_folder_has_another_name(self) -> None:
+        needs_names_not_in_utf8(self)
         for documents_dir in (None, self.root.parent / "Applications"):
             with self.subTest(documents_dir=documents_dir):
                 self.cfg["apps_dir"] = documents_dir
