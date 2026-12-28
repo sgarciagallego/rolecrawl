@@ -848,13 +848,19 @@ def nothing_around(c: dict[str, Any], quote: bool = True) -> list[str]:
     if not c.get("commute_distance") or not c.get("commutable"):
         return []
     if not (reach := towns.reach(c)):
-        what = f"commute_distance: not used, as rolecrawl has no map of {c['country']}. Remove it, and name each town "
+        what = (
+            f"commute_distance: not used, as rolecrawl has no map of {c.get('country')}. Remove it, and name each town "
+        )
         return [what + "that you could get to in commutable"]
     if not (unknown := [name for name in reach.unknown if not places.area(name)[0]]):
         return []
     which = ui.joined([repr(name) for name in unknown]) if quote else "an entry"
+    of = [f"{called!r}" for name in unknown for called in reach.like(name)][:4] if quote else []
     what = f"commutable: {which} is not on rolecrawl's map of your country, so commute_distance adds nothing around it. Check "
-    return [what + "the spelling, or name the towns around it too"]
+    how = (
+        f"the spelling, or write it as {ui.joined(of, 'or')}" if of else "the spelling, or name the towns around it too"
+    )
+    return [what + how]
 
 
 # How a job board's field, or an entry of yours, names each kind in employment_types, once plain() has read it.

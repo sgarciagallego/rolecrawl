@@ -473,7 +473,8 @@ def where_doubt(j: Job, r: Rules) -> str:
         signs.append(f'the advert says "{asked.group(0)}"')
     if r.reachable.search(loc) or (not r.own_places and in_your_country(loc, r)):
         return "; ".join(signs)
-    known = r.own_places or r.near.search(loc) or ANY_PLACE.search(loc)
+    near = r.near.search(loc) or (r.around and r.around.named(loc, j.get("based", "")))
+    known = r.own_places or near or ANY_PLACE.search(loc)
     if abroad(loc, r) and open_to_you(j["text"], r):
         signs.append(
             "the location names another country or region, and only the advert's text says people in yours can apply"

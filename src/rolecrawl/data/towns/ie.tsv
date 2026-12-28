@@ -1,34 +1,33 @@
-# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
 # (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 # Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
-# with that name, and other names.
-Dublin			53.333	-6.249		Baile Atha Cliath|Baile Átha Cliath|Ciuda de Dublin|Ciudá de Dublín|Dablin|Diblin|Difelin|Divlyn|Doublino|Dublin city|Dublina|Dublinas|Dublini|Dublino|Dublinu|Dueblin|Dulenn|Dulyn|Dyflinn|Eblana
-South Dublin			53.290	-6.342		Comte de Dublin Sud|Comté de Dublin Sud|Condado de Dublin Sur|Condado de Dublín Sur|Condado de South Dublin|Condau de Dublin Sur|Condáu de Dublín Sur|Contae Atha Cliath Theas|Contae Átha Cliath Theas|Contea di South Dublin|Divlyn Yiass|Dublin Poludniowy|Dublin Południowy|Dublin South|Dublin Sud|Dublín Sud|Hego Dublineko konderria|Jizni Dublin|Jižní Dublin|Juzhni Dablin|Juzhnyj Dublin|Juzni Dublin|Južni Dublin|Pietu Dublinas|Pietų Dublinas|Pivdennij Dublin|Swydd De Dulyn
+# with that name or + for any abroad, and other names.
+Dublin			53.333	-6.249	+	Baile Atha Cliath|Baile Átha Cliath|Ciuda de Dublin|Ciudá de Dublín|Dablin|Diblin|Difelin|Divlyn|Doublino|Dublin city|Dublina|Dublinas|Dublini|Dublino|Dublinu|Dueblin|Dulenn|Dulyn|Dyflinn|Eblana
 Cork			51.898	-8.471		Corc|Corcagia|Corcaigh|Cork - Corcaigh|Cork city|Corkee|Kork|Korka|Korkas|Korkig
-Limerick			52.665	-8.623		Limereick|Limerick city|Limerik|Limerika|Limerikas|Luimneach
+Limerick			52.665	-8.623	+	Limereick|Limerick city|Limerik|Limerika|Limerikas|Luimneach
 Galway			53.272	-9.051		Gaillimh|Galway - Gaillimh|Galway city|Goluehj|Goluej|Golveja|Golvejus|Golvėjus
 Tallaght			53.286	-6.373		Talagtas|Talat|Talla|Tallakht|Tamhlacht
-Waterford			52.258	-7.112		Port Lairge|Port Làirge|Port Láirge|Purt Largey|Uoterford|Uoturford|Voterford|Voterfordas|Waterford city
+Waterford			52.258	-7.112	+	Port Lairge|Port Làirge|Port Láirge|Purt Largey|Uoterford|Uoturford|Voterford|Voterfordas|Waterford city
 Drogheda			53.719	-6.348
-Dundalk			54.000	-6.417
+Dundalk			54.000	-6.417	+
 Swords			53.460	-6.218
 Navan			53.653	-6.681
-Bray			53.203	-6.098
+Bray			53.203	-6.098	+
 Dún Laoghaire			53.294	-6.136
-Ennis			52.844	-8.986
-Carlow			52.841	-6.926
-Douglas			51.874	-8.435
+Ennis			52.844	-8.986	+
+Carlow			52.841	-6.926	+
+Douglas			51.874	-8.435	+
 Tralee			52.270	-9.703
 Portlaoise			53.034	-7.300
-Athlone			53.423	-7.937
+Athlone			53.423	-7.937	+
 Droichead Nua			53.182	-6.797
 An Muileann gCearr			53.525	-7.338
 Letterkenny			54.950	-7.733
 Sandyford			53.275	-6.225
 Greystones			53.141	-6.063
 Balbriggan			53.608	-6.183
-Kilkenny			52.654	-7.252
-Wexford			52.334	-6.457
+Kilkenny			52.654	-7.252	+
+Wexford			52.334	-6.457	+
 Naas			53.216	-6.667
 Sligo			54.270	-8.469
 Celbridge			53.342	-6.544
@@ -36,20 +35,18 @@ Finglas			53.389	-6.297
 Ballincollig			51.883	-8.583
 Cluain Meala			52.355	-7.704
 Carrigaline			51.812	-8.399
-Templeogue			53.295	-6.309
 Rathfarnham			53.301	-6.283
 Maynooth			53.385	-6.594
 Malahide			53.451	-6.154
 Blanchardstown			53.388	-6.376
 Tullamore			53.274	-7.489
 Leixlip			53.366	-6.496
-Donaghmede			53.398	-6.162
-Lucan			53.357	-6.449
+Lucan			53.357	-6.449	+
 Kilquade			53.097	-6.084
 Castletroy			52.673	-8.553
 Knocklyon			53.280	-6.331
 Clondalkin			53.324	-6.397
-Killarney			52.060	-9.509
+Killarney			52.060	-9.509	+
 Shankill			53.226	-6.124
 Cobh			51.850	-8.295
 Mallow			52.133	-8.633
@@ -57,21 +54,19 @@ Arklow			52.794	-6.150
 Castlebar			53.850	-9.300
 Wicklow			52.975	-6.049
 Foxrock			53.267	-6.174
-Ashbourne			53.512	-6.398
+Ashbourne			53.512	-6.398	+
 Midleton			51.915	-8.181
-Dundrum			53.291	-6.257
-Cavan			53.991	-7.361
-Crumlin			53.322	-6.314
+Dundrum			53.291	-6.257	+
+Cavan			53.991	-7.361	+
+Crumlin			53.322	-6.314	+
 Palmerstown			53.350	-6.378
-Rathmines			53.320	-6.263
-Marino			53.370	-6.236
-Longford			53.725	-7.798
+Longford			53.725	-7.798	+
 Laytown			53.682	-6.239
 Jobstown			53.279	-6.408
-Donnybrook			53.314	-6.223
-Ballina			54.117	-9.167
+Donnybrook			53.314	-6.223	+
+Ballina			54.117	-9.167	+
 Trá Mhór			52.162	-7.152
-Shannon			52.704	-8.864
+Shannon			52.704	-8.864	+
 Skerries			53.581	-6.107
 Cabinteely			53.270	-6.161
 Nenagh			52.863	-8.200
@@ -89,56 +84,46 @@ Ratoath			53.508	-6.463
 Sandymount			53.328	-6.222
 Glanmire			51.916	-8.400
 Blackrock			53.301	-6.178
-Kildare			53.156	-6.914
-Beaumont			53.387	-6.227
+Kildare			53.156	-6.914	+
+Beaumont			53.387	-6.227	+
 Ballyfermot			53.343	-6.355
-Ballinteer			53.274	-6.254
 Rathgar			53.315	-6.275
 Castleknock			53.375	-6.363
 Howth			53.388	-6.065
-Ringsend			53.342	-6.226
 Baldoyle			53.396	-6.128
 New Ross			52.397	-6.937
-Little Bray			53.204	-6.121
 Youghal			51.950	-7.851
 Thurles			52.682	-7.802
-Cherry Orchard			53.336	-6.378
 Monaghan			54.246	-6.971
-Mount Merrion			53.300	-6.215
-Portarlington			53.162	-7.191
-Lusk			53.527	-6.164
+Portarlington			53.162	-7.191	+
+Lusk			53.527	-6.164	+
 Terenure			53.310	-6.285
-Donnycarney			53.373	-6.210
 Dungarvan			52.088	-7.625
 Donabate			53.487	-6.152
 Edenderry			53.339	-7.048
 Clane			53.291	-6.689
 Dunboyne			53.419	-6.474
 Raheny			53.387	-6.181
-Booterstown			53.304	-6.200
-Bandon			51.747	-8.742
+Bandon			51.747	-8.742	+
 Sallynoggin			53.279	-6.141
-Greenhills			53.335	-6.303
 Firhouse			53.282	-6.339
 Walkinstown			53.330	-6.340
 Buncrana			55.133	-7.450
-Newtown Trim			53.556	-6.770
 Nenagh Bridge			52.882	-8.196
 Ballinasloe			53.328	-8.219
 Dalkey			53.278	-6.100
-Newcastle West			52.449	-9.061		Newcastle
+Newcastle West			52.449	-9.061	+	Newcastle
 Fermoy			52.136	-8.276
-Roscommon			53.633	-8.183
-Cherryville			53.157	-6.967
+Roscommon			53.633	-8.183	+
+Cherryville			53.157	-6.967	+
 Ballymun			53.398	-6.267
-Westport			53.800	-9.517
+Westport			53.800	-9.517	+
 Hartstown			53.393	-6.427
 Passage West			51.871	-8.335		Passage
 Kinsealy-Drinan			53.444	-6.203		Kinsealy
 Carrick-on-Suir			52.349	-7.413
-Birr			53.091	-7.913
-Sutton			53.389	-6.111
-Darndale			53.399	-6.189
+Birr			53.091	-7.913	+
+Sutton			53.389	-6.111	+
 Loughrea			53.197	-8.567
 Monkstown			53.293	-6.153
 Kilcock			53.402	-6.671
@@ -160,33 +145,29 @@ Tipperary			52.473	-8.156
 Ardee			53.860	-6.541
 Ballybofey			54.800	-7.783
 Kells			53.726	-6.879
-Listowel			52.446	-9.485
+Listowel			52.446	-9.485	+
 Carrick-on-Shannon			53.947	-8.090
 Tullow			52.800	-6.737
 Clonakilty			51.623	-8.871
-Bonnybrook			53.398	-6.207
-Bayside			53.389	-6.140
-Clonskeagh			53.315	-6.231
+Bayside			53.389	-6.140	+
 Drumcondra			53.371	-6.253
 Moyross			52.682	-8.640
 Athenry			53.296	-8.743
 Cashel			52.516	-7.886
-Cabra			53.367	-6.294
+Cabra			53.367	-6.294	+
 Monasterevin			53.141	-7.066
 Kilcoole			53.103	-6.065
 Duleek			53.657	-6.419
 Gweedore			55.050	-8.232
-Milltown			53.313	-6.245
 Dunshaughlin			53.513	-6.540
-Charleville			52.350	-8.683
+Charleville			52.350	-8.683	+
 Mulhuddart			53.404	-6.401
-Fairview			53.366	-6.240
+Fairview			53.366	-6.240	+
 Macroom			51.907	-8.970
 Mitchelstown			52.266	-8.268
 Kilcullen			53.130	-6.744
 Claremorris			53.717	-9.000
 Loughlinstown			53.244	-6.133
-Rialto			53.336	-6.297
 Glasnevin			53.379	-6.280
 Castleblayney			54.117	-6.733
 Cahir			52.377	-7.922
@@ -198,7 +179,7 @@ Dunlewy			55.017	-8.100
 Stamullin			53.629	-6.268
 Kill			53.251	-6.592
 Clara			53.343	-7.614
-Enfield			53.414	-6.832
+Enfield			53.414	-6.832	+
 Saggart			53.280	-6.444
 Gort			53.066	-8.817
 Rathnew			52.991	-6.085
@@ -215,19 +196,18 @@ Bailieborough			53.917	-6.967
 Kinnegad			53.455	-7.103
 Ballyjamesduff			53.865	-7.203
 Newcastle		Leinster	53.301	-6.502	AU
-Virginia			53.834	-7.076
-Coolock			53.389	-6.200
+Virginia			53.834	-7.076	+
 Sixmilebridge			52.741	-8.774
 Donegal			54.654	-8.111
 Crosshaven			51.798	-8.301
 Boyle			53.967	-8.300
 Blarney			51.933	-8.567
-Kingscourt			53.908	-6.806
+Kingscourt			53.908	-6.806	+
 Castleisland			52.233	-9.467
 Callan			52.545	-7.391
 Carndonagh			55.250	-7.267
-Thomastown			52.527	-7.137
-Ballina		Munster	52.808	-8.436
+Thomastown			52.527	-7.137	+
+Ballina		Munster	52.808	-8.436	+
 Athboy			53.623	-6.914
 Rathangan			53.221	-6.995
 Ballyhaunis			53.767	-8.767
@@ -235,13 +215,13 @@ Kanturk			52.167	-8.900
 Ballyshannon			54.500	-8.183
 Prosperous			53.290	-6.754
 Killorglin			52.100	-9.783
-Kenmare			51.883	-9.583
+Kenmare			51.883	-9.583	+
 Clogherhead			53.794	-6.237
 Baltinglass			52.937	-6.709
 Old Kilcullen			53.106	-6.765
 Castleconnell			52.714	-8.499
 Edgeworthstown			53.700	-7.617
-Dingle			52.141	-10.269
+Dingle			52.141	-10.269	+
 Abbeyfeale			52.381	-9.303
 Balrothery			53.588	-6.187
 Bearna			53.252	-9.150
@@ -258,7 +238,7 @@ Castlebridge			52.386	-6.449
 Ballaghaderreen			53.901	-8.575
 Dunleer			53.835	-6.396
 Ballivor			53.532	-6.961
-Dunmore East			52.151	-6.999		Dunmore
+Dunmore East			52.151	-6.999	+	Dunmore
 Newport		Munster	52.711	-8.410	GB
 Cloyne			51.863	-8.124
 Charlesland			53.128	-6.063
@@ -277,8 +257,8 @@ Leifear			54.832	-7.484
 Collooney			54.184	-8.489
 Derrinturn			53.342	-6.941
 Clifden			53.489	-10.019
-Rathdrum			52.932	-6.229
-Longwood			53.454	-6.922
+Rathdrum			52.932	-6.229	+
+Longwood			53.454	-6.922	+
 Termonfeckin			53.763	-6.268
 Millstreet			52.059	-9.060
 Derrybeg			55.083	-8.289
@@ -287,20 +267,20 @@ Ballymote			54.083	-8.517
 Rosslare			52.272	-6.390
 Tullyallen			53.736	-6.423
 Fethard			52.467	-7.691
-Convoy			54.861	-7.666
+Convoy			54.861	-7.666	+
 Castlecomer			52.806	-7.211
 Rochfortbridge			53.414	-7.296
 Killaloe			52.807	-8.444
-Moville			55.192	-7.039
+Moville			55.192	-7.039	+
 Caherconlish			52.594	-8.470
 Castledermot			52.909	-6.842
 Graiguenamanagh			52.540	-6.955
 Manorhamilton			54.306	-8.176
-Lanesborough			53.667	-7.983
+Lanesborough			53.667	-7.983	+
 Portumna			53.089	-8.219
-Carlingford			54.040	-6.188
+Carlingford			54.040	-6.188	+
 Aughrim			52.853	-6.327
-Ashford			53.008	-6.111
+Ashford			53.008	-6.111	+
 Ferns			52.588	-6.500
 Ardnacrusha			52.709	-8.614
 Swinford			53.939	-8.943
@@ -313,7 +293,7 @@ Slane			53.710	-6.543
 Ballybunnion			52.511	-9.671
 Ballysadare			54.212	-8.509
 Stradbally			53.016	-7.153
-Lismore			52.137	-7.931
+Lismore			52.137	-7.931	+
 Watergrasshill			52.011	-8.344
 Ballygar			53.522	-8.327
 Ballisodare			54.211	-8.509
@@ -332,7 +312,7 @@ Muff			55.067	-7.267
 Rathwire			53.508	-7.135
 Kilkee			52.680	-9.643
 Rathdowney			52.855	-7.580
-Castletown			52.722	-6.189
+Castletown			52.722	-6.189	+
 Moone			52.976	-6.815
 Piltown			52.353	-7.340
 Kentstown			53.628	-6.527
@@ -342,7 +322,7 @@ Ferbane			53.269	-7.827
 Dungloe			54.951	-8.359
 Castlepollard			53.679	-7.297
 Ballinroad			52.518	-6.406
-Croom			52.519	-8.718
+Croom			52.519	-8.718	+
 Raphoe			54.875	-7.598
 Inishcrone			54.216	-9.092
 Whitegate			51.831	-8.230
@@ -351,7 +331,6 @@ Mullagh			53.813	-6.951
 Killumney			51.872	-8.648
 Adare			52.562	-8.796
 Castlebellingham			53.901	-6.390
-Ballygerry			52.249	-6.357
 Ballyconnell			54.117	-7.583
 Ballylinan			52.945	-7.041
 Ballyragget			52.789	-7.330
@@ -364,10 +343,31 @@ Crossmolina			54.100	-9.317
 Cahersiveen			51.949	-10.222
 Urlingford			52.721	-7.582
 Daingean			53.296	-7.289
-Charlestown			53.964	-8.794
+Charlestown			53.964	-8.794	+
 Kinlough			54.450	-8.283
 Aghada			51.839	-8.212
 Kilmacanoge			53.167	-6.134
 Belmullet			54.225	-9.991
 Toormakeady			53.650	-9.367
-Johnstown			53.238	-6.622
+Johnstown			53.238	-6.622	+
+South Dublin			53.290	-6.342		Comte de Dublin Sud|Comté de Dublin Sud|Condado de Dublin Sur|Condado de Dublín Sur|Condado de South Dublin|Condau de Dublin Sur|Condáu de Dublín Sur|Contae Atha Cliath Theas|Contae Átha Cliath Theas|Contea di South Dublin|Divlyn Yiass|Dublin Poludniowy|Dublin Południowy|Dublin South|Dublin Sud|Dublín Sud|Hego Dublineko konderria|Jizni Dublin|Jižní Dublin|Juzhni Dablin|Juzhnyj Dublin|Juzni Dublin|Južni Dublin|Pietu Dublinas|Pietų Dublinas|Pivdennij Dublin|Swydd De Dulyn
+Templeogue			53.295	-6.309
+Donaghmede			53.398	-6.162
+Rathmines			53.320	-6.263	+
+Marino			53.370	-6.236	+
+Ballinteer			53.274	-6.254
+Ringsend			53.342	-6.226
+Little Bray			53.204	-6.121
+Cherry Orchard			53.336	-6.378
+Mount Merrion			53.300	-6.215
+Donnycarney			53.373	-6.210
+Booterstown			53.304	-6.200
+Greenhills			53.335	-6.303	+
+Newtown Trim			53.556	-6.770
+Darndale			53.399	-6.189
+Bonnybrook			53.398	-6.207
+Clonskeagh			53.315	-6.231
+Milltown			53.313	-6.245	+
+Rialto			53.336	-6.297	+
+Coolock			53.389	-6.200
+Ballygerry			52.249	-6.357

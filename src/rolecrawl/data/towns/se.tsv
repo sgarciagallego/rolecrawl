@@ -1,9 +1,9 @@
-# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
 # (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 # Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
-# with that name, and other names.
+# with that name or + for any abroad, and other names.
 Stockholm			59.329	18.069		Estocolm|Estocolme|Estocolmo|Estocolmu|Estocòlme|Estokolma|Estokolmo|Holmia|Stakgol'm|Stjokolna|Stoccholm|Stoccolma|Stockholbma|Stockolm|Stocolm|Stocolma|Stocòlma|Stocólma|Stokcholme|Stokgol'm|Stokgol'm osh|Stokgolm|Stokhol'm|Stokholm|Stokholma|Stokholmas|Stokholmi|Stokholmo|Stokkholm|Stokkholmur|Stokkhólmur|Stokkolma|Stokol'ma|Stokolm|Stuculma|Stuokhuolms|Stócólm|Sztokholm|Sztokhòlm|Tukholma|Štokholm
-Gothenburg			57.707	11.967		G'oteborg|Gautaborg|Geteborg|Geteborga|Geteborgas|Geuteborgo|Geŭteborgo|Gjoteborg|Gjotehbarg|Goeteborg|Goeteborq|Goteborg|Goteburg|Gotemburgo|Gotenburg|Gothembourg|Gothoburgum|Gotnburg|Gottenborg|Göteborg|Göteborq|Gøteborg|Gēteborga|Nketempornk
+Gothenburg			57.707	11.967	+	G'oteborg|Gautaborg|Geteborg|Geteborga|Geteborgas|Geuteborgo|Geŭteborgo|Gjoteborg|Gjotehbarg|Goeteborg|Goeteborq|Goteborg|Goteburg|Gotemburgo|Gotenburg|Gothembourg|Gothoburgum|Gotnburg|Gottenborg|Göteborg|Göteborq|Gøteborg|Gēteborga|Nketempornk
 Malmö			55.606	13.001		Mal'mjo|Malme|Malmey|Malmoe|Malmogia|Málmey
 Uppsala			59.859	17.639		Oupsala|Ubsala|Upfala|Uppsal|Uppsalae|Uppsalir|Upsala|Upsalia|Upsalo|Upsāla
 Linköping			58.411	15.622		Lin'kopin'nk|Linchehping|Lincheping|Linchjoping|Lincopia|Linkoeping|Linsepinga|Linsh'oping|Linsheping|Linsiopingas|Linšiopingas|Linšēpinga
@@ -11,7 +11,6 @@ Linköping			58.411	15.622		Lin'kopin'nk|Linchehping|Lincheping|Linchjoping|Linc
 Sollentuna			59.428	17.951
 Umeå			63.828	20.260		Oumeo|Owmeo|Ubmi|Umeo|Uumaja|Ūmeo
 Västerås			59.616	16.553		Arosia|Vaesteras|Vestehros|Vesteros|Vesterosa|Vesterosas
-Södermalm			59.313	18.076		Katarina-Sofia|Maria gamla stan|Maria-Gamlastan|Soeder|Soedermalm|Sofia gamla stan|Söder
 Jönköping			57.781	14.156		Encheping|Iunecopia|Jensepinga|Jensheping|Jenšēpinga|Jjonchjoping|Joenkoeping|Joenkoepings kommuna|Jonchehping|Jonsh'oping|Jonsiopingas|Jonšiopingas|Jönköpings kommuna
 Helsingborg			56.047	12.694		Chelsin'nkmpornk|Gel'sinborg|Haelsingborg|Helsingborgas|Helsingborja|Helsingjaborg|Helsingoburgum|Hälsingborg|Khel'sinborg|Khel'singbarg|Khel'singborg|Khelsingborg|Khelsingbori
 Norrköping			58.594	16.183		Norchehping|Norcopia|Norrcheping|Norrchjoping|Norrkoeping|Norrshjopin|Norsepinga|Norsh'oping|Norsheping|Norsiopingas|Noršiopingas|Noršēpinga
@@ -20,18 +19,15 @@ Lund			55.706	13.193		Lount|Lunda|Lundas|Lundur
 Luleå			65.584	22.155		Liuleo|Ljuleo|Lula|Luleju|Luleo|Luulaja
 Haninge			59.168	18.145
 Gävle			60.675	17.142		Eule|Evle|Gaefle|Gaevle|Gefle|Gevalia|Gevle|Gäfle|Jevle|Jevlė|Jēvle
-Bromma			59.340	17.940		Bromma stadsdelsomrade|Bromma stadsdelsområde
 Borås			57.721	12.940		Boerosia|Boros|Buras|Buros|Burosa|Burosas|Celfsborg
 Växjö			56.878	14.809		Vaexjoe|Veks'o|Vekse|Veksh'o|Vekshe|Veksheh|Vekshjo|Vekše|Vekšė|Vexioe|Vexionia|Vexiö
 Södertälje			59.196	17.625		S'odertale|S'odertele|S'odertelie|Sedertel'e|Sedertele|Sedertelje|Siodertelje|Sioderteljė|Sjodehrtehl'e|Sjodertel'e|Soedertaelje|Telga australis
 Halmstad			56.674	12.857		Gal'mstad|Halmostadium|Halmstadas|Hamstad|Khal'mstad|Khalmstad
-Kungsholmen			59.332	18.041
 Eskilstuna			59.367	16.508		Ehskil'stuna|Eshilstruna|Eskilstiuna|Eskilstjuna|Eskilstouna
 Solna			59.360	18.001
 Karlskrona			56.162	15.587		Caroli Corona|Karl'skruna|Karlskruna|Karlskrūna
 Karlstad			59.379	13.504		Carolostadium|Karlstadas|Karlstade|Kārlstade
 Mölndal			57.655	12.014		Melndal|Melndala|Miolndalas|Mjol'ndal'|Mjol'ndal'skaja kommuna|Moelndal|Mēlndala
-Vasastaden			59.350	18.033		Vasastan
 Täby			59.444	18.069
 Sundsvall			62.391	17.306		Sountsval|Sundsval|Sundsval FA|Sundsval'|Sundsvalis
 Östersund			63.179	14.636
@@ -45,7 +41,6 @@ Kalmar			56.662	16.362
 Falun			60.604	15.626
 Skövde			58.391	13.845
 Upplands Väsby			59.518	17.911
-Östermalm			59.339	18.085
 Skellefteå			64.751	20.953
 Uddevalla			58.348	11.942
 Sundbyberg			59.361	17.971
@@ -57,7 +52,6 @@ Landskrona			55.871	12.830
 Vallentuna			59.534	18.078
 Motala			58.537	15.036
 Trelleborg			55.375	13.157
-Majorna			57.692	11.916
 Partille			57.739	12.106
 Karlskoga			59.327	14.524
 Märsta			59.622	17.855
@@ -67,8 +61,7 @@ Nacka			59.311	18.164
 Härnösand			62.632	17.938
 Sandviken			60.617	16.767
 Kungälv			57.871	11.981
-Falkenberg			56.906	12.491
-Boo			59.333	18.283
+Falkenberg			56.906	12.491	+
 Jakobsberg			59.423	17.835
 Visby			57.641	18.296
 Katrineholm			58.996	16.207
@@ -88,22 +81,17 @@ Norrtälje			59.758	18.705
 Rinkeby			59.387	17.928
 Hässleholm			56.159	13.766
 Värnamo			57.186	14.040
-Hässelby Villastad			59.380	17.809		Hasselby|Hässelby
 Ystad			55.430	13.820
 Kungsbacka			57.487	12.076
 Eslöv			55.839	13.304
 Kristinehamn			59.310	14.108
 Köping			59.514	15.993
 Oskarshamn			57.265	16.448
-Gamla Uppsala			59.898	17.634
 Nässjö			57.653	14.697
 Mölnlycke			57.659	12.118
 Falköping			58.173	13.551
-Tensta			59.394	17.901
 Kiruna			67.856	20.225
-Råsunda			59.366	17.996
-Boden			65.825	21.689
-Årsta			59.298	18.051
+Boden			65.825	21.689	+
 Kumla			59.128	15.143
 Mariestad			58.710	13.824
 Hudiksvall			61.727	17.106
@@ -112,7 +100,7 @@ Västra Frölunda			57.647	11.929
 Ljungby			56.833	13.941
 Staffanstorp			55.643	13.206
 Ludvika			60.150	15.188
-Kinna			57.507	12.695
+Kinna			57.507	12.695	+
 Höllviken			55.410	12.956
 Billdal			57.567	11.933
 Höganäs			56.200	12.558
@@ -125,14 +113,14 @@ Skoghall			59.323	13.466
 Vetlanda			57.429	15.078
 Bålsta			59.567	17.528
 Stenungsund			58.070	11.818
-Sala			59.920	16.607
+Sala			59.920	16.607	+
 Bunkeflostrand			55.545	12.924
 Nybro			56.745	15.907
 Mjölby			58.326	15.124
 Finspång			58.706	15.767
 Oxie			55.540	13.096
 Ronneby			56.210	15.276
-Mora			61.007	14.543
+Mora			61.007	14.543	+
 Lomma			55.672	13.068
 Onsala			57.425	12.029
 Söderhamn			61.304	17.059
@@ -151,7 +139,6 @@ Hallstahammar			59.614	16.228
 Jordbro			59.150	18.117
 Ulricehamn			57.792	13.414
 Bjuv			56.084	12.919
-Segeltorp			59.276	17.931
 Timrå			62.487	17.326
 Gällivare			67.134	20.653
 Kista			59.403	17.945
@@ -169,7 +156,7 @@ Lindesberg			59.592	15.230
 Saltsjöbaden			59.283	18.300
 Åmål			59.051	12.705
 Kävlinge			55.792	13.110
-Älta			59.267	18.183
+Älta			59.267	18.183	+
 Åstorp			56.136	12.944
 Säffle			59.132	12.929
 Arlöv			55.632	13.071
@@ -186,7 +173,6 @@ Klippan			56.136	13.131
 Tibro			58.425	14.162
 Bro			59.517	17.633
 Tidaholm			58.180	13.958
-Akalla			59.415	17.914
 Hallsberg			59.065	15.110
 Fisksätra			59.292	18.255
 Skurup			55.478	13.502
@@ -204,7 +190,6 @@ Osby			56.382	13.994
 Olofström			56.277	14.534
 Fittja			59.249	17.860
 Kalix			65.853	23.156
-Mariastaden			56.085	12.694
 Hörby			55.852	13.661
 Söderköping			58.481	16.322
 Sollefteå			63.167	17.267
@@ -216,10 +201,9 @@ Degerfors			59.238	14.431
 Strömstad			58.939	11.171
 Valbo			60.650	17.033
 Lövgärdet			57.816	12.039
-Flogsta			59.849	17.597
 Skanör med Falsterbo			55.400	12.850
 Åtvidaberg			58.202	15.998
-Åby			58.667	16.183
+Åby			58.667	16.183	+
 Tomelilla			55.543	13.955
 Kållered			57.610	12.051
 Simrishamn			55.557	14.350
@@ -228,14 +212,13 @@ Haparanda			65.835	24.137
 Nora			59.519	15.040
 Flen			59.058	16.588
 Kramfors			62.932	17.776
-Or			59.375	17.977
 Laholm			56.512	13.044
 Vellinge			55.471	13.020
 Löddeköpinge			55.767	13.017
 Forshaga			59.525	13.481
 Storvreta			59.959	17.706
 Södra Sandby			55.717	13.347
-Dalby			55.667	13.350
+Dalby			55.667	13.350	+
 Skutskär			60.625	17.416
 Surahammar			59.707	16.222
 Hjo			58.301	14.288
@@ -245,7 +228,7 @@ Hofors			60.546	16.287
 Åsa			57.350	12.117
 Järna			59.092	17.566
 Nykvarn		Stockholm	59.800	18.300
-Gråbo			57.836	12.300
+Gråbo			57.836	12.300	+
 Malmberget			67.175	20.655
 Surte			57.825	12.016
 Holmsund			63.706	20.364
@@ -307,7 +290,7 @@ Markaryd			56.461	13.596
 Arvidsjaur			65.590	19.167
 Norberg			60.065	15.924
 Töreboda			58.707	14.126
-Säter			60.348	15.751
+Säter			60.348	15.751	+
 Hemmesta			59.323	18.487
 Smålandsstenar			57.162	13.412
 Vingåker			59.043	15.874
@@ -318,7 +301,6 @@ Taberg			57.677	14.089
 Hällefors			59.784	14.522
 Torsby			60.135	13.008
 Öjersjö			57.699	12.134
-Björkskatan			65.614	22.177
 Vännäs			63.907	19.757
 Rannebergen			57.802	12.071
 Furulund			55.774	13.090
@@ -326,7 +308,7 @@ Borgholm			56.879	16.656
 Sålanda			57.983	12.217
 Edsbyn			61.377	15.817
 Oskarström			56.800	12.967
-Arnö			58.727	17.023
+Arnö			58.727	17.023	+
 Krylbo			60.133	16.217
 Vara			58.262	12.954
 Skärblacka			58.567	15.900
@@ -337,7 +319,7 @@ Herrljunga			58.077	13.027
 Skillingaryd			57.430	14.094
 Brunna			59.517	17.750
 Vallda			57.477	12.001
-Arnö		Stockholm	60.117	18.633
+Arnö		Stockholm	60.117	18.633	+
 Brunflo			63.076	14.832
 Ursviken			64.713	21.166
 Mariefred			59.260	17.223
@@ -358,7 +340,7 @@ Lilla Edet			58.133	12.133
 Hjuvik			57.702	11.716
 Viken		Västerbotten	64.726	20.915
 Olofstorp			57.804	12.171
-Bara			55.582	13.179
+Bara			55.582	13.179	+
 Viskafors			57.629	12.849
 Strömsund			63.852	15.556
 Ljungskile			58.225	11.920
@@ -375,7 +357,7 @@ Vilhelmina			64.624	16.656
 Åre			63.399	13.080
 Smedby		Dalarna	60.700	15.050
 Rödeby			56.261	15.621
-Aneby			57.839	14.810
+Aneby			57.839	14.810	+
 Skärhamn			57.987	11.557
 Matfors			62.349	17.032
 Tygelsjö			55.517	13.000
@@ -392,9 +374,7 @@ Hammar			56.017	14.217
 Tallboda			58.425	15.682
 Årjäng			59.392	12.133
 Ekeby			56.000	12.967
-Råtorp			59.402	13.491
 Nättraby			56.200	15.517
-Bara		Södermanland	58.683	17.067
 Boxholm			58.197	15.054
 Resarö			59.429	18.334
 Skänninge		Stockholm	59.933	18.483
@@ -415,7 +395,6 @@ Tingsryd			56.525	14.979
 Hovmantorp			56.787	15.140
 Skelleftehamn			64.683	21.233
 Kopparberg			59.876	14.994
-Gamla Stan			59.326	18.073
 Hovslätt			57.730	14.119
 Ed			58.912	11.933
 Sandared			57.710	12.792
@@ -525,7 +504,7 @@ Forserum			57.700	14.467
 Fränsta			62.499	16.170
 Norsjö			64.912	19.482
 Hunnebostrand			58.441	11.303
-Malå			65.185	18.742
+Malå			65.185	18.742	+
 Vansbro			60.509	14.225
 Kolbäck			59.565	16.230
 Pajala			67.213	23.366
@@ -598,7 +577,7 @@ Höviksnäs			58.033	11.767
 Forsbacka		Västerbotten	64.767	20.500
 Hillerstorp			57.313	13.884
 Östra Ljungby			56.196	13.092
-Källby			58.510	13.306
+Källby			58.510	13.306	+
 Romme			60.433	15.500
 Marielund			65.853	24.105
 Järna		Dalarna	60.533	14.367
@@ -638,24 +617,24 @@ Trekanten			56.700	16.117
 Söderfors		Västerbotten	64.817	18.050
 Öregrund			60.333	18.433
 Rydaholm			56.984	14.308
-Valla			63.550	13.800
+Valla			63.550	13.800	+
 Sörforsa			61.733	16.983
 Vännäsby			63.916	19.824
 Marieholm		Jönköping	57.383	13.850
 Burträsk			64.517	20.650
-Ås			63.250	14.567
+Ås			63.250	14.567	+
 Trönninge			56.617	12.933
 Gullspång			58.986	14.096
 Asmundtorp			55.883	12.933
 Ekenässjön			57.492	15.022
-Husum			63.333	19.167
+Husum			63.333	19.167	+
 Floby			58.133	13.333
 Norrfjärden			65.418	21.502
 Kaxholmen			57.853	14.305
 Bräcke			62.751	15.422
 Järvsö			61.717	16.167
 Rönnäng			57.933	11.583
-Lagan			56.917	13.983
+Lagan			56.917	13.983	+
 Bergby			60.929	17.042
 Bredaryd			57.173	13.738
 Hällevik			56.017	14.700
@@ -674,7 +653,7 @@ Harplinge			56.745	12.728
 Björkö			57.732	11.679
 Dorotea			64.262	16.413
 Klintehamn			57.387	18.204
-Valla		Södermanland	59.017	16.383
+Valla		Södermanland	59.017	16.383	+
 Sollebrunn			58.117	12.533
 Hölö			59.017	17.533
 Fellingsbro			59.433	15.583
@@ -735,7 +714,7 @@ Kvänum			58.300	13.183
 Siljansnäs			60.783	14.850
 Mjällby		Halland	56.683	12.767
 Ärla			59.280	16.679
-Bor			57.117	14.167
+Bor			57.117	14.167	+
 Roknäs			65.350	21.200
 Skivarp			55.417	13.567
 Hova			58.854	14.219
@@ -745,7 +724,7 @@ Norra Åsum			55.983	14.150
 Torup			56.957	13.077
 Björneborg			59.241	14.249
 Ankarsrum			57.699	16.334
-Berg			58.488	15.530
+Berg			58.488	15.530	+
 Annelund			57.988	13.075
 Gustav Adolf			56.017	14.250
 Töcksfors			59.508	11.844
@@ -765,7 +744,7 @@ Karlholmsbruk			60.521	17.632
 Vikarbyn			60.917	15.017
 Stehag			55.902	13.396
 Marieberg			60.233	18.500
-Brunn			59.280	18.430
+Brunn			59.280	18.430	+
 Sorsele			65.535	17.537
 Saxtorpsskogen			55.832	12.944
 Tärnsjö			60.150	16.933
@@ -780,13 +759,13 @@ Lindholmen			59.583	18.100
 Södra Vi			57.740	15.794
 Hortlax			65.282	21.405
 Horndal			60.300	16.417
-Lit			63.320	14.846
+Lit			63.320	14.846	+
 Hammarstrand			63.110	16.354
 Steninge			56.769	12.630
 Billingsfors			58.983	12.250
 Rindö			59.397	18.394
 Påskallavik			57.167	16.450
-Ås		Västernorrland	63.367	16.583
+Ås		Västernorrland	63.367	16.583	+
 Hjärnarp			56.317	12.917
 Svalsta			58.743	16.870
 Gärsnäs			55.549	14.179
@@ -831,3 +810,24 @@ Göta			58.106	12.153
 Rolfs			65.850	23.117
 Bjurholm			63.930	19.214
 Svaneholm			57.617	12.817
+Södermalm			59.313	18.076		Katarina-Sofia|Maria gamla stan|Maria-Gamlastan|Soeder|Soedermalm|Sofia gamla stan|Söder
+Bromma			59.340	17.940		Bromma stadsdelsomrade|Bromma stadsdelsområde
+Kungsholmen			59.332	18.041
+Vasastaden			59.350	18.033		Vasastan
+Östermalm			59.339	18.085
+Majorna			57.692	11.916
+Boo			59.333	18.283	+
+Hässelby Villastad			59.380	17.809		Hasselby|Hässelby
+Gamla Uppsala			59.898	17.634
+Tensta			59.394	17.901
+Råsunda			59.366	17.996
+Årsta			59.298	18.051
+Segeltorp			59.276	17.931
+Akalla			59.415	17.914
+Mariastaden			56.085	12.694
+Flogsta			59.849	17.597
+Or			59.375	17.977	+
+Björkskatan			65.614	22.177
+Råtorp			59.402	13.491
+Bara		Södermanland	58.683	17.067	+
+Gamla Stan			59.326	18.073

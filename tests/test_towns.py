@@ -228,6 +228,111 @@ class Reading(unittest.TestCase):
                 self.assertLess(time.perf_counter() - start, 1)
 
 
+class WhatReadersFound(unittest.TestCase):
+    """Locations that an independent reading showed to be taken for the wrong place, or missed."""
+
+    def test_a_town_in_reach_is_not_missed(self) -> None:
+        for country, middle, distance, loc, based in (
+            ("United Kingdom", "Newcastle", "15 miles", "Gateshead (Hybrid)", ""),
+            ("United Kingdom", "Durham", "20 miles", "Newcastle (Hybrid)", ""),
+            ("United Kingdom", "Leeds", "10 miles", "Bradford (ON-SITE)", ""),
+            ("United Kingdom", "Leeds", "10 miles", "BRADFORD - IN OFFICE", ""),
+            ("United Kingdom", "Leeds", "10 miles", "Guiseley (Hybrid)", "San Francisco, California, United States"),
+            ("United Kingdom", "St Albans", "25 miles", "London Victoria", ""),
+            ("United Kingdom", "Dundee", "25 miles", "Perth, Perth and Kinross, United Kingdom", ""),
+            ("Germany", "Leipzig", "40 km", "Halle", ""),
+            ("Germany", "Leipzig", "40 km", "Halle (Saale)", ""),
+            ("Germany", "Heidelberg", "25 km", "St. Leon-Rot", ""),
+            ("India", "Chennai", "30 km", "Tambaram, TN, IN", ""),
+            ("Spain", "Madrid", "30 km", "Getafe, MD, Spain", ""),
+            ("Spain", "Madrid", "30 km", "Getafe, MD", "Spain"),
+            ("Spain", "Bilbao", "60 km", "Mondrag\u00f3n", ""),
+            ("Netherlands", "Amsterdam", "25 km", "Haarlem, NH, Netherlands", ""),
+            ("Switzerland", "St. Gallen", "30 km", "Wil SG", ""),
+            ("Switzerland", "Bern", "40 km", "Murten", ""),
+            ("Switzerland", "Bern", "40 km", "Morat", ""),
+            ("Ireland", "Dublin", "40 km", "NAAS, CO KILDARE", ""),
+            ("France", "Paris", "20 km", "COURBEVOIE - LA DEFENSE", ""),
+            ("Canada", "Vancouver", "30 km", "Burnaby, Victoria, BC", ""),
+            ("United States", "Worcester, MA", "50 miles", "Boston, New York, NY", ""),
+            ("United States", "Honolulu", "30 miles", "Aiea, HI", ""),
+            ("United States", "Honolulu", "30 miles", "Ewa Beach, HI", ""),
+        ):
+            with self.subTest(near=middle, loc=loc, based=based):
+                self.assertTrue(reach(country, [middle], distance).named(loc, based))
+
+    def test_a_town_far_away_is_not_taken(self) -> None:
+        for country, middle, distance, loc, based in (
+            ("United Kingdom", "Cambridge", "10 miles", "Cambridge, MA", ""),
+            ("United Kingdom", "Cambridge", "10 miles", "Cambridge MA 02139", ""),
+            ("United Kingdom", "Cambridge", "10 miles", "Cambridge, MA", "United States"),
+            ("Canada", "Victoria, BC", "10 km", "Melbourne, Victoria", ""),
+            ("Switzerland", "Buchs, SG", "10 km", "Buchs AG", ""),
+            ("Netherlands", "Amsterdam", "25 km", "Haarlem, NY", ""),
+            ("United States", "Boston", "10 miles", "Boston, Lincolnshire, UK", "Boston, Lincolnshire, UK"),
+            ("United States", "Buffalo", "25 miles", "Hamburg, Hamburg, Germany", "Hamburg, Hamburg, Germany"),
+        ):
+            with self.subTest(near=middle, loc=loc, based=based):
+                self.assertEqual(reach(country, [middle], distance).named(loc, based), [])
+
+    def test_a_name_of_yours_means_the_place_that_you_would_mean(self) -> None:
+        for country, name, north in (
+            ("United Kingdom", "Newcastle", 54.97),
+            ("United Kingdom", "Stockton", 54.57),
+            ("United Kingdom", "Newport (Telford and Wrekin)", 52.77),
+            ("United Kingdom", "Greater Manchester", 53.48),
+            ("Spain", "Salamanca", 40.97),
+            ("Germany", "Halle (Saale)", 51.48),
+            ("Germany", "Frankfurt (Oder)", 52.35),
+            ("Switzerland", "Buchs AG", 47.39),
+            ("United States", "Downtown Seattle", 47.61),
+        ):
+            with self.subTest(name):
+                (found,) = reach(country, [name], "1 mile").middles(name)
+                self.assertAlmostEqual(found.north, north, delta=0.02)
+
+    def test_a_name_that_is_not_understood_whole_is_reported_and_never_measured_from(self) -> None:
+        for country, name in (
+            ("United Kingdom", "Wales"),
+            ("United Kingdom", "Newport, Shropshire"),
+            ("United States", "California"),
+            ("United States", "Northern Virginia"),
+            ("United States", "SF Bay Area"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(reach(country, [name], "1 mile").unknown, [name])
+
+    def test_the_other_towns_of_a_name_are_written_as_the_map_has_them(self) -> None:
+        r = reach("United Kingdom", ["Newport, Shropshire"], "1 mile")
+        self.assertEqual(
+            r.like("Newport, Shropshire")[:3], ["Newport", "Newport (Isle of Wight)", "Newport (Telford and Wrekin)"]
+        )
+        self.assertEqual(r.like("Leeds, Shropshire"), [])
+
+    def test_every_town_is_found_by_the_name_it_has(self) -> None:
+        for name in places.COUNTRIES:
+            r = reach(name, [], "1 km")
+            assert r.map is not None
+            some = r.map.towns[:300] + r.map.towns[300::20]
+            missed = [t.name for t in some if not any(t in said.towns for said in r.read(t.name))]
+            with self.subTest(name):
+                self.assertEqual(missed, [])
+
+    def test_a_watcher_takes_up_a_changed_list_of_places(self) -> None:
+        cfg = {"country": "United Kingdom", "commutable": ["Leeds"], "commute_distance": "10 miles"}
+        before = towns.reach(cfg)
+        self.assertIs(towns.reach(cfg), before)
+        towns.forget()
+        self.assertIsNot(towns.reach(cfg), before)
+
+    def test_many_places_from_a_stranger_take_no_time(self) -> None:
+        r = reach("United Kingdom", ["Peterborough"], "50 miles")
+        start = time.perf_counter()
+        r.named("Boston; " * 5_000, "Boston, " * 5_000)
+        r.named("Boston, " * 5_000, "Boston; " * 5_000)
+        self.assertLess(time.perf_counter() - start, 1)
+
+
 class Middle(unittest.TestCase):
     """The town that each name in `commutable` means."""
 

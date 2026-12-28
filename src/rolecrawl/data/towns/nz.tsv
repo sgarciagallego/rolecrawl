@@ -1,615 +1,325 @@
-# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
 # (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 # Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
-# with that name, and other names.
+# with that name or + for any abroad, and other names.
 Auckland			-36.849	174.763		Aucland|Aucopolis|Auklando|Awklanda|Aŭklando|Oklan|Okland|Oklandas|Oklant|Oklend|Oklenda|Tamaki-makau-rau|Tāmaki-makau-rau
-Christchurch			-43.533	172.633		Christopolis|Cristcirice|Crīstcirice|Kraistcerca|Kraistcercas|Kraisttserts|Kraistčerčas|Kraistčērča|Krajstchehrch|Krajstcherch|Krajstchjorch|Krajstchurch|Krayscoerc|Kraystcherch|Kraysçörç|Kristkirko|Otautahi|Ōtautahi
-Wellington			-41.287	174.776		Hie-ling-dong|Hiê-lìng-dóng|Ouellin'nkton|Ouellinkton|Te Whanga-nui-a-Tara|Ueligitone|Uelingtun|Velingtan|Velington|Velingtona|Velingtonas|Velingtono|Vellington|Vellingtonia|Vellinqton|Welinton|Welintòn|Wellinton|Weolingtun|Weolingtūn|Whanga-nui-a-Tara
+Christchurch			-43.533	172.633	+	Christopolis|Cristcirice|Crīstcirice|Kraistcerca|Kraistcercas|Kraisttserts|Kraistčerčas|Kraistčērča|Krajstchehrch|Krajstcherch|Krajstchjorch|Krajstchurch|Krayscoerc|Kraystcherch|Kraysçörç|Kristkirko|Otautahi|Ōtautahi
+Wellington			-41.287	174.776	+	Hie-ling-dong|Hiê-lìng-dóng|Ouellin'nkton|Ouellinkton|Te Whanga-nui-a-Tara|Ueligitone|Uelingtun|Velingtan|Velington|Velingtona|Velingtonas|Velingtono|Vellington|Vellingtonia|Vellinqton|Welinton|Welintòn|Wellinton|Weolingtun|Weolingtūn|Whanga-nui-a-Tara
 Manukau City			-36.993	174.880		Manukau
-North Shore			-36.800	174.750		Boreia Akte|Nort-Shor
-Hamilton			-37.783	175.283		Gamil'tan|Gamil'ton|Hameldun|Hameldūn|Hamilton City|Hamilton pa New Zealand|Hamilton på New Zealand|Hamiltonas|Khamiltn|Khamilton|Kirikiriroa
+Hamilton			-37.783	175.283	+	Gamil'tan|Gamil'ton|Hameldun|Hameldūn|Hamilton City|Hamilton pa New Zealand|Hamilton på New Zealand|Hamiltonas|Khamiltn|Khamilton|Kirikiriroa
 Tauranga			-37.686	176.167		Tauranga-moana
-Dunedin			-45.874	170.504		Danidin|Danidn|Dunidin|Otepoti|Taieri|Ōtepoti
+Dunedin			-45.874	170.504	+	Danidin|Danidn|Dunidin|Otepoti|Taieri|Ōtepoti
 Lower Hutt			-41.217	174.917		Awakairangi|Dolen Khat|Ha Hutt|Hutt Bawah|Loouer Chat|Louehr-Khatt|Louer Hatas|Lover-Gatt|Loverhata|Lower Hutt City|Te Awakairangi
 Palmerston North			-40.356	175.611		Palmerston Nort|Palmerston Nortas|Palmerston Norte|Palmerston North City|Palmerston Utara|Palmerston-Nort|Palmy|Te Papa-i-oea
-New Plymouth			-39.067	174.083		Aberplymm Nowydh|Distretto di New Plymouth|N'ju Plimut|N'ju-Plimut|Naujasis Plimutas|New Plymouth City|New Plymouth Ngamotu|New Plymouth Ngāmotu|Ngamotu|Ngāmotu|Nieu-Plymouth|Nju Plimut|Nueva Plymouth
-Hastings			-39.638	176.849		Daerah Hastings|Hastings pa New Zealand|Hastings på New Zealand|Heretaunga|Khejstings
-Napier			-39.493	176.912		Ahuriri|Nap'e|Napier City|Napier pa New Zealand|Napier på New Zealand|Neipiras|Nejpijer|Nejpir
+New Plymouth			-39.067	174.083	+	Aberplymm Nowydh|Distretto di New Plymouth|N'ju Plimut|N'ju-Plimut|Naujasis Plimutas|New Plymouth City|New Plymouth Ngamotu|New Plymouth Ngāmotu|Ngamotu|Ngāmotu|Nieu-Plymouth|Nju Plimut|Nueva Plymouth
+Hastings			-39.638	176.849	+	Daerah Hastings|Hastings pa New Zealand|Hastings på New Zealand|Heretaunga|Khejstings
+Napier			-39.493	176.912	+	Ahuriri|Nap'e|Napier City|Napier pa New Zealand|Napier på New Zealand|Neipiras|Nejpijer|Nejpir
 Rotorua			-38.139	176.245		Distretto di Rotorua|Rotorua-nui-a-Kahu|Te Rotorua nui a Kahumatamomoe|Te Rotorua nui ā Kahumatamomoe
 Porirua			-41.133	174.850		Pari-a-Rua|Pari-ā-Rua|Poriroua
 Invercargill			-46.400	168.350		Inbhir Chargaill|Invergargill|Inverkargilas|Inverkargill|Ostium Cargillense|Waihopai
 Papatoetoe			-36.968	174.840
-Nelson			-41.271	173.284		Nel'san|Nelson City|Nelson eskualdea|Nelson pa New Zealand|Nelson på New Zealand|Nelsonas|Nelsun|Whakatu|Whakatū
+Nelson			-41.271	173.284	+	Nel'san|Nelson City|Nelson eskualdea|Nelson pa New Zealand|Nelson på New Zealand|Nelsonas|Nelsun|Whakatu|Whakatū
 Whangarei			-35.732	174.324		Distretto di Whangarei|Fangarei|Fangarej|Vangarei|Vangarej|Vangarejus|Vangarėjus|Whangarei-terenga-paraoa|Whangārei-terenga-paraoa
 Whanganui			-39.933	175.050
 Upper Hutt			-41.138	175.050
 Manurewa			-37.018	174.880
-Gisborne			-38.653	178.004
+Gisborne			-38.653	178.004	+
 Papakura			-37.065	174.942
 Rolleston			-43.583	172.383
 Paraparaumu			-40.917	175.017
 Blenheim			-41.516	173.953
 Timaru			-44.397	171.254
 Masterton			-40.960	175.657
-Mangere East			-36.966	174.824
 Remuera			-36.880	174.798
 Taupo			-38.683	176.083
-Avondale			-36.883	174.700
+Avondale			-36.883	174.700	+
 Otara			-36.948	174.870
 New Lynn			-36.907	174.687
 Mangere			-36.968	174.799
-Massey			-36.838	174.610
-Massey East			-36.828	174.620
-Ashburton			-43.898	171.730
+Ashburton			-43.898	171.730	+
 Pukekohe East			-37.200	174.950
 Wainuiomata			-41.267	174.950
 Stoke			-41.317	173.233
-Epsom			-36.887	174.771
-Richmond			-41.333	173.183
+Richmond			-41.333	173.183	+
 Levin			-40.633	175.275
 Rangiora			-43.304	172.584
-Henderson			-36.880	174.620
 Whakatane			-37.959	176.985
 Otahuhu			-36.938	174.840
-Lincoln			-36.858	174.620
-Te Atatu South			-36.865	174.648
 Takanini			-37.039	174.928
 Mount Eden			-36.882	174.762
-Titirangi			-36.938	174.656
 Karori			-41.284	174.741
-Hamilton East			-37.788	175.290
-Te Atatu Peninsula			-36.841	174.652
-Cambridge			-37.878	175.440
+Cambridge			-37.878	175.440	+
 Havelock North			-39.667	176.883
 Mosgiel			-45.875	170.347
-Te Aro			-41.294	174.777
-Blockhouse Bay			-36.918	174.700
 Tokoroa			-38.233	175.867
 Homai			-37.017	174.883
 Te Awamutu			-38.008	175.330
 Kaiapoi			-43.378	172.640
 Halswell			-43.583	172.567
 Waikanae			-40.883	175.067
-Hillsborough			-36.918	174.750
 Wanaka			-44.700	169.150
-Gore			-46.103	168.944
+Gore			-46.103	168.944	+
 Oamaru			-45.098	170.971
-Taradale			-39.533	176.850
-Albany			-36.717	174.700
-Sandringham			-36.888	174.730
+Albany			-36.717	174.700	+
 Onehunga			-36.918	174.780
-Howick			-36.894	174.932
+Howick			-36.894	174.932	+
 Orewa			-36.581	174.679
 Wigram			-43.550	172.550
-Whitby			-41.108	174.890
-Johnsonville			-41.221	174.803
-West Harbour			-36.818	174.610
+Johnsonville			-41.221	174.803	+
 Takapuna			-36.792	174.776
-Grey Lynn			-36.865	174.737
-Saint Heliers			-36.850	174.867
-Hokowhitu			-40.363	175.634
-Riccarton			-43.528	172.590
-Hillcrest			-36.788	174.730
-Redwoodtown			-41.528	173.950
-Flaxmere			-39.618	176.780
 Favona			-36.933	174.800
-Beach Haven			-36.788	174.680
-Stokes Valley			-41.178	174.980
-Browns Bay			-36.719	174.737
-Parklands			-43.478	172.690
-Forrest Hill			-36.764	174.748
-Birkenhead			-36.808	174.720
 Hawera			-39.592	174.283
 Te Puke			-37.778	176.330
-Queenstown			-45.030	168.663
-Balmoral			-36.888	174.740
-Carterton			-41.018	175.530
-Avonhead			-43.508	172.550
-Newtown			-41.311	174.779
-Ilam			-43.518	172.570
+Queenstown			-45.030	168.663	+
+Carterton			-41.018	175.530	+
+Newtown			-41.311	174.779	+
 Pakuranga			-36.883	174.917
 Spreydon			-43.557	172.617
-Western Heights			-36.878	174.610
-Pakuranga Heights			-36.908	174.880
 Waiuku			-37.248	174.735
-Bishopdale			-43.478	172.580
-Wattle Downs			-37.038	174.890
 North East Valley			-45.850	170.533
-Ellerslie			-36.898	174.810
-Burnside			-43.498	172.560
-Bryndwr			-43.498	172.590
-Glen Innes			-36.868	174.860
-Naenae			-41.198	174.940
-Birkdale			-36.797	174.705
 Morrinsville			-37.648	175.520
-Tawa			-41.170	174.826
-Hoon Hay			-43.564	172.608
-Bucklands Beach			-36.858	174.900
 Greymouth			-42.467	171.200
-Bethlehem			-37.695	176.109
-Cannons Creek			-41.140	174.867
-Lincoln		Canterbury	-43.650	172.483
-Lynfield			-36.928	174.720
-Mahora			-39.618	176.840
-Awapuni			-40.376	175.584
-Glendowie			-36.858	174.870
-Point Chevalier			-36.863	174.705
-Newlands			-41.224	174.822
-Huntly			-37.558	175.160
-Greenhithe			-36.771	174.687
+Bethlehem			-37.695	176.109	+
+Lincoln			-43.650	172.483	+
+Huntly			-37.558	175.160	+
 Hornby			-43.550	172.533
-New Windsor			-36.898	174.700
-Kaiti			-38.668	178.030
-Frankton Junction			-37.800	175.267
-Te Hapara			-38.648	177.990
 Khandallah			-41.245	174.794
 Otumoetai			-37.672	176.139
 Kumeu			-36.767	174.567
 Ngaruawahia			-37.667	175.156
-Redwood			-43.468	172.610
-Tikipunga			-35.688	174.320
 Kerikeri			-35.227	173.947
-Petone			-41.228	174.870
-Glendene			-36.888	174.640
-Beachlands			-36.883	175.000
-East Gore			-46.088	168.950
-Half Moon Bay			-36.878	174.890
-Churton Park			-41.207	174.807
+Beachlands			-36.883	175.000	+
 Bell Block			-39.033	174.150
-Kelvin Grove			-40.329	175.645
-Upper Riccarton			-43.528	172.570
-Papanui			-43.500	172.617
-Waitara			-39.002	174.238
+Kelvin Grove			-40.329	175.645	+
+Waitara			-39.002	174.238	+
 Parnell			-36.867	174.783
 Kawerau			-38.100	176.700
-Rosedale			-46.388	168.360
-Mount Cook			-41.302	174.775
 Motueka			-41.133	173.017
-Solway			-40.958	175.610
 Onekawa			-39.509	176.890
 Mount Maunganui			-37.642	176.186
 Claudelands			-37.783	175.283
-Island Bay			-41.336	174.774
 Thames			-37.138	175.540
-Mairehau			-43.498	172.640
-Somerfield			-43.559	172.631
-Shirley			-43.498	172.650
-Taita			-41.178	174.950
-Warkworth			-36.400	174.667
-Cashmere			-43.568	172.628
-Epuni			-41.203	174.930
+Warkworth			-36.400	174.667	+
 Titahi Bay			-41.100	174.833
-Allenton			-43.888	171.740
-Wiri			-36.998	174.860
-Milson			-40.328	175.610
-Terrace End			-40.348	175.630
-Sunnyvale			-36.888	174.630
 Unsworth Heights			-36.754	174.721
 Papatowai			-46.561	169.471
 Onerahi			-35.767	174.367
-New Brighton			-43.517	172.733
-Stratford			-39.338	174.284
+New Brighton			-43.517	172.733	+
+Stratford			-39.338	174.284	+
 Matamata			-37.811	175.762
-Saint Johns			-36.868	174.840
-Homedale			-41.268	174.950
-Sydenham			-43.547	172.636
 Whitianga			-36.833	175.700
-Springlands			-41.509	173.937
 Tuakau			-37.270	174.944
-Vogeltown			-39.078	174.080
-Royal Oak			-36.908	174.770
-Otaki			-40.758	175.150
-Takaro			-40.358	175.590
-Witherlea			-41.528	173.950
+Otaki			-40.758	175.150	+
 Katikati			-37.550	175.917
-Owairaka			-36.888	174.710
 Omokoroa			-37.648	176.035
-Raumanga			-35.745	174.306
-Waterloo			-41.215	174.926
-Sunnyhills			-36.898	174.880
 Oteha Valley			-36.720	174.718
-Alexandra			-45.248	169.370
-Botany Downs			-36.906	174.918
-Kelston			-36.898	174.660
+Alexandra			-45.248	169.370	+
 Prebbleton			-43.583	172.517
 Marton			-40.069	175.378
-Raureka			-39.638	176.820
-Saint Kilda			-45.902	170.502
-Burwood			-43.500	172.700
 Ngaio			-41.250	174.774
 Dannevirke			-40.205	176.101
-Hataitai			-41.304	174.794
-Avalon			-41.198	174.920
-Meadowbank			-36.868	174.820
-Ponsonby			-36.850	174.733
 Waikowhai			-43.450	169.883
-West End			-40.366	175.598
-Woodend			-43.317	172.667
+Woodend			-43.317	172.667	+
 Raumati Beach			-40.917	174.983		Raumati
-Merivale			-43.508	172.610
-Addington			-43.550	172.617
-Milford			-36.772	174.766
-Casebrook			-43.478	172.590
 Ngongotaha			-38.083	176.200
-Akina			-39.648	176.840
 Dargaville			-35.933	173.883
-Cromwell			-45.038	169.200
-Mangapapa			-38.638	178.010
-Tamaki			-36.888	174.860
+Cromwell			-45.038	169.200	+
 Dairy Flat			-36.667	174.650
 Pokeno			-37.245	175.020
-Green Bay			-36.931	174.675
-Murrays Bay			-36.728	174.750
-Judea			-37.695	176.144
 Taumarunui			-38.878	175.260
 Wairoa			-39.038	177.420
-Waiwhetu			-41.218	174.910
-Konini			-36.928	174.640
 Belfast		Canterbury	-43.450	172.633	GB
 Opotiki			-38.009	177.287
 Kaikohe			-35.398	173.800
-Kelburn			-41.283	174.767
 Te Kuiti			-38.336	175.170
 Fendalton			-43.517	172.600
-Kilbirnie			-41.318	174.795
-Picton			-41.291	174.008
+Kilbirnie			-41.318	174.795	+
+Picton			-41.291	174.008	+
 Temuka			-44.228	171.280
 Mount Victoria			-41.297	174.794
-Westown			-39.071	174.062
 Foxton			-40.473	175.286
 Te Aroha			-37.528	175.710
 Putaruru			-38.048	175.780
-Richmond		Canterbury	-43.508	172.650
 Waihi			-37.383	175.833
-Westport			-41.753	171.604
-Glendale		Wellington Region	-41.248	174.950	US
+Westport			-41.753	171.604	+
 Greerton			-37.725	176.133
 Mission Bay			-36.855	174.832
 Moturoa			-39.064	174.036
-Sockburn			-43.533	172.557
-Waitangirua			-41.118	174.880
-Rosebank			-36.875	174.670
-Aranui			-43.508	172.700
 Balclutha			-46.234	169.750
-Kohimarama			-36.858	174.840
-Panmure			-36.883	174.867
-Wakari			-45.848	170.480
-Fitzherbert			-40.378	175.630
-Freemans Bay			-36.848	174.740
-Narrow Neck			-36.815	174.799
-Waltham			-43.548	172.652
-Whataupoko			-38.648	178.020
 Jack's Point			-45.074	168.748
 Schnapper Rock			-36.755	174.695
-Maungaraki			-41.208	174.870
-Gleniti			-44.383	171.200
 Whangamata			-37.200	175.867
-Northwood			-43.458	172.614
-Hauraki			-36.800	174.778
 Wairoa		Hawke's Bay Region	-39.033	177.367
-Three Kings			-36.898	174.750
-Gate Pa			-37.716	176.139
-Strathern			-46.428	168.360
-Aidanfield			-43.567	172.569
 Aotea			-39.628	175.310
-Cockle Bay			-36.898	174.940
 Pegasus			-43.308	172.690
-Morningside			-36.868	174.730
-Mellons Bay			-36.883	174.930
-New Brighton North			-43.492	172.720
-Thorndon			-41.276	174.778
-Spotswood			-39.072	174.034
-Highland Park			-36.898	174.900
-Aro Valley			-41.294	174.761
-Mount Pleasant			-43.563	172.715
-Parkway			-41.248	174.920
-Maraenui			-39.508	176.900
-Rosedale		Auckland	-36.751	174.707
+Mount Pleasant			-43.563	172.715	+
+Rosedale			-36.751	174.707	+
 Tinwald			-43.917	171.717
-Wairau Valley			-36.772	174.741
-Windsor Park			-36.740	174.742
+Windsor Park			-36.740	174.742	+
 Paeroa			-37.367	175.667
-Inglewood			-39.158	174.180
+Inglewood			-39.158	174.180	+
 Turangi			-38.990	175.808
-Strathmore Park			-41.329	174.820
-Corstorphine			-45.898	170.460
-Waterview			-36.878	174.690
 Brooklyn		Wellington Region	-41.306	174.763	US
-Birchville			-41.088	175.090
-Raglan			-37.800	174.883
+Raglan			-37.800	174.883	+
 Whangaparaoa			-36.633	174.767
-Frankton			-45.021	168.734
-Brown Owl			-41.098	175.090
+Frankton			-45.021	168.734	+
 Kihikihi			-38.033	175.350
 Snells Beach			-36.408	174.720
-Marchwiel			-44.377	171.226
-Northland			-41.283	174.756
 Te Kauwhata			-37.400	175.150
 Wadestown			-41.267	174.767
-Riverhead			-36.750	174.600
-McLaren Park			-36.888	174.610
-Fitzroy			-39.050	174.100
+Riverhead			-36.750	174.600	+
+Fitzroy			-39.050	174.100	+
 Waimate			-44.728	171.050
-Maoribank			-41.108	175.090
-Welbourn			-39.072	174.091
-Strowan			-43.510	172.606
-Frankleigh Park			-39.078	174.060
 Silverstream			-41.150	175.000
-Chatswood			-36.818	174.710
-Glengarry			-46.398	168.370
-Kingsland			-36.873	174.726
-Leigh			-36.283	174.817
-Oranga			-36.908	174.790
-Sumner			-43.568	172.760
-Te Papapa			-36.918	174.800
-Hei Hei			-43.528	172.520
+Leigh			-36.283	174.817	+
+Sumner			-43.568	172.760	+
 Otatara			-46.433	168.300
 Helensville			-36.678	174.450
-Windsor		Southland	-46.398	168.360	CA
-Darfield			-43.483	172.117
+Darfield			-43.483	172.117	+
 Opaheke			-37.083	174.967
 Paremoremo			-36.767	174.667
 Ashhurst			-40.291	175.755
 Hokitika			-42.717	170.967
-Wellington Central			-41.288	174.775
-Eden Terrace			-36.866	174.757
 Otorohanga			-38.183	175.200
-Mornington			-41.319	174.766
-Arakura			-41.228	174.950
-Grasmere			-46.378	168.330
 Ohope Beach			-37.975	177.076		Ohope
-Belmont			-36.807	174.786
-South New Brighton			-43.518	172.730
+Belmont			-36.807	174.786	+
 Lyttelton			-43.603	172.718
-Enner Glynn			-41.305	173.254
-Kelson			-41.178	174.930
-Merrilands			-39.068	174.098
-Grafton			-36.860	174.766
-Washington Valley			-41.271	173.270
-Moana			-41.280	173.254
-Rothesay Bay			-36.726	174.741
-Mornington		Otago	-45.883	170.467
+Mornington			-45.883	170.467	+
 Ramarama			-37.150	174.950
-Roslyn			-45.867	170.483
 Whitford			-36.933	174.967
-Belmont		Wellington Region	-41.188	174.910
-Ascot Park			-41.118	174.870
 Tahunanui			-41.287	173.246
-Alicetown			-41.208	174.890
 Campbells Bay			-36.746	174.760
-Greytown			-41.078	175.460
-Wainoni			-43.508	172.680
-Hampstead			-43.908	171.750
-Richmond		Southland	-46.408	168.360	US
+Greytown			-41.078	175.460	+
 Ruakaka			-35.908	174.450
 Te Anau			-45.417	167.717
-Manurewa East			-37.018	174.910
 Atawhai			-41.233	173.317
-Totara Park			-41.108	175.070
-West End		Canterbury	-44.388	171.220
 Pahiatua			-40.453	175.841
 Mangawhai Heads			-36.088	174.570
-Saint Martins			-43.555	172.650
-Shelly Park			-36.907	174.946
-Bayswater			-36.816	174.773
-Paparangi			-41.216	174.818
-Boulcott			-41.198	174.910
+Bayswater			-36.816	174.773	+
 Waimate North			-35.317	173.883
-Amberley			-43.156	172.730
-Waverley			-45.882	170.539
+Amberley			-43.156	172.730	+
 Maraetai			-36.883	175.050
-Eastbourne			-41.300	174.900
+Eastbourne			-41.300	174.900	+
 Featherston			-41.108	175.320
-Lynmouth			-39.064	174.054
-Newmarket			-36.870	174.776
-Tamarau			-38.678	178.050
-Waima			-36.938	174.630
-Fairfield			-45.900	170.400
+Newmarket			-36.870	174.776	+
+Fairfield			-45.900	170.400	+
 West Melton			-43.517	172.367
-Bexley		Canterbury	-43.508	172.710	GB
-Lyall Bay			-41.327	174.794
-Nelson South			-41.285	173.275
-Wakefield			-41.400	173.050
+Wakefield			-41.400	173.050	+
 Waihi Beach			-37.400	175.933
-Roslyn		Manawatu-Wanganui	-40.338	175.625
-Bishopdale		Nelson Region	-41.295	173.265
-Northcote			-43.486	172.608
-Maori Hill			-45.858	170.490
-Queenwood			-37.749	175.266
-Morningside		Northland	-35.735	174.320
-Hurdon			-39.078	174.040
 Wallaceville			-41.133	175.050
 East Taieri			-45.900	170.333
-Hillsborough		Canterbury	-43.563	172.674
-Dallington			-43.508	172.670
-Red Hill			-37.058	174.970
 Renwick			-41.500	173.833
-Avondale		Canterbury	-43.498	172.690
 Paremata			-41.117	174.867
-South Dunedin			-45.888	170.490
-Andersons Bay			-45.896	170.531
-Huntsbury			-43.568	172.652
-Parkside			-44.403	171.255
-Brockville			-45.858	170.450
-Gladstone			-46.388	168.350
-Heretaunga			-41.138	175.020
-Heretaunga		Wellington Region	-41.150	175.033
+Heretaunga			-41.150	175.033
 Oropi			-37.839	176.161
 Waikiwi			-46.383	168.333
-Beckenham			-43.565	172.641
-Russley			-43.518	172.530
 Leeston			-43.767	172.300
-Balaclava			-45.888	170.460
-Maryhill			-45.878	170.480
 Loburn			-43.250	172.533
-Monaco			-41.298	173.210
-Pine Hill			-45.838	170.520
-Green Island			-45.888	170.430
-Seatoun			-41.325	174.832
-Heathcote Valley			-43.578	172.712		Heathcote
-Grenada North			-41.190	174.841
-Watlington			-44.398	171.230
-Bay View			-39.420	176.867
+Heathcote Valley			-43.578	172.712	+	Heathcote
+Bay View			-39.420	176.867	+
 Brightwater			-41.383	173.117
-Saint Clair			-45.917	170.483
-Seaview			-44.397	171.242
-Silverdale			-36.619	174.678
+Saint Clair			-45.917	170.483	+
+Silverdale			-36.619	174.678	+
 Waiatarua			-36.933	174.583
-Heidelberg		Southland	-46.428	168.370	DE
 Mangorei			-39.150	174.083
 Geraldine			-44.091	171.245
-Papakowhai			-41.113	174.866
-Otangarei			-35.688	174.310
 Victoria		Bay of Plenty	-38.142	176.251	HK
 Awakeri			-38.000	176.900
 Yaldhurst			-43.517	172.517
-Kingswell			-46.438	168.360
 Oxford		Canterbury	-43.300	172.183	GB
-Westmere			-36.855	174.720
-Caversham			-45.888	170.470
-Farm Cove			-36.888	174.880
-Wairau Valley		Marlborough	-41.567	173.533
-Georgetown		Southland	-46.418	168.360	GY
+Wairau Valley			-41.567	173.533
 Taupiri			-37.612	175.191
-Waimataitai			-44.379	171.240
-Wilton			-41.269	174.760
-Westmorland			-43.578	172.600
-Winton			-46.150	168.333
-Eastern Beach			-36.868	174.900
+Winton			-46.150	168.333	+
 Foxton Beach			-40.464	175.227
 Lake Hawea			-44.608	169.260
-Days Bay			-41.281	174.907
 Oratia			-36.917	174.617
 Arrowtown			-44.938	168.810
 Bulls			-40.175	175.385
-Eltham			-39.429	174.300
-Normandale			-41.198	174.880
+Eltham			-39.429	174.300	+
 Redcliffs			-43.562	172.737
-Methven			-43.633	171.650
-Netherby			-43.898	171.760
+Methven			-43.633	171.650	+
 Plimmerton			-41.083	174.867
-Clive			-39.583	176.917
+Clive			-39.583	176.917	+
 Otaki Beach			-40.750	175.117
-Newfield			-46.418	168.380
 Wellsford			-36.283	174.517
-Tainui			-45.901	170.523
-Saint Marys Bay			-36.838	174.740
-Kew			-46.428	168.350
 Rahotu			-39.333	173.800
 Martinborough			-41.208	175.430
-Pinehaven			-41.158	175.000
-Camborne			-41.088	174.870
-Owhiro Bay			-41.338	174.750
 Ladbrooks			-43.617	172.533
 Milton		Otago	-46.121	169.969	CA
-Vogeltown		Wellington Region	-41.314	174.769
-Clifton			-46.448	168.360
-Onepoto			-41.108	174.840
-Woodridge			-41.217	174.831
-Halfway Bush			-45.850	170.467
 Pukerua Bay			-41.033	174.900
-Ostend			-36.798	175.040
-Kenmure			-45.878	170.460
+Ostend			-36.798	175.040	+
 Bluff			-46.600	168.333
-Cloverlea			-40.346	175.590
-Glenwood			-44.378	171.190
-Riverstone Terraces			-41.108	175.040
 Moerewa			-35.383	174.033
-Templeton			-43.550	172.467
-Clifton		Canterbury	-43.564	172.749
+Templeton			-43.550	172.467	+
+Clifton			-43.564	172.749	+
 Edgecumbe			-37.983	176.833
-Hawthorndale			-46.398	168.380
 Waipawa			-41.412	175.515
 Murupara			-38.467	176.700
 Acacia Bay			-38.703	176.031
 Drury			-37.100	174.950
-Grenada Village			-41.208	174.820
-Mayfield			-41.498	173.950
-Woburn			-41.218	174.900
-Moera			-41.228	174.900
 Rangiriri			-37.431	175.130
-Shiel Hill			-45.888	170.530
 Waitakere			-36.851	174.545
-Roseneath			-41.291	174.801
 Mapua			-41.250	173.100
 Taihape			-39.678	175.798
 Whakarongo			-40.333	175.667
 Hikurangi			-35.600	174.300
 Tangiteroria			-35.817	174.050
-Coromandel			-36.761	175.496
+Coromandel			-36.761	175.496	+
 Twizel			-44.258	170.101
-Avonside			-43.518	172.660
-Houghton Bay			-41.341	174.785
 Maramarua			-37.250	175.233
 Ealing			-44.050	171.417
 Taipa		Northland	-34.996	173.467	MO
 Paekakariki			-40.985	174.954
-Crofton Downs			-41.257	174.762
-Diamond Harbour			-43.629	172.725
+Diamond Harbour			-43.629	172.725	+
 Oakura			-39.117	173.950
 Waikawa			-41.267	174.050
 Wainui			-38.689	178.070
 Castlepoint			-40.900	176.217
 Mataura			-46.178	168.850
 Rakaia			-43.750	172.017
-Riverton			-46.350	168.017
-Woodville			-40.337	175.867
+Riverton			-46.350	168.017	+
+Woodville			-40.337	175.867	+
 Macandrew Bay			-45.867	170.600
 Paihia			-35.281	174.091
-Newton		Auckland	-36.858	174.750	CA
-Kensington			-44.412	171.247
-Utuhina			-38.144	176.231
 West Eyreton			-43.350	172.383
 Kaharoa			-37.995	176.235
-Shannon			-40.548	175.420
-Musselburgh			-45.897	170.514
+Shannon			-40.548	175.420	+
 Tairua			-37.017	175.850
 Brighton		Otago	-45.950	170.333	GB
-Concord		Otago	-45.898	170.450	US
-Karaka Bays			-41.305	174.829
 Ohakune			-39.408	175.400
 Clarks Beach			-37.142	174.715
 Clarkville			-43.417	172.617
 Tiniroto			-38.767	177.567
 Waharoa			-37.767	175.767
-Clevedon			-37.000	175.050
+Clevedon			-37.000	175.050	+
 Kawakawa			-35.383	174.067
 Taneatua			-38.067	177.017
 Opunake			-39.456	173.858
-Maupuia			-41.303	174.820
-Colville			-36.633	175.467
+Colville			-36.633	175.467	+
 Pleasant Point			-44.267	171.133
 Port Chalmers			-45.817	170.620
-Oriental Bay			-41.292	174.794
 Patumahoe			-37.183	174.833
 Temple View			-37.821	175.226
 Takaka			-40.850	172.800
-Avenal			-46.398	168.340
 Maketu			-37.767	176.450
 Waipu			-35.983	174.450
-Melrose			-41.323	174.788
-Hamilton West			-37.788	175.270
 Hicks Bay			-37.600	178.300
-Harewood			-43.483	172.583
+Harewood			-43.483	172.583	+
 Mangawhai			-36.117	174.567
 Pirongia			-38.000	175.200
 Ngunguru			-35.617	174.500
 Oneroa			-36.778	175.010
-Waimairi Beach			-43.478	172.720
-Opawa			-43.555	172.661
 Waikouaiti			-45.588	170.650
 Waimauku			-36.750	174.500
-Opoho			-45.848	170.520
 Patea			-39.758	174.483
 Arthurs Point			-44.983	168.667
 Opua			-35.317	174.117
 Runanga			-42.398	171.250
 Ohinemutu			-38.150	176.283
-Burnham			-43.617	172.317
+Burnham			-43.617	172.317	+
 Rawene			-35.402	173.503
 Haruru			-35.281	174.054
 Rapaura			-41.467	173.900
-Ravensbourne			-45.867	170.550
 Washdyke			-44.350	171.233
 Weston		Otago	-45.083	170.917	US
 Raupunga			-39.033	177.217
@@ -626,11 +336,8 @@ Kopuaranga			-40.833	175.667
 Muriwai Beach			-36.837	174.433		Muriwai
 Raetihi			-39.429	175.277
 Waikuku Beach			-43.283	172.717
-Karoro			-42.473	171.187
 Kaukapakapa			-36.617	174.500
-Marybank			-41.228	173.321
 Parakai			-36.650	174.433
-Sawyers Bay			-45.818	170.600
 Ahipara			-35.166	173.156
 Kennedys Bush			-43.603	172.582
 Judgeford			-41.117	174.933
@@ -638,12 +345,305 @@ Manaia			-39.550	174.133
 Normanby			-39.533	174.283
 Pauanui			-37.017	175.867
 Piha			-36.950	174.467
-Woodlands Park			-36.948	174.620
-Palmerston			-45.478	170.720
-Swannanoa			-43.383	172.467
-Southshore			-43.551	172.748
+Palmerston			-45.478	170.720	+
+Swannanoa			-43.383	172.467	+
 Pauatahanui			-41.100	174.917
 Wingatui			-45.883	170.383
 Awarua Plains			-46.483	168.383
-Southbridge			-43.817	172.250
+Southbridge			-43.817	172.250	+
 Maungatapere			-35.750	174.200
+North Shore			-36.800	174.750	+	Boreia Akte|Nort-Shor
+Mangere East			-36.966	174.824
+Massey			-36.838	174.610
+Massey East			-36.828	174.620
+Epsom			-36.887	174.771	+
+Henderson			-36.880	174.620	+
+Lincoln		Auckland	-36.858	174.620	+
+Te Atatu South			-36.865	174.648
+Titirangi			-36.938	174.656
+Hamilton East			-37.788	175.290
+Te Atatu Peninsula			-36.841	174.652
+Te Aro			-41.294	174.777
+Blockhouse Bay			-36.918	174.700
+Hillsborough			-36.918	174.750	+
+Taradale			-39.533	176.850	+
+Sandringham			-36.888	174.730	+
+Whitby			-41.108	174.890	+
+West Harbour			-36.818	174.610
+Grey Lynn			-36.865	174.737
+Saint Heliers			-36.850	174.867
+Hokowhitu			-40.363	175.634
+Riccarton			-43.528	172.590
+Hillcrest			-36.788	174.730	+
+Redwoodtown			-41.528	173.950
+Flaxmere			-39.618	176.780
+Beach Haven			-36.788	174.680	+
+Stokes Valley			-41.178	174.980
+Browns Bay			-36.719	174.737
+Parklands			-43.478	172.690
+Forrest Hill			-36.764	174.748
+Birkenhead			-36.808	174.720	+
+Balmoral			-36.888	174.740	+
+Avonhead			-43.508	172.550
+Ilam			-43.518	172.570	+
+Western Heights			-36.878	174.610
+Pakuranga Heights			-36.908	174.880
+Bishopdale			-43.478	172.580
+Wattle Downs			-37.038	174.890
+Ellerslie			-36.898	174.810	+
+Burnside			-43.498	172.560	+
+Bryndwr			-43.498	172.590
+Glen Innes			-36.868	174.860	+
+Naenae			-41.198	174.940
+Birkdale			-36.797	174.705	+
+Tawa			-41.170	174.826	+
+Hoon Hay			-43.564	172.608
+Bucklands Beach			-36.858	174.900
+Cannons Creek			-41.140	174.867
+Lynfield			-36.928	174.720
+Mahora			-39.618	176.840	+
+Awapuni			-40.376	175.584
+Glendowie			-36.858	174.870
+Point Chevalier			-36.863	174.705
+Newlands			-41.224	174.822	+
+Greenhithe			-36.771	174.687	+
+New Windsor			-36.898	174.700	+
+Kaiti			-38.668	178.030
+Frankton Junction			-37.800	175.267
+Te Hapara			-38.648	177.990
+Redwood			-43.468	172.610	+
+Tikipunga			-35.688	174.320
+Petone			-41.228	174.870
+Glendene			-36.888	174.640
+East Gore			-46.088	168.950
+Half Moon Bay			-36.878	174.890	+
+Churton Park			-41.207	174.807
+Upper Riccarton			-43.528	172.570
+Papanui			-43.500	172.617
+Rosedale		Southland	-46.388	168.360	+
+Mount Cook			-41.302	174.775
+Solway			-40.958	175.610
+Island Bay			-41.336	174.774
+Mairehau			-43.498	172.640
+Somerfield			-43.559	172.631
+Shirley			-43.498	172.650	+
+Taita			-41.178	174.950
+Cashmere			-43.568	172.628	+
+Epuni			-41.203	174.930
+Allenton			-43.888	171.740
+Wiri			-36.998	174.860
+Milson			-40.328	175.610
+Terrace End			-40.348	175.630
+Sunnyvale			-36.888	174.630	+
+Saint Johns			-36.868	174.840	+
+Homedale			-41.268	174.950	+
+Sydenham			-43.547	172.636	+
+Springlands			-41.509	173.937
+Vogeltown			-39.078	174.080
+Royal Oak			-36.908	174.770	+
+Takaro			-40.358	175.590
+Witherlea			-41.528	173.950
+Owairaka			-36.888	174.710
+Raumanga			-35.745	174.306
+Waterloo			-41.215	174.926	+
+Sunnyhills			-36.898	174.880
+Botany Downs			-36.906	174.918
+Kelston			-36.898	174.660
+Raureka			-39.638	176.820
+Saint Kilda			-45.902	170.502	+
+Burwood			-43.500	172.700	+
+Hataitai			-41.304	174.794
+Avalon			-41.198	174.920	+
+Meadowbank			-36.868	174.820	+
+Ponsonby			-36.850	174.733
+West End			-40.366	175.598	+
+Merivale			-43.508	172.610
+Addington			-43.550	172.617
+Milford			-36.772	174.766	+
+Casebrook			-43.478	172.590
+Akina			-39.648	176.840
+Mangapapa			-38.638	178.010
+Tamaki			-36.888	174.860
+Green Bay			-36.931	174.675	+
+Murrays Bay			-36.728	174.750
+Judea			-37.695	176.144
+Waiwhetu			-41.218	174.910
+Konini			-36.928	174.640
+Kelburn			-41.283	174.767
+Westown			-39.071	174.062
+Richmond		Canterbury	-43.508	172.650	+
+Glendale		Wellington Region	-41.248	174.950	US
+Sockburn			-43.533	172.557
+Waitangirua			-41.118	174.880
+Rosebank			-36.875	174.670	+
+Aranui			-43.508	172.700
+Kohimarama			-36.858	174.840
+Panmure			-36.883	174.867
+Wakari			-45.848	170.480
+Fitzherbert			-40.378	175.630
+Freemans Bay			-36.848	174.740
+Narrow Neck			-36.815	174.799
+Waltham			-43.548	172.652	+
+Whataupoko			-38.648	178.020
+Maungaraki			-41.208	174.870
+Gleniti			-44.383	171.200
+Northwood			-43.458	172.614	+
+Hauraki			-36.800	174.778
+Three Kings			-36.898	174.750
+Gate Pa			-37.716	176.139
+Strathern			-46.428	168.360
+Aidanfield			-43.567	172.569
+Cockle Bay			-36.898	174.940
+Morningside			-36.868	174.730	+
+Mellons Bay			-36.883	174.930
+New Brighton North			-43.492	172.720
+Thorndon			-41.276	174.778
+Spotswood			-39.072	174.034	+
+Highland Park			-36.898	174.900	+
+Aro Valley			-41.294	174.761
+Parkway			-41.248	174.920	+
+Maraenui			-39.508	176.900
+Wairau Valley		Auckland	-36.772	174.741
+Strathmore Park			-41.329	174.820
+Corstorphine			-45.898	170.460
+Waterview			-36.878	174.690
+Birchville			-41.088	175.090
+Brown Owl			-41.098	175.090
+Marchwiel			-44.377	171.226	+
+Northland			-41.283	174.756
+McLaren Park			-36.888	174.610
+Maoribank			-41.108	175.090
+Welbourn			-39.072	174.091
+Strowan			-43.510	172.606
+Frankleigh Park			-39.078	174.060
+Chatswood			-36.818	174.710	+
+Glengarry			-46.398	168.370	+
+Kingsland			-36.873	174.726	+
+Oranga			-36.908	174.790
+Te Papapa			-36.918	174.800
+Hei Hei			-43.528	172.520
+Windsor		Southland	-46.398	168.360	CA
+Wellington Central			-41.288	174.775
+Eden Terrace			-36.866	174.757
+Mornington		Wellington Region	-41.319	174.766	+
+Arakura			-41.228	174.950
+Grasmere			-46.378	168.330	+
+South New Brighton			-43.518	172.730
+Enner Glynn			-41.305	173.254
+Kelson			-41.178	174.930
+Merrilands			-39.068	174.098
+Grafton			-36.860	174.766	+
+Washington Valley			-41.271	173.270
+Moana			-41.280	173.254	+
+Rothesay Bay			-36.726	174.741
+Roslyn			-45.867	170.483	+
+Belmont		Wellington Region	-41.188	174.910	+
+Ascot Park			-41.118	174.870	+
+Alicetown			-41.208	174.890
+Wainoni			-43.508	172.680
+Hampstead			-43.908	171.750	+
+Richmond		Southland	-46.408	168.360	US
+Manurewa East			-37.018	174.910
+Totara Park			-41.108	175.070
+West End		Canterbury	-44.388	171.220	+
+Saint Martins			-43.555	172.650	+
+Shelly Park			-36.907	174.946
+Paparangi			-41.216	174.818
+Boulcott			-41.198	174.910
+Waverley			-45.882	170.539	+
+Lynmouth			-39.064	174.054
+Tamarau			-38.678	178.050
+Waima			-36.938	174.630
+Bexley		Canterbury	-43.508	172.710	GB
+Lyall Bay			-41.327	174.794
+Nelson South			-41.285	173.275
+Roslyn		Manawatu-Wanganui	-40.338	175.625	+
+Bishopdale		Nelson Region	-41.295	173.265
+Northcote			-43.486	172.608	+
+Maori Hill			-45.858	170.490
+Queenwood			-37.749	175.266
+Morningside		Northland	-35.735	174.320	+
+Hurdon			-39.078	174.040
+Hillsborough		Canterbury	-43.563	172.674	+
+Dallington			-43.508	172.670
+Red Hill			-37.058	174.970	+
+Avondale		Canterbury	-43.498	172.690	+
+South Dunedin			-45.888	170.490
+Andersons Bay			-45.896	170.531
+Huntsbury			-43.568	172.652
+Parkside			-44.403	171.255	+
+Brockville			-45.858	170.450	+
+Gladstone			-46.388	168.350	+
+Heretaunga		Wellington Region	-41.138	175.020
+Beckenham			-43.565	172.641	+
+Russley			-43.518	172.530
+Balaclava			-45.888	170.460	+
+Maryhill			-45.878	170.480
+Monaco			-41.298	173.210	+
+Pine Hill			-45.838	170.520	+
+Green Island			-45.888	170.430	+
+Seatoun			-41.325	174.832
+Grenada North			-41.190	174.841
+Watlington			-44.398	171.230	+
+Seaview			-44.397	171.242	+
+Heidelberg		Southland	-46.428	168.370	DE
+Papakowhai			-41.113	174.866
+Otangarei			-35.688	174.310
+Kingswell			-46.438	168.360
+Westmere			-36.855	174.720	+
+Caversham			-45.888	170.470	+
+Farm Cove			-36.888	174.880
+Georgetown		Southland	-46.418	168.360	GY
+Waimataitai			-44.379	171.240
+Wilton			-41.269	174.760	+
+Westmorland			-43.578	172.600	+
+Eastern Beach			-36.868	174.900
+Days Bay			-41.281	174.907
+Normandale			-41.198	174.880
+Netherby			-43.898	171.760	+
+Newfield			-46.418	168.380	+
+Tainui			-45.901	170.523
+Saint Marys Bay			-36.838	174.740	+
+Kew			-46.428	168.350	+
+Pinehaven			-41.158	175.000
+Camborne			-41.088	174.870	+
+Owhiro Bay			-41.338	174.750
+Vogeltown		Wellington Region	-41.314	174.769
+Clifton		Southland	-46.448	168.360	+
+Onepoto			-41.108	174.840
+Woodridge			-41.217	174.831	+
+Halfway Bush			-45.850	170.467
+Kenmure			-45.878	170.460
+Cloverlea			-40.346	175.590
+Glenwood			-44.378	171.190	+
+Riverstone Terraces			-41.108	175.040
+Hawthorndale			-46.398	168.380
+Grenada Village			-41.208	174.820
+Mayfield			-41.498	173.950	+
+Woburn			-41.218	174.900	+
+Moera			-41.228	174.900
+Shiel Hill			-45.888	170.530
+Roseneath			-41.291	174.801
+Avonside			-43.518	172.660
+Houghton Bay			-41.341	174.785
+Crofton Downs			-41.257	174.762
+Newton		Auckland	-36.858	174.750	CA
+Kensington			-44.412	171.247	+
+Utuhina			-38.144	176.231
+Musselburgh			-45.897	170.514	+
+Concord		Otago	-45.898	170.450	US
+Karaka Bays			-41.305	174.829
+Maupuia			-41.303	174.820
+Oriental Bay			-41.292	174.794
+Avenal			-46.398	168.340	+
+Melrose			-41.323	174.788	+
+Hamilton West			-37.788	175.270
+Waimairi Beach			-43.478	172.720
+Opawa			-43.555	172.661
+Opoho			-45.848	170.520
+Ravensbourne			-45.867	170.550
+Karoro			-42.473	171.187
+Marybank			-41.228	173.321
+Sawyers Bay			-45.818	170.600
+Woodlands Park			-36.948	174.620
+Southshore			-43.551	172.748

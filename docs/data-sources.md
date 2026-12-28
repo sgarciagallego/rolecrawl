@@ -88,7 +88,7 @@ The claim check knows tools by `data/tools.toml`. Its names come from two source
 
 ### Towns
 
-The towns in `data/towns/`, with their names and where they are, come from [GeoNames](https://www.geonames.org), CC BY 4.0. Only places of 1,000 people or more are taken, and their order and some names are changed.
+The towns in `data/towns/`, with their names and where they are, come from [GeoNames](https://www.geonames.org), CC BY 4.0. Only places of 1,000 people or more are taken, and some names are left out or put in another order.
 
 ### Lists of companies
 

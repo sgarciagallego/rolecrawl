@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 from unittest import mock
 
+from rolecrawl import gate as gate_module
 from rolecrawl import reasons
 from rolecrawl.gate import (
     Broken,
@@ -1361,6 +1362,15 @@ class CommuteDistance(unittest.TestCase):
         near = {"commutable": ["Peterborough"], "commute_distance": "50 miles"}
         self.assertTrue(self.passes("Boston (Hybrid)", "United Kingdom", **near))
         self.assertFalse(self.passes("Boston (Hybrid)", "United States", **near))
+
+    def test_a_town_that_was_measured_leaves_no_doubt_about_its_country(self) -> None:
+        for commute_distance, doubt in (
+            ("10 miles", ""),
+            ("", "rolecrawl cannot tell which country the location is in"),
+        ):
+            with self.subTest(commute_distance):
+                rules = Rules(self.CFG | {"commute_distance": commute_distance})
+                self.assertEqual(gate_module.where_doubt(listing(loc="Bradford (Hybrid)", text="React."), rules), doubt)
 
     def test_the_way_of_working_and_the_office_days_are_still_yours(self) -> None:
         from rolecrawl.gate import location_reason

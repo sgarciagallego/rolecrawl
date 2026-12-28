@@ -1,254 +1,241 @@
-# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
 # (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 # Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
-# with that name, and other names.
-London			51.509	-0.126		ILondon|Lakana|Landan|Landen|Ljondan|Llundain|Lodoni|Londain|Londan|Londar|Londe|Londen|Londin|Londinium|Londino|Londn|London osh|Londona|Londonas|Londoni|Londono|Londons|Londonu|Londra|Londres|Londrez|Londri|Londro|Londye|Londyn|Londýn|Lonn|Lonton|Lontoo|Lontra|Loundres|Luan GJon|Lun-tun|Lunden|Lundra|Lundun|Lundunir|Lundúnir|Lung-dung|Lunnainn|Lunnin|Lunnon|Luân Đôn|Lùn-tûn|Lùng-dŭng|Lûn-tun|Lākana|Lůndůn|Ranana|Rānana|Łondra
-Birmingham			52.481	-1.900		Birmin'gxam|Birmingam|Birmingamas|Birmingem|Birmingema|Birminghamia|Birminghamo|Birminghem|Brum|Mpermincham
-Glasgow			55.865	-4.258		Glascho|Glaschu|Glaschú|Glasgovo|Glasgua|Glaskobe|Glazga|Glazgas|Glazgo|Glazgos|Glazgou|Glazgov|Glazgova|Glazgua|Glesga|Glázgua|Glāzgova|Kak-la-su-ko|Qlazqo
-Manchester			53.481	-2.237		Mameceaster|Manceinion|Mancesteris|Mancestra|Mancestro|Manchain|Manchehstehr|Manchestur|Manchetre|Manchuin|Manchêtre|Mancunium|Mantsester|Manĉestro|Mančesteris|Mančestra
-Sheffield			53.383	-1.466		Seffild|Sefild|Sefilda|Sefildas|Sefildo|Sefilnt|Sheffild|Shefild|Shehfild|Ŝefildo|Şeffild|Šefildas|Šefīlda
-Leeds			53.796	-1.548		Ledesia|Lids|Lidsa|Lidsas|Lidso|Lijds|Lints|Loidis|Līdsa|Ritis
-Edinburgh			55.952	-3.196		Aebura|Caeredin|Dinedin|Doon Edin|Dun Eideann|Dùn Èideann|Dún Éideann|Ebora|Edimborg|Edimborgh|Edimbourg|Edimbourgo|Edimburg|Edimburgh|Edimburgo|Edimburgu|Edimburgum|Edimbùrgh|Edinbo|Edinboarch|Edinborg|Edinburc|Edinburg|Edinburga|Edinburgas|Edinburgo|Edinburq|Edinburrie|Edynburg|Ehdinburg|Ehdynburg|Embra|Etinpurk|Idinburg|Édimbourg
-Liverpool			53.411	-2.978		Learpholl|Lerphoyll|Lerpwl|Liberpoul|Liverpolium|Liverpuil|Liverpul|Liverpul'|Liverpule|Liverpulis|Liverpulo|Liverpūle|Livurpul|Liwerpol|Liwérpol|Poll a' Ghruthain|Poll a' Ghrùthain
-Bristol			51.455	-2.597		Bricgstōƿ|Briosto|Briostó|Bristo|Bristole|Bristolis|Bristolium|Bristolo|Briston|Bristul|Bristullu|Bristón|Brystal'|Bryste
-Cardiff			51.480	-3.180		Caerdydd|Cairdiff|Cardiffa|Cayr Deeth|Kadif|Kardif|Kardifa|Kardifas|Kardiff|Kardip|Kardydh|Kardyf|Karntif|Kerdiz|Kārdifa
-Leicester			52.639	-1.132		Caerlyr|Caerlŷr|Lecestro|Leicestria|Leiscester|Lestehr|Lester|Lestera|Lesteris|Lestur|Leysester|Léyséstér
-Bradford			53.794	-1.752		Bradanford|Bradfordas|Brantfornt|Bredford|Bredforda|Brehdfard|Brehdford
-Belfast			54.597	-5.925		Beal Feirste|Beeal Feirshtey|Belfast City|Belfasta|Belfastas|Belfasto|Belfastum|Belffast|Belfāsta|Belpas|Beul-Feirste|Béal Feirste|Mpelphast
-Coventry			52.407	-1.512		Coventria|Koventri|Koventrija|Koventrio|Koventris|Koventry|Kovuntri
-Brent			51.553	-0.302		Brent keruelet|Brent kerület|London Borough of Brent|Londonska opshtina Brent
-Birkenhead			53.393	-3.015		Berkenged|Berkenhedas|Berkenkhed|Birkenkhed|Kione Beih|Penbedw
-Nottingham			52.954	-1.150		Notinghamo|Nottigham|Nottingem
-Islington			51.536	-0.103		District londonien d'Islington|Islingtono|Islinqton|Izlingtan|İslinqton
-Reading			51.456	-0.971		Reding|Redingo
+# with that name or + for any abroad, and other names.
+London			51.509	-0.126	+	ILondon|Lakana|Landan|Landen|Ljondan|Llundain|Lodoni|Londain|Londan|Londar|Londe|Londen|Londin|Londinium|Londino|Londn|London osh|Londona|Londonas|Londoni|Londono|Londons|Londonu|Londra|Londres|Londrez|Londri|Londro|Londye|Londyn|Londýn|Lonn|Lonton|Lontoo|Lontra|Loundres|Luan GJon|Lun-tun|Lunden|Lundra|Lundun|Lundunir|Lundúnir|Lung-dung|Lunnainn|Lunnin|Lunnon|Luân Đôn|Lùn-tûn|Lùng-dŭng|Lûn-tun|Lākana|Lůndůn|Ranana|Rānana|Łondra
+Birmingham			52.481	-1.900	+	Birmin'gxam|Birmingam|Birmingamas|Birmingem|Birmingema|Birminghamia|Birminghamo|Birminghem|Brum|Mpermincham
+Glasgow			55.865	-4.258	+	Glascho|Glaschu|Glaschú|Glasgovo|Glasgua|Glaskobe|Glazga|Glazgas|Glazgo|Glazgos|Glazgou|Glazgov|Glazgova|Glazgua|Glesga|Glázgua|Glāzgova|Kak-la-su-ko|Qlazqo
+Manchester			53.481	-2.237	+	Mameceaster|Manceinion|Mancesteris|Mancestra|Mancestro|Manchain|Manchehstehr|Manchestur|Manchetre|Manchuin|Manchêtre|Mancunium|Mantsester|Manĉestro|Mančesteris|Mančestra
+Sheffield			53.383	-1.466	+	Seffild|Sefild|Sefilda|Sefildas|Sefildo|Sefilnt|Sheffild|Shefild|Shehfild|Ŝefildo|Şeffild|Šefildas|Šefīlda
+Leeds			53.796	-1.548	+	Ledesia|Lids|Lidsa|Lidsas|Lidso|Lijds|Lints|Loidis|Līdsa|Ritis
+Edinburgh			55.952	-3.196	+	Aebura|Caeredin|Dinedin|Doon Edin|Dun Eideann|Dùn Èideann|Dún Éideann|Ebora|Edimborg|Edimborgh|Edimbourg|Edimbourgo|Edimburg|Edimburgh|Edimburgo|Edimburgu|Edimburgum|Edimbùrgh|Edinbo|Edinboarch|Edinborg|Edinburc|Edinburg|Edinburga|Edinburgas|Edinburgo|Edinburq|Edinburrie|Edynburg|Ehdinburg|Ehdynburg|Embra|Etinpurk|Idinburg|Édimbourg
+Liverpool			53.411	-2.978	+	Learpholl|Lerphoyll|Lerpwl|Liberpoul|Liverpolium|Liverpuil|Liverpul|Liverpul'|Liverpule|Liverpulis|Liverpulo|Liverpūle|Livurpul|Liwerpol|Liwérpol|Poll a' Ghruthain|Poll a' Ghrùthain
+Bristol			51.455	-2.597	+	Bricgstōƿ|Briosto|Briostó|Bristo|Bristole|Bristolis|Bristolium|Bristolo|Briston|Bristul|Bristullu|Bristón|Brystal'|Bryste
+Cardiff			51.480	-3.180	+	Caerdydd|Cairdiff|Cardiffa|Cayr Deeth|Kadif|Kardif|Kardifa|Kardifas|Kardiff|Kardip|Kardydh|Kardyf|Karntif|Kerdiz|Kārdifa
+Leicester			52.639	-1.132	+	Caerlyr|Caerlŷr|Lecestro|Leicestria|Leiscester|Lestehr|Lester|Lestera|Lesteris|Lestur|Leysester|Léyséstér
+Bradford			53.794	-1.752	+	Bradanford|Bradfordas|Brantfornt|Bredford|Bredforda|Brehdfard|Brehdford
+Belfast			54.597	-5.925	+	Beal Feirste|Beeal Feirshtey|Belfast City|Belfasta|Belfastas|Belfasto|Belfastum|Belffast|Belfāsta|Belpas|Beul-Feirste|Béal Feirste|Mpelphast
+Coventry			52.407	-1.512	+	Coventria|Koventri|Koventrija|Koventrio|Koventris|Koventry|Kovuntri
+Birkenhead			53.393	-3.015	+	Berkenged|Berkenhedas|Berkenkhed|Birkenkhed|Kione Beih|Penbedw
+Nottingham			52.954	-1.150	+	Notinghamo|Nottigham|Nottingem
+Islington			51.536	-0.103	+	District londonien d'Islington|Islingtono|Islinqton|Izlingtan|İslinqton
+Reading			51.456	-0.971	+	Reding|Redingo
 Kingston upon Hull			53.745	-0.335		Hull|Hulo|Kingston-apon-Khall
-Preston			53.763	-2.705		Prehstan|Prestonas|Prestun
-Swansea			51.621	-3.943		Abertawe|Souonsi|Suonsi|Suonzi|Svonsi|Svonsio|Svonsis|Svonzi
-Newcastle upon Tyne			54.973	-1.614		An Caisteal Nuadh|N'jukasl|N'jukasl-apan-Tajn|N'jukasl-apon-Tajn|Neuchate|Neuchâté|Newcastle|Newcastle tren song Tyne|Newcastle trên sông Tyne|Newcastle-on-Tyne|Nioukasl|Niukaslas prie Taino|Njukasl na Tajnu|Njukasul upon Tajn|Novkastelo|Novum Castellum|Nukasla pie Tainas|Nyukasl apon Tayn|Ņūkāsla pie Tainas
+Preston			53.763	-2.705	+	Prehstan|Prestonas|Prestun
+Swansea			51.621	-3.943	+	Abertawe|Souonsi|Suonsi|Suonzi|Svonsi|Svonsio|Svonsis|Svonzi
+Newcastle upon Tyne			54.973	-1.614	+	An Caisteal Nuadh|N'jukasl|N'jukasl-apan-Tajn|N'jukasl-apon-Tajn|Neuchate|Neuchâté|Newcastle|Newcastle tren song Tyne|Newcastle trên sông Tyne|Newcastle-on-Tyne|Nioukasl|Niukaslas prie Taino|Njukasl na Tajnu|Njukasul upon Tajn|Novkastelo|Novum Castellum|Nukasla pie Tainas|Nyukasl apon Tayn|Ņūkāsla pie Tainas
 Southend-on-Sea			51.538	0.714		Sautend-on-Si|Southend
-Brighton			50.828	-0.139		Braiton|Braitona|Braitonas|Brajtan|Brajton|Brajtono|Brajtun|Brightonia
-Derby			52.923	-1.477		Darbi|Dehrbi|Deoraby|Derbi|Derbia|Derbio|Derbis|Derby i Derbyshire|Dérbi|Dārbi|Dēoraby|Ntermpi
-Southampton			50.904	-1.404		Hantonia|Hantonne|Saouthampton|Sautamptonas|Sautamptono|Sautgemptan|Sautgempton|Sauthempton|Sauthemptona|Sautkhamptun|Sautkhempton|Saŭtamptono
+Brighton			50.828	-0.139	+	Braiton|Braitona|Braitonas|Brajtan|Brajton|Brajtono|Brajtun|Brightonia
+Derby			52.923	-1.477	+	Darbi|Dehrbi|Deoraby|Derbi|Derbia|Derbio|Derbis|Derby i Derbyshire|Dérbi|Dārbi|Dēoraby|Ntermpi
+Southampton			50.904	-1.404	+	Hantonia|Hantonne|Saouthampton|Sautamptonas|Sautamptono|Sautgemptan|Sautgempton|Sauthempton|Sauthemptona|Sautkhamptun|Sautkhempton|Saŭtamptono
 Wolverhampton			52.585	-2.123		Goulverchampton|Heantun|Ulvurkhamptun|Vulvergempton|Vulverhamptonas|Vulverhempton|Vulverhemptona|Vulverkhempton|Wulfrunehantona
-Plymouth			50.372	-4.143		Aberplymm|Pliemue|Plimmuta|Plimouth|Plimowt|Plimut|Plimuta|Plimutas|Plimuto|Pliémue|Suthtun on Defnum|Sūþtun on Defnum
-Stoke-on-Trent			53.004	-2.185		Stok-on-Trehnt|Stok-on-Trent|Stok-on-Trento|Stoka pie Trentas|Stokas prie Trento|Stoke|Stoke-upon-Trent|Stoouk on Trent|Stouk na Trent|Stouk na Trentu|Stouk on Trent|The Potteries
+Plymouth			50.372	-4.143	+	Aberplymm|Pliemue|Plimmuta|Plimouth|Plimowt|Plimut|Plimuta|Plimutas|Plimuto|Pliémue|Suthtun on Defnum|Sūþtun on Defnum
+Stoke-on-Trent			53.004	-2.185	+	Stok-on-Trehnt|Stok-on-Trent|Stok-on-Trento|Stoka pie Trentas|Stokas prie Trento|Stoke|Stoke-upon-Trent|Stoouk on Trent|Stouk na Trent|Stouk na Trentu|Stouk on Trent|The Potteries
 Milton Keynes			52.042	-0.756		Middeltūn þǣra de Cahaignes|Milton Keinsas|Milton Kins|Milton-Kins|Milton-Kinz
 City of Westminster			51.498	-0.136		Vestminster|Westminster
-Northampton			52.250	-0.883		Norsempton|Nortamptonas|Nortgempton|Northamptonia|Nortkhamptun|Nortkhempton
+Northampton			52.250	-0.883	+	Norsempton|Nortamptonas|Nortgempton|Northamptonia|Nortkhamptun|Nortkhempton
 Oldham			53.541	-2.118		Oldam|Oldamas|Oldem|Oldema|Oldum|Olntam
-Bexley			51.442	0.149		Beksli|Bexley keruelet|Bexley kerület|London Borough of Bexley|Londonska opshtina Beksli
+Bexley			51.442	0.149	+	Beksli|Bexley keruelet|Bexley kerület|London Borough of Bexley|Londonska opshtina Beksli
 Luton			51.880	-0.417		Lutonas|Lutono|Lutun
 Barking			51.533	0.083		Barking Town|Barking i England
 Archway			51.567	-0.134		Arkkhuai
-Portsmouth			50.799	-1.091		Porchemue|Porchémue|Portsmut|Portsmuta|Portsmutas|Portsmuto|Portus Ostium
+Portsmouth			50.799	-1.091	+	Porchemue|Porchémue|Portsmut|Portsmuta|Portsmutas|Portsmuto|Portus Ostium
 Swindon			51.558	-1.781		Suindon|Suindun|Svindon|Svindonas|Svindono
-Dudley			52.500	-2.083		Dadli|Dadlis|Dudli|Ntantlei
-Aberdeen			57.144	-2.098		A-pak-ten|Aberdin|Aberdina|Aberdino|Aberdins|Aberdon|Aberdonia|Aberdynas|Aberdzin|Aberdīna|Aberdīns|Aburdijn|Aiberdeen|Amperntin|Devanha|Obar Dheathain|Â-pak-tên
-Sutton			51.350	-0.200
-St Helens			53.450	-2.733
-Ipswich			52.059	1.155		Gippevicum|Ipsuich|Ipsvicas|Ipsvich|Ipsvico|Ipsviĉo|Ipsvičas
+Dudley			52.500	-2.083	+	Dadli|Dadlis|Dudli|Ntantlei
+Aberdeen			57.144	-2.098	+	A-pak-ten|Aberdin|Aberdina|Aberdino|Aberdins|Aberdon|Aberdonia|Aberdynas|Aberdzin|Aberdīna|Aberdīns|Aburdijn|Aiberdeen|Amperntin|Devanha|Obar Dheathain|Â-pak-tên
+Sutton			51.350	-0.200	+
+St Helens			53.450	-2.733	+
+Ipswich			52.059	1.155	+	Gippevicum|Ipsuich|Ipsvicas|Ipsvich|Ipsvico|Ipsviĉo|Ipsvičas
 Wigan			53.543	-2.637		Uigan|Uigun|Vigan|Viganas
-Croydon			51.383	-0.100		Croydon  London|Croydon Grants|Krojdon|Krojdono|Krojdun|Kroydon
-Warrington			53.393	-2.580		Uorrington|Varingtono|Vorington
+Croydon			51.383	-0.100	+	Croydon  London|Croydon Grants|Krojdon|Krojdono|Krojdun|Kroydon
+Warrington			53.393	-2.580	+	Uorrington|Varingtono|Vorington
 Walsall			52.585	-1.984		Owolsol|Uolsol|Uolsoll|Volslas|Volsol|Walhshalh|Wallsall
-Mansfield			53.133	-1.200		Mansfijld|Mansfildas|Mansfildo|Mehnsfild|Mensfild
-Sunderland			54.905	-1.382		Sanderland|Sanderlandas|Sanderlend|Sanderlenda|Santerlant|Sundurland
+Mansfield			53.133	-1.200	+	Mansfijld|Mansfildas|Mansfildo|Mehnsfild|Mensfild
+Sunderland			54.905	-1.382	+	Sanderland|Sanderlandas|Sanderlend|Sanderlenda|Santerlant|Sundurland
 Ilford			51.558	0.073
 Slough			51.509	-0.595		Slau
 Bournemouth			50.720	-1.879		Bornmut|Bornmutas|Bornmuto
-Peterborough			52.574	-0.248		Peterbrough|Petersborough|Petroburgum|Piterboras|Piterboro|Pīterboro
-Oxford			51.752	-1.256		Ath nan Damh|OExnafurda|Oksfard|Oksford|Oksforda|Oksfordas|Oksfordo|Oksfuords|Oxenaford|Oxenaforda|Oxenford|Oxnaford|Oxneford|Oxonia|Oxonium|Oxphorde|Oxónia|Oxônia|Rhedicina|Rhydychen|Rysoghen|Uxavad|Uxavað|Àth nan Damh|Öxnafurða
-Newport			51.588	-2.998
-Enfield Town			51.651	-0.085		Ehnfild|Enfield
-York			53.958	-1.083		Aebura|Eabhrac|Eabhraig|Eboracum|Efrog|Eoforwic|Everoui|Evrek|Giork|Jork|Jorka|Jorkas|Jorko|Jorvik|Jórvík|York (England)|Évèroui
-Telford			52.677	-2.449		Tehlfard|Telfordas
+Peterborough			52.574	-0.248	+	Peterbrough|Petersborough|Petroburgum|Piterboras|Piterboro|Pīterboro
+Oxford			51.752	-1.256	+	Ath nan Damh|OExnafurda|Oksfard|Oksford|Oksforda|Oksfordas|Oksfordo|Oksfuords|Oxenaford|Oxenaforda|Oxenford|Oxnaford|Oxneford|Oxonia|Oxonium|Oxphorde|Oxónia|Oxônia|Rhedicina|Rhydychen|Rysoghen|Uxavad|Uxavað|Àth nan Damh|Öxnafurða
+Newport			51.588	-2.998	+
+Enfield Town			51.651	-0.085	+	Ehnfild|Enfield
+York			53.958	-1.083	+	Aebura|Eabhrac|Eabhraig|Eboracum|Efrog|Eoforwic|Everoui|Evrek|Giork|Jork|Jorka|Jorkas|Jorko|Jorvik|Jórvík|York (England)|Évèroui
+Telford			52.677	-2.449	+	Tehlfard|Telfordas
 Poole			50.714	-1.985		Pulas|Puul
 Burnley			53.800	-2.233		Bernlei|Bernli|Bernlis|Burnli
-Harrow			51.578	-0.332		Harrow i London|Kharrou
+Harrow			51.578	-0.332	+	Harrow i London|Kharrou
 Huddersfield			53.649	-1.784		Chantersfilnt|Gaddersfild|Haddersfild|Hadersfild|Hadersfildas|Khaddersfild|Khadehrsfild|Khadersfild|Khudursfijld
-Dundee			56.469	-2.975		Dandi|Dandy|Dandī|Dun De|Dun Deagh|Dundi|Dùn Dè|Dùn Dèagh|Dún Déagh|Ntanti|Taodunum
-Blackburn			53.750	-2.483
-Cambridge			52.200	0.117		Caergrawnt|Cantabrigia|Grantanbrycg|Kambrij|Kejmbridzh|Kembric|Kembridz|Kembridza|Kembridzas|Kembridzh|Kembridža|Kembridžas|Kembrigo|Kembriĝo|Kembrydzh|Kempritz|Kiam-khiau|Kiam-khiâu
+Dundee			56.469	-2.975	+	Dandi|Dandy|Dandī|Dun De|Dun Deagh|Dundi|Dùn Dè|Dùn Dèagh|Dún Déagh|Ntanti|Taodunum
+Blackburn			53.750	-2.483	+
+Cambridge			52.200	0.117	+	Caergrawnt|Cantabrigia|Grantanbrycg|Kambrij|Kejmbridzh|Kembric|Kembridz|Kembridza|Kembridzas|Kembridzh|Kembridža|Kembridžas|Kembrigo|Kembriĝo|Kembrydzh|Kempritz|Kiam-khiau|Kiam-khiâu
 Blackpool			53.817	-3.050		Blakpul|Blakpulas|Blehkpul|Blekpul
 Basildon			51.568	0.458		Bazildan|Bazildon|Bazildonas|Bazildono|Bazildun
-Norwich			52.628	1.298		Nordovicum|Norgouits|Norich|Noridzas|Noridzh|Noridžas|Norvic|Norvich|Norvico|Norviç|Norviĉo
+Norwich			52.628	1.298	+	Nordovicum|Norgouits|Norich|Noridzas|Noridzh|Noridžas|Norvic|Norvich|Norvico|Norviç|Norviĉo
 Middlesbrough			54.576	-1.235		Middlebrough|Middlesborough|Midlsbra|Midlsbro|Midulzbro|Mintlesmpro
-Bolton			53.583	-2.433		Boltonas|Boltonium|Boltun
+Bolton			53.583	-2.433	+	Boltonas|Boltonium|Boltun
 Stockport			53.410	-2.158		Stokpart|Stokport|Stokportas|Stokporto
-High Wycombe			51.629	-0.749		Chai Ouikam|Chepping|Khaj Uikumb|Khaj Vikam|Khaj Vikom|Khaj-Uikam|Khaj-Uikom|Magna Wycombe|Wycombe
-Gloucester			51.866	-2.243		Caerloyw|Glevum|Glostehr|Gloster|Glosteris|Glostur|Glutsester|Glutséstér
-Exeter			50.724	-3.528		Caerwysg|Ehkseter|Ekseter|Eksetera|Ekseteris|Eksetero|Eksetur|Exanceaster|Exonia|Karesk
-Colchester			51.889	0.904		Camulodunum|Colneceaster|Kolcestera|Kolcesteris|Kolchehstehr|Kolchester|Kolchestr|Koltsester|Kolčestera|Kolčesteris|Kulchester
-Tottenham			51.604	-0.068		Totenamas|Tottenem|Tottenhem
+High Wycombe			51.629	-0.749	+	Chai Ouikam|Chepping|Khaj Uikumb|Khaj Vikam|Khaj Vikom|Khaj-Uikam|Khaj-Uikom|Magna Wycombe|Wycombe
+Gloucester			51.866	-2.243	+	Caerloyw|Glevum|Glostehr|Gloster|Glosteris|Glostur|Glutsester|Glutséstér
+Exeter			50.724	-3.528	+	Caerwysg|Ehkseter|Ekseter|Eksetera|Ekseteris|Eksetero|Eksetur|Exanceaster|Exonia|Karesk
+Colchester			51.889	0.904	+	Camulodunum|Colneceaster|Kolcestera|Kolcesteris|Kolchehstehr|Kolchester|Kolchestr|Koltsester|Kolčestera|Kolčesteris|Kulchester
+Tottenham			51.604	-0.068	+	Totenamas|Tottenem|Tottenhem
 Salford			53.488	-2.290		Salfordas|Solfard|Solford
 Newcastle under Lyme			53.000	-2.233		N'jukasl-ander-Lajm
 Solihull			52.414	-1.781		Solihalas|Solikhal|Solikhall
-Watford			51.655	-0.396		Uotford|Votford|Votfordas
-Saint Peters			51.367	1.417		Saint Peter Extra|Thanet
-Crawley			51.113	-0.183		Krolis|Krouli
+Watford			51.655	-0.396	+	Uotford|Votford|Votfordas
+Saint Peters			51.367	1.417	+	Saint Peter Extra|Thanet
+Crawley			51.113	-0.183	+	Krolis|Krouli
 Burton upon Trent			52.807	-1.643		Berton-apon-Trent|Bertonas prie Trento|Burton-on-Trent|Burtun upon Trent
-Cheltenham			51.900	-2.080		Celtnamas|Celtnamo|Chehltnehm|Cheltenam|Cheltenhamia|Cheltnem|Cheltnum|Tseltenam|Ĉeltnamo|Čeltnamas
+Cheltenham			51.900	-2.080	+	Celtnamas|Celtnamo|Chehltnehm|Cheltenam|Cheltenhamia|Cheltnem|Cheltnum|Tseltenam|Ĉeltnamo|Čeltnamas
 Rotherham			53.430	-1.357		Roderamas|Rodurum|Roteram|Roterem|Rotergem|Rotherdam
 Worthing			50.818	-0.375		Vorting|Vortingo
-Doncaster			53.523	-1.131		Dankastehr|Denocestria|Donkaster|Donkasteris|Donkastur
-Chesterfield			53.250	-1.417		Cesterfildas|Chesterfild|Chesturfijld|Česterfildas
-Chelmsford			51.736	0.470		Celmsfordas|Celmsfuords|Čelmsfordas|Čelmsfuords
-Mendip			51.237	-2.627
+Doncaster			53.523	-1.131	+	Dankastehr|Denocestria|Donkaster|Donkasteris|Donkastur
+Chesterfield			53.250	-1.417	+	Cesterfildas|Chesterfild|Chesturfijld|Česterfildas
+Chelmsford			51.736	0.470	+	Celmsfordas|Celmsfuords|Čelmsfordas|Čelmsfuords
 Sutton Coldfield			52.567	-1.817		Royal Sutton Coldfield|Saton Koldfild|Saton Koldfildas|Satton-Koldfield|Satton-Koldfild|Sutton Magna
-Wakefield			53.683	-1.498		Uehjkfild|Uejkfijld|Veikfildas|Vejkfild
+Wakefield			53.683	-1.498	+	Uehjkfild|Uejkfijld|Veikfildas|Vejkfild
 Walthamstow			51.591	-0.021		Uoltemstou|Uoltumstou
 Dagenham			51.550	0.167		Dagenem
 Basingstoke			51.262	-1.087		Behjsingstok|Beizin'nkstoouk|Beizingstokas|Bejsingstok|Bejzingstouk
-Maidstone			51.267	0.517		Meintstooun|Mejdston|Mejdstoun
-Bedford			52.135	-0.466		Bedfordia
+Maidstone			51.267	0.517	+	Meintstooun|Mejdston|Mejdstoun
+Bedford			52.135	-0.466	+	Bedfordia
 Woking			51.319	-0.559		Uoking|Uokinge|Vokingas
-Lincoln			53.227	-0.538		Lincoln i England|Lindum|Linkal'n|Linkol'n|Linkoln|Linkolnas|Linkuln
+Lincoln			53.227	-0.538	+	Lincoln i England|Lindum|Linkal'n|Linkol'n|Linkoln|Linkolnas|Linkuln
 West Bromwich			52.519	-1.994		Bromwich Thiar|Gouest Bromits|Owest Bromij|Uehst-Bromidzh|Uest Bromich|Uest-Bromic|Uest-Bromiç|Vest Bromicas|Vest Bromičas|Vest Bromvich|Vest-Bromvich|Vest-Bromvico|Vest-Bromviĉo|Vestbromvica|Vestbromviča
-Eastbourne			50.769	0.285		Istborn|Istbornas
-Worcester			52.189	-2.220		Caerwrangon|City of Worcester|Ustur|Vigornia|Vustehr|Vuster|Vusteris|Wiogoraceastre
-Bath			51.375	-2.362		Aquae Sulis|Badanceaster|Bata|Batas|Baðanceaster|Bāta|Caerfaddon
+Eastbourne			50.769	0.285	+	Istborn|Istbornas
+Worcester			52.189	-2.220	+	Caerwrangon|City of Worcester|Ustur|Vigornia|Vustehr|Vuster|Vusteris|Wiogoraceastre
+Bath			51.375	-2.362	+	Aquae Sulis|Badanceaster|Bata|Batas|Baðanceaster|Bāta|Caerfaddon
 Gillingham			51.389	0.549
-Becontree			51.553	0.129
 Rochdale			53.618	-2.155		Recedham|Rocdeilis|Rochdejl|Ročdeilis
 Hemel Hempstead			51.754	-0.450		Chimel Chemp'stent|Gemel-Gempsted|Hemel|Khemel Khempsted|Khemel-Khempsted
 Romford			51.575	0.186
-Hayes			51.516	-0.423
+Hayes			51.516	-0.423	+
 Harlow			51.777	0.112		Garlov|Harlou|Harlov|Herlaua|Kharlau|Kharlou
-Hastings			50.856	0.580		Gastings|Heistingsas|Khejstings
+Hastings			50.856	0.580	+	Gastings|Heistingsas|Khejstings
 High Peak			53.368	-1.845		Dark Peak|High Peak District|High Peak Hundred
-Darlington			54.524	-1.550		Darlingtonas|Ntarlin'nkton
+Darlington			54.524	-1.550	+	Darlingtonas|Ntarlin'nkton
 Stevenage			51.902	-0.203		Stiden Ac|Stivehnidzh|Stivenedz|Stivenedzh|Stiveneidzas|Stiveneidžas|Stiveneitz|Stivenidz|Stivenidzh|Stivunidzh|Styvenedzh|Stīðen Āc
-Southport			53.646	-3.010		Sautport
-Chester			53.191	-2.892		Caer|Cesteris|Cestria|Cestro|Chestur|Deva|Tsester|Yn Chaayr|Yn Çhaayr|Ĉestro|Česteris
-Wembley			51.552	-0.297		Uembli|Vembli
+Southport			53.646	-3.010	+	Sautport
+Chester			53.191	-2.892	+	Caer|Cesteris|Cestria|Cestro|Chestur|Deva|Tsester|Yn Chaayr|Yn Çhaayr|Ĉestro|Česteris
+Wembley			51.552	-0.297	+	Uembli|Vembli
 Grays			51.476	0.325		Grays Thurrock|Grejz
-Harrogate			53.991	-1.537		Kharrogejt
+Harrogate			53.991	-1.537	+	Kharrogejt
 Hartlepool			54.686	-1.210		Harlepolis|Hartlepulas|Khartlpul
 Nuneaton			52.523	-1.465		Naniton|Nonne Etone
 Redditch			52.306	-1.946		Radditch|Reddich|Redicas|Redich|Redico|Rediĉo|Redičas
-Fulham			51.480	-0.199		Fulam|Fulem|Fulhem
-Londonderry County Borough			54.997	-7.309
-Grimsby			53.565	-0.076		Great Grimsby|Grimsbi|Grimsbis|Grimzbi
+Fulham			51.480	-0.199	+	Fulam|Fulem|Fulhem
+Grimsby			53.565	-0.076	+	Great Grimsby|Grimsbi|Grimsbis|Grimzbi
 Cannock			52.690	-2.031		Kannok|Kanok|Kanokas|Kanoko|Kanuk
-St Albans			51.750	-0.333		Fanum Sancti Albani|Sant Albans|Santa Albans|Sehnt Olbans|Sejnt Olbans|Sent Albanas|Sent Almpans|Sent Olbans|Sent-Ehlbans|Sent-Olbans|Sentalbana
+St Albans			51.750	-0.333	+	Fanum Sancti Albani|Sant Albans|Santa Albans|Sehnt Olbans|Sejnt Olbans|Sent Albanas|Sent Almpans|Sent Olbans|Sent-Ehlbans|Sent-Olbans|Sentalbana
 South Shields			54.999	-1.432		Saut Shijlds|Saut Shilds|Saut-Shilds|Shields|Shields Theas
-Derry			54.998	-7.309		Derae|Deri|Derri|Derry / Londonderry|Derry City|Dhoire|Doire|Doire Choluim Chille|Ker Dherow|Londenderry|Londonderis|Londonderry|Lunnonderry
+Derry			54.998	-7.309	+	Derae|Deri|Derri|Derry / Londonderry|Derry City|Dhoire|Doire|Doire Choluim Chille|Ker Dherow|Londenderry|Londonderis|Londonderry|Lunnonderry
 Weston-super-Mare			51.346	-2.977		Uehston-s'juper-Mehr|Uestn sjupr Mer|Uestun-Sjupur-Meur|Veston na Meru
-Halifax			53.717	-1.850		Galifaks|Halifax i England|Khalifaks
-Edmonton			51.626	-0.058
-Tamworth			52.634	-1.696		Tamvertas|Tamvort|Tomtun
+Halifax			53.717	-1.850	+	Galifaks|Halifax i England|Khalifaks
+Edmonton			51.626	-0.058	+
+Tamworth			52.634	-1.696	+	Tamvertas|Tamvort|Tomtun
 Gosport			50.795	-1.129
 Scunthorpe			53.579	-0.654		Skantorp|Skantorpas|Skantorpe
-Chatham			51.379	0.528		Catamas|Chatam|Chatem|Chatham i Kent|Čatamas
-Stockton-on-Tees			54.568	-1.319		Stockton|Stokton na Tizu|Stokton-on-Tis|Stoktun on Tijs
-Carlisle			54.895	-2.938		Caerliwelydd|Carliolum|Cathair Luail|Karlail|Karlailas|Karlajl|Karlayl|Luel
+Chatham			51.379	0.528	+	Catamas|Chatam|Chatem|Chatham i Kent|Čatamas
+Stockton-on-Tees			54.568	-1.319	+	Stockton|Stokton na Tizu|Stokton-on-Tis|Stoktun on Tijs
+Carlisle			54.895	-2.938	+	Caerliwelydd|Carliolum|Cathair Luail|Karlail|Karlailas|Karlajl|Karlayl|Luel
 Southall			51.509	-0.371
-Rugby			52.371	-1.264		Ragbi|Rugby i Warwickshire
-Gateshead			54.962	-1.602		Gateshead-on-Tyne|Geitshedas|Gejtskhed
+Rugby			52.371	-1.264	+	Ragbi|Rugby i Warwickshire
+Gateshead			54.962	-1.602	+	Gateshead-on-Tyne|Geitshedas|Gejtskhed
 Lisburn			54.523	-6.035		Districtul Lisburn|Lios na gCearrbhach|Lisbern|Lisbernas|Lizbern
-Paisley			55.832	-4.433		Paislig|Peislis|Pejsli|Pejzli|Peysli|Pàislig|Páislig
-Putney			51.461	-0.218		Patnei|Patni
-Shrewsbury			52.710	-2.752		Amwythig|Shrjusburi|Shrusberi
+Paisley			55.832	-4.433	+	Paislig|Peislis|Pejsli|Pejzli|Peysli|Pàislig|Páislig
+Shrewsbury			52.710	-2.752	+	Amwythig|Shrjusburi|Shrusberi
 Fylde			53.833	-2.917		Borough of Fylde|Fylde Borough|Fylde Coast
-Crewe			53.098	-2.442		Krju|Kruo
+Crewe			53.098	-2.442	+	Krju|Kruo
 Bracknell			51.414	-0.751		Braknel
-Battersea			51.475	-0.155
 East Kilbride			55.764	-4.177		Cille Bhrighde an Ear|Cille Bhrìghde an Ear|Cille Bhríghde an Ear|East Kilbridge|Ist Kilbraidas|Ist Kilbrajd|Ist Kilbrayd|Ist-Kilbrajd|Keeill Vreeshey Hiar|İst Kilbrayd
-Hove			50.831	-0.167		Hove i England|Khouv|Khov
+Hove			50.831	-0.167	+	Hove i England|Khouv|Khov
 Aylesbury			51.817	-0.815		AEgelesburg|Aelesburia|Ehjlsberi|Ehjlsbery|Eilsberis|Ejlsberi|Ægelesburg
-Canary Wharf			51.505	-0.021		Kanari-Uorf|Kanehri-Uorf
 Purley			51.337	-0.112
-Guildford			51.235	-0.574		Gildfordas|Gilford|Gilfordia|Guilford
-Peckham			51.474	-0.070		Pekam
-Barnsley			53.550	-1.483		Barnsli|Barnslis|Barnzli|Beornesleah|Beorneslēah
+Guildford			51.235	-0.574	+	Gildfordas|Gilford|Gilfordia|Guilford
+Barnsley			53.550	-1.483	+	Barnsli|Barnslis|Barnzli|Beornesleah|Beorneslēah
 Lowestoft			52.475	1.752		Loustoft
 Chingford			51.630	0.001
 Maidenhead			51.523	-0.720		Mejdenkhed
-Stafford			52.805	-2.116		Staefford|Staford|Stafordo|Stæfford
-Uxbridge			51.549	-0.482
+Stafford			52.805	-2.116	+	Staefford|Staford|Stafordo|Stæfford
+Uxbridge			51.549	-0.482	+
 Rhondda			51.659	-3.449		Ronda|Ronta|Y Rhondda
 Royal Tunbridge Wells			51.133	0.263		Rojal Tanbridz Vels|Tunbridge Wells|Turnbridge Wells
-Wimbledon			51.422	-0.208		Gouimplenton|Owimbldon|Uimbldan|Uimbldon|Uimbuldun|Vimbldon|Vimbldonas|Wimbledon i London|Wimbledonia
 Corby			52.496	-0.689		Corby shahri|Korbi|Korbis
-Stamford Hill			51.569	-0.073		Stamfurd Khil
 Paignton			50.436	-3.568		Pehjnton|Peintona|Pejnton|Pejntun
 Rossendale			53.685	-2.277		Borough of Rossendale|Rossendale District
-Washington			54.900	-1.517
+Washington			54.900	-1.517	+
 Folkestone			51.082	1.167		Fokston|Folkston
-Brixton			51.466	-0.107
 Hounslow			51.468	-0.361		Hounslow keruelet|Hounslow kerület|London Borough of Hounslow
 Finchley			51.601	-0.195
 Wrexham			53.047	-2.991		Reksamas|Reksem|Reksum|Rexam|Wrecsam|Wreksam
 Ellesmere Port Town			53.279	-2.901		Ellesmere Port|Elsmir Port
-Torquay			50.462	-3.525		Torcaium|Torki|Torkvej
+Torquay			50.462	-3.525	+	Torcaium|Torki|Torkvej
 Cricklewood			51.557	-0.215
 Loughborough			52.767	-1.200		Lafboro|Lufburou
-Taunton			51.015	-3.103		Tantonia|Tonton|Tountun
+Taunton			51.015	-3.103	+	Tantonia|Tonton|Tountun
 Waterlooville			50.881	-1.030		Uoterluvil'|Voterluvil|Waterloo
 Bognor Regis			50.782	-0.680		Bognor|Bognor Ridzis|Bognor Ridzisas|Bognor Ridžisas
 Newtownabbey			54.660	-5.909		Baile na Mainistreach|N'jutaunabbi|N'jutonehbbej|Njutaunabi|Njutonabi
-Buckley			53.167	-3.083		Bukli|Bwcle
+Buckley			53.167	-3.083	+	Bukli|Bwcle
 Great Yarmouth			52.608	1.731		Grehjt-Jarmut|Grejt Jarmut|Grejt-Jarmut|Yarmouth
-Mitcham			51.403	-0.168
+Mitcham			51.403	-0.168	+
 Feltham			51.446	-0.414
-Margate			51.381	1.386		Margejt|Margit
-Ashford			51.146	0.874
-Sale			53.425	-2.324		Sale i Stor-Manchester|Sejl
+Margate			51.381	1.386	+	Margejt|Margit
+Ashford			51.146	0.874	+
+Sale			53.425	-2.324	+	Sale i Stor-Manchester|Sejl
 Tonypandy			51.622	-3.455		Tonipandi|Tonipandis|Tonupandi
-Acton			51.509	-0.276
-Scarborough			54.280	-0.404		Skarboro|Skarburou
+Acton			51.509	-0.276	+
+Scarborough			54.280	-0.404	+	Skarboro|Skarburou
 Widnes			53.362	-2.734		Vidnes
-Runcorn			53.342	-2.731		Rankorn
-Bury			53.600	-2.300		Beri|Beris
+Runcorn			53.342	-2.731	+	Rankorn
+Bury			53.600	-2.300	+	Beri|Beris
 Dewsbury			53.691	-1.629		D'jusberi|Diusberis|Djusburi|Djuzberi
-Bangor			54.661	-5.668
-Beckenham			51.409	-0.025
+Bangor			54.661	-5.668	+
+Beckenham			51.409	-0.025	+
 Farnborough			51.294	-0.756
 Tynemouth			55.018	-1.426
-Hereford			52.057	-2.715		Gereford|Henffordd|Herefordas|Herefordia|Hererford|Khereford|Khereforde
-Stroud			51.750	-2.200		Straud
+Hereford			52.057	-2.715	+	Gereford|Henffordd|Herefordas|Herefordia|Hererford|Khereford|Khereforde
+Stroud			51.750	-2.200	+	Straud
 Halesowen			52.449	-2.049		Heilsovenas|Khejlsoven
-Chelsea			51.488	-0.169		Celsi|Chehlsi|Chelsi|Tselsi|Çelsi
 Craigavon			54.447	-6.387		Creag Abhann|Districtul Craigavon|Krejgavon|Krejgejvun
 Wallasey			53.423	-3.065		Uollasi|Volasi
-Littlehampton			50.811	-0.541		Litlkhempton
+Littlehampton			50.811	-0.541	+	Litlkhempton
 Streatham			51.429	-0.132
 Bootle			53.467	-3.017		Butl|Butlis
 Bebington			53.350	-3.017		Bebington and Bromborough
 Kidderminster			52.388	-2.250		Kiderminster|Kiderminsteris
-Morley			53.740	-1.599		Morley i West Yorkshire|Morli
+Morley			53.740	-1.599	+	Morley i West Yorkshire|Morli
 Stourbridge			52.456	-2.143		Stauerbridz|Stauerbridzas|Stauerbridžas|Staurbridzh|Stourbridzh
-Livingston			55.903	-3.523		Baile Dhun Leibhe|Baile Dhunleibhe|Baile Dhùnlèibhe|Baile Dhún Léibhe|Baile Leibhinn|Baile Lèibhinn|Leivinstoun|Livingston i Skottland|Livingstonas|Livinqston
-Castlereagh			54.574	-5.885		An Caislean Riabhach|An Caisleán Riabhach
-Kettering			52.398	-0.726		Ketering|Keturing
+Livingston			55.903	-3.523	+	Baile Dhun Leibhe|Baile Dhunleibhe|Baile Dhùnlèibhe|Baile Dhún Léibhe|Baile Leibhinn|Baile Lèibhinn|Leivinstoun|Livingston i Skottland|Livingstonas|Livinqston
+Castlereagh			54.574	-5.885	+	An Caislean Riabhach|An Caisleán Riabhach
+Kettering			52.398	-0.726	+	Ketering|Keturing
 Wellingborough			52.303	-0.694		Uehllingboro|Uelingburou|Velingboro|Vellingboro
 Barrow in Furness			54.111	-3.228		Barrow
 South Croydon			51.362	-0.094
-Canterbury			51.279	1.080		Caergaint|Cantorbery|Cantorbéry|Cantuaria|Cantuária|Cantwaraburg|Cantwarebyrig|Durovernum|Durovernum Canticorum|Kantaraborg|Kanterberi|Kantermperi|Kentehrbery|Kenterberi|Kenterberija|Kenterberis|Kenturburi
+Canterbury			51.279	1.080	+	Caergaint|Cantorbery|Cantorbéry|Cantuaria|Cantuária|Cantwaraburg|Cantwarebyrig|Durovernum|Durovernum Canticorum|Kantaraborg|Kanterberi|Kantermperi|Kentehrbery|Kenterberi|Kenterberija|Kenterberis|Kenturburi
 Dunfermline			56.072	-3.459		Danfermlin|Danfermlinas|Danfrmlin|Dun Pharlain|Dunfaurlin|Dunfurmlin|Dùn Phàrlain|Dún Phárlain
 Huyton			53.411	-2.839		Huyton with Roby|Khejton
-Leytonstone			51.569	0.008		Leitonstooun|Lejtanstoun|Lejtonstoun
-Barry			51.400	-3.284		Bari|Baris|Barri|Barry i Wales|Beri|Y Barri
-Hamilton			55.767	-4.033		Baile Hamaltan|Gamil'ton|Hamaltan|Hamilton i Skottland|Hamiltonas|Hamiltoun|Khamiltun
+Barry			51.400	-3.284	+	Bari|Baris|Barri|Barry i Wales|Beri|Y Barri
+Hamilton			55.767	-4.033	+	Baile Hamaltan|Gamil'ton|Hamaltan|Hamilton i Skottland|Hamiltonas|Hamiltoun|Khamiltun
 Meikle Earnock			55.750	-4.033		Baile Hamaltan
 Sittingbourne			51.341	0.733
-Macclesfield			53.260	-2.126		Maklesfildo|Maklsfild|Maklsfildas|Makulsfijld
-Gravesend			51.442	0.371		Grejvsend|Grejvzend
-Eastleigh			50.967	-1.350		Istli
+Macclesfield			53.260	-2.126	+	Maklesfildo|Maklsfild|Maklsfildas|Makulsfijld
+Gravesend			51.442	0.371	+	Grejvsend|Grejvzend
+Eastleigh			50.967	-1.350	+	Istli
 Smethwick			52.493	-1.967		Smedikas|Smetvik
-Braintree			51.878	0.553		Braintree i Essex|Brejntrij
-Weymouth			50.614	-2.460		Uehjmut|Uejmut|Vejmut|Vimutium|Weymouth i Dorset
-Brentwood			51.621	0.306		Brentud|Brentvud|Brentwood i Essex
+Braintree			51.878	0.553	+	Braintree i Essex|Brejntrij
+Weymouth			50.614	-2.460	+	Uehjmut|Uejmut|Vejmut|Vimutium|Weymouth i Dorset
+Brentwood			51.621	0.306	+	Brentud|Brentvud|Brentwood i Essex
 Esher			51.370	-0.367		Ehsher
-Dunstable			51.886	-0.523		Danstabl|Ntansteimpl
+Dunstable			51.886	-0.523	+	Danstabl|Ntansteimpl
 Morecambe			54.068	-2.861		Morkam|Morkamas|Morkem
-Redhill			51.240	-0.170
+Redhill			51.240	-0.170	+
 Welwyn Garden City			51.802	-0.207		Garden City|Uehlin-Garden-Siti|Welvyn Garden City|Welwyn Garden
-Horsham			51.063	-0.328		Khorsham|Khorshehm|Khorshum|West Horsham
+Horsham			51.063	-0.328	+	Khorsham|Khorshehm|Khorshum|West Horsham
 Dartford			51.447	0.214		Dartfordas|Dartforde
 Staines			51.431	-0.506		Staines-upon-Thames|Stejns
 Royal Leamington Spa			52.285	-1.520		Leamington|Leamington Spa|Lemington|Lemington Spa|Rojal Lemington Spa|Rojal-Lemington-Spa
-Hinckley			52.539	-1.376		Khinkli
+Hinckley			52.539	-1.376	+	Khinkli
 Clacton-on-Sea			51.790	1.156		Clacton|Clacton al Mar|Klakton na Moru|Klakton-on-Si|Pajurio Klaktonas|Pajūrio Klaktonas
 Cumbernauld			55.947	-3.991		Comar nan Allt|Cummernaud|Kambernold|Kambernoldas|Kumburnold
 Kirkcaldy			56.117	-3.160		Cair Chaladain|Kerkoldi|Kerkoldis|Kirkalnty|Kirkcaudy|Kurkoldi
@@ -259,64 +246,63 @@ Altrincham			53.388	-2.348
 Bridgend			51.506	-3.577
 Llanelli			51.682	-4.162
 Willenhall			52.585	-2.059
-Eltham			51.451	0.052
+Eltham			51.451	0.052	+
 South Benfleet			51.553	0.560
 Banbury			52.063	-1.342
 Cwmbran			51.654	-3.023
-Morden			51.398	-0.198
+Morden			51.398	-0.198	+
 Long Eaton			52.899	-1.271
-Inverness			57.479	-4.224
-Durham			54.777	-1.576
+Inverness			57.479	-4.224	+
+Durham			54.777	-1.576	+
 Northwich			53.259	-2.520
 Perth		Perth and Kinross	56.395	-3.431	AU
-Lancaster			54.046	-2.800
-Tipton			52.530	-2.068
-Kilmarnock			55.612	-4.496
-Dumfries			55.070	-3.611
+Lancaster			54.046	-2.800	+
+Tipton			52.530	-2.068	+
+Kilmarnock			55.612	-4.496	+
+Dumfries			55.070	-3.611	+
 Banstead			51.322	-0.207
-Ayr			55.463	-4.634
+Ayr			55.463	-4.634	+
 Neath			51.663	-3.804
 King's Lynn			52.752	0.395
-Winchester			51.065	-1.319
-Middleton			53.550	-2.200
+Winchester			51.065	-1.319	+
+Middleton			53.550	-2.200	+
 Havant			50.857	-0.986
 Kirkby			53.481	-2.892
 Carshalton			51.368	-0.168
-Boston			52.976	-0.027
+Boston			52.976	-0.027	+
 Castleford			53.726	-1.363
 Catford			51.445	-0.020
-Salisbury			51.069	-1.796
+Salisbury			51.069	-1.796	+
 Worksop			53.302	-1.124
 Pontefract			53.691	-1.313
-Grantham			52.911	-0.642
+Grantham			52.911	-0.642	+
 Willesden			51.533	-0.233
 Coatbridge			55.862	-4.025
 Merthyr Tydfil			51.748	-3.378
 Great Sankey			53.392	-2.640
 Bexhill-on-Sea			50.850	0.471		Bexhill
 Cheshunt			51.700	-0.030
-Ashton-under-Lyne			53.489	-2.099		Ashton
-Leigh			53.496	-2.520
+Ashton-under-Lyne			53.489	-2.099	+	Ashton
+Leigh			53.496	-2.520	+
 Leatherhead			51.297	-0.334
-Newark on Trent			53.067	-0.817		Newark
-Wallsend			54.991	-1.534
+Newark on Trent			53.067	-0.817	+	Newark
+Wallsend			54.991	-1.534	+
 Leighton Buzzard			51.917	-0.658
 Lytham St Annes			53.743	-2.997		Lytham
 Redruth			50.233	-5.224
 Canning Town			51.514	0.019
-Andover			51.211	-1.494
+Andover			51.211	-1.494	+
 Fareham			50.852	-1.179
-Ramsgate			51.336	1.418
+Ramsgate			51.336	1.418	+
 Stretford			53.450	-2.317
 Urmston			53.449	-2.354
-Dover			51.126	1.313
+Dover			51.126	1.313	+
 Coity			51.522	-3.555
 Newburn			54.988	-1.744
-Holloway			51.552	-0.125
 Bury St Edmunds			52.246	0.711		Bury St
-Greenock			55.948	-4.761
+Greenock			55.948	-4.761	+
 Bridgwater			51.128	-3.004
-Hatfield			51.763	-0.224
+Hatfield			51.763	-0.224	+
 Wokingham			51.411	-0.836
 Welling			51.462	0.108
 Ilkeston			52.971	-1.310
@@ -324,50 +310,49 @@ Trowbridge			51.319	-2.209
 Bishops Stortford			51.871	0.159
 Prescot			53.429	-2.800
 Kingswood			51.453	-2.508
-Aldershot			51.248	-0.764
+Aldershot			51.248	-0.764	+
 Bloxwich			52.618	-2.004
-Ewell			51.349	-0.249
 North Shields			55.016	-1.449
 Shepherds Bush			51.505	-0.221
 Batley			53.703	-1.634
 Cleethorpes			53.560	-0.032
 Skelmersdale			53.550	-2.773
 Fleet			51.283	-0.833
-Abingdon			51.671	-1.283
+Abingdon			51.671	-1.283	+
 Glenrothes			56.195	-3.173
 Canvey Island			51.522	0.581
 Surbiton			51.391	-0.298
 Whitley Bay			55.040	-1.447		Whitley
 Greenford			51.529	-0.355
-Stirling			56.119	-3.937
-Arnold			53.000	-1.133
-Coalville			52.722	-1.370
+Stirling			56.119	-3.937	+
+Arnold			53.000	-1.133	+
+Coalville			52.722	-1.370	+
 Leyland			53.698	-2.688
 Chadderton			53.545	-2.140
 Rushden			52.289	-0.602
-Yeadon			53.864	-1.687
+Yeadon			53.864	-1.687	+
 Blyth			55.127	-1.509
 Eccles			53.483	-2.333
-Warwick			52.283	-1.583
+Warwick			52.283	-1.583	+
 Wigston Magna			52.581	-1.092
 Redcar			54.617	-1.060
 Heston			51.484	-0.376
-Farnham			51.214	-0.801
+Farnham			51.214	-0.801	+
 Chester-le-Street			54.859	-1.574
 Great Malvern			52.112	-2.325
 Houghton-Le-Spring			54.840	-1.464
-Stratford			51.533	0.000
+Stratford			51.533	0.000	+
 West Bridgford			52.930	-1.125
 Newton Abbot			50.529	-3.612
 Mangotsfield			51.488	-2.504
 Sutton in Ashfield			53.125	-1.261
-Airdrie			55.866	-3.980
+Airdrie			55.866	-3.980	+
 Billericay			51.629	0.420
 Borehamwood			51.655	-0.278
-Exmouth			50.617	-3.402
+Exmouth			50.617	-3.402	+
 Tonbridge			51.195	0.274
 Tyldesley			53.514	-2.468
-Hyde			53.451	-2.079
+Hyde			53.451	-2.079	+
 Chippenham			51.460	-2.125
 Billingham			54.589	-1.290
 Pontypool			51.701	-3.044
@@ -378,62 +363,56 @@ Briton Ferry			51.631	-3.819
 Hoddesdon			51.761	-0.011
 Bridlington			54.083	-0.192
 Accrington			53.754	-2.359
-Bentley			53.533	-1.150
+Bentley			53.533	-1.150	+
 Bromsgrove			52.336	-2.060
 Lichfield			52.682	-1.825
 Swadlincote			52.774	-1.557
 Felling			54.953	-1.572
-Chiswick			51.493	-0.258
 Totton			50.919	-1.490
-Irvine			55.619	-4.655
+Irvine			55.619	-4.655	+
 Letchworth Garden City			51.979	-0.227		Letchworth
 Chorley			53.650	-2.617
 Bicester			51.900	-1.154
 Haywards Heath			50.998	-0.103
 Wednesfield			52.596	-2.085
-Strood			51.393	0.477
 Loughton			52.433	-2.567
 Cramlington			55.087	-1.586
 Ebbw Vale			51.777	-3.208
-Newbury			51.401	-1.325
+Newbury			51.401	-1.325	+
 North Watford			51.681	-0.394
 Portadown			54.423	-6.444
-Washwood Heath			52.501	-1.827
 Brighouse			53.703	-1.784
-Motherwell			55.789	-3.992
+Motherwell			55.789	-3.992	+
 Darwen			53.698	-2.465
 Wisbech			52.666	0.159
 Rayleigh			51.586	0.605
-Aston			52.500	-1.883
 Whitstable			51.361	1.026
 Deeside			53.201	-3.038
 Lower Earley			51.427	-0.920
-Shirley			52.411	-1.820
-Falmouth			50.154	-5.071
+Falmouth			50.154	-5.071	+
 Thamesmead			51.504	0.120
-Chichester			50.837	-0.780
+Chichester			50.837	-0.780	+
 Barnstaple			51.080	-4.058
-Windsor			51.483	-0.600
+Windsor			51.483	-0.600	+
 Prestwich			53.533	-2.283
-Epsom			51.331	-0.270
-Christchurch			50.736	-1.781
-Stanley			54.868	-1.698
+Epsom			51.331	-0.270	+
+Christchurch			50.736	-1.781	+
+Stanley			54.868	-1.698	+
 Pontypridd			51.602	-3.342
 Thornton-Cleveleys			53.874	-3.022
-Aberdare			51.714	-3.449
+Aberdare			51.714	-3.449	+
 Bedworth			52.479	-1.469
 Caerphilly			51.575	-3.218
 Ruislip			51.573	-0.423
-Rutherglen			55.829	-4.214
+Rutherglen			55.829	-4.214	+
 Deal			51.223	1.403
 Saint Neots			52.217	-0.267
 Cambuslang			55.810	-4.161
 Harpenden			51.817	-0.357
 Burgess Hill			50.958	-0.133
-Beverley			53.846	-0.423
-Greenwich			51.478	-0.012
-Spalding			52.787	-0.151
-Stratford-upon-Avon			52.192	-1.707		Stratford
+Beverley			53.846	-0.423	+
+Spalding			52.787	-0.151	+
+Stratford-upon-Avon			52.192	-1.707	+	Stratford
 Winsford			53.191	-2.524
 Camberley			51.337	-0.743
 Wishaw			55.767	-3.917
@@ -441,13 +420,13 @@ Barnet			51.650	-0.200
 Radcliffe			53.562	-2.325
 Hucknall			53.033	-1.200
 Egham			51.432	-0.552
-Stanford-le-Hope			51.523	0.434		Stanford
+Stanford-le-Hope			51.523	0.434	+	Stanford
 Sevenoaks			51.273	0.189
 Kidsgrove			53.087	-2.238
 Jarrow			54.980	-1.484
 Newtownards			54.592	-5.691
 Didcot			51.609	-1.242
-Nelson			53.833	-2.200
+Nelson			53.833	-2.200	+
 Colwyn Bay			53.295	-3.727
 Burntwood			52.681	-1.928
 Carrickfergus			54.716	-5.806
@@ -455,117 +434,111 @@ Kendal			54.327	-2.748
 Consett			54.854	-1.832
 Witney			51.784	-1.485
 Heswall			53.327	-3.096
-Kilburn			51.553	-0.192
 Cheadle Hulme			53.376	-2.190
 Ballymena			54.864	-6.276
 Bideford			51.017	-4.208
-Rochester			51.388	0.505
+Rochester			51.388	0.505	+
 Shipley			53.833	-1.767
 Bearsden			55.915	-4.333
 Wood Green			51.600	-0.117
 Bushey			51.643	-0.361
 Newton Mearns			55.773	-4.333
 Daventry			52.257	-1.161
-Heywood			53.592	-2.219
 Brierley Hill			52.482	-2.121
 Muswell Hill			51.591	-0.142
-Sunbury-on-Thames			51.404	-0.418		Sunbury
+Sunbury-on-Thames			51.404	-0.418	+	Sunbury
 Newry			54.178	-6.337
 Melton Mowbray			52.766	-0.887
-Bow			51.526	-0.017
 Evesham			52.092	-1.949
 Ashington			55.177	-1.564
 Kirkby in Ashfield			53.100	-1.244		Kirkby
 Wickford			51.611	0.523
 Burngreave			53.393	-1.458
-Denton			53.457	-2.118
+Denton			53.457	-2.118	+
 Cleckheaton			53.724	-1.713
-Ashford		Surrey	51.432	-0.458
+Ashford		Surrey	51.432	-0.458	+
 Longton			52.983	-2.133
-Haverhill			52.082	0.439
+Haverhill			52.082	0.439	+
 Maghull			53.516	-2.941
 Aldridge			52.605	-1.917
 Stalybridge			53.484	-2.059
-Highbury			51.550	-0.100
-Acocks Green			52.450	-1.817
+Highbury			51.550	-0.100	+
 East Grinstead			51.124	-0.006
-Flint			53.245	-3.132
+Flint			53.245	-3.132	+
 Newton Aycliffe			54.618	-1.572
-Ashton in Makerfield			53.483	-2.650		Ashton
+Ashton in Makerfield			53.483	-2.650	+	Ashton
 Portishead			51.482	-2.770
 Westhoughton			53.549	-2.525
-Fleetwood			53.925	-3.011
+Fleetwood			53.925	-3.011	+
 Frome			51.228	-2.322
 Congleton			53.163	-2.213
 Rugeley			52.759	-1.937
-Camden Town			51.541	-0.143		Camden
+Camden Town			51.541	-0.143	+	Camden
 Bishop Auckland			54.656	-1.677
 Northolt			51.549	-0.368
 Rhyl			53.319	-3.492
-Hertford			51.796	-0.079
+Hertford			51.796	-0.079	+
 Wilmslow			53.328	-2.231
 Staveley			53.267	-1.350
-Coleraine			55.133	-6.667
+Coleraine			55.133	-6.667	+
 Farnworth			53.550	-2.400
 Clydebank			55.901	-4.406
 New Milton			50.756	-1.666
 Coulsdon			51.320	-0.141
 Crowthorne			51.370	-0.792
-Hawarden			53.185	-3.026
-Hornchurch			51.557	0.217
+Hawarden			53.185	-3.026	+
 Thatcham			51.404	-1.260
 Saddleworth			53.548	-2.005
 Rickmansworth			51.639	-0.477
 Pudsey			53.795	-1.661
 Rhosllannerchrugog			53.010	-3.058
 Witham			51.800	0.640
-Blackheath			51.465	0.008
-Elgin			57.649	-3.318
+Blackheath			51.465	0.008	+
+Elgin			57.649	-3.318	+
 Isleworth			51.475	-0.342
 Hindley			53.533	-2.583
 Pitsea			51.564	0.509
 Chalk Farm			51.543	-0.150
-Newport		Isle of Wight	50.701	-1.291
+Newport		Isle of Wight	50.701	-1.291	+
 Skegness			53.144	0.336
 Herne Bay			51.373	1.129
-Selby			53.783	-1.067
+Selby			53.783	-1.067	+
 Thetford			52.417	0.750
 Market Harborough			52.478	-0.921
 Newton-le-Willows			53.450	-2.600
 Vale of Leven			55.971	-4.579
 Felixstowe			51.964	1.351
 St Austell			50.343	-4.774
-Renfrew			55.872	-4.393
+Renfrew			55.872	-4.393	+
 Plymstock			50.360	-4.090
-Ryde			50.730	-1.162
+Ryde			50.730	-1.162	+
 Ormskirk			53.567	-2.882
 Golborne			53.477	-2.597
 Gosforth			55.000	-1.617
-Huntingdon			52.330	-0.187
-Sudbury			52.039	0.731
+Huntingdon			52.330	-0.187	+
+Sudbury			52.039	0.731	+
 Oadby			52.606	-1.084
 Droitwich			52.267	-2.150
-New Malden			51.401	-0.262
 Ammanford			51.793	-3.988
 Yate			51.541	-2.418
 Droylsden			53.480	-2.145
 Bishopbriggs			55.907	-4.219
 Arbroath			56.563	-2.587
-Musselburgh			55.942	-3.050
+Musselburgh			55.942	-3.050	+
 Bathgate			55.902	-3.644
 Hanworth			51.433	-0.383
-Whitefield			53.550	-2.300
+Whitefield			53.550	-2.300	+
 Lofthouse			53.729	-1.497
 Penarth			51.439	-3.173
 Belper			53.023	-1.481
 Hailsham			50.862	0.258
-Maldon			51.731	0.675
+Maldon			51.731	0.675	+
 Formby			53.558	-3.070
-Burnham-on-Sea			51.239	-2.998		Burnham
+Burnham-on-Sea			51.239	-2.998	+	Burnham
 Broadstairs			51.358	1.442
 Heanor			53.014	-1.354
 Chapeltown			53.465	-1.472
-Truro			50.265	-5.054
+Truro			50.265	-5.054	+
 Faversham			51.315	0.889
 Rawtenstall			53.701	-2.284
 Litherland			53.470	-2.998
@@ -573,22 +546,21 @@ Whitehaven			54.549	-3.584
 Swinton			53.500	-2.350
 Waltham Abbey			51.687	-0.004
 Royton			53.565	-2.123
-Walton-on-Thames			51.387	-0.413		Walton
-Wellington			52.700	-2.517
+Walton-on-Thames			51.387	-0.413	+	Walton
+Wellington			52.700	-2.517	+
 Woodford Green			51.609	0.023
 Godalming			51.186	-0.615
 Bartley Green			52.435	-1.997
 Potters Bar			51.694	-0.178
-Seaford			50.771	0.103
+Seaford			50.771	0.103	+
 Alfreton			53.098	-1.384
 South Ockendon			51.508	0.283
-Kenilworth			52.350	-1.583
+Kenilworth			52.350	-1.583	+
 Seaham			54.839	-1.346
 Thornaby-on-Tees			54.533	-1.300		Thornaby
-Tiverton			50.902	-3.492
+Tiverton			50.902	-3.492	+
 Retford			53.322	-0.943
-Atherton			53.524	-2.494
-Heavitree			50.720	-3.496
+Atherton			53.524	-2.494	+
 Berkhamsted			51.760	-0.565
 Ossett			53.680	-1.580
 Swanley			51.397	0.173
@@ -597,48 +569,45 @@ Rottingdean			50.810	-0.059
 Amersham			51.667	-0.617
 Crowborough			51.061	0.163
 Hadley Wood			51.667	-0.170
-Richmond			51.462	-0.306
-Old Trafford			53.458	-2.288
+Richmond			51.462	-0.306	+
 Garston			53.333	-2.900
 Speke			53.341	-2.841
 Darton			53.587	-1.527
 Hebburn			54.973	-1.515
 Workington			54.642	-3.544
 Horley			51.174	-0.159
-Cowes			50.763	-1.298
+Cowes			50.763	-1.298	+
 Barnes			51.474	-0.248
 Dukinfield			53.475	-2.088
 Dronfield			53.302	-1.475
-Ripley			53.033	-1.400
+Ripley			53.033	-1.400	+
 Omagh			54.600	-7.300
 March			52.551	0.088
 Stowmarket			52.189	0.998
-Clevedon			51.442	-2.858
+Clevedon			51.442	-2.858	+
 Maesteg			51.609	-3.658
 Guiseley			53.876	-1.712
-Notting Hill			51.511	-0.206
 Bordon			51.114	-0.862
 Caterham			51.282	-0.079
-Wallington			51.364	-0.154
+Wallington			51.364	-0.154	+
 Goole			53.703	-0.877
-Sandhurst			51.347	-0.787
-Harwich			51.942	1.284
-Pimlico			51.489	-0.137
-Chesham			51.700	-0.600
+Sandhurst			51.347	-0.787	+
+Harwich			51.942	1.284	+
+Chesham			51.700	-0.600	+
 Gerrards Cross			51.586	-0.555
-Stamford			52.650	-0.483
+Stamford			52.650	-0.483	+
 Stourport-on-Severn			52.340	-2.280		Stourport
 Gorseinon			51.669	-4.042
-Ely			52.400	0.262
+Ely			52.400	0.262	+
 Failsworth			53.505	-2.166
 Nailsea			51.432	-2.758
 Gainsborough			53.383	-0.767
 Hythe			50.860	-1.402
-Camborne			50.213	-5.297
+Camborne			50.213	-5.297	+
 Risca			51.608	-3.101
 Halewood			53.360	-2.831
 Alloa			56.116	-3.790
-Newmarket			52.245	0.404
+Newmarket			52.245	0.404	+
 Tewkesbury			51.992	-2.160
 Yateley			51.343	-0.830
 Wednesbury			52.551	-2.024
@@ -646,37 +615,34 @@ Peterlee			54.760	-1.336
 Cirencester			51.719	-1.971
 Newquay			50.416	-5.073
 Hazel Grove			53.383	-2.117
-Sandown			50.652	-1.161
+Sandown			50.652	-1.161	+
 Colne			53.857	-2.169
 Chalfont Saint Peter			51.609	-0.556
-Buxton			53.257	-1.910
+Buxton			53.257	-1.910	+
 Ampthill			52.027	-0.496
 Bowthorpe			52.639	1.219
-Hampton			51.413	-0.367
+Hampton			51.413	-0.367	+
 Kempston Hardwick			52.090	-0.499
 Kingswinford			52.498	-2.169
 Portslade			50.843	-0.216
-Dumbarton			55.944	-4.571
+Dumbarton			55.944	-4.571	+
 Poulton-le-Fylde			53.833	-2.983		Poulton
 Brough			53.729	-0.572
 Kempston			52.116	-0.500
 Penzance			50.119	-5.537
 Dinnington			53.367	-1.200
 Bellshill			55.817	-4.017
-Antrim			54.718	-6.211
-Soho			51.514	-0.135
+Antrim			54.718	-6.211	+
 Kirkintilloch			55.939	-4.153
-Norris Green			53.445	-2.921
 Keynsham			51.414	-2.498
 Earl Shilton			52.577	-1.315
 Adwick le Street			53.571	-1.185
 Weybridge			51.372	-0.460
-Blackwall			51.510	-0.002
 Irlam			53.443	-2.423
 Chessington			51.362	-0.304
-Alton			51.149	-0.975
+Alton			51.149	-0.975	+
 Liversedge			53.705	-1.693
-Leek			53.104	-2.022
+Leek			53.104	-2.022	+
 Melksham			51.373	-2.140
 Horsforth			53.843	-1.638
 Clydach			51.683	-3.900
@@ -686,49 +652,43 @@ Yarm			54.504	-1.358
 Shoreham-by-Sea			50.834	-0.274		Shoreham
 Pinner			51.594	-0.382
 Prestatyn			53.337	-3.408
-Peterhead			57.505	-1.784
+Peterhead			57.505	-1.784	+
 Hook			51.368	-0.306
-Nether Edge			53.359	-1.488
 Humberstone			52.647	-1.086
 South Elmsall			53.597	-1.280
 Golders Green			51.576	-0.200
 Mirfield			53.673	-1.696
-Emsworth			50.848	-0.937
+Emsworth			50.848	-0.937	+
 Aberystwyth			52.415	-4.083
 Oswestry			52.862	-3.055
 Horwich			53.601	-2.550
 Lancing			50.829	-0.322
-Kirkdale			53.433	-2.977
-Eastwood			53.000	-1.300
+Eastwood			53.000	-1.300	+
 Peacehaven			50.793	-0.007
 East Molesey			51.399	-0.349
 West Molesey			51.400	-0.380
-Southsea			50.784	-1.091
 Isle of Lewis			58.219	-6.388
-Wealdstone			51.600	-0.337
 Rawmarsh			53.461	-1.344
 Bedlington			55.131	-1.593
 Uckfield			50.969	0.096
 Larne			54.850	-5.817
-Saint Andrews			56.339	-2.799
+Saint Andrews			56.339	-2.799	+
 Mansfield Woodhouse			53.165	-1.194
-Bangor		Gwynedd	53.228	-4.129
-Bonnyrigg			55.873	-3.105
+Bangor		Gwynedd	53.228	-4.129	+
+Bonnyrigg			55.873	-3.105	+
 Hadleigh			51.553	0.610
-Marlow			51.569	-0.774
+Marlow			51.569	-0.774	+
 Fulwood			53.350	-1.550
 Chapel Allerton			53.829	-1.538
 Heckmondwike			53.706	-1.677
 Brymbo			53.067	-3.067
-East Barnet			51.647	-0.161
 Bingley			53.849	-1.839
 Dalserf			55.733	-3.917
 Hedge End			50.912	-1.301
 Sandbach			53.145	-2.363
 New Mills			53.366	-2.000
-Ascot			51.411	-0.675
-Barrhead			55.799	-4.393
-Manchester City Centre			53.481	-2.246
+Ascot			51.411	-0.675	+
+Barrhead			55.799	-4.393	+
 Glossop			53.443	-1.949
 Spennymoor			54.699	-1.602
 Dorking			51.232	-0.334
@@ -738,17 +698,15 @@ Moreton			53.400	-3.117
 Biddulph			53.117	-2.176
 Bishopstoke			50.966	-1.328
 Ferndown			50.807	-1.900
-Bethnal Green			51.527	-0.061
-Ware			51.811	-0.029
-Maltby			53.417	-1.200
-Bayswater			51.511	-0.184
+Ware			51.811	-0.029	+
+Maltby			53.417	-1.200	+
 Warminster			51.204	-2.179
 Walton-on-the-Naze			51.848	1.267
 Louth			53.367	-0.004
 Gelligaer			51.664	-3.256
 Sleaford			52.998	-0.409
 Haydock			53.467	-2.682
-Lewes			50.874	0.009
+Lewes			50.874	0.009	+
 Mountsorrel			52.717	-1.150
 Thorne			53.611	-0.963
 Haslemere			51.090	-0.708
@@ -760,104 +718,81 @@ Bramhall			53.358	-2.165
 Glen Parva			52.585	-1.171
 Harlesden			51.538	-0.250
 Primrose Place			52.561	-0.109
-Romsey			50.989	-1.500
+Romsey			50.989	-1.500	+
 Brockley			51.464	-0.037
 Blantyre		South Lanarkshire	55.796	-4.095	MW
 Ramsbottom			53.648	-2.317
 Bredbury			53.417	-2.117
 Heysham			54.044	-2.893
-Westbury			51.260	-2.188
+Westbury			51.260	-2.188	+
 Guisborough			54.535	-1.056
 Wath upon Dearne			53.503	-1.346		Wath
 Frinton-on-Sea			51.831	1.244		Frinton
 Bodmin			50.472	-4.724
 Hayling Island			50.784	-0.969
-Dorchester			50.717	-2.433
+Dorchester			50.717	-2.433	+
 Braunstone			52.618	-1.179
 Devizes			51.351	-1.994
 Northallerton			54.339	-1.432
-Saint Ives			52.333	-0.077
+Saint Ives			52.333	-0.077	+
 Longfield			51.397	0.302
-South Ruislip			51.555	-0.409
 High Blantyre			55.784	-4.100
 Rochford			51.582	0.707
 Plumstead			51.483	0.083
 Cobham			51.330	-0.411
 Hale			53.378	-2.333
-Penrith			54.666	-2.758
+Penrith			54.666	-2.758	+
 Brixham			50.394	-3.516
 Whickham			54.946	-1.676
 Saffron Walden			52.023	0.242
 Biggleswade			52.087	-0.265
-Kensington			53.409	-2.953
-South Norwood			51.399	-0.075
 Cowley			51.732	-1.206
 Harringay			51.582	-0.100
-Norbury			51.417	-0.117
 Enfield Lock			51.671	-0.027
-Nigg			57.116	-2.093
 Fazakerley			53.461	-2.929
-Ripon			54.136	-1.528
-Hartley			51.387	0.304
-Tooting			51.425	-0.164
+Ripon			54.136	-1.528	+
+Hartley			51.387	0.304	+
 Stepney			51.517	-0.043
 Banbridge			54.350	-6.283
 Penicuik			55.831	-3.226
-Roehampton			51.452	-0.244
 Grangemouth			56.011	-3.722
 Kilwinning			55.653	-4.707
 Ryton			52.617	-2.350
-Upper Norwood			51.415	-0.093
 Worcester Park			51.380	-0.244
 Viewpark			55.827	-4.057
-Longsight			53.458	-2.201
 Basford			52.967	-1.183
-Limehouse			51.514	-0.033
 Broxburn			55.934	-3.471
-Seven Sisters			51.578	-0.079
-Chertsey			51.388	-0.508
+Chertsey			51.388	-0.508	+
 Kippax			53.767	-1.371
-Ealing Common			51.507	-0.295
 Conisbrough			53.482	-1.232
 Johnstone			55.829	-4.516
-Mayesbrook			51.544	0.119
-Hayes		Greater London	51.378	0.017
+Hayes		Greater London	51.378	0.017	+
 Carmarthen			51.856	-4.305
 Hoyland Nether			53.500	-1.450		Hoyland
 Tadley			51.350	-1.129
 Swanscombe			51.447	0.310
-Royston			52.048	-0.024
-Fort William			56.816	-5.112
-New Cross			51.475	-0.038
-Hunts Cross			53.356	-2.866
+Royston			52.048	-0.024	+
+Fort William			56.816	-5.112	+
 Baildon			53.847	-1.788
-Carterton			51.759	-1.594
+Carterton			51.759	-1.594	+
 Porthcawl			51.479	-3.704
 Ponders End			51.645	-0.047
-Hale		Surrey	51.229	-0.789
 Elland			53.685	-1.839
-Perry Vale			51.436	-0.044
-Belle Vale			53.392	-2.860
 Chislehurst			51.417	0.069
-Queenstown			51.478	-0.147
 Old Swan			53.414	-2.909
 Saltash			50.410	-4.225
 Earlsfield			51.444	-0.185
 Wimborne Minster			50.783	-1.983		Wimborne
 West Ham			51.533	0.017
 Allerton			53.367	-2.894
-Erskine			55.901	-4.450
+Erskine			55.901	-4.450	+
 Wombwell			53.522	-1.397
-Furzedown			51.425	-0.147
 South Hayling			50.788	-0.977
-Valence			51.561	0.134
-Blackwood			51.668	-3.208
+Blackwood			51.668	-3.208	+
 Stapleford			52.917	-1.267
 Llandudno			53.325	-3.831
-Latchmere			51.468	-0.169
 Neston			51.412	-2.201
-Manor Park			51.549	0.049
-Parsloes			51.550	0.135
+Manor Park			51.549	0.049	+
 Orpington			51.375	0.098
 Haslingden			53.703	-2.324
 West Ealing			51.514	-0.323
@@ -869,32 +804,27 @@ Shadwell			51.511	-0.057
 Mexborough			53.494	-1.292
 Newport Pagnell			52.087	-0.722
 Neston		Cheshire West and Chester	53.283	-3.050
-Tottenham Hale			51.594	-0.060
 Larkhall			55.733	-3.967
 Cleveleys			53.877	-3.040
-Darras Hall			55.036	-1.764
 Dursley			51.681	-2.353
 Addlestone			51.371	-0.494
-Petersfield			51.005	-0.934
+Petersfield			51.005	-0.934	+
 Kenley			51.326	-0.101
 Matlock			53.138	-1.556
-Sudbury		Greater London	51.555	-0.324
+Sudbury		Greater London	51.555	-0.324	+
 Troon			55.544	-4.663
 Crofton Park			51.451	-0.034
 Teignmouth			50.546	-3.497
 Brynmawr			51.800	-3.183
-Kensal Green			51.531	-0.225
 Headstone			51.593	-0.345
 Prestwick			55.483	-4.617
-Whitechapel			51.514	-0.066
 Lymington			50.759	-1.538
 Tredegar			51.773	-3.247
-Forest Hill			51.446	-0.042
 Bromborough			53.349	-2.979
 Bo’ness			56.017	-3.617
 Garforth			53.792	-1.381
 Portswood			50.927	-1.390
-Hadley			52.700	-2.483
+Hadley			52.700	-2.483	+
 Ilkley			53.924	-1.823
 Armagh			54.350	-6.667
 Clitheroe			53.867	-2.400
@@ -903,25 +833,21 @@ Knaresborough			54.009	-1.469
 Thornton Heath			51.399	-0.099
 Otley			53.906	-1.694
 Inverurie			57.284	-2.377
-St. Ann's			51.582	-0.090
 Skipton			53.961	-2.017
 Ingleby Greenhow			54.450	-1.107
 Hythe		Kent	51.072	1.084
 Haverfordwest			51.802	-4.969
-Lee			51.456	0.005
+Lee			51.456	0.005	+
 Clayton-le-Woods			53.697	-2.668
 Ladywell			51.455	-0.022
 Chelsfield			51.358	0.128
 Enniskillen			54.346	-7.641
-Southgate			51.617	-0.100
-Croxteth			53.451	-2.904
-Northumberland Park			51.604	-0.060
+Southgate			51.617	-0.100	+
 Prenton			53.368	-3.055
 Llantrisant			51.540	-3.374
-Canford Heath			50.751	-1.969
-Morpeth			55.169	-1.689
+Morpeth			55.169	-1.689	+
 Hetton-Le-Hole			54.817	-1.450
-Charlton			51.485	0.040
+Charlton			51.485	0.040	+
 Llantwit Major			51.411	-3.486
 Mildenhall			52.344	0.511
 West Drayton			51.500	-0.467
@@ -930,52 +856,43 @@ Knotty Ash			53.416	-2.896
 Poynton			53.350	-2.117
 Harrow Weald			51.611	-0.337
 Kidbrooke			51.467	0.027
-Shirley		Greater London	51.378	-0.050
-Didsbury			53.417	-2.231
+Shirley			51.378	-0.050	+
+Didsbury			53.417	-2.231	+
 Chard			50.873	-2.966
 West Wickham			51.367	-0.017
-Wavertree			53.398	-2.916
 Stone			52.906	-2.154
 Bishops Cleeve			51.947	-2.063
 Port Glasgow			55.935	-4.689
 Strabane			54.824	-7.469
-Tilbury			51.462	0.359
+Tilbury			51.462	0.359	+
 Leyton			51.560	-0.008
 Featherstone			52.645	-2.093
-Fallowfield			53.440	-2.216
-Ringwood			50.845	-1.789
+Ringwood			50.845	-1.789	+
 King's Cross			51.531	-0.123
 Uttoxeter			52.898	-1.865
 New Barnet			51.650	-0.175
 Ryhope			54.871	-1.370
-Dundonald			54.592	-5.798
+Dundonald			54.592	-5.798	+
 Whitchurch			51.512	-3.221
 Forfar			56.644	-2.890
-Bourne			52.767	-0.383
-Hockley			52.500	-1.917
+Bourne			52.767	-0.383	+
 Bickley			51.401	0.046
 Beccles			52.459	1.565
-Woolston			50.893	-1.378
 Leicester Forest East			52.625	-1.218
 West Derby			53.433	-2.910
 Carluke			55.736	-3.830
 Littleborough			53.644	-2.096
 Knottingley			53.708	-1.256
-Beaconsfield			51.612	-0.647
-Rotherhithe			51.500	-0.050
-Gipsy Hill			51.427	-0.092
-Burnage			53.433	-2.200
-Whalebone			51.568	0.142
+Beaconsfield			51.612	-0.647	+
 Pyle			51.517	-3.700
-World's End			51.657	-0.110
 Abergavenny			51.821	-3.017
-Mayfield			55.872	-3.039
+Mayfield			55.872	-3.039	+
 Childwall			53.397	-2.897
 Whiston			53.420	-2.789
 Ickenham			51.564	-0.444
 Kidlington			51.822	-1.289
 Middlewich			53.193	-2.444
-Milford Haven			51.713	-5.034		Milford
+Milford Haven			51.713	-5.034	+	Milford
 Market Deeping			52.677	-0.316
 Kirk Sandall			53.562	-1.069
 Wetherby			53.928	-1.387
@@ -990,10 +907,9 @@ Blacon			53.208	-2.925
 Ashtead			51.309	-0.300
 Mossend			55.817	-4.000
 Little Hulton			53.533	-2.417
-Chafford Hundred			51.489	0.294
 Oxted			51.257	-0.006
 Brownhills			52.633	-1.933
-Oakwood			52.943	-1.431
+Oakwood			52.943	-1.431	+
 Chaddesden			52.930	-1.434
 Bargoed			51.683	-3.233
 Corsham			51.434	-2.184
@@ -1004,20 +920,18 @@ Churchdown			51.877	-2.171
 Chelmsley Wood			52.478	-1.738
 Streetly			52.583	-1.883
 Sheerness			51.440	0.763
-Dingle			53.379	-2.960
+Dingle			53.379	-2.960	+
 Bolton upon Dearne			53.517	-1.317
-Helensburgh			56.006	-4.726
-Whitby			54.488	-0.615
+Helensburgh			56.006	-4.726	+
+Whitby			54.488	-0.615	+
 Rustington			50.810	-0.507
 Knutsford			53.303	-2.375
 Holywood			54.639	-5.825
 Wantage			51.588	-1.426
 Driffield			54.006	-0.445
-Goresbrook			51.536	0.136
 Goodmayes			51.563	0.111
 Stocksbridge			53.482	-1.594
 Bacup			53.703	-2.201
-Abbey Road			51.535	-0.178
 Osterley			51.480	-0.354
 Holborn			51.518	-0.120
 Brackley			52.033	-1.150
@@ -1030,68 +944,56 @@ Cinderford			51.824	-2.499
 Woolton			53.374	-2.870
 Armthorpe			53.535	-1.053
 Street			51.125	-2.740
-Buckingham			52.000	-0.988
+Buckingham			52.000	-0.988	+
 Chilwell			52.912	-1.236
-Nelson		Caerphilly County Borough	51.653	-3.284
+Nelson		Caerphilly County Borough	51.653	-3.284	+
 Newhaven			50.797	0.055
-Cheetham Hill			53.499	-2.238
 Linlithgow			55.976	-3.604
 Milngavie			55.941	-4.323
-West Watford			51.657	-0.417
 Sanderstead			51.336	-0.078
-Queen's Park			51.529	-0.209
 Whittlesey			52.558	-0.130
-Newport		Telford and Wrekin	52.767	-2.377
+Newport		Telford and Wrekin	52.767	-2.377	+
 Frimley			51.317	-0.745
 Hurstpierpoint			50.934	-0.180
-Armadale			55.883	-3.700
-Dalkeith			55.893	-3.068
+Armadale			55.883	-3.700	+
+Dalkeith			55.893	-3.068	+
 Portland		Dorset	50.567	-2.445	US
-Tavistock			50.549	-4.144
+Tavistock			50.549	-4.144	+
 Hornsey			51.588	-0.122
 Bridgnorth			52.537	-2.420
 Lees			53.538	-2.073
-Barkingside			51.581	0.069
 Batchworth			51.634	-0.464
 Fraserburgh			57.687	-2.018
 Sidmouth			50.691	-3.240
 Mablethorpe			53.341	0.261
-Burnham			51.535	-0.666
+Burnham			51.535	-0.666	+
 Rainham			51.517	0.194
 Hartshill			52.548	-1.522
 Brixton Hill			51.452	-0.123
-Harold Wood			51.595	0.233
 Hillingdon			51.533	-0.453
 Ashby-de-la-Zouch			52.746	-1.473
 Treharris			51.665	-3.307
-Cranford			51.477	-0.413
-East Dulwich			51.454	-0.072
+Cranford			51.477	-0.413	+
 Henlow			52.030	-0.286
 Hollinwood			53.517	-2.133
-Bridport			50.734	-2.758
+Bridport			50.734	-2.758	+
 Crystal Palace			51.419	-0.079
-Chigwell			51.620	0.076
+Chigwell			51.620	0.076	+
 Saltcoats			55.636	-4.786
 Birstall			52.667	-1.117
-Marylebone			51.525	-0.168
 Honiton			50.800	-3.189
 Westhill			57.153	-2.280
-Edgwarebury			51.625	-0.273
 Tidworth			51.231	-1.663
 Prudhoe			54.962	-1.852
-Canonbury			51.543	-0.091
 Giffnock			55.804	-4.295
-Elm Park			51.543	0.195
-Berwick-Upon-Tweed			55.769	-2.005		Berwick
+Berwick-Upon-Tweed			55.769	-2.005	+	Berwick
 Mossley Hill			53.377	-2.913
 Cowdenbeath			56.112	-3.344
-Emerson Park			51.575	0.232
-St. Helier			51.382	-0.183
 Dungannon			54.503	-6.767
 Tring			51.795	-0.658
 Chorleywood			51.655	-0.514
 Tranent			55.944	-2.954
-Halstead			51.945	0.639
+Halstead			51.945	0.639	+
 Cudworth			53.571	-1.416
 Chepstow			51.641	-2.677
 Haxby			54.014	-1.071
@@ -1099,96 +1001,78 @@ Barnham			50.831	-0.638
 Snaresbrook			51.584	0.019
 Codsall			52.630	-2.201
 Ivybridge			50.390	-3.919
-Catterick Garrison			54.377	-1.722
-Northwood Hills			51.599	-0.410
 Market Drayton			52.905	-2.490
-Stroud Green			51.575	-0.111
 Minehead			51.205	-3.483
 Buckhurst Hill			51.624	0.033
 Bolsover			53.228	-1.292
 Cross Hills			53.906	-1.985
-Montrose			56.717	-2.467
+Montrose			56.717	-2.467	+
 Charlton Kings			51.884	-2.042
 Blandford Forum			50.861	-2.162		Blandford
 Todmorden			53.714	-2.097
-Thornbury			51.609	-2.520
-Westbourne			51.521	-0.194
-Church Street			51.524	-0.170
-Maida Hill			51.527	-0.190
-Sandy			52.129	-0.289
+Thornbury			51.609	-2.520	+
+Sandy			52.129	-0.289	+
 Helston			50.103	-5.270
-Regent's Park			51.530	-0.162
 Lymm			53.381	-2.478
 Sunninghill			51.401	-0.656
 Belsize Park			51.548	-0.172
-Wallingford			51.600	-1.125
-Bishopsworth			51.415	-2.621
-Belgrave			52.650	-1.117
+Wallingford			51.600	-1.125	+
+Belgrave			52.650	-1.117	+
 Wanstead			51.577	0.025
-West End			51.512	-0.144
 Syston			52.683	-1.067
 Henley-on-Thames			51.533	-0.900
 Whitburn			55.867	-3.683
 Great Harwood			53.785	-2.409
-Kew			51.482	-0.287
+Kew			51.482	-0.287	+
 Holyhead			53.306	-4.632
 Cheadle			52.983	-1.983
 Hexham			54.970	-2.104
-Harrow Road			51.527	-0.199
 Great Bookham			51.279	-0.374
 Pelsall			52.629	-1.967
 Rhiwbina			51.528	-3.214
-Crumpsall			53.518	-2.244
-Newtown			52.517	-3.300
+Newtown			52.517	-3.300	+
 Kingsteignton			50.550	-3.583
 Ulverston			54.196	-3.096
-Highams Park			51.608	-0.006
 Rastrick			53.692	-1.788
 Padiham			53.802	-2.315
 Thame			51.748	-0.976
 Timperley			53.400	-2.333
 Dawlish			50.581	-3.466
 Carnoustie			56.503	-2.705
-Northwood			51.612	-0.425
+Northwood			51.612	-0.425	+
 Abergele			53.284	-3.582
-Cheam			51.362	-0.220
 Limavady			55.050	-6.951
 Stanwell			51.454	-0.478
-Kimberley			52.983	-1.267
+Kimberley			52.983	-1.267	+
 Royal Wootton Bassett			51.542	-1.905
 Atherstone			52.575	-1.547
 Mountain Ash			51.684	-3.380
-Woodbridge			52.093	1.320
+Woodbridge			52.093	1.320	+
 Wimbledon Park			51.435	-0.199
 Uppermill			53.549	-2.005
 Ince-in-Makerfield			53.533	-2.617		Ince
 Aylestone			52.604	-1.146
 Stonehaven			56.964	-2.212
-Wells			51.208	-2.649
+Wells			51.208	-2.649	+
 Cranleigh			51.142	-0.484
-Cookstown			54.643	-6.746
-Barton upon Humber			53.689	-0.444		Barton
+Cookstown			54.643	-6.746	+
+Barton upon Humber			53.689	-0.444	+	Barton
 Featherstone		City and Borough of Wakefield	53.677	-1.356
 Ilfracombe			51.209	-4.113
-Largs			55.796	-4.863
-Knightsbridge and Belgravia			51.504	-0.167
+Largs			55.796	-4.863	+
 Kesgrave			52.062	1.236
-Belvedere			51.491	0.151
-Ruislip Manor			51.570	-0.410
 Penistone			53.526	-1.630
-Highgate			51.566	-0.159
-Lancaster Gate			51.513	-0.185
+Highgate			51.566	-0.159	+
 Abertillery			51.730	-3.134
 Codicote			51.851	-0.237
-Leominster			52.226	-2.745
-Oakham			52.667	-0.733
-Mortlake			51.469	-0.267
+Leominster			52.226	-2.745	+
+Oakham			52.667	-0.733	+
+Mortlake			51.469	-0.267	+
 Beighton			53.333	-1.333
 Methil			56.185	-3.022
 Shirebrook			53.203	-1.213
 Downham Market			52.607	0.384
 Rainhill			53.416	-2.766
-Gascoigne			51.532	0.083
 Oldbury			52.500	-2.017
 Knowle			52.383	-1.733
 Biggin Hill			51.313	0.034
@@ -1196,36 +1080,28 @@ Brentford			51.486	-0.308
 Immingham			53.614	-0.216
 Diss			52.377	1.109
 Desborough			52.442	-0.821
-Epping			51.698	0.111
-Harrow on the Hill			51.571	-0.334		Harrow
+Epping			51.698	0.111	+
+Harrow on the Hill			51.571	-0.334	+	Harrow
 Baldock			51.988	-0.188
-Ross on Wye			51.917	-2.567		Ross
-West End of London			51.514	-0.155		West End
+Ross on Wye			51.917	-2.567	+	Ross
 Selsey			50.735	-0.790
 Attleborough			52.518	1.016
-Ludlow			52.374	-2.713
+Ludlow			52.374	-2.713	+
 Stranraer			54.902	-5.027
 Downpatrick			54.328	-5.715
-Ardrossan			55.650	-4.807
+Ardrossan			55.650	-4.807	+
 Abbots Langley			51.706	-0.418
 Swanage			50.608	-1.957
 Barnoldswick			53.917	-2.187
-Monkhams			51.615	0.027
 Annfield Plain			54.857	-1.738
 Sidcup			51.426	0.104
 Shepton Mallet			51.190	-2.547
-Little Venice			51.524	-0.181
-St James's			51.507	-0.140
 Hedon			53.740	-0.197
 East Sheen			51.463	-0.268
-Vincent Square			51.493	-0.132
-Hyde Park			51.516	-0.173
-Cockfosters			51.649	-0.148
 Chatteris			52.456	0.052
 Broadstone			50.757	-1.994
-Spitalfields			51.520	-0.074
 Brierfield			53.825	-2.234
-Dunbar			56.001	-2.514
+Dunbar			56.001	-2.514	+
 Yatton			51.388	-2.824
 Cosham			50.847	-1.063
 Horbury			53.661	-1.560
@@ -1234,40 +1110,34 @@ Ystalyfera			51.767	-3.781
 Fair Oak			50.964	-1.297
 Snodland			51.330	0.443
 Gourock			55.962	-4.818
-Blackley			53.518	-2.214
 Nairn			57.581	-3.880
 Whitchurch		Shropshire	52.967	-2.683
 Ponteland			55.050	-1.745
 Kearsley			53.533	-2.383
 Boughton			53.200	-0.983
 Abercarn			51.647	-3.135
-Amesbury			51.175	-1.781
-Monmouth			51.813	-2.714
+Amesbury			51.175	-1.781	+
+Monmouth			51.813	-2.714	+
 Norbiton			51.412	-0.284
 Shepperton			51.395	-0.449
-Collier Row			51.599	0.166
 Little Lever			53.563	-2.378
 Aberkenfig			51.540	-3.596
-Crouch End			51.580	-0.124
-Abram			53.509	-2.593
+Abram			53.509	-2.593	+
 Ellon			57.364	-2.073
 Galashiels			55.615	-2.807
 Mold			53.167	-3.141
-Belmont			51.343	-0.200
-Alibon			51.546	0.148
-Kingston upon Thames			51.413	-0.297		Kingston
-Saint Leonards-on-Sea			50.856	0.545		Saint Leonards|St Leonards
+Kingston upon Thames			51.413	-0.297	+	Kingston
+Saint Leonards-on-Sea			50.856	0.545	+	Saint Leonards|St Leonards
 Barnsbury			51.541	-0.117
 Bradwell			52.574	1.700
 Castle Vale			52.519	-1.797
 Cockington			50.463	-3.557
 Dhekelia			34.984	33.734
-Glenfield			52.647	-1.195
+Glenfield			52.647	-1.195	+
 Upminster			51.556	0.256
 Waltham Cross			51.686	-0.036
 Mottingham			51.453	0.039
 Shildon			54.630	-1.643
-Barking Riverside			51.520	0.116
 Thirsk			54.233	-1.344
 Sowerby Bridge			53.709	-1.909
 Mossley			53.515	-2.035
@@ -1275,7 +1145,7 @@ Watton			52.567	0.833
 Lutterworth			52.456	-1.202
 Forres			57.610	-3.621
 Holywell			51.647	-0.425
-Kilsyth			55.976	-4.059
+Kilsyth			55.976	-4.059	+
 Soham			52.335	0.337
 Tolworth			51.380	-0.281
 Edgware			51.613	-0.275
@@ -1288,7 +1158,6 @@ Dalgety Bay			56.035	-3.350
 Ferryhill			54.683	-1.550
 Hatch End			51.608	-0.374
 London Colney			51.725	-0.296
-Becontree		Greater London	51.555	0.119
 Westergate			50.840	-0.671
 Warsop			53.214	-1.151
 Hale Barns			53.369	-2.313
@@ -1299,17 +1168,15 @@ New Romney			50.986	0.941
 Pembroke Dock			51.692	-4.940
 Polesworth			52.620	-1.610
 Stakeford			55.161	-1.575
-Chadwell St Mary			51.481	0.363
 Steyning			50.887	-0.328
 Ballymoney			55.071	-6.510
 Killamarsh			53.324	-1.317
 Stenhousemuir			56.027	-3.815
 Teddington			51.422	-0.331
-Chadwell Heath			51.571	0.133
 Parkstone			50.730	-1.945
-Royston		Barnsley	53.600	-1.450
+Royston		Barnsley	53.600	-1.450	+
 Wivenhoe			51.856	0.958
-Brandon			54.750	-1.617
+Brandon			54.750	-1.617	+
 Maryport			54.714	-3.495
 Garstang			53.901	-2.774
 Larbert			56.022	-3.829
@@ -1319,9 +1186,9 @@ Bulford			51.189	-1.760
 Crook			54.713	-1.750
 Prestonpans			55.959	-2.980
 Ballyclare			54.751	-5.999
-Par			50.351	-4.703
+Par			50.351	-4.703	+
 Scalby			53.767	-0.717
-Clarkston			55.786	-4.277
+Clarkston			55.786	-4.277	+
 Deganwy			53.304	-3.827
 Grappenhall			53.372	-2.547
 Seaton Delaval			55.072	-1.526
@@ -1347,46 +1214,39 @@ Pencoed			51.524	-3.500
 Magherafelt			54.754	-6.607
 Cockermouth			54.662	-3.361
 Bingham			52.950	-0.959
-Earls Court			51.492	-0.198
-Oakwood		Greater London	51.648	-0.132
 Calcot			51.441	-1.051
 Bewbush			51.103	-0.223
 Pontarddulais			51.714	-4.039
 Towcester			52.134	-0.991
-Rye			50.951	0.734
+Rye			50.951	0.734	+
 Farnborough		Greater London	51.359	0.069
 Frodsham			53.295	-2.727
-Haddington			55.956	-2.783
+Haddington			55.956	-2.783	+
 Market Warsop			53.205	-1.153
 Coppull			53.625	-2.659
-Belmont		Greater London	51.604	-0.310
 Chasetown			52.672	-1.925
-Haughton Green			53.441	-2.098
 Marshalswick			51.765	-0.309
 Meltham Mills			53.594	-1.840
 Saltaire			53.833	-1.783
-Heath			51.558	0.154
 Wideopen			55.045	-1.622
 Leven			56.200	-3.000
 Queensferry			55.991	-3.398
 Broughton Astley			52.528	-1.218
 Dalmuir			55.911	-4.429
-Glastonbury			51.147	-2.721
-Hulme			53.466	-2.249
+Glastonbury			51.147	-2.721	+
 Cumnock			55.454	-4.266
 Clapham Junction			51.464	-0.168
-Queensbury			53.767	-1.849
-Launceston			50.637	-4.360
+Queensbury			53.767	-1.849	+
+Launceston			50.637	-4.360	+
 Caister-on-Sea			52.648	1.726		Caister
-Plympton			50.391	-4.060
+Plympton			50.391	-4.060	+
 Blairgowrie and Rattray			56.592	-3.340
-Lanark			55.674	-3.782
+Lanark			55.674	-3.782	+
 Longdendale			53.467	-2.000
 Ledbury			52.036	-2.426
 Gillingham		Dorset	51.038	-2.276
-Cromer			52.931	1.299
+Cromer			52.931	1.299	+
 Burscough			53.596	-2.840
-Llandaff			51.493	-3.220
 Lydney			51.726	-2.526
 Cowplain			50.894	-1.018
 Annan			54.988	-3.256
@@ -1398,7 +1258,7 @@ Knaphill			51.320	-0.616
 Storrington			50.918	-0.455
 Newbury Park			51.578	0.093
 Leavesden Green			51.695	-0.407		Leavesden
-Linwood			55.848	-4.493
+Linwood			55.848	-4.493	+
 Carcroft			53.583	-1.176
 Tarleton			53.680	-2.830
 Lenzie			55.928	-4.154
@@ -1407,27 +1267,26 @@ Rhymney			51.760	-3.286
 Oakengates			52.695	-2.450
 Denbigh			53.183	-3.417
 Clayton le Moors			53.767	-2.383
-Broadwater			50.829	-0.376
-Brandon		Warwickshire	52.384	-1.400
+Brandon		Warwickshire	52.384	-1.400	+
 Hornsea			53.910	-0.168
-Alnwick			55.413	-1.706
+Alnwick			55.413	-1.706	+
 Buckie			57.676	-2.962
 East Cowes			50.758	-1.288
-Richmond		North Yorkshire	54.404	-1.734
+Richmond		North Yorkshire	54.404	-1.734	+
 Water Eaton			51.987	-0.722
 Sawbridgeworth			51.817	0.150
-Marlborough			51.420	-1.729
+Marlborough			51.420	-1.729	+
 Portstewart			55.181	-6.714
-Peebles			55.652	-3.189
-Ashbourne			53.017	-1.733
+Peebles			55.652	-3.189	+
+Ashbourne			53.017	-1.733	+
 New Basford			52.973	-1.166
 Pocklington			53.933	-0.781
-Grove			51.610	-1.422
+Grove			51.610	-1.422	+
 Burry Port			51.684	-4.247
 Fakenham			52.830	0.848
 Marske-by-the-Sea			54.591	-1.020		Marske
 Brecon			51.946	-3.389
-Darfield			53.534	-1.376
+Darfield			53.534	-1.376	+
 Bedwas			51.592	-3.199
 Totnes			50.431	-3.684
 Shotts			55.820	-3.797
@@ -1435,8 +1294,6 @@ Princes Risborough			51.725	-0.831
 Humberston			53.530	-0.025
 Hayle			50.184	-5.421
 Monifieth			56.482	-2.817
-Bernards Heath			51.761	-0.334
-Fleetville			51.752	-0.312
 Portlethen			57.069	-2.132
 Cambourne			52.221	-0.070
 Edenbridge			51.192	0.067
@@ -1446,30 +1303,27 @@ Hadleigh		Suffolk	52.045	0.953
 Oban			56.415	-5.472
 Beddau			51.554	-3.358
 Merstham			51.260	-0.157
-Enderby			52.588	-1.206
-Clayton West			53.595	-1.611		Clayton
-Thorpe Hamlet			52.628	1.312		Thorpe
+Enderby			52.588	-1.206	+
+Clayton West			53.595	-1.611	+	Clayton
 Treorchy			51.660	-3.506
-Meriden			51.683	-0.381
+Meriden			51.683	-0.381	+
 Sheringham			52.941	1.209
 Brightlingsea			51.812	1.023
 City of London			51.513	-0.092
 Maidenbower			51.108	-0.153
-Poplar			51.511	-0.016
+Poplar			51.511	-0.016	+
 Netherley			53.391	-2.839
 Iver Heath			51.536	-0.518
 Toton			52.908	-1.258
 Caerleon			51.610	-2.954
 Shanklin			50.626	-1.179
 Freckleton			53.754	-2.865
-Merrow			51.246	-0.531
 Hawkinge			51.113	1.162
-Cunningham			51.743	-0.313
 Upton Lea			51.518	-0.577
-Woodside			51.694	-0.402
+Woodside			51.694	-0.402	+
 Fetcham			51.289	-0.356
 Little Bookham			51.281	-0.391
-Aveley			51.500	0.252
+Aveley			51.500	0.252	+
 Warlingham			51.310	-0.058
 Adlington			53.613	-2.607
 Chalfont St Giles			51.632	-0.570
@@ -1485,49 +1339,48 @@ Highworth			51.631	-1.711
 Kirkham			53.782	-2.872
 Euxton			53.670	-2.676
 Denny			56.023	-3.908
-North Berwick			56.058	-2.723
+North Berwick			56.058	-2.723	+
 Paddock Wood			51.182	0.382
 Meltham			53.593	-1.849
 Crediton			50.783	-3.650
-Freshwater			50.684	-1.526
-Ramsey			52.451	-0.109
-Dalton in Furness			54.158	-3.180		Dalton
+Freshwater			50.684	-1.526	+
+Ramsey			52.451	-0.109	+
+Dalton in Furness			54.158	-3.180	+	Dalton
 Crewkerne			50.883	-2.796
 Britwell			51.536	-0.628
 Cullompton			50.855	-3.393
 Dorridge			52.373	-1.753
-Easton			50.533	-2.450
+Easton			50.533	-2.450	+
 Furze Platt			51.540	-0.737
 Carryduff			54.518	-5.887
 West Thurrock			51.478	0.277
 Penkridge			52.726	-2.116
-Windermere			54.381	-2.907
+Windermere			54.381	-2.907	+
 Great Dunmow			51.872	0.363
 Dinas Powys			51.435	-3.214
 Torpoint			50.375	-4.196
 Tottington			53.613	-2.341
-Wendover			51.762	-0.740
+Wendover			51.762	-0.740	+
 Mill End			51.639	-0.501
-Sopwell			51.739	-0.330
-Rothwell			52.417	-0.800
+Rothwell			52.417	-0.800	+
 Rainworth			53.119	-1.119
 West Kirby			53.373	-3.184
 Warrenpoint			54.101	-6.257
-Northam			51.033	-4.217
+Northam			51.033	-4.217	+
 Okehampton			50.738	-4.002
 Colinton			55.907	-3.256
 Pershore			52.112	-2.076
-Grange Hill			51.612	0.086
+Grange Hill			51.612	0.086	+
 Watton		East Riding of Yorkshire	53.933	-0.450
 Histon			52.252	0.106
 Wareham			50.688	-2.111
 Clowne			53.274	-1.264
-Burnham-on-Crouch			51.633	0.815		Burnham
-Pembroke			51.675	-4.913
+Burnham-on-Crouch			51.633	0.815	+	Burnham
+Pembroke			51.675	-4.913	+
 Twyford			51.475	-0.860
 Longridge			53.832	-2.600
 Fazeley			52.614	-1.698
-Kilbirnie			55.751	-4.688
+Kilbirnie			55.751	-4.688	+
 Radcliffe on Trent			52.948	-1.039		Radcliffe
 Irthlingborough			52.327	-0.611
 Pinkneys Green			51.533	-0.761
@@ -1541,16 +1394,16 @@ Banchory			57.052	-2.488
 Glusburn			53.900	-2.000
 North Ferriby			53.721	-0.505
 Murton			54.818	-1.390
-Thurso			58.593	-3.526
+Thurso			58.593	-3.526	+
 Sturry			51.301	1.122
 Donaghadee			54.641	-5.536
 Ushaw Moor			54.778	-1.647
-Ferndale			51.661	-3.447
-Penryn			50.168	-5.104
+Ferndale			51.661	-3.447	+
+Penryn			50.168	-5.104	+
 Basford, Stoke-on-Trent			53.016	-2.212
 Hook		Hampshire	51.284	-0.960
 Shaftesbury			51.005	-2.193
-Shefford			52.039	-0.334
+Shefford			52.039	-0.334	+
 Garston		Hertfordshire	51.689	-0.395
 Crieff			56.373	-3.839
 Titchfield			50.851	-1.237
@@ -1560,12 +1413,12 @@ Swaffham			52.648	0.686
 Wardle			53.650	-2.133
 Hirwaun			51.739	-3.510
 Brechin			56.730	-2.657
-Kings Langley			51.714	-0.450
+Kings Langley			51.714	-0.450	+
 Isle of Bute			55.837	-5.056
 Great Missenden			51.704	-0.708
 Lee-on-the-Solent			50.802	-1.202
 Cotgrave			52.909	-1.038
-Easington			54.785	-1.359
+Easington			54.785	-1.359	+
 Old Windsor			51.458	-0.587
 Otford			51.313	0.190
 Kirkwall			58.985	-2.959
@@ -1573,25 +1426,23 @@ Stewarton			55.680	-4.514
 Wick			58.439	-3.094
 Faringdon			51.656	-1.587
 Tenterden			51.068	0.688
-Seaton			50.705	-3.070
-Hainault			51.608	0.107
+Seaton			50.705	-3.070	+
 Thrapston			52.397	-0.539
-High Barnet			51.656	-0.208
-Cove			57.100	-2.083
+Cove			57.100	-2.083	+
 West Mersea			51.778	0.919
 Kirkleatham			54.588	-1.082
-Bannockburn			56.090	-3.911
+Bannockburn			56.090	-3.911	+
 Barnard Castle			54.541	-1.919
 Balsall Common			52.392	-1.650
 Duntocher			55.924	-4.415
 Bollington			53.294	-2.110
 Sacriston			54.818	-1.624
-Bude			50.824	-4.541
+Bude			50.824	-4.541	+
 Eston			54.559	-1.143
 Carpenders Park			51.629	-0.383
 Langley Green			51.128	-0.198
 Larkfield			51.301	0.449
-Norton			54.133	-0.785
+Norton			54.133	-0.785	+
 Tadworth			51.292	-0.236
 Bolton le Sands			54.096	-2.800
 Holywell		County of Flintshire	53.275	-3.229
@@ -1599,15 +1450,15 @@ Old Harlow			51.784	0.134
 Alexandria		West Dunbartonshire	55.994	-4.586	EG
 Alcester			52.217	-1.867
 Cleator Moor			54.521	-3.516
-Pickering			54.250	-0.767
+Pickering			54.250	-0.767	+
 Billingshurst			51.023	-0.454
 Moodiesburn			55.915	-4.083
 Bursledon			50.887	-1.316
 Kingswood		Surrey	51.295	-0.214
 Burton Latimer			52.364	-0.679
 Kemsing			51.306	0.229
-Kelso			55.598	-2.434
-Calverton			53.037	-1.083
+Kelso			55.598	-2.434	+
+Calverton			53.037	-1.083	+
 Lossiemouth			57.721	-3.283
 Stotfold			52.016	-0.232
 North Baddesley			50.977	-1.445
@@ -1629,12 +1480,12 @@ Culcheth			53.451	-2.521
 Chiswell Green			51.728	-0.360
 Brynna			51.538	-3.464
 Portrush			55.196	-6.649
-Danbury			51.716	0.582
-Sherburn in Elmet			53.795	-1.247		Sherburn
+Danbury			51.716	0.582	+
+Sherburn in Elmet			53.795	-1.247	+	Sherburn
 Girvan			55.243	-4.856
-Thornhill			51.542	-3.193
+Thornhill			51.542	-3.193	+
 Willington			54.717	-1.700
-Rishton			53.768	-2.414
+Rishton			53.768	-2.414	+
 North Anston			53.355	-1.223
 Wadebridge			50.517	-4.836
 Chapel en le Frith			53.324	-1.913
@@ -1644,31 +1495,30 @@ Kelty			56.134	-3.387
 Lochgelly			56.128	-3.310
 Saint Blazey			50.363	-4.719
 Harefield			51.603	-0.485
-Greenhithe			51.450	0.285
+Greenhithe			51.450	0.285	+
 Southam			52.253	-1.388
 Downside			51.310	-0.412
-Waltham			53.517	-0.100
+Waltham			53.517	-0.100	+
 Chapelhall			55.843	-3.949
-Whetstone			52.567	-1.183
-Cove		Hampshire	51.295	-0.791
+Whetstone			52.567	-1.183	+
+Cove		Hampshire	51.295	-0.791	+
 Skelton			53.725	-0.842
 Skelton		Redcar and Cleveland	54.561	-0.988
 Filey			54.210	-0.289
 Anstey			52.674	-1.188
 Midhurst			50.986	-0.740
 Newbridge			51.667	-3.133
-Godmanchester			52.319	-0.175
+Godmanchester			52.319	-0.175	+
 Abertridwr			51.596	-3.268
 Benwell			54.973	-1.669
 Currie			55.896	-3.308
-Denton Holme			54.885	-2.941
 Leiston			52.206	1.578
 Dromore			54.414	-6.149
 Stainforth			53.600	-1.033
 Liphook			51.077	-0.803
 Newarthill			55.815	-3.937
 Tadcaster			53.883	-1.263
-Olney			52.153	-0.702
+Olney			52.153	-0.702	+
 Wroughton			51.524	-1.796
 Washingborough			53.224	-0.475
 Kilkeel			54.062	-6.003
@@ -1686,15 +1536,15 @@ Countesthorpe			52.554	-1.145
 Burntisland			56.059	-3.237
 Loanhead			55.879	-3.159
 Long Ditton			51.384	-0.320
-Netley			50.875	-1.355
+Netley			50.875	-1.355	+
 East Leake			52.830	-1.181
 Gorebridge			55.846	-3.046
 Coalisland			54.542	-6.702
 Narborough			52.578	-1.210
-Malmesbury			51.582	-2.097
+Malmesbury			51.582	-2.097	+
 West Hallam			52.971	-1.358
 Sauchie			56.129	-3.766
-Burwell			52.276	0.327
+Burwell			52.276	0.327	+
 Newbiggin-by-the-Sea			55.185	-1.515
 Thames Ditton			51.390	-0.339
 Blaby			52.576	-1.164
@@ -1705,9 +1555,9 @@ Shifnal			52.670	-2.372
 Tunstall			53.058	-2.211
 Egremont			54.479	-3.528
 Higham Ferrers			52.306	-0.593
-Milford			51.173	-0.650
-Bowdon			53.376	-2.365
-Haworth			53.829	-1.948
+Milford			51.173	-0.650	+
+Bowdon			53.376	-2.365	+
+Haworth			53.829	-1.948	+
 Studley			52.270	-1.892
 Farnham Royal			51.542	-0.616
 Hindhead			51.114	-0.734
@@ -1734,18 +1584,17 @@ Wellesbourne Mountford			52.192	-1.610
 Balerno			55.884	-3.340
 Bennetts End			51.743	-0.449
 Gossops Green			51.111	-0.217
-Lambeth			51.496	-0.112
-Burley in Wharfedale			53.910	-1.758		Burley
-St Leonards			50.831	-1.844
+Burley in Wharfedale			53.910	-1.758	+	Burley
+St Leonards			50.831	-1.844	+
 Abercynon			51.645	-3.327
 Millom			54.211	-3.272
 Ventnor			50.594	-1.207
 Broughton			53.163	-2.993
-Burwell		Lincolnshire	53.293	0.035
+Burwell		Lincolnshire	53.293	0.035	+
 Locharbriggs			55.103	-3.584
 Saltburn-by-the-Sea			54.582	-0.974		Saltburn
-Wales			53.341	-1.282
-Crumlin			51.678	-3.135
+Wales			53.341	-1.282	+
+Crumlin			51.678	-3.135	+
 Magor			51.579	-2.831
 Ballingry			56.164	-3.328
 Brundall			52.624	1.435
@@ -1756,8 +1605,8 @@ Moor Park			51.630	-0.434
 Billinge			53.498	-2.708
 Purfleet-on-Thames			51.484	0.242
 Gorleston-on-Sea			52.573	1.731		Gorleston
-Thornton			53.790	-1.852
-Upton			53.615	-1.287
+Thornton			53.790	-1.852	+
+Upton			53.615	-1.287	+
 Dodworth			53.543	-1.528
 Wem			52.858	-2.718
 East Horsley			51.274	-0.432
@@ -1767,7 +1616,7 @@ Wellesbourne			52.197	-1.591
 Auchterarder			56.296	-3.707
 Wigton			54.825	-3.161
 Ilminster			50.927	-2.910
-Benson			51.621	-1.110
+Benson			51.621	-1.110	+
 Whitworth			53.656	-2.177
 Waterbeach			52.266	0.191
 Pontyclun			51.522	-3.391
@@ -1778,10 +1627,9 @@ Ravenshead			53.087	-1.160
 Llanharan			51.538	-3.439
 Borrowash			52.907	-1.384
 Oundle			52.481	-0.467
-Dyce			57.205	-2.177
-Selkirk			55.547	-2.839
+Selkirk			55.547	-2.839	+
 Coedpoeth			53.054	-3.062
-Chipping Norton			51.941	-1.545
+Chipping Norton			51.941	-1.545	+
 Frimley Green			51.306	-0.733
 Great Torrington			50.953	-4.144
 Hoylake			53.390	-3.181
@@ -1789,11 +1637,10 @@ Newmains			55.785	-3.875
 Eaton Socon			52.218	-0.289
 Ballynahinch			54.402	-5.897
 Alness			57.696	-4.255
-Townsend			51.762	-0.337
 Manningtree			51.945	1.061
 Burpham			51.260	-0.544
 Brynamman			51.800	-3.867
-Elderslie			55.833	-4.486
+Elderslie			55.833	-4.486	+
 Ash Vale			51.264	-0.723
 Four Marks			51.107	-1.049
 Cockenzie			55.968	-2.966
@@ -1808,17 +1655,16 @@ Ruskington			53.045	-0.387
 Wotton-under-Edge			51.632	-2.345
 Dunholme			53.301	-0.465
 Ingatestone			51.670	0.384
-Dartmouth			50.352	-3.579
+Dartmouth			50.352	-3.579	+
 Uddingston			55.820	-4.084
 Holmes Chapel			53.201	-2.357
 Arlesey			52.007	-0.266
 Wheatley			51.747	-1.139
 Askern			53.616	-1.152
 Ballycastle			55.204	-6.243
-Aigburth			53.365	-2.918
 Dalry			55.710	-4.722
 Halesworth			52.346	1.503
-Kilburn		Derbyshire	53.006	-1.439
+Kilburn			53.006	-1.439	+
 Colnbrook			51.484	-0.521
 Wilsden			53.821	-1.860
 Hemsby			52.697	1.692
@@ -1828,7 +1674,7 @@ Chipping Sodbury			51.538	-2.394
 Stonehouse		South Lanarkshire	55.694	-3.988
 Jordanstown			54.683	-5.900
 West Kingsdown			51.343	0.261
-Blackburn		West Lothian	55.867	-3.633
+Blackburn		West Lothian	55.867	-3.633	+
 Chinnor			51.702	-0.912
 Tetbury			51.639	-2.162
 East Tilbury			51.481	0.417
@@ -1836,10 +1682,10 @@ Thorpe			51.406	-0.536
 Ruthin			53.114	-3.318
 Shenfield			51.632	0.332
 Yapton			50.821	-0.613
-Barton on Sea			50.740	-1.675		Barton
+Barton on Sea			50.740	-1.675	+	Barton
 New Stevenston			55.817	-3.974
 Shepley			53.583	-1.717
-Lyneham			51.517	-1.967
+Lyneham			51.517	-1.967	+
 Wincanton			51.057	-2.406
 New Alresford			51.086	-1.170
 Bagshot			51.361	-0.688
@@ -1848,12 +1694,12 @@ Pentre			51.654	-3.491
 Cookham			51.559	-0.708
 West Clandon			51.261	-0.503
 Glyn-neath			51.748	-3.618
-Creswell			53.263	-1.220
-St Ives		Cornwall	50.209	-5.487
+Creswell			53.263	-1.220	+
+St Ives		Cornwall	50.209	-5.487	+
 Westhill		Highland	57.473	-4.149
 Great Wakering			51.552	0.804
 Brotton			54.567	-0.939
-Nailsworth			51.694	-2.220
+Nailsworth			51.694	-2.220	+
 Earls Barton			52.266	-0.752
 Barrowford			53.846	-2.218
 Randalstown			54.750	-6.300
@@ -1863,7 +1709,7 @@ Preesall			53.918	-2.966
 Barnt Green			52.359	-2.007
 Pelton			54.873	-1.609
 Dingwall			57.595	-4.427
-Shelley			53.600	-1.683
+Shelley			53.600	-1.683	+
 Whitburn		South Tyneside	54.953	-1.369
 Cwmafan			51.617	-3.762
 Kelvedon			51.840	0.706
@@ -1872,13 +1718,12 @@ Bridge of Allan			56.154	-3.946
 Neilston			55.786	-4.426
 Llandrindod Wells			52.242	-3.379		Llandrindod
 Cardigan			52.084	-4.662
-New Ferry			53.360	-2.994
 Bovingdon			51.723	-0.537
 Bonnybridge			56.002	-3.889
 Radstock			51.292	-2.445
 Appley Bridge			53.578	-2.721
 Manston			50.950	-2.267
-Crofton			53.656	-1.430
+Crofton			53.656	-1.430	+
 Long Ashton			51.430	-2.661
 Sawtry			52.440	-0.284
 Brixworth			52.329	-0.903
@@ -1892,10 +1737,10 @@ Budleigh Salterton			50.630	-3.322		Budleigh
 Helsby			53.274	-2.769
 Tillicoultry			56.153	-3.740
 Ryhill			53.622	-1.411
-Crumlin		Antrim and Newtownabbey	54.621	-6.214
+Crumlin		Antrim and Newtownabbey	54.621	-6.214	+
 Whaley Bridge			53.330	-1.983
 Malton			54.137	-0.800
-Wingate			54.732	-1.379
+Wingate			54.732	-1.379	+
 Poringland			52.568	1.350
 Bungay			52.454	1.438
 Redbourn			51.799	-0.396
@@ -1913,14 +1758,13 @@ Turriff			57.538	-2.459
 Isle of Arran			55.581	-5.212
 West Byfleet			51.338	-0.506
 Staplehurst			51.161	0.552
-Earlswood			51.229	-0.176
 Bidford-on-Avon			52.170	-1.860		Bidford
 Hengoed			51.651	-3.232
 Polmont			55.990	-3.707
 Shipston on Stour			52.061	-1.628
 Wirksworth			53.082	-1.574
 Faifley			55.929	-4.385
-Scone			56.419	-3.405
+Scone			56.419	-3.405	+
 Pyrford			51.315	-0.510
 Gresford			53.085	-2.971
 Cradley Heath			52.472	-2.082
@@ -1929,7 +1773,7 @@ East Boldon			54.945	-1.428
 Bilston			52.566	-2.074
 Copthorne			51.139	-0.117
 Markfield			52.687	-1.275
-Barton-le-Clay			51.966	-0.427		Barton
+Barton-le-Clay			51.966	-0.427	+	Barton
 Tickhill			53.432	-1.109
 Rusthall			51.136	0.229
 Overcombe			50.635	-2.432
@@ -1939,9 +1783,9 @@ Clerkenwell			51.524	-0.110
 Oxshott			51.332	-0.356
 Cardenden			56.143	-3.257
 Datchet			51.484	-0.579
-Kinross			56.205	-3.421
+Kinross			56.205	-3.421	+
 Tankerton			51.364	1.049
-Winterton			53.655	-0.599
+Winterton			53.655	-0.599	+
 Ottery St Mary			50.750	-3.267
 Fleckney			52.535	-1.046
 Shiremoor			55.035	-1.510
@@ -1951,7 +1795,7 @@ Potton			52.129	-0.216
 Llangefni			53.256	-4.311
 Brampton		Cambridgeshire	52.320	-0.220	CA
 Bridge of Weir			55.856	-4.579
-Sandwich			51.272	1.338
+Sandwich			51.272	1.338	+
 Old Kilpatrick			55.922	-4.456
 Fauldhouse			55.827	-3.707
 Writtle			51.729	0.429
@@ -1959,9 +1803,8 @@ Gateacre			53.383	-2.861
 Albrighton			52.636	-2.280
 Essington			52.629	-2.058
 Easton-in-Gordano			51.476	-2.700
-Loftus			54.555	-0.895
+Loftus			54.555	-0.895	+
 Sonning Common			51.519	-0.978
-Vauxhall			53.421	-2.990
 Henfield			50.930	-0.271
 Six Bells			51.723	-3.127
 Grange-over-Sands			54.185	-2.925
@@ -1969,28 +1812,27 @@ Market Rasen			53.388	-0.338
 Menston			53.890	-1.744
 West Kilbride			55.690	-4.858
 Stokesley			54.470	-1.193
-Whalley			53.822	-2.407
+Whalley			53.822	-2.407	+
 Kingswells			57.158	-2.224
 Maybole			55.355	-4.680
 Uppingham			52.588	-0.723
-Chorlton cum Hardy			53.435	-2.263		Chorlton
-Keith			57.536	-2.948
+Keith			57.536	-2.948	+
 Kirkliston			55.954	-3.403
-Bethesda			53.181	-4.058
+Bethesda			53.181	-4.058	+
 Bovey Tracey			50.593	-3.675
 Coggeshall			51.871	0.685
 Kinvere			52.450	-2.233
-Alva			56.153	-3.805
+Alva			56.153	-3.805	+
 Heacham			52.908	0.494
 Lyme Regis			50.727	-2.935
 East Calder			55.892	-3.464
 Radyr			51.519	-3.258
-Hope			53.117	-3.033
+Hope			53.117	-3.033	+
 Cwmtillery			51.745	-3.132
 Kingskerswell			50.499	-3.582
 Brightons			55.980	-3.716
 Tenby			51.673	-4.704
-Galston			55.601	-4.382
+Galston			55.601	-4.382	+
 Melbourn			52.081	0.015
 Duffield			52.986	-1.489
 Kintore			57.237	-2.345
@@ -2000,7 +1842,7 @@ Caergwrle			53.110	-3.038
 Grimethorpe			53.577	-1.377
 Bromham			52.145	-0.529
 Ripponden			53.674	-1.942
-Keswick			54.599	-3.133
+Keswick			54.599	-3.133	+
 Armitage			52.742	-1.883
 Eynsham			51.781	-1.375
 Eccleston			53.642	-2.722
@@ -2016,20 +1858,19 @@ Kennoway			56.211	-3.049
 Little Clacton			51.826	1.142
 Toddington			51.949	-0.533
 Taibach			51.583	-3.767
-Clapham			52.161	-0.495
+Clapham			52.161	-0.495	+
 Peterculter			57.099	-2.266
-Huntly			57.447	-2.786
-Netherlee			55.802	-4.273
+Huntly			57.447	-2.786	+
 Cross Hands			51.793	-4.088
 Skelmanthorpe			53.591	-1.652
 Aylesford			51.304	0.479
 Winscombe			51.318	-2.832
-Langley Park			54.800	-1.670
+Langley Park			54.800	-1.670	+
 Earby			53.915	-2.143
 Winchcombe			51.954	-1.964
 Salfords			51.204	-0.169
 Needham Market			52.156	1.052
-Linton			52.098	0.277
+Linton			52.098	0.277	+
 Martock			50.974	-2.767
 Great Ayton			54.491	-1.136
 Camelon			56.003	-3.821
@@ -2037,21 +1878,21 @@ Campbeltown			55.426	-5.608
 Little Chalfont			51.668	-0.570
 Claydon			52.107	1.111
 Hartley Wintney			51.304	-0.900
-Norton		Doncaster	53.633	-1.183
+Norton		Doncaster	53.633	-1.183	+
 Donnington			51.951	-1.721
 Deysbrook			53.433	-2.883
 Ratby			52.650	-1.241
 Wootton			51.174	1.179
-Cowpen			55.127	-1.540
+Cowpen			55.127	-1.540	+
 Harleston			52.403	1.297
 Blidworth			53.098	-1.117
-Sedgefield			54.653	-1.450
+Sedgefield			54.653	-1.450	+
 Cuxton			51.374	0.457
 Long Stratton			52.488	1.235
 Ludgershall			51.256	-1.622
 Irchester			52.281	-0.645
 Alderley Edge			53.304	-2.238
-Winslow			51.943	-0.881
+Winslow			51.943	-0.881	+
 Melbourne		Derbyshire	52.822	-1.425	AU
 Wooburn Green			51.588	-0.679
 Haddenham			51.773	-0.926
@@ -2060,10 +1901,10 @@ Kings Worthy			51.089	-1.298
 Dunvant			51.625	-4.035
 Lesmahagow			55.637	-3.887
 Lakenheath			52.418	0.522
-Cranbrook			51.097	0.536
+Cranbrook			51.097	0.536	+
 Meopham			51.368	0.360
 Easingwold			54.120	-1.194
-Milford on Sea			50.726	-1.590		Milford
+Milford on Sea			50.726	-1.590	+	Milford
 Wootton		Bedford	52.095	-0.535
 Borough Green			51.292	0.305
 Buckhaven			56.171	-3.034
@@ -2073,35 +1914,35 @@ Kessingland			52.420	1.709
 Wheathampstead			51.811	-0.294
 Newent			51.934	-2.408
 Fremington			51.070	-4.137
-Rothesay			55.836	-5.055
+Rothesay			55.836	-5.055	+
 Finedon			52.339	-0.650
 Crawley Down			51.121	-0.077
 Pontycymer			51.611	-3.584
 Cuffley			51.708	-0.112
-Epworth			53.526	-0.824
+Epworth			53.526	-0.824	+
 Upwell			52.602	0.222
 Dalbeattie			54.933	-3.823
-Fitzwilliam			53.633	-1.377
-Culloden			57.487	-4.141
+Fitzwilliam			53.633	-1.377	+
+Culloden			57.487	-4.141	+
 Wimblington			52.509	0.084
 Hebden Bridge			53.741	-2.013
 Bramley			51.327	-1.059
 Wootton		Isle of Wight	50.728	-1.235
-West End		Hampshire	50.927	-1.333
+West End			50.927	-1.333	+
 Saxmundham			52.215	1.488
-Somerton			51.954	-1.276
+Somerton			51.954	-1.276	+
 Aston Clinton			51.800	-0.725
 Crowland			52.676	-0.168
 Wargrave			51.501	-0.866
 New Tredegar			51.721	-3.241
 Stoke Poges			51.544	-0.589
-Newport-on-Tay			56.439	-2.937		Newport
+Newport-on-Tay			56.439	-2.937	+	Newport
 Steeton			53.883	-1.950
 Windlesham			51.365	-0.655
 Lockerbie			55.123	-3.356
 Thornliebank			55.805	-4.317
-Stanmore			51.617	-0.317
-Kennington			51.167	0.885
+Stanmore			51.617	-0.317	+
+Kennington			51.167	0.885	+
 Loudwater			51.611	-0.702
 Glanamman			51.800	-3.933
 Boroughbridge			54.090	-1.401
@@ -2114,11 +1955,11 @@ Daresbury			53.342	-2.635
 Bromyard			52.190	-2.509
 Bawtry			53.431	-1.019
 Bramley		Surrey	51.195	-0.559
-Burton			53.267	-0.567
+Burton			53.267	-0.567	+
 Wooburn			51.579	-0.693
-Moira			54.480	-6.228
+Moira			54.480	-6.228	+
 Maghera			54.844	-6.671
-West Bay			50.711	-2.761
+West Bay			50.711	-2.761	+
 Waddington			53.167	-0.533
 Goring			51.523	-1.133
 Church			53.752	-2.391
@@ -2129,7 +1970,6 @@ Lennoxtown			55.973	-4.200
 Stokenchurch			51.658	-0.897
 Wadhurst			51.062	0.339
 Gunnislake			50.524	-4.213
-Toxteth			53.391	-2.971
 Tumble			51.784	-4.110
 Bar Hill			52.249	0.029
 Cricklade			51.641	-1.857
@@ -2141,11 +1981,9 @@ Chudleigh			50.605	-3.600
 Newton Stewart			54.958	-4.483
 Chirk			52.936	-3.057
 Blaenau-Ffestiniog			52.995	-3.937
-Culverstone Green			51.341	0.347
-Banff			57.665	-2.530
-Barbican			51.520	-0.094
+Banff			57.665	-2.530	+
 Brookmans Park			51.720	-0.202
-Kennington		Greater London	51.488	-0.106
+Kennington		Greater London	51.488	-0.106	+
 Kilmacolm			55.895	-4.626
 Pulborough			50.958	-0.513
 Dickens Heath			52.386	-1.839
@@ -2156,12 +1994,11 @@ Ingoldmells			53.194	0.334
 Stalham			52.771	1.518
 Chipping Ongar			51.704	0.245
 Hawkhurst			51.048	0.511
-Abbey			51.540	0.078
 Keele			53.004	-2.287
 Elmswell			52.236	0.912
 Hatfield Peverel			51.776	0.595
 Milton of Campsie			55.961	-4.165
-Bakewell			53.213	-1.675
+Bakewell			53.213	-1.675	+
 Mytholmroyd			53.731	-1.983
 Hamble-le-Rice			50.860	-1.324		Hamble
 Invergordon			57.689	-4.167
@@ -2173,15 +2010,15 @@ Pinchbeck			52.813	-0.163
 Eaton Bray			51.877	-0.592
 Parbold			53.591	-2.770
 Rothley			52.709	-1.137
-Madeley			53.000	-2.333
+Madeley			53.000	-2.333	+
 Lydd			50.951	0.907
-Marsden			53.600	-1.917
+Marsden			53.600	-1.917	+
 Bowburn			54.739	-1.525
 Sutton Bridge			52.770	0.185
 South Cave			53.770	-0.601
 Old Basing			51.267	-1.033
 Conwy			53.281	-3.830
-Hillsborough			54.463	-6.077
+Hillsborough			54.463	-6.077	+
 Gnosall			52.786	-2.255
 Earls Colne			51.927	0.701
 Silver End			51.847	0.624
@@ -2191,7 +2028,7 @@ Jedburgh			55.480	-2.552
 Branston			53.195	-0.475
 Marston Moretaine			52.064	-0.549
 Tenbury Wells			52.311	-2.596		Tenbury
-Whitwell			53.283	-1.217
+Whitwell			53.283	-1.217	+
 Girton			52.233	0.083
 Blackmoorfoot			53.614	-1.856
 Linthwaite			53.624	-1.850
@@ -2200,14 +2037,14 @@ Kemnay			57.236	-2.444
 Theydon Bois			51.674	0.098
 Warboys			52.404	-0.079
 Heckington			52.982	-0.299
-Eglinton			55.017	-7.183
+Eglinton			55.017	-7.183	+
 Deanshanger			52.050	-0.887
-Sutton		Cambridgeshire	52.388	0.119
-Holt			52.906	1.089
+Sutton		Cambridgeshire	52.388	0.119	+
+Holt			52.906	1.089	+
 Cowbridge			51.460	-3.442
 Pangbourne			51.484	-1.085
 Nash Mills			51.724	-0.447
-Barton under Needwood			52.763	-1.724		Barton
+Barton under Needwood			52.763	-1.724	+	Barton
 Aylesham			51.225	1.202
 Stoney Stanton			52.548	-1.279
 Haltwhistle			54.971	-2.457
@@ -2221,7 +2058,7 @@ Burton Joyce			52.988	-1.034
 Llanbradach			51.606	-3.230
 Burnopfield			54.906	-1.725
 Addingham			53.945	-1.884
-Kingsbury			52.561	-1.679
+Kingsbury			52.561	-1.679	+
 Cosby			52.551	-1.194
 Horrabridge			50.508	-4.100
 Newick			50.975	0.016
@@ -2256,9 +2093,8 @@ Llanfairfechan			53.258	-3.974
 Pewsey			51.339	-1.765
 Ahoghill			54.867	-6.367
 Buckfastleigh			50.481	-3.779
-Stamperland			55.795	-4.273
 Yelverton			50.493	-4.084
-Topsham			50.686	-3.467
+Topsham			50.686	-3.467	+
 Metheringham			53.140	-0.404
 Sheerwater			51.336	-0.534
 Kegworth			52.835	-1.280
@@ -2266,8 +2102,8 @@ Spixworth			52.685	1.320
 Watchet			51.182	-3.331
 Eyemouth			55.871	-2.090
 Kilbarchan			55.836	-4.554
-Wilton			51.079	-1.862
-Banks			53.683	-2.917
+Wilton			51.079	-1.862	+
+Banks			53.683	-2.917	+
 Hadston			55.294	-1.604
 Puckeridge			51.890	0.013
 Penyffordd			53.148	-3.046
@@ -2279,12 +2115,12 @@ Aberfan			51.689	-3.342
 Kirton			52.928	-0.060
 Lanchester			54.821	-1.743
 Alvechurch			52.352	-1.965
-Hinton			51.490	-2.385
+Hinton			51.490	-2.385	+
 Stamford Bridge			53.989	-0.915
 Finningley			53.487	-0.991
 Somersham			52.383	0.000
 Coxhoe			54.715	-1.504
-Woodstock			51.849	-1.351
+Woodstock			51.849	-1.351	+
 Bilsthorpe			53.140	-1.034
 Willingham		Lincolnshire	53.350	-0.683
 Nether Poppleton			53.988	-1.151
@@ -2294,7 +2130,7 @@ Cuckfield			51.011	-0.141
 Cults			57.117	-2.167
 Jersey Farm			51.770	-0.296
 Messingham			53.528	-0.654
-Hinton		West Northamptonshire	52.168	-1.218
+Hinton		West Northamptonshire	52.168	-1.218	+
 Moreton in Marsh			51.990	-1.703
 Wollaston			52.258	-0.670
 Chapel Saint Leonards			53.217	0.317
@@ -2317,14 +2153,14 @@ Anstruther			56.223	-2.703
 Colden Common			50.995	-1.311
 Fishguard			51.994	-4.976
 Martham			52.705	1.636
-Overton			51.244	-1.262
+Overton			51.244	-1.262	+
 Takeley			51.871	0.266
-Belmont		Herefordshire	52.043	-2.742
+Belmont			52.043	-2.742	+
 Bramhope			53.885	-1.616
 Glemsford			52.104	0.669
 Fortuneswell			50.560	-2.442
 New Buildings			54.960	-7.356
-Menai Bridge			53.228	-4.169		Menai
+Menai Bridge			53.228	-4.169	+	Menai
 Bloxham			52.020	-1.373
 Exminster			50.681	-3.497
 Burtonwood			53.429	-2.659
@@ -2335,9 +2171,9 @@ Saint Asaph			53.258	-3.445
 Kirkcudbright			54.838	-4.049
 Bottesford			52.941	-0.801
 Marston			51.781	-1.245
-Ashburton			50.516	-3.756
+Ashburton			50.516	-3.756	+
 Dungiven			54.933	-6.917
-Prestbury			53.283	-2.150
+Prestbury			53.283	-2.150	+
 Saintfield			54.460	-5.831
 Llanrwst			53.140	-3.795
 Outwell			52.609	0.233
@@ -2349,8 +2185,7 @@ Westerham			51.266	0.069
 Terrington St Clement			52.758	0.297		Terrington
 How Wood			51.719	-0.351
 Bourton on the Water			51.886	-1.755
-Heaton Chapel			53.430	-2.175
-Arundel			50.854	-0.554
+Arundel			50.854	-0.554	+
 Pegswood			55.179	-1.645
 Askam in Furness			54.187	-3.205		Askam
 New Marske			54.578	-1.042
@@ -2373,13 +2208,12 @@ Castle Cary			51.090	-2.514
 Oldmeldrum			57.335	-2.320
 Cambusbarron			56.109	-3.968
 Endon			53.077	-2.113
-Busby			55.780	-4.277
+Busby			55.780	-4.277	+
 Caol			56.837	-5.101
 West Bergholt			51.912	0.850
 Amlwch			53.410	-4.347
 Perranporth			50.344	-5.156
 Hallglen			55.986	-3.785
-Old Woking			51.302	-0.542
 Maddiston			55.974	-3.699
 Treeton			53.386	-1.352
 Ashurst			50.932	-0.324
@@ -2398,26 +2232,25 @@ Pevensey			50.820	0.340
 Aviemore			57.196	-3.826
 Eaglesham			55.741	-4.275
 North Petherton			51.092	-3.015
-Sherburn			54.776	-1.505
+Sherburn			54.776	-1.505	+
 Chipstead			51.315	-0.167
 Boxgrove			50.859	-0.714
 Highley			52.449	-2.383
 Hunmanby			54.180	-0.320
 Tandragee			54.355	-6.414
-Callander			56.244	-4.216
-Compton			51.212	-0.783
+Callander			56.244	-4.216	+
 Caddington			51.866	-0.457
-Gretna			54.994	-3.066
+Gretna			54.994	-3.066	+
 Ivington			52.205	-2.773
 West Calder			55.852	-3.570
 Tywyn			52.586	-4.093
 Chopwell			54.918	-1.820
-Langford			52.055	-0.272
+Langford			52.055	-0.272	+
 Ruabon			52.988	-3.039
 Hoveton			52.715	1.411
 Penparcau			52.403	-4.074
 Swillington			53.768	-1.417
-Iwade			51.378	0.729
+Iwade			51.378	0.729	+
 Framlingham			52.221	1.342
 Cholsey			51.573	-1.154
 Congresbury			51.371	-2.810
@@ -2429,8 +2262,8 @@ Trafford Park			53.469	-2.312
 Porthleven			50.086	-5.315
 Briston			52.854	1.059
 Birdwell			53.514	-1.479
-Marshfield			51.534	-3.073
-Leslie			56.200	-3.217
+Marshfield			51.534	-3.073	+
+Leslie			56.200	-3.217	+
 Appleby-in-Westmorland			54.577	-2.490		Appleby
 Bream			51.748	-2.577
 Denby Dale			53.572	-1.659
@@ -2438,20 +2271,18 @@ Charvil			51.476	-0.886
 Carronshore			56.031	-3.783
 Innerleithen			55.619	-3.063
 Newtonhill			57.033	-2.150
-Blackwell			53.117	-1.333
+Blackwell			53.117	-1.333	+
 Llanharry			51.514	-3.432
 Collingham			53.912	-1.412
-St Mary's Bay			51.010	0.977
-Eton			51.488	-0.609
-Ditton Hill			51.379	-0.313
+St Mary's Bay			51.010	0.977	+
+Eton			51.488	-0.609	+
 Leysdown-on-Sea			51.397	0.922		Leysdown
 Rendlesham			52.127	1.415
 Long Lawford			52.382	-1.307
 Choppington			55.150	-1.603
 Chesham Bois			51.708	-0.614
 Cleland			55.802	-3.914
-Longtown			55.009	-2.967
-New Greens			51.772	-0.340
+Longtown			55.009	-2.967	+
 Steynton			51.729	-5.017
 Welham Green			51.735	-0.221
 Virginia Water			51.403	-0.567
@@ -2459,12 +2290,12 @@ Seghill			55.062	-1.550
 Dunnington			53.950	-0.250
 Bruton			51.112	-2.453
 Porthmadog			52.929	-4.131
-Blackburn		Aberdeenshire	57.204	-2.288
+Blackburn		Aberdeenshire	57.204	-2.288	+
 Newmilns			55.608	-4.324
 Great Glen			52.575	-1.035
 Barlborough			53.288	-1.288
 Thorngumbald			53.721	-0.172
-Lampeter			52.113	-4.080
+Lampeter			52.113	-4.080	+
 Chickerell			50.624	-2.503
 Trimdon			54.699	-1.429
 Beaminster			50.809	-2.739
@@ -2472,7 +2303,7 @@ Upper Langwith			53.229	-1.207
 Thurston			52.252	0.807
 Cheddleton			53.069	-2.042
 Corbridge			54.974	-2.018
-Capel Saint Mary			52.004	1.045		Capel
+Capel Saint Mary			52.004	1.045	+	Capel
 Healing			53.581	-0.162
 Ivinghoe			51.836	-0.630
 Haddenham		Cambridgeshire	52.358	0.148
@@ -2517,7 +2348,6 @@ Hadlow			51.224	0.339
 Alderholt			50.912	-1.831
 New Cumnock			55.396	-4.185
 Chartham			51.256	1.018
-Cranham			51.566	0.266
 Newtownhamilton			54.191	-6.576
 Chobham			51.348	-0.606
 Usk			51.703	-2.903
@@ -2528,11 +2358,11 @@ Charlbury			51.873	-1.482
 Builth Wells			52.149	-3.405		Builth
 Castlederg			54.707	-7.593
 Barrow upon Humber			53.675	-0.381		Barrow
-Saint Agnes			50.313	-5.205
+Saint Agnes			50.313	-5.205	+
 Adderbury			52.017	-1.312
 Llandybie			51.820	-4.007
-Willaston			53.295	-2.997
-Kincardine			56.069	-3.720
+Willaston			53.295	-2.997	+
+Kincardine			56.069	-3.720	+
 Ormesby St Margaret			52.675	1.688
 Donington			52.905	-0.205
 Over		Cheshire West and Chester	53.183	-2.550
@@ -2552,7 +2382,7 @@ Mundesley			52.878	1.430
 Kirkbymoorside			54.270	-0.932
 Bagillt			53.265	-3.166
 Dollar			56.162	-3.671
-Plains			55.880	-3.923
+Plains			55.880	-3.923	+
 Clutton			51.329	-2.543
 Cwm			51.740	-3.180
 Downton			50.994	-1.751
@@ -2563,7 +2393,7 @@ Mintlaw			57.524	-2.001
 Lingwood			52.621	1.486
 Astwood Bank			52.260	-1.938
 Denholme			53.802	-1.895
-Fordham			52.311	0.391
+Fordham			52.311	0.391	+
 Cleobury Mortimer			52.379	-2.482
 Great Leighs			51.828	0.506
 Weedon Bec			52.230	-1.084		Weedon
@@ -2573,16 +2403,16 @@ Bugbrooke			52.210	-1.013
 Dolgellau			52.742	-3.886
 Combe Martin			51.199	-4.023
 Teynham			51.330	0.805
-Mere			51.089	-2.267
+Mere			51.089	-2.267	+
 Swanmore			50.944	-1.180
 Duns			55.777	-2.346
 Buckden			52.294	-0.249
-Redlynch			51.099	-2.427
+Redlynch			51.099	-2.427	+
 Nutfield			51.245	-0.143
 Bargeddie			55.854	-4.078
-Dundonald		South Ayrshire	55.579	-4.595
+Dundonald		South Ayrshire	55.579	-4.595	+
 Laurieston			55.996	-3.748
-Colyton			50.740	-3.070
+Colyton			50.740	-3.070	+
 Isle Of Mull			56.447	-5.774
 Milltimber			57.104	-2.241
 Lostwithiel			50.408	-4.670
@@ -2591,7 +2421,7 @@ Eccleshall			52.858	-2.250
 Aboyne			57.075	-2.780
 Tuxford			53.230	-0.893
 Williton			51.162	-3.322
-Holsworthy			50.812	-4.354
+Holsworthy			50.812	-4.354	+
 Cowie			56.080	-3.868
 Fenstanton			52.299	-0.067
 Kings Hill			51.274	0.402
@@ -2609,7 +2439,7 @@ Muir of Ord			57.520	-4.459
 Stocksfield			54.940	-1.904
 Brewood			52.677	-2.174
 Tarporley			53.159	-2.669
-Kempsey			52.139	-2.218
+Kempsey			52.139	-2.218	+
 Barlestone			52.647	-1.370
 Little Amwell			51.783	-0.033
 Badsey			52.088	-1.899
@@ -2629,7 +2459,7 @@ North Collingham			53.150	-0.750
 Etwall			52.884	-1.600
 Gullane			56.037	-2.828
 Snettisham			52.879	0.501
-Stratton			51.734	-1.980
+Stratton			51.734	-1.980	+
 Saughall			53.226	-2.956
 Farnsfield			53.102	-1.033
 Colerne			51.438	-2.263
@@ -2645,43 +2475,42 @@ Elstead			51.185	-0.705
 Dormansland			51.160	0.006
 Moffat			55.335	-3.441
 Yarnton			51.804	-1.311
-Petworth			50.987	-0.610
-Broadway			52.038	-1.861
-Redding			55.989	-3.732
-Willaston		Cheshire East	53.067	-2.483
+Petworth			50.987	-0.610	+
+Broadway			52.038	-1.861	+
+Redding			55.989	-3.732	+
+Willaston		Cheshire East	53.067	-2.483	+
 Thaxted			51.953	0.345
 Penmaenmawr			53.267	-3.933
 Gilfach Goch			51.592	-3.473
 Carron			56.026	-3.793
 Crossgates			56.084	-3.377
-Ambleside			54.433	-2.962
+Ambleside			54.433	-2.962	+
 Westcott			51.224	-0.372
 Portaferry			54.381	-5.546
 Barmouth			52.724	-4.057
 Balmedie			57.251	-2.062
-Roche			50.408	-4.834
-Rostrevor			54.100	-6.200
+Roche			50.408	-4.834	+
+Rostrevor			54.100	-6.200	+
 Carfin			55.805	-3.961
 Newmacher			57.267	-2.183
 Farndon			53.050	-0.850
 Headcorn			51.170	0.624
 Timsbury			51.324	-2.479
-Belton			53.550	-0.817
+Belton			53.550	-0.817	+
 Wolsingham			54.731	-1.883
 Cullybackey			54.888	-6.358
 Cornforth			54.703	-1.519
 Barnwood			51.864	-2.201
-Melrose			55.600	-2.728
+Melrose			55.600	-2.728	+
 Minchinhampton			51.707	-2.185
-Walton			53.223	-1.461
 Winchburgh			55.958	-3.465
 Castlewellan			54.257	-5.944
-Oakley			52.169	-0.526
+Oakley			52.169	-0.526	+
 Eastry			51.246	1.308
-Renton			55.972	-4.584
+Renton			55.972	-4.584	+
 Stromness			58.965	-3.296
 Caistor			53.497	-0.315
-Colwich			52.788	-1.982
+Colwich			52.788	-1.982	+
 East Peckham			51.212	0.386
 Hemingbrough			53.769	-0.977
 Market Lavington			51.288	-1.977
@@ -2694,17 +2523,16 @@ Great Houghton			53.554	-1.350
 Shieldhill			55.973	-3.768
 Lechlade			51.694	-1.691
 Sutton Courtenay			51.641	-1.277
-Marden			51.175	0.489
+Marden			51.175	0.489	+
 Highcoems			51.339	-1.376
 Swavesey			52.302	-0.005
 Galgate			53.994	-2.792
-Moira		Leicestershire	52.737	-1.535
+Moira		Leicestershire	52.737	-1.535	+
 Thornley			54.750	-1.433
 Stilton			52.488	-0.289
 Aspatria			54.766	-3.328
-Hollingworth			53.463	-1.991
 Asfordby			52.763	-0.959
-Greenfield			53.283	-3.217
+Greenfield			53.283	-3.217	+
 North Wootton			52.783	0.433
 Sapcote			52.537	-1.279
 Caldercruix			55.889	-3.887
@@ -2720,14 +2548,13 @@ Markinch			56.202	-3.135
 Sway			50.787	-1.603
 Grayshott			51.111	-0.751
 Alyth			56.622	-3.230
-Burton upon Stather			53.649	-0.685		Burton
-Greenhill		Falkirk	55.992	-3.891
+Burton upon Stather			53.649	-0.685	+	Burton
 Dunchurch			52.338	-1.291
 Ashington		West Sussex	50.933	-0.391
 Cliffe			51.462	0.498
 Middlestown			53.651	-1.598
 Kelvedon Hatch			51.667	0.268
-Oakley		Bournemouth, Christchurch and Poole Council	50.784	-1.968
+Oakley		Bournemouth, Christchurch and Poole Council	50.784	-1.968	+
 Taplow			51.533	-0.687
 Stalbridge			50.958	-2.375
 Wateringbury			51.255	0.423
@@ -2743,7 +2570,7 @@ Scotby			54.890	-2.875
 Ixworth			52.299	0.834
 Pucklechurch			51.486	-2.434
 Machen			51.596	-3.142
-Valley			53.285	-4.566
+Valley			53.285	-4.566	+
 Lark Hill			51.200	-1.817
 Maulden			52.031	-0.470
 Newport		Essex	51.984	0.214	GB
@@ -2753,21 +2580,20 @@ Polbeth			55.861	-3.549
 Kingston Bagpuize			51.681	-1.420
 Price Town			51.618	-3.537
 Wittering			52.607	-0.440
-Lyndhurst			50.873	-1.577
+Lyndhurst			50.873	-1.577	+
 Comberton			52.187	0.019
 Aldeburgh			52.155	1.602
 Partridge Green			50.959	-0.308
 Witton Gilbert			54.806	-1.637
 Watton at Stone			51.858	-0.114		Watton
-Seaview			50.720	-1.112
+Seaview			50.720	-1.112	+
 Camelford			50.622	-4.680
 Long Crendon			51.773	-0.997
 Arnside			54.202	-2.834
-Biggar			55.623	-3.525
+Biggar			55.623	-3.525	+
 Rothbury			55.311	-1.908
 Fishbourne			50.836	-0.821
 Edgworth			53.646	-2.394
-Gillmoss			53.461	-2.895
 Insch			57.343	-2.613
 Reepham			52.763	1.111
 Acle			52.637	1.548
@@ -2777,7 +2603,7 @@ West Rainton			54.817	-1.500
 Mattishall			52.659	1.032
 Keyingham			53.710	-0.113
 Roade			52.158	-0.897
-Compton		Hampshire	51.024	-1.337
+Compton			51.024	-1.337	+
 Ballypatrick			55.181	-6.150
 Coltishall			52.728	1.367
 Inverbervie			56.845	-2.280
@@ -2786,7 +2612,7 @@ Tarvin			53.197	-2.765
 Queniborough			52.706	-1.047
 Warton			54.147	-2.764
 Harlington			51.963	-0.492
-Padstow			50.539	-4.937
+Padstow			50.539	-4.937	+
 Longstanton			52.281	0.046
 Alford		Aberdeenshire	57.233	-2.703
 Glenmavis			55.889	-3.987
@@ -2798,7 +2624,7 @@ Brinscall			53.689	-2.572
 Y Felinheli			53.187	-4.205
 Leeswood			53.133	-3.095
 High Valleyfield			56.064	-3.599
-Oakley		Fife	56.084	-3.563
+Oakley		Fife	56.084	-3.563	+
 Romney Marsh			51.023	0.915
 Rossett			53.109	-2.945
 Elsenham			51.914	0.229
@@ -2806,7 +2632,7 @@ Credenhill			52.084	-2.808
 Wanborough			51.543	-1.698
 Scholes			53.823	-1.428
 West Malling			51.293	0.409
-Narberth			51.798	-4.743
+Narberth			51.798	-4.743	+
 Castledawson			54.777	-6.562
 Gilwern			51.825	-3.094
 Emneth			52.642	0.209
@@ -2814,7 +2640,7 @@ Betws			51.569	-3.588
 Gunness			53.591	-0.728
 Llwynypia			51.633	-3.450
 East Bergholt			51.978	1.018
-Saint Stephen			50.345	-4.900
+Saint Stephen			50.345	-4.900	+
 Langholm			55.151	-2.999
 Forth			55.765	-3.689
 Bay Horse			53.969	-2.776
@@ -2839,7 +2665,7 @@ Catrine			55.504	-4.330
 Debenham			52.224	1.182
 Eye		Suffolk	52.321	1.146
 Bishopsteignton			50.552	-3.539
-Saint Dennis			50.383	-4.883
+Saint Dennis			50.383	-4.883	+
 Glapwell			53.189	-1.283
 Smalley			52.999	-1.395
 Leuchars			56.382	-2.883
@@ -2853,7 +2679,7 @@ Little Dunmow			51.861	0.415
 Luddenden Foot			53.719	-1.946
 Patna		East Ayrshire	55.364	-4.506	IN
 Horam			50.935	0.244
-Watlington			51.643	-1.004
+Watlington			51.643	-1.004	+
 Northorpe			53.463	-0.653
 Leyburn			54.310	-1.830
 Severn Beach			51.560	-2.663
@@ -2865,20 +2691,20 @@ Wilstead			52.081	-0.449
 Reepham		Lincolnshire	53.233	-0.433
 Sedbergh			54.321	-2.525
 Winterbourne			51.446	-1.347
-Wells-next-the-Sea			52.952	0.851		Wells
+Wells-next-the-Sea			52.952	0.851	+	Wells
 Bere Alston			50.482	-4.190
-Newington			51.352	0.668
+Newington			51.352	0.668	+
 Appledore			51.050	-4.200
 Aston-on-Trent			52.862	-1.386
 Great Corby			54.882	-2.825
-Hermitage			51.455	-1.268
+Hermitage			51.455	-1.268	+
 Tycroes			51.778	-4.020
 Wickham Market			52.153	1.363
 Farnborough		Warwickshire	52.143	-1.369
 Haxey			53.489	-0.840
-Ilchester			51.006	-2.680
+Ilchester			51.006	-2.680	+
 Thurlby			52.739	-0.379
-Hingham			52.580	0.984
+Hingham			52.580	0.984	+
 Coates			51.708	-2.034
 Harbury			52.235	-1.457
 Westoning			51.981	-0.497
@@ -2886,14 +2712,14 @@ Ipplepen			50.489	-3.639
 East Harling			52.438	0.934
 Tow Law			54.745	-1.814
 Fleet		Lincolnshire	52.793	0.059
-Sandford			51.332	-2.831
+Sandford			51.332	-2.831	+
 Fowey			50.336	-4.639
 Cardross			55.962	-4.653
 Gartcosh			55.888	-4.082
 Leconfield			53.877	-0.457
 Edenfield			53.667	-2.305
 Lundin Links			56.214	-2.952
-Seven Sisters		Neath Port Talbot	51.767	-3.717
+Seven Sisters			51.767	-3.717
 Auchtermuchty			56.292	-3.234
 High Etherley			54.654	-1.744
 Mevagissey			50.273	-4.792
@@ -2920,22 +2746,22 @@ Stanford in the Vale			51.640	-1.507
 Keelby			53.576	-0.247
 Chiseldon			51.516	-1.732
 Mossblown			55.489	-4.528
-Smithton			57.480	-4.151
+Smithton			57.480	-4.151	+
 Manea			52.485	0.179
 Grimston			52.773	0.548
-Whittington			52.674	-1.761
+Whittington			52.674	-1.761	+
 Cromford			53.108	-1.560
 Rickinghall			52.336	0.993
 Kirkconnel			55.386	-3.998
 Resolven			51.712	-3.697
-Longtown		Herefordshire	51.950	-2.983
+Longtown		Herefordshire	51.950	-2.983	+
 Crickhowell			51.860	-3.138
 Hightown			53.525	-3.062
 Rathfriland			54.250	-6.167
 Chilcompton			51.264	-2.505
 Little Eaton			52.970	-1.460
-Newburgh			56.351	-3.236
-Wickham			50.899	-1.188
+Newburgh			56.351	-3.236	+
+Wickham			50.899	-1.188	+
 Axbridge			51.285	-2.821
 Camblesforth			53.727	-1.020
 Halton		Lancashire	54.079	-2.758
@@ -2945,26 +2771,26 @@ Robertsbridge			50.986	0.473
 Billinghay			53.080	-0.277
 Stow on the Wold			51.930	-1.724
 Bishops Lydeard			51.059	-3.188
-Ormiston			55.913	-2.940
+Ormiston			55.913	-2.940	+
 Berkeley		Gloucestershire	51.691	-2.459	US
 Mobberley			53.317	-2.317
 Catterall			53.880	-2.765
 Eton Wick			51.497	-0.634
-Clare			52.079	0.582
+Clare			52.079	0.582	+
 Burgh le Marsh			53.162	0.245
 Uffculme			50.906	-3.327
-Hatton			52.300	-1.633
+Hatton			52.300	-1.633	+
 Rosewell			55.851	-3.136
 Rode Heath			53.114	-2.292
 Stone		Buckinghamshire	51.802	-0.870
 Hathersage			53.330	-1.654
 Long Bennington			52.993	-0.758
-Rayne			51.867	0.583
+Rayne			51.867	0.583	+
 Langho			53.802	-2.451
 Kineton			52.156	-1.511
 Alresford			51.854	1.002
 Goostrey			53.227	-2.339
-Southgate		City and County of Swansea	51.569	-4.090
+Southgate		City and County of Swansea	51.569	-4.090	+
 Stoke-sub-Hamdon			50.954	-2.750
 Great Barford			52.158	-0.352
 Southowram			53.710	-1.832
@@ -2987,7 +2813,7 @@ Hapton			53.783	-2.317
 Merriott			50.913	-2.795
 Radley			51.687	-1.240
 Donaghcloney			54.419	-6.258
-Bala			52.911	-3.597
+Bala			52.911	-3.597	+
 Hibaldstow			53.511	-0.521
 Sleights			54.455	-0.665
 East Wemyss			56.160	-3.064
@@ -3000,8 +2826,8 @@ Wheaton Aston			52.711	-2.221
 Aberfeldy			56.622	-3.867
 Strathblane			55.986	-4.307
 Seahouses			55.581	-1.655
-Wickham		West Berkshire	51.443	-1.432
-St Just			50.124	-5.681
+Wickham		West Berkshire	51.443	-1.432	+
+St Just			50.124	-5.681	+
 Banwell			51.329	-2.869
 Mullion			50.027	-5.242
 Rudgwick			51.087	-0.452
@@ -3012,9 +2838,9 @@ Tattenhall			53.122	-2.767
 Lyminge			51.130	1.089
 Stanwick			52.332	-0.563
 Fontwell			50.855	-0.648
-Johnston			51.756	-4.997
+Johnston			51.756	-4.997	+
 Campsall			53.619	-1.180
-Hayfield			53.379	-1.945
+Hayfield			53.379	-1.945	+
 Bredon			52.030	-2.117
 Pen-clawdd			51.640	-4.099
 Pool			53.900	-1.617
@@ -3043,8 +2869,7 @@ Milnathort			56.227	-3.419
 Salcombe			50.237	-3.769
 Silverstone			52.092	-1.026
 Probus			50.293	-4.954
-Blackwood		South Lanarkshire	55.667	-3.917
-Cheadle Heath			53.402	-2.191
+Blackwood		South Lanarkshire	55.667	-3.917	+
 Comrie			56.369	-3.979
 New Denham			51.554	-0.489
 Sarratt			51.685	-0.494
@@ -3056,26 +2881,24 @@ Ditchingham			52.467	1.444
 Lydbrook			51.838	-2.578
 Bishop's Castle			52.492	-3.002
 Windygates			56.195	-3.053
-Walton		Liverpool	53.449	-2.966
 Crick			52.348	-1.137
 Donisthorpe			52.724	-1.538
-Findon			50.868	-0.407
-Burgh Heath			51.306	-0.222
+Findon			50.868	-0.407	+
 Newcastle Emlyn			52.041	-4.467
 Bradninch			50.825	-3.425
 Hardwick Village			53.274	-1.043
-Hartwell			52.146	-0.854
+Hartwell			52.146	-0.854	+
 Lynemouth			55.213	-1.542
 Pontesbury			52.648	-2.890
 Oxenhope			53.812	-1.952
 Ashwell			52.039	-0.154
-Coldstream			55.651	-2.253
+Coldstream			55.651	-2.253	+
 Rhu			56.017	-4.767
 Hathern			52.795	-1.256
 Wilberfoss			53.949	-0.889
 Llansantffraid Glan Conwy			53.267	-3.800		Llansantffraid
 Misterton			53.445	-0.850
-Upton upon Severn			52.063	-2.218		Upton
+Upton upon Severn			52.063	-2.218	+	Upton
 Balfron			56.068	-4.336
 Shipdham			52.629	0.886
 Northleach			51.830	-1.837
@@ -3085,7 +2908,7 @@ Eastriggs			54.986	-3.181
 Haverigg			54.200	-3.293
 Kedington			52.093	0.487
 Ruardean			51.855	-2.551
-Brompton			54.360	-1.424
+Brompton			54.360	-1.424	+
 Grimston		Leicestershire	52.790	-0.987
 Halling			51.351	0.445
 Ingrave			51.604	0.341
@@ -3097,7 +2920,6 @@ Great Yeldham			52.013	0.565
 Llanberis			53.118	-4.129
 Kirkby Lonsdale			54.203	-2.598
 North Sunderland			55.577	-1.664
-Town Row			51.053	0.232
 Bilsdale			54.374	-1.119
 Charing			51.211	0.795
 Hale		Borough of Halton	53.333	-2.800
@@ -3111,7 +2933,7 @@ Mundford			52.509	0.650
 Shilbottle			55.371	-1.688
 Warton		Lancashire	53.750	-2.893
 Buxted			50.990	0.134
-Greenfield		Central Bedfordshire	52.003	-0.466
+Greenfield		Central Bedfordshire	52.003	-0.466	+
 Stretham			52.347	0.219
 Rhayader			52.302	-3.511
 Mickle Trafford			53.221	-2.832
@@ -3138,7 +2960,7 @@ Silsoe			52.009	-0.425
 Sudbrooke			53.267	-0.450
 Northiam			50.994	0.600
 Meldreth			52.094	0.008
-Earlston			55.639	-2.675
+Earlston			55.639	-2.675	+
 Connor			54.800	-6.200
 Mayford			51.296	-0.575
 Walberton			50.845	-0.620
@@ -3152,7 +2974,7 @@ Wragby			53.283	-0.300
 Catcliffe			53.393	-1.362
 Irvinestown			54.467	-7.633
 Gosberton			52.869	-0.161
-Silkstone			53.548	-1.564
+Silkstone			53.548	-1.564	+
 Lympstone			50.648	-3.432
 Harlech			52.859	-4.108
 Painswick			51.786	-2.196
@@ -3162,17 +2984,17 @@ Annalong			54.108	-5.900
 Doune			56.190	-4.053
 Lower Kingswood			51.270	-0.212
 Thornton Dale			54.235	-0.720
-Holt		Wiltshire	51.356	-2.197
+Holt		Wiltshire	51.356	-2.197	+
 Huncote			52.573	-1.236
 Gargrave			53.984	-2.105
 Seascale			54.398	-3.480
-Southwick			51.297	-2.232
+Southwick			51.297	-2.232	+
 Criccieth			52.921	-4.235
-Meriden		Solihull	52.438	-1.644
+Meriden		Solihull	52.438	-1.644	+
 Woolpit			52.225	0.888
 Wroxall		Isle of Wight	50.616	-1.223
 East Chevington			55.283	-1.583
-Saint Davids			51.881	-5.266
+Saint Davids			51.881	-5.266	+
 Hambleton			53.767	-1.167
 Pattingham			52.589	-2.265
 Woodsetts			53.348	-1.172
@@ -3241,7 +3063,7 @@ Cruden Bay			57.418	-1.853
 Killearn			56.042	-4.368
 Findern			52.870	-1.544
 Crossgar			54.397	-5.761
-St Mary's			49.917	-6.295
+St Mary's			49.917	-6.295	+
 Stainburn			53.933	-1.617
 Whaplode			52.799	-0.036
 Pensilva			50.503	-4.415
@@ -3302,11 +3124,11 @@ Mostyn			53.313	-3.268
 Skinningrove			54.569	-0.899
 Saint Clears			51.820	-4.498
 Wetheral			54.884	-2.833
-Woodbury			50.677	-3.402
+Woodbury			50.677	-3.402	+
 Hockley Heath			52.353	-1.778
 Great Marton			53.812	-3.023
 Crynant			51.729	-3.748
-Stanhope			54.750	-2.017
+Stanhope			54.750	-2.017	+
 Great Barton			52.273	0.767
 Horndon on the Hill			51.524	0.405
 Baschurch			52.788	-2.853
@@ -3319,7 +3141,7 @@ Glandwr			51.928	-4.633
 Leasingham			53.026	-0.426
 Trimsaran			51.720	-4.242
 Ulceby			53.617	-0.333
-Gilford			54.373	-6.361
+Gilford			54.373	-6.361	+
 Three Crosses			51.629	-4.063
 Roydon			51.772	0.040
 Blewbury			51.569	-1.233
@@ -3340,11 +3162,11 @@ Alconbury			52.369	-0.260
 Dobcross			53.556	-2.013
 South Littleton			52.114	-1.890
 Gotham			52.868	-1.206
-Normandy			51.258	-0.675
-Douglas			55.550	-3.850
+Normandy			51.258	-0.675	+
+Douglas			55.550	-3.850	+
 Templecombe			50.999	-2.416
 Haydon Bridge			54.975	-2.247
-Kingsley			53.267	-2.667
+Kingsley			53.267	-2.667	+
 Rake			51.043	-0.858
 Brimscombe			51.720	-2.186
 Mickleton			52.092	-1.766
@@ -3355,7 +3177,7 @@ Ballater			57.050	-3.038
 Skelton		City of York	54.000	-1.133
 Penrhyndeudraeth			52.933	-4.067
 Great Bentley			51.853	1.064
-Muirhead			56.500	-3.067
+Muirhead			56.500	-3.067	+
 Rawcliffe			53.698	-0.963
 Walkern			51.919	-0.128
 Five Oak Green			51.183	0.355
@@ -3378,14 +3200,14 @@ Oakington			52.260	0.068
 Stonesfield			51.851	-1.430
 Tetney			53.492	-0.021
 Hartlebury			52.333	-2.233
-Houghton on the Hill			52.627	-0.995		Houghton
+Houghton on the Hill			52.627	-0.995	+	Houghton
 Burniston			54.324	-0.448
 Kirkby Stephen			54.472	-2.349
 Eythorne			51.197	1.266
 Hemyock			50.912	-3.228
 Hatherleigh			50.821	-4.072
-Fairlight			50.878	0.657
-Danby			54.466	-0.911
+Fairlight			50.878	0.657	+
+Danby			54.466	-0.911	+
 Helmsley			54.246	-1.057
 Whitland			51.819	-4.615
 Braunston			52.290	-1.203
@@ -3400,17 +3222,15 @@ Geddington			52.438	-0.690
 Kelloe			54.719	-1.475
 Woldingham			51.285	-0.034
 Patrington			53.684	-0.013
-Hameldon Hill			53.756	-2.292
 Little Marlow			51.584	-0.740
 Low Ackworth			53.650	-1.323
-Napsbury Park			51.722	-0.313
 Portscatho			50.173	-4.974
 Rotherfield Peppard			51.531	-0.978
 Sandridge			51.781	-0.305
 Ullapool			57.899	-5.160
 Emley			53.614	-1.631
 Great Chesterford			52.064	0.197
-Silverton			50.817	-3.483
+Silverton			50.817	-3.483	+
 Croft		Warrington	53.433	-2.550
 Three Legged Cross			50.850	-1.883
 Ferrybridge			53.711	-1.279
@@ -3420,18 +3240,18 @@ Steventon			51.625	-1.321
 Llandysul			52.042	-4.309
 Dinnington		Newcastle upon Tyne	55.054	-1.675
 Marnhull			50.970	-2.313
-Whittington		Shropshire	52.873	-3.003
+Whittington		Shropshire	52.873	-3.003	+
 Bourton			51.074	-2.328
 Pencaitland			55.907	-2.895
 Manby			53.363	0.097
 Castlerock			55.150	-6.783
 Ditchling			50.921	-0.115
-Acton		Shropshire	52.450	-3.017
+Acton		Shropshire	52.450	-3.017	+
 Bagworth			52.673	-1.343
 Abernethy			56.332	-3.312
 Addiebrownhill			55.843	-3.617
 Kingussie			57.080	-4.052
-Newburgh		Aberdeenshire	57.317	-2.004
+Newburgh		Aberdeenshire	57.317	-2.004	+
 Wrawby			53.567	-0.462
 Guilden Sutton			53.208	-2.830
 Newtownstewart			54.718	-7.379
@@ -3439,25 +3259,25 @@ Pilning			51.563	-2.643
 Sibsey			53.039	0.016
 Stithians			50.189	-5.178
 Ringstead			52.365	-0.555
-Woodford			52.382	-0.581
+Woodford			52.382	-0.581	+
 Ashgill			55.731	-3.930
 Godshill			50.633	-1.255
 Ryhall			52.686	-0.468
 Billington			53.816	-2.424
 Kensworth			51.852	-0.504
 Potterspury			52.083	-0.897
-Cullen			57.690	-2.818
-Stanley		Perth and Kinross	56.485	-3.452
+Cullen			57.690	-2.818	+
+Stanley		Perth and Kinross	56.485	-3.452	+
 Polzeath			50.570	-4.918
 Pontyates			51.752	-4.217
 Sherston			51.572	-2.213
 Govilon			51.819	-3.063
-Shillington			51.993	-0.360
+Shillington			51.993	-0.360	+
 Distington			54.597	-3.539
 Baston			52.713	-0.352
-Mylor Bridge			50.185	-5.080		Mylor
+Mylor Bridge			50.185	-5.080	+	Mylor
 Harrietsham			51.243	0.671
-Marshfield		South Gloucestershire	51.462	-2.320
+Marshfield		South Gloucestershire	51.462	-2.320	+
 Balloch		Highland	57.492	-4.117
 Fairlie			55.756	-4.856
 Four Crosses			52.759	-3.081
@@ -3498,7 +3318,7 @@ Cawood			53.833	-1.130
 Wedmore			51.227	-2.812
 Hackleton			52.188	-0.823
 Thorner			53.861	-1.427
-Byram			53.724	-1.261
+Byram			53.724	-1.261	+
 Lower Broadheath			52.214	-2.277
 Upper Basildon			51.482	-1.141
 Ashton Keynes			51.645	-1.932
@@ -3512,16 +3332,16 @@ Chicksands			52.046	-0.364
 Thorpe le Soken			51.856	1.166
 Castor			52.573	-0.346
 Cherry Burton			53.867	-0.500
-Houghton			52.333	-0.121
+Houghton			52.333	-0.121	+
 Croy			55.961	-4.039
 Dalmellington			55.324	-4.402
 Evanton			57.664	-4.340
-Muirhead		North Lanarkshire	55.898	-4.106
+Muirhead		North Lanarkshire	55.898	-4.106	+
 Stoke Ferry			52.571	0.513
 Wingrave			51.865	-0.742
 Honeybourne			52.095	-1.831
 Capel le Ferne			51.103	1.212
-Burley			50.828	-1.700
+Burley			50.828	-1.700	+
 Staveley		Cumbria	54.377	-2.818
 Heighington		Darlington	54.596	-1.618
 Longhoughton			55.431	-1.617
@@ -3529,9 +3349,9 @@ Sundridge			51.278	0.122
 Claypole			53.031	-0.734
 Sandbank			55.982	-4.950
 Deiniolen			53.148	-4.132
-Churchill			51.343	-2.783
+Churchill			51.343	-2.783	+
 Grundisburgh			52.112	1.246
-Aston		Oxfordshire	51.725	-1.508
+Aston			51.725	-1.508
 Caythorpe			53.017	-0.600
 Fintona			54.500	-7.317
 Nefyn			52.935	-4.522
@@ -3539,8 +3359,8 @@ Nether Stowey			51.151	-3.157
 Wrea Green			53.777	-2.916
 Cranwell			53.037	-0.462
 Garvagh			54.983	-6.667
-Modbury			50.350	-3.887
-Langham			52.692	-0.754
+Modbury			50.350	-3.887	+
+Langham			52.692	-0.754	+
 Flockton			53.630	-1.639
 Sutterton			52.903	-0.092
 Charminster			50.733	-2.450
@@ -3564,25 +3384,25 @@ Charmouth			50.739	-2.901
 Little Hallingbury			51.833	0.182
 Shadwell		City and Borough of Leeds	53.855	-1.473
 Abbots Bromley			52.817	-1.877
-Hurst			51.458	-0.852
+Hurst			51.458	-0.852	+
 Bellsbank			55.313	-4.399
 Macmerry			55.940	-2.905
 Sproatley			53.794	-0.191
 North Cave			53.780	-0.650
 Stockton		Warwickshire	52.272	-1.361	US
 Heath and Reach			51.945	-0.657
-Warkworth			55.350	-1.617
+Warkworth			55.350	-1.617	+
 Harpole			52.242	-0.989
 Upchurch			51.376	0.648
 Moretonhampstead			50.661	-3.765
-Ripley		Surrey	51.299	-0.492
+Ripley		Surrey	51.299	-0.492	+
 Garsington			51.716	-1.161
 Dunkeld			56.566	-3.586
 Newtown St Boswells			55.579	-2.669
 Seafield			55.878	-3.588
 Babworth			53.318	-0.976
 Marazion			50.126	-5.475
-Silverdale			54.167	-2.817
+Silverdale			54.167	-2.817	+
 Appleton Thorn			53.350	-2.545
 Bacton			52.267	1.017
 Cefn Cribwr			51.532	-3.653
@@ -3594,11 +3414,11 @@ Cottingham			52.502	-0.755
 Rosehearty			57.697	-2.113
 Great Gransden			52.185	-0.146
 Heddon on the Wall			54.997	-1.794
-Northborough			52.659	-0.298
+Northborough			52.659	-0.298	+
 Beer			50.700	-3.100
 Burwash			50.998	0.385
 North Duffield			53.826	-0.964
-Buxton		Norfolk	52.753	1.300
+Buxton		Norfolk	52.753	1.300	+
 Houghton Conquest			52.062	-0.478
 Staindrop			54.581	-1.807
 Bushmills			55.205	-6.519
@@ -3610,13 +3430,13 @@ Bere Regis			50.754	-2.216
 Trimdon Grange			54.714	-1.426
 Biddenden			51.115	0.638
 Lavendon			52.173	-0.661
-Wingham			51.272	1.215
+Wingham			51.272	1.215	+
 Butterwick			52.983	0.067
 Sampford Peverell			50.919	-3.381
 Cowfold			50.989	-0.272
 Arne			50.693	-2.040
 Wymeswold			52.805	-1.113
-Ancaster			52.983	-0.536
+Ancaster			52.983	-0.536	+
 Brandesburton			53.911	-0.301
 Boddam			57.471	-1.780
 Brora			58.010	-3.852
@@ -3653,7 +3473,7 @@ Shap			54.531	-2.676
 Rosneath			56.010	-4.802
 Springside			55.615	-4.591
 Waterfoot			55.769	-4.284
-Belford			55.600	-1.833
+Belford			55.600	-1.833	+
 Gronant			53.337	-3.360
 Great Waldingfield			52.055	0.774
 Copplestone			50.811	-3.746
@@ -3672,12 +3492,11 @@ Hunwick			54.688	-1.705
 Colsterworth			52.807	-0.621
 Letterston			51.928	-4.991
 Low Bradley			53.932	-1.996
-Red Scar			53.787	-2.646
 Old Leake			53.031	0.099
 Horton Kirby			51.395	0.245
 East Whitburn			55.869	-3.663
 Freuchie			56.247	-3.159
-Capel			51.149	-0.324
+Capel			51.149	-0.324	+
 Crondall			51.233	-0.863
 East Hanney			51.634	-1.395
 Kircubbin			54.487	-5.534
@@ -3695,15 +3514,15 @@ Rowde			51.363	-2.031
 Cowbit			52.745	-0.130
 Guilsfield			52.696	-3.157
 Inchture			56.446	-3.170
-Logan			55.455	-4.235
+Logan			55.455	-4.235	+
 Townhill			56.089	-3.439
 Benbecula			57.447	-7.343
 Hallow			52.223	-2.255
-Burton on the Wolds			52.786	-1.130		Burton
+Burton on the Wolds			52.786	-1.130	+	Burton
 Sutton Bonington			52.821	-1.250
 Eckington			52.067	-2.117
 Sandwick			60.000	-1.250
-Brooke			52.542	1.371
+Brooke			52.542	1.371	+
 East Rainton			54.825	-1.480
 Porlock			51.209	-3.596
 St. Helens		Isle of Wight	50.697	-1.112	GB
@@ -3723,7 +3542,7 @@ Sherburn Hill			54.773	-1.480
 Caerwent			51.611	-2.769
 Betws-y-Coed			53.094	-3.807
 Frogmore			51.718	-0.335
-Methven			56.417	-3.578
+Methven			56.417	-3.578	+
 Port Bannatyne			55.857	-5.065
 Whitecraig			55.919	-3.042
 Tansley			53.132	-1.519
@@ -3739,10 +3558,10 @@ Stewartby			52.070	-0.515
 Cemaes Bay			53.412	-4.452		Cemaes
 Sherborne St John			51.297	-1.114
 Lidlington			52.042	-0.559
-Burford			51.809	-1.636
+Burford			51.809	-1.636	+
 Methley			53.729	-1.403
-Raglan			51.765	-2.853
-Darrington			53.676	-1.269
+Raglan			51.765	-2.853	+
+Darrington			53.676	-1.269	+
 Latchingdon and Snoreham			51.672	0.726		Latchingdon
 Aberlady			56.009	-2.859
 Allanton		North Lanarkshire	55.799	-3.835
@@ -3760,14 +3579,14 @@ Great Bedwyn			51.380	-1.602
 Middle Rasen			53.387	-0.362
 Whimple			50.766	-3.357
 Ashill			52.604	0.786
-Cawston			52.767	1.167
+Cawston			52.767	1.167	+
 Magheralin			54.467	-6.260
 Owston Ferry			53.494	-0.780		Owston
 Brenchley			51.151	0.398
 High Ongar			51.710	0.262
-Sutton on Trent			53.184	-0.811		Sutton
+Sutton on Trent			53.184	-0.811	+	Sutton
 Annahilt			54.433	-6.000
-Hillside			56.745	-2.474
+Hillside			56.745	-2.474	+
 Shillingstone			50.896	-2.245
 Spofforth			53.954	-1.448
 Boosbeck			54.543	-0.981
@@ -3775,13 +3594,12 @@ Birdham			50.796	-0.831
 Winford			51.383	-2.661
 Blyton			53.444	-0.718
 Niton			50.587	-1.285
-Westwood			51.335	-2.280
+Westwood			51.335	-2.280	+
 Bradfield			51.449	-1.131
 Southery			52.527	0.388
 West Coker			50.919	-2.687
-Dunlop			55.712	-4.536
+Dunlop			55.712	-4.536	+
 East Markham			53.252	-0.894
-Maxwellheugh			55.593	-2.429
 Twechar			55.954	-4.082
 Banham			52.452	1.037
 Foulridge			53.876	-2.169
@@ -3791,7 +3609,6 @@ Witheridge			50.917	-3.704
 Brighstone			50.643	-1.395
 Lynton			51.230	-3.841
 Wenvoe			51.448	-3.264
-Wolvercote			51.784	-1.293
 Bishop Middleham			54.678	-1.488
 Doagh			54.750	-6.083
 New Pitsligo			57.590	-2.195
@@ -3819,22 +3636,22 @@ Drumnadrochit			57.334	-4.480
 Herstmonceux			50.890	0.323
 Tarbert			55.863	-5.416
 Whiteparish			51.010	-1.649
-Stickney			53.089	0.005
-Felton			55.298	-1.711
+Stickney			53.089	0.005	+
+Felton			55.298	-1.711	+
 Chudleigh Knighton			50.585	-3.632
-Mayfield		Staffordshire	53.000	-1.767
+Mayfield		Staffordshire	53.000	-1.767	+
 Long Whatton			52.806	-1.285
 North Elmham			52.746	0.946
 Blindley Heath			51.193	-0.051
 Plumpton Green			50.934	-0.061
 Upper Cumberworth			53.575	-1.693
-Beaumaris			53.263	-4.092
+Beaumaris			53.263	-4.092	+
 Groombridge			51.115	0.183
 Sywell			52.299	-0.797
 Curdworth			52.534	-1.737
 Landrake			50.423	-4.290
 North Newbald			53.817	-0.617
-Barham			51.206	1.157
+Barham			51.206	1.157	+
 Child Okeford			50.914	-2.237
 Rillington			54.158	-0.695
 Dove Holes			53.298	-1.888
@@ -3851,7 +3668,7 @@ Stoke Gabriel			50.403	-3.621
 Acomb			54.992	-2.112
 Eight Ash Green			51.896	0.823
 Alston			54.809	-2.439
-Huntley			51.872	-2.401
+Huntley			51.872	-2.401	+
 Llanfyllin			52.766	-3.272
 Yetminster			50.896	-2.580
 Blockley			52.012	-1.763
@@ -3862,30 +3679,29 @@ Weobley			52.160	-2.875
 Flimwell			51.055	0.445
 Hellaby			53.423	-1.241
 Newtonmore			57.066	-4.121
-Saline			56.114	-3.570
+Saline			56.114	-3.570	+
 Scalloway			60.138	-1.277
 Cold Norton			51.672	0.670
 Beckingham			53.400	-0.833
-Blackheath Westcombe			51.475	0.017
 Churt			51.136	-0.775
 Great Amwell			51.790	-0.017
-Horning			52.705	1.463
+Horning			52.705	1.463	+
 Dickleburgh			52.397	1.185
 Glyncorrwg			51.679	-3.628
-Bow		Devon	50.800	-3.817
-Holmwood			51.180	-0.322
+Bow			50.800	-3.817
+Holmwood			51.180	-0.322	+
 Narborough		Norfolk	52.683	0.583
 Tingewick			51.990	-1.048
 Limpley Stoke			51.345	-2.314
 Longhope			51.867	-2.450
-Marchwiel			53.024	-2.961
+Marchwiel			53.024	-2.961	+
 Wilmcote			52.221	-1.765
 Dunloy			55.011	-6.411
 Wivelsfield Green			50.963	-0.071
 Balintore			57.755	-3.912
-Dundrum			54.258	-5.845
+Dundrum			54.258	-5.845	+
 Great Hanwood			52.683	-2.817
-Holbrook			51.983	1.159
+Holbrook			51.983	1.159	+
 Glenavy			54.592	-6.214
 Stradbroke			52.318	1.273
 South Wingfield			53.096	-1.440
@@ -3913,7 +3729,7 @@ Bellingham		Northumberland	55.145	-2.254	US
 Fenwick			55.658	-4.443
 North Queensferry			56.009	-3.391
 Strathpeffer			57.585	-4.542
-Overton		Lancashire	54.015	-2.861
+Overton		Lancashire	54.015	-2.861	+
 Glazebury			53.471	-2.498
 Hugh Town			49.914	-6.311
 North Thoresby			53.467	-0.056
@@ -3932,7 +3748,7 @@ Llanfair Caereinion			52.648	-3.327
 Bildeston			52.107	0.909
 Hazlerigg			55.041	-1.639
 Dulverton			51.040	-3.550
-Hilton			52.279	-0.112
+Hilton			52.279	-0.112	+
 Bodedern			53.292	-4.503
 Moulton Chapel			52.747	-0.083
 Symington			55.552	-4.558
@@ -3943,15 +3759,14 @@ Sutton Benger			51.507	-2.080
 Stanbridge			51.909	-0.598
 Welford			52.417	-1.059
 Bempton			54.130	-0.179
-Coaltown of Balgonie			56.185	-3.126
 Ruyton-XI-Towns			52.796	-2.903		Ruyton
 Ettington			52.138	-1.607
 Llangynidr			51.867	-3.228
-Orwell			52.136	-0.011
+Orwell			52.136	-0.011	+
 Finchampstead			51.361	-0.857
 Betley			53.034	-2.369
-Horton			51.473	-0.542
-Moulton			52.252	0.483
+Horton			51.473	-0.542	+
+Moulton			52.252	0.483	+
 Bulphan			51.546	0.361
 Althorne			51.657	0.761
 Avening			51.680	-2.169
@@ -3980,41 +3795,226 @@ Burneside			54.353	-2.762
 Chulmleigh			50.913	-3.869
 Corby Glen			52.813	-0.518
 Leek Wootton			52.318	-1.579
-Easton on the Hill			52.627	-0.506		Easton
+Easton on the Hill			52.627	-0.506	+	Easton
 Little Weighton			53.790	-0.507
 Olveston			51.580	-2.578
-Dedham			51.959	0.993
+Dedham			51.959	0.993	+
 Motcombe			51.029	-2.216
 Newbridge		City of Edinburgh	55.933	-3.400
-Wilburton			52.352	0.177
+Wilburton			52.352	0.177	+
 Crofty			51.634	-4.129
 Scorton			54.398	-1.613
 Friockheim			56.637	-2.668
 Kingskettle			56.262	-3.117
-Linton upon Ouse			54.046	-1.249		Linton
+Linton upon Ouse			54.046	-1.249	+	Linton
 Rhosneigr			53.232	-4.515
 Ewyas Harold			51.954	-2.893
 Great Paxton			52.261	-0.228
 Lesbury			55.398	-1.628
-Oakley		Buckinghamshire	51.804	-1.073
+Oakley		Buckinghamshire	51.804	-1.073	+
 Deri			51.708	-3.263
-Kenton			50.640	-3.472
+Kenton			50.640	-3.472	+
 Barkisland			53.676	-1.918
 Boxted			51.949	0.910
 Blagdon			51.327	-2.717
 Darlaston			52.567	-2.033
-Dovercourt			51.936	1.278
+Dovercourt			51.936	1.278	+
 Goring-by-Sea			50.812	-0.422		Goring
 Heathfield			50.967	0.256
-Hope Valley			53.348	-1.745
+Hope Valley			53.348	-1.745	+
 Northop			53.207	-3.133
 Rowley Regis			52.483	-2.044
-Shaw			53.567	-2.083
-Waterloo		Sefton	53.475	-3.030	CA
-Westcliff-on-Sea			51.544	0.692		Westcliff
+Shaw			53.567	-2.083	+
 Dubford			57.206	-2.101
 North Kessock			57.503	-4.248
 Tarves			57.371	-2.222
-Tobermory			56.622	-6.072
+Tobermory			56.622	-6.072	+
 Warmley			51.460	-2.478
 Winteringham			53.687	-0.592
+Brent			51.553	-0.302	+	Brent keruelet|Brent kerület|London Borough of Brent|Londonska opshtina Brent
+Mendip			51.237	-2.627
+Becontree			51.553	0.129
+Londonderry County Borough			54.997	-7.309
+Putney			51.461	-0.218	+	Patnei|Patni
+Battersea			51.475	-0.155
+Canary Wharf			51.505	-0.021		Kanari-Uorf|Kanehri-Uorf
+Peckham			51.474	-0.070		Pekam
+Wimbledon			51.422	-0.208		Gouimplenton|Owimbldon|Uimbldan|Uimbldon|Uimbuldun|Vimbldon|Vimbldonas|Wimbledon i London|Wimbledonia
+Stamford Hill			51.569	-0.073		Stamfurd Khil
+Brixton		Greater London	51.466	-0.107
+Chelsea			51.488	-0.169	+	Celsi|Chehlsi|Chelsi|Tselsi|Çelsi
+Leytonstone			51.569	0.008		Leitonstooun|Lejtanstoun|Lejtonstoun
+Holloway			51.552	-0.125
+Ewell			51.349	-0.249
+Chiswick			51.493	-0.258	+
+Strood			51.393	0.477
+Washwood Heath			52.501	-1.827
+Aston		City and Borough of Birmingham	52.500	-1.883
+Shirley		Solihull	52.411	-1.820	+
+Greenwich			51.478	-0.012	+
+Kilburn		Greater London	51.553	-0.192	+
+Heywood			53.592	-2.219	+
+Bow		Greater London	51.526	-0.017
+Acocks Green			52.450	-1.817
+Hornchurch			51.557	0.217
+New Malden			51.401	-0.262
+Heavitree			50.720	-3.496
+Old Trafford			53.458	-2.288
+Notting Hill			51.511	-0.206	+
+Pimlico			51.489	-0.137	+
+Soho			51.514	-0.135
+Norris Green			53.445	-2.921
+Blackwall			51.510	-0.002	+
+Nether Edge			53.359	-1.488
+Kirkdale			53.433	-2.977
+Southsea			50.784	-1.091
+Wealdstone			51.600	-0.337
+East Barnet			51.647	-0.161
+Manchester City Centre			53.481	-2.246
+Bethnal Green			51.527	-0.061
+Bayswater			51.511	-0.184	+
+South Ruislip			51.555	-0.409
+Kensington			53.409	-2.953	+
+South Norwood			51.399	-0.075
+Norbury			51.417	-0.117
+Nigg			57.116	-2.093
+Tooting			51.425	-0.164
+Roehampton			51.452	-0.244
+Upper Norwood			51.415	-0.093
+Longsight			53.458	-2.201
+Limehouse			51.514	-0.033
+Seven Sisters		Greater London	51.578	-0.079
+Ealing Common			51.507	-0.295
+Mayesbrook			51.544	0.119
+New Cross			51.475	-0.038
+Hunts Cross			53.356	-2.866
+Hale		Surrey	51.229	-0.789
+Perry Vale			51.436	-0.044
+Belle Vale			53.392	-2.860
+Queenstown			51.478	-0.147	+
+Furzedown			51.425	-0.147
+Valence			51.561	0.134	+
+Latchmere			51.468	-0.169
+Parsloes			51.550	0.135
+Tottenham Hale			51.594	-0.060
+Darras Hall			55.036	-1.764
+Kensal Green			51.531	-0.225
+Whitechapel			51.514	-0.066
+Forest Hill			51.446	-0.042	+
+St. Ann's			51.582	-0.090
+Croxteth			53.451	-2.904
+Northumberland Park			51.604	-0.060
+Canford Heath			50.751	-1.969
+Wavertree			53.398	-2.916
+Fallowfield			53.440	-2.216
+Hockley			52.500	-1.917
+Woolston			50.893	-1.378
+Rotherhithe			51.500	-0.050
+Gipsy Hill			51.427	-0.092
+Burnage			53.433	-2.200
+Whalebone			51.568	0.142
+World's End			51.657	-0.110
+Chafford Hundred			51.489	0.294
+Goresbrook			51.536	0.136
+Abbey Road			51.535	-0.178
+Cheetham Hill			53.499	-2.238
+West Watford			51.657	-0.417
+Queen's Park			51.529	-0.209	+
+Barkingside			51.581	0.069
+Harold Wood			51.595	0.233
+East Dulwich			51.454	-0.072
+Marylebone			51.525	-0.168
+Edgwarebury			51.625	-0.273
+Canonbury			51.543	-0.091
+Elm Park			51.543	0.195	+
+Emerson Park			51.575	0.232
+St. Helier			51.382	-0.183	+
+Catterick Garrison			54.377	-1.722
+Northwood Hills			51.599	-0.410
+Stroud Green			51.575	-0.111
+Westbourne			51.521	-0.194
+Church Street			51.524	-0.170
+Maida Hill			51.527	-0.190
+Regent's Park			51.530	-0.162	+
+Bishopsworth			51.415	-2.621
+West End		Greater London	51.512	-0.144	+
+Harrow Road			51.527	-0.199
+Crumpsall			53.518	-2.244
+Highams Park			51.608	-0.006
+Cheam			51.362	-0.220
+Knightsbridge and Belgravia			51.504	-0.167
+Belvedere			51.491	0.151	+
+Ruislip Manor			51.570	-0.410
+Lancaster Gate			51.513	-0.185
+Gascoigne			51.532	0.083
+West End of London			51.514	-0.155	+	West End
+Monkhams			51.615	0.027
+Little Venice			51.524	-0.181
+St James's			51.507	-0.140
+Vincent Square			51.493	-0.132
+Hyde Park			51.516	-0.173	+
+Cockfosters			51.649	-0.148
+Spitalfields			51.520	-0.074
+Blackley			53.518	-2.214
+Collier Row			51.599	0.166
+Crouch End			51.580	-0.124
+Belmont		Greater London	51.343	-0.200	+
+Alibon			51.546	0.148
+Barking Riverside			51.520	0.116
+Becontree		Greater London	51.555	0.119
+Chadwell St Mary			51.481	0.363
+Chadwell Heath			51.571	0.133
+Earls Court			51.492	-0.198
+Oakwood		Greater London	51.648	-0.132	+
+Belmont		Greater London	51.604	-0.310	+
+Haughton Green			53.441	-2.098
+Heath			51.558	0.154	+
+Hulme			53.466	-2.249
+Llandaff			51.493	-3.220
+Broadwater			50.829	-0.376	+
+Bernards Heath			51.761	-0.334
+Fleetville			51.752	-0.312
+Thorpe Hamlet			52.628	1.312		Thorpe
+Merrow			51.246	-0.531
+Cunningham			51.743	-0.313
+Sopwell			51.739	-0.330
+Hainault			51.608	0.107
+High Barnet			51.656	-0.208
+Denton Holme			54.885	-2.941
+Lambeth			51.496	-0.112
+Dyce			57.205	-2.177
+Townsend			51.762	-0.337	+
+Aigburth			53.365	-2.918
+New Ferry			53.360	-2.994
+Earlswood			51.229	-0.176
+Vauxhall			53.421	-2.990	+
+Chorlton cum Hardy			53.435	-2.263		Chorlton
+Netherlee			55.802	-4.273
+Toxteth			53.391	-2.971
+Culverstone Green			51.341	0.347
+Barbican			51.520	-0.094	+
+Abbey			51.540	0.078	+
+Stamperland			55.795	-4.273
+Heaton Chapel			53.430	-2.175
+Old Woking			51.302	-0.542
+Compton		Surrey	51.212	-0.783	+
+Ditton Hill			51.379	-0.313
+New Greens			51.772	-0.340
+Cranham			51.566	0.266
+Walton			53.223	-1.461	+
+Hollingworth			53.463	-1.991
+Greenhill		Falkirk	55.992	-3.891
+Gillmoss			53.461	-2.895
+Cheadle Heath			53.402	-2.191
+Walton		Liverpool	53.449	-2.966	+
+Burgh Heath			51.306	-0.222
+Town Row			51.053	0.232
+Hameldon Hill			53.756	-2.292
+Napsbury Park			51.722	-0.313
+Red Scar			53.787	-2.646
+Maxwellheugh			55.593	-2.429
+Wolvercote			51.784	-1.293
+Blackheath Westcombe			51.475	0.017
+Coaltown of Balgonie			56.185	-3.126
+Waterloo		Sefton	53.475	-3.030	CA
+Westcliff-on-Sea			51.544	0.692		Westcliff

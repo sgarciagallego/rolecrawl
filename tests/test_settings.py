@@ -1034,6 +1034,15 @@ class NothingAround(unittest.TestCase):
         self.assertIn("'Leedz' is not on rolecrawl's map of your country", said)
         self.assertNotIn("'Leeds'", said)
 
+    def test_a_town_that_shares_its_name_is_said_as_the_map_has_it(self) -> None:
+        (said,) = self.said(commutable=["Newport, Shropshire"])
+        self.assertIn("'Newport (Telford and Wrekin)'", said)
+
+    def test_a_country_that_is_left_out_is_the_default_one(self) -> None:
+        cfg = {"commutable": ["Leeds"], "commute_distance": "10 miles"}
+        self.assertEqual(settings.corrections(cfg), [])
+        self.assertEqual(len(settings.corrections(cfg | {"commutable": ["Leedz"]})), 1)
+
     def test_a_log_does_not_get_the_name(self) -> None:
         (said,) = self.said(quote=False, commutable=["Leedz"])
         self.assertNotIn("Leedz", said)

@@ -1,146 +1,116 @@
-# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
 # (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 # Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
-# with that name, and other names.
-Berlin			52.524	13.411		Beirlin|Beirlín|Belin|Berleno|Berlien|Berliin|Berliini|Berlijn|Berlim|Berline|Berlini|Berlino|Berlyn|Berlynas|Berlëno|Berlīne|Berolino|Berolinum|Birlinu|Estat de Berlin|Estat de Berlín|Perlin
-Hamburg			53.551	9.993		Amborg|Ambourgo|Amburgo|Amburgu|Augusta Gambriviorum|Gamburg|Hamboarch|Hamboerg|Hamboerj|Hamborg|Hambourg|Hamburch|Hamburga|Hamburgas|Hamburgo|Hamburgu|Hamburgum|Hamburk|Hamburq|Hambuurich|Hambörg|Hambörj|Hambùrk|Hamepuka|Hammaburg [a. 832]|Hampuri|Hanburgo|Khamburg|Ħamburg
+# with that name or + for any abroad, and other names.
+Berlin			52.524	13.411	+	Beirlin|Beirlín|Belin|Berleno|Berlien|Berliin|Berliini|Berlijn|Berlim|Berline|Berlini|Berlino|Berlyn|Berlynas|Berlëno|Berlīne|Berolino|Berolinum|Birlinu|Estat de Berlin|Estat de Berlín|Perlin
+Hamburg			53.551	9.993	+	Amborg|Ambourgo|Amburgo|Amburgu|Augusta Gambriviorum|Gamburg|Hamboarch|Hamboerg|Hamboerj|Hamborg|Hambourg|Hamburch|Hamburga|Hamburgas|Hamburgo|Hamburgu|Hamburgum|Hamburk|Hamburq|Hambuurich|Hambörg|Hambörj|Hambùrk|Hamepuka|Hammaburg [a. 832]|Hampuri|Hanburgo|Khamburg|Ħamburg
 Munich			48.137	11.575		Lungsod ng Muenchen|Lungsod ng München|Minca|Minche|Minga|Minhen|Minhene|Minkhen|Miunchenas|Miwnix|Mjunkhen|Mnichov|Mnichow|Mníchov|Monachium|Monacho|Monaco de Baviera|Monaco di Baviera|Monaco e Baviera|Monacu|Monacu di Baviera|Monacum|Muenchen|Muenegh|Muenhen|Muenih|Munchen|Munhen|Munic|Munich ed Baviera|Munih|Munike|Munique|Munix|Munkeno|Munkhen|Munîh|Mynihu|Myunxen|Myunxén|Mònacu|Mùnich ëd Baviera|Múnic|München|Münegh|Münhen|Münih
 Köln			50.933	6.950		Augusta Ubiorum|Cologna|Cologne|Colonha|Colonia|Colonia Agrippina|Colonia Agrippinensis|Colonia Claudia Ara Agrippinensium|Colònia|Colônia|Cołogna|Culonia|Cwlen|Kel'n|Keln|Kelnas|Kelne|Kelni|Keulen|Kiolns|Kjol'n|Koelle|Koeln|Kolin nad Rynem|Kolin nad Rynom|Koloin|Kolon|Kolonia|Kolonjo|Kolín nad Rýnem|Kolín nad Rýnom|Kyoln|Këlni|Kölle|Lungsod ng Cologne|Oppidum Ubiorum|Ķelne
 Frankfurt am Main			50.116	8.684		Francfort|Francfort - Frankfurt am Main|Francfort d'o Meno|Francfort del Meno|Francfort sul Main|Francfort-sur-le-Main|Francfòrt sul Main|Franckfurt|Francoforte|Francoforte sul Meno|Francofurtum ad Moenum|Francuforti supro Menu|Francuforti suprô Menu|Frankfet|Frankford-on-Main|Frankfort|Frankfort an'n Main|Frankfort on the Main|Frankfurt|Frankfurt del Main|Frankfurt na Majn|Frankfurt na Majni|Frankfurt nad Menem|Frankfurt nad Mohanem|Frankfurt nad Mohanom|Frankfurt-na-Majne|Frankfurt/Main|Frankfurtas prie Maino|Frankfurte pie Mainas|Frankfurto ce Majno|Frankfurto ĉe Majno|Fráncfort|Fráncfort d'o Meno|Fráncfort del Meno|Phran'kphourte
 Düsseldorf			51.223	6.779		Diseldorf|Diseldorfa|Disseldorf|Diuseldorfas|Djuseldorf|Djussel'dorf|Duesseldoerp|Duesseldorf|Duessldorf|Duseldorfo|Dusseldoerp|Dusseldorpium|Dusseldörp|Dyuseldorf|Dyzeldorfi|Dzjusel'dorf|Düsseldörp|Düssldorf|Ntiselntorph|Ntysselntorf
-Stuttgart			48.782	9.177		Estugarda|Shhutgart|Shtutgart|Shtutgarti|Shtuttgart|Stocarda|Stoccarda|Stoutnkarde|Stucarda|Stuggart|Stutgardia|Stutgartas|Stutgarte|Stutgarto|Stutqart|Ştutqart|Štutgartas|Štutgarte
-Essen			51.457	7.012
+Stuttgart			48.782	9.177	+	Estugarda|Shhutgart|Shtutgart|Shtutgarti|Shtuttgart|Stocarda|Stoccarda|Stoutnkarde|Stucarda|Stuggart|Stutgardia|Stutgartas|Stutgarte|Stutgarto|Stutqart|Ştutqart|Štutgartas|Štutgarte
+Essen			51.457	7.012	+
 Dortmund			51.515	7.466		Dortmundas|Dortmunde|Dortmundi|Dortmundo|Dueoerpm|Düörpm|Ntortmount|Throtmenni|Tremonia
-Dresden			51.051	13.738		Drazdany|Drazgany|Drehzdehn|Dresda|Dresde|Dresdenas|Dresdeno|Dresdn|Drezda|Drezden|Drezdene|Drezno|Drjezdzany|Drježdźany|Drážďany|Drèsda|Drézdén|Drēzdene
-Bremen			53.076	8.807		Brehmehn|Brehmen|Brema|Breme|Bremen hiria|Bremenas|Bremene|Bremeni|Bremeno|Bremy|Brèma|Bréma|Brémy|Brême|Brēmene|Brėmenas|Byen Bremen
+Dresden			51.051	13.738	+	Drazdany|Drazgany|Drehzdehn|Dresda|Dresde|Dresdenas|Dresdeno|Dresdn|Drezda|Drezden|Drezdene|Drezno|Drjezdzany|Drježdźany|Drážďany|Drèsda|Drézdén|Drēzdene
+Bremen			53.076	8.807	+	Brehmehn|Brehmen|Brema|Breme|Bremen hiria|Bremenas|Bremene|Bremeni|Bremeno|Bremy|Brèma|Bréma|Brémy|Brême|Brēmene|Brėmenas|Byen Bremen
 Nuremberg			49.454	11.078		Neurenberch|Neurenberg|Niamberg|Nirnberg|Nirnberga|Niurnbergas|Njurnberg|Norimberg|Norimberga|Norimberk|Norimbèrga|Norymberga|Nuernbarg|Nuernberg|Nuernberq|Nuremberga|Nurembergo|Nuremburg|Nurenberg|Nurenbergo|Nurenburg|Nurnberg|Nyremberg|Nyremberge|Nyremvergi|Nyrëmberg|Nyurnberg|Nyurnbérg|Nürnbarg|Nürnberg|Nürnberq
 Hannover			52.371	9.733		Annobero|Gannovehr|Gannover|Ganover|Hannauver|Hannober|Hannova|Hannovera|Hannovere|Hannower|Hanobhar|Hanofer|Hanofér|Hanover|Hanoveri|Hanoveris|Hanovra|Hanovre|Hanovro|Hanower|Hanowery|Hanóver|Hanôver|Honovere|Hànobhar|IHanoveri|Khannover|Khanover
 Leipzig			51.340	12.371		Laeipcig|Lajpcig|Lajpcigu|Lajpcik|Leipciga|Leipcigas|Leipsia|Lejpcig|Lejpcyg|Leypsiq|Leypzig|Libsia|Lipcse|Lipekika|Lipsca|Lipsia|Lipsk|Lipsko|Läipcig|Léypzig|Lípsia
-Duisburg			51.432	6.765		Disburga|Duisboerj|Duisborg|Duisbourg|Duisburch|Duisburg and Hamborn|Duisburg-Hamborn|Duisburgas|Duisburgo|Duisbörj|Duizburg|Dujsburg|Duusboerg|Duusbörg|Duysburg|Dīsburga|Ntouismpournk|Thuiscoburgum
-Wandsbek			53.583	10.083		Hamburg-Wandsbek|Vandsbek
-Bochum			51.482	7.216		Baukem|Bochoum|Bochumas|Bohuma|Bokhem|Bokhum|Bōkhêm
+Duisburg			51.432	6.765	+	Disburga|Duisboerj|Duisborg|Duisbourg|Duisburch|Duisburg and Hamborn|Duisburg-Hamborn|Duisburgas|Duisburgo|Duisbörj|Duizburg|Dujsburg|Duusboerg|Duusbörg|Duysburg|Dīsburga|Ntouismpournk|Thuiscoburgum
+Bochum			51.482	7.216	+	Baukem|Bochoum|Bochumas|Bohuma|Bokhem|Bokhum|Bōkhêm
 Wuppertal			51.256	7.148		Boupertal|Vupertal|Vupertal'|Vupertale|Vupertalis|Vupertāle|Vuppertal|Vuppertal'|Wupperdaal
 Bielefeld			52.033	8.533		Bilefel'd|Bilefeld|Bilefelde|Bilifeld|Bilivelda|Builefeld|Bylefeldas|Bīlefelde|Bīlifeld|Mpilephelnt
 Bonn			50.734	7.095		Bona|Boni|Bonna|Bono|Vonni
-Hamburg-Nord			53.589	9.984		Arrondissement de Hambourg-Nord|Bezirk Hamburg-Nord|Distretto di Hamburg-Nord|Hamborg-Noord|Hamburgo-Norte|Hamburgum Septentrionale|Khamburg-Nord
-Münster			51.962	7.626
-Mannheim			49.489	8.467		Man'chaim|Man'geym|Man'géym|Mangejm|Manhajmi|Manheima|Manheimas|Manhejmo|Manhemium|Mankhajm|Monnem
-Hamburg-Mitte			53.550	10.017		Arrondissement de Hambourg-Mitte|Bezirk Hamburg-Mitte|Distretto di Hamburg-Mitte|Hamborg-Mitt|Hamburg-Centru|Hamburgo-Centro|Hamburgum Media Urbs|Khamburg-Mite
+Münster			51.962	7.626	+
+Mannheim			49.489	8.467	+	Man'chaim|Man'geym|Man'géym|Mangejm|Manhajmi|Manheima|Manheimas|Manhejmo|Manhemium|Mankhajm|Monnem
 Augsburg			48.372	10.899		Agsborg|Aounksmpournk|Augsberg|Augsboerj|Augsborg|Augsbourg|Augsburg-Innenstadt|Augsburga|Augsburgas|Augsburgo|Augsbörj|Augschburg|Augusta|Augusta Vindelicorum|Augzburg|Auqsburq|Ágsborg
 Wiesbaden			50.086	8.244		Aquae Mattiacae|Aquae Mattiacorum|Aquae Matticae|Uisibada|Visbadehn|Visbaden|Visbadene|Vizmpanten|Vysbadenas|Vīsbādene|Wiasban|Wiasbån|Wisibada|Wissbade
-Marienthal			53.567	10.083		Hamburg-Marienthal|Marintal'
 Karlsruhe			49.009	8.404		Carlsruhe|Carolsruha|Kallsruh|Karlsroue|Karlsrue|Karlsrueh|Karlsruje|Karlsrūe|Karlsrūjė
 Gelsenkirchen			51.505	7.097		Gel'zenkirkhen|Gelsenkiaerken|Gelsenkiärken|Gelzenkirchenas|Gelzenkirhene|Gelzenkirheni|Gelzenkirkhen|Helzenkirxen|Nkelzen'kirchen
-Eimsbüttel			53.574	9.957		Ajmsbitel|Ajmsbjuttel'|Bezirk Eimsbuettel|Bezirk Eimsbüttel|Distretto di Eimsbuettel|Distretto di Eimsbüttel|Eimbueddel|Eimbüddel|Eimsbuettel|Hambourg-Eimsbuettel|Hambourg-Eimsbüttel|Hamburg-Eimsbuettel|Hamburg-Eimsbüttel
 Aachen			50.777	6.083		Aakhen|Aaxen|Achen|Achenas|Ahene|Aix-la-Chapelle|Aken|Akhen|Akisgran|Akwizgran|Aoke|Aquae Grani|Aquisgra|Aquisgran|Aquisgrana|Aquisgrano|Aquisgranum|Aquisgrao|Aquisgrà|Aquisgrán|Aquisgrão|Axhe|Axin|Axın|Cachy|Cáchy|Kreisfreie Stadt Aachen|Lungsod ng Aachen|Oche|Oochen|Åxhe|Āhene
 Mönchengladbach			51.185	6.442		Jlabbach|M'onkhengladbakh|Men'chen'nklantmpach|Menchengladbachas|Menhengladbaha|Menkhengladbakh|Mjonkhengladbakh|Moenchengladbach|Muenchen-Gladbach
-Kiel			54.321	10.135		Kielia|Kielo|Kil'|Kile|Kilo|Kilonia|Kyle|Kylis|Ķīle
-Altona			53.550	9.933		Altno|Arrondissement dAltona|Bezirk Altona|Distretto di Altona|Districte dAltona|Hamburg-Altona|Hamburgo-Altona
+Kiel			54.321	10.135	+	Kielia|Kielo|Kil'|Kile|Kilo|Kilonia|Kyle|Kylis|Ķīle
 Chemnitz			50.836	12.929		Chemnicas|Chemnicium|Hemnica|Kamenica|Kamjenica|Karl-Marx-Stadt|Kemnic|Kemnits|Khemnic|Saska Kamenice|Saská Kamenice
 Braunschweig			52.266	10.527		Braounsvaich|Braunshvajg|Braunshvejg|Braunshweyg|Braunshwéyg|Braunsveiga|Braunsveigas|Braunšveiga|Braunšveigas|Bronswiek|Brunsvicum|Brunsvik|Brunswick|Brunswik|Brunswyck|Brunswyk|Brunszwik|Brunšwik|Brúnsvík
 Magdeburg			52.131	11.632		Dzewin|Dźěwin|Maagdenburg|Madeborch|Magathaburg [a. 936]|Magdeboerj|Magdeborg|Magdeborgh|Magdebourg|Magdebourgo|Magdebuag|Magdeburga|Magdeburgas|Magdeburgh|Magdeburgo|Magdeburgu|Magdeburgum|Magdeburk|Magdebörj|Magdehburg|Makekepuka|Maqdeburq|Meideborg|Meyburch [a. 1275]
 Krefeld			51.336	6.554		Crefeld|Krefeld-Uerdingen|Krefeldas|Krefelde|Krefelnt|Krehfel'd|Krieevel|Krievel|Krēfelde|Krėfeldas
-Halle (Saale)			51.482	11.979		Galle|Halle|Halle / Sachsen-Anhalt|Halle an der Saale|Halle sul Saale|Halle-on-the-Saale|Khale
+Halle (Saale)			51.482	11.979	+	Galle|Halle|Halle / Sachsen-Anhalt|Halle an der Saale|Halle sul Saale|Halle-on-the-Saale|Khale
 Freiburg			47.996	7.852		Frajburg|Frajburg-im-Brajsgau|Freiburg im Breisgau|Fribourg-en-Brisgau|Friburg de Brisgovia|Friburg de Brisgòvia|Friburgo de Brisgovia|Friburgo in Brisgovia|Fryburg Bryzgowijski|Phraimpournk
-Neue Neustadt			52.150	11.633		Hieronymusstadt|Magdeburg-Neustadt|Nojshtadt
 Mainz			49.982	8.280		Maeaenz|Maganza|Magontia|Magonza|Maguncia|Maguntzia|Magunza|Magúncia|Maianca|Maiança|Maienta|Maiența|Mainc|Mainca|Maincas|Maints|Majenco|Majnc|Majnci|Mayence|Mayns|Meenz|Meginsborg|Ments|Mogontiacum|Moguncia|Moguncja|Moguntiacum|Mogúncia|Mohuc|Mohuč|Määnz
-Oberhausen			51.478	6.862
+Oberhausen			51.478	6.862	+
 Erfurt			50.977	11.035		Ehrfurt|Erfesfurt [a. 1144]|Erfordia|Erfurtas|Erfurte|Erfurti|Erfurto|Erpesforth [a. 1133]|Erphesfurt [a. 742]|Erphord [a. 1210]|Erphourte|Erpisfurt|Erpsfordia [a. 1222]|Erpsfurd [a. 1196]|Jarobrod
-Lübeck			53.869	10.687		Libek|Libeka|Limpek|Liubekas|Ljubek|Lubeca|Lubecca|Lubeck Hansestadt|Lubeka|Lubeko|Lubëcca|Luebeca|Luebeck|Lybeku|Lyypekki|Lübeca|Lübeck Hansestadt|Lībeka
-Hagen			51.361	7.472
+Lübeck			53.869	10.687	+	Libek|Libeka|Limpek|Liubekas|Ljubek|Lubeca|Lubecca|Lubeck Hansestadt|Lubeka|Lubeko|Lubëcca|Luebeca|Luebeck|Lybeku|Lyypekki|Lübeca|Lübeck Hansestadt|Lībeka
+Hagen			51.361	7.472	+
 Rostock			54.089	12.140		Roshhok|Roshtok|Rostak|Rostochium|Rostok|Rostoka|Rostokas|Roztok
 Kassel			51.317	9.500		Cassala|Cassel|Castellum|Chasalla [a. 913]|Kasel|Kasel'|Kasele|Kaseli|Kaselis|Kaselo
-Potsdam			52.399	13.066		Poczdam|Podstupim|Postupim|Potsdamo|Poztupimi
+Potsdam			52.399	13.066	+	Poczdam|Podstupim|Postupim|Potsdamo|Poztupimi
 Saarbrücken			49.233	7.010		Saarbrecken|Saarbrigge|Saarbrjuken|Saarbrjukken|Saarbruecken|Saarbruekken|Saarbruken|Saarbrécken|Saarbrükken|Saarmpryken|Saravipons|Sarbriken|Sarbriukenas|Sarbruch|Sarbrukeno|Sarebryken|Sarrebruck|Sarëbryken|Sárbrúch|Zaarbruekken|Zaarbrükken|Zarbrikene|Zārbrikene
-Hamm			51.680	7.821
+Hamm			51.680	7.821	+
 Mülheim			51.432	6.880
-Herne			51.539	7.226		Gerne|Kherne|Kherneh
-Harburg			53.461	9.984
-Darmstadt			49.872	8.650		Darmshhat|Darmshtadi|Darmshtadt|Darmshtat|Darmstadium|Darmstat|Darmstatas|Darmstate|Darmundestadt|Darmştat|Darmštatas|Darmštate|Ntarmstat
+Herne			51.539	7.226	+	Gerne|Kherne|Kherneh
+Darmstadt			49.872	8.650	+	Darmshhat|Darmshtadi|Darmshtadt|Darmshtat|Darmstadium|Darmstat|Darmstatas|Darmstate|Darmundestadt|Darmştat|Darmštatas|Darmštate|Ntarmstat
 Osnabrück			52.274	8.051		Asnabruk|Osnabrik|Osnabrika|Osnabriukas|Osnabrjuk|Osnabrueck|Osnabruga|Osnabrugensis|Osnabruko|Ossenbruegge|Ossenbrügge
-Neukölln			52.477	13.431		Berlin-Neukoelln|Berlin-Neukölln|Neukoelln|Nojkjol'n
 Solingen			51.173	7.085		Solich|Zolin'nken|Zolingen|Zolingenas|Zolingene
 Ludwigshafen am Rhein			49.481	8.446		Liudvigshafenas prie Reino|Ljudvigsgafen-na-Rejni|Ljudvigskhafen-na-Rejne|Lountvichschafen|Ludovici Portus Rhenanus|Ludvigskhafen|Ludvigskhafen na Rajni|Ludwichshafe|Ludwigshafen|Ludwigshafen sul Reno|Luedviqshafen|Lüdviqshafen
 Leverkusen			51.030	6.984		Laevverkuuse|Leberkouzen|Leverkuzen|Leverkuzenas|Leverkuzene|Leverkūzene|Lävverkuuse|Lėverkuzenas
 Oldenburg			53.140	8.215		Aldenboarch|Aldinborg|Byen Oldenburg|Ol'dehnburg|Oldemburgh|Oldemburgo|Oldenboerj|Oldenbourg|Oldenburg (Oldenburg)|Oldenburgas|Oldenburgo|Oldenburgum|Oldenbörj|Ollnborg|Ooldenbuurich
-Kreuzberg			52.500	13.403		Berlin-Kreuzberg|Kreizberg|Krojcberg|Mons Crucis
 Neuss			51.198	6.685		Noisas|Nojs|Novaesium|Nuess|Nueuess|Nuus|Nüss|Nüüß
 Regensburg			49.015	12.102		Ratisbon|Ratisbona|Ratisbonne|Ratyzbona|Regensboerj|Regensburga|Regensburgas|Regensburgo|Regensbörj|Regenzburg|Rehgensburg|Rengschburg|Renkensmpournk|Rezno|Rēgensburga|Rėgensburgas|Rězno|Řezno
-Prenzlauer Berg			52.539	13.424		Prenclauehr-Berg|Prenclauer-Berg
-Heidelberg			49.408	8.691		Chaidelvergi|Edelberga|Gajdel'berg|Gejdehl'berg|Gejdel'berg|Haidlbaersch|Haidlbärsch|Hajdelberg|Hajdelbergo|Heidelbaerg|Heidelbarg|Heidelberch|Heidelberga|Heidelbergas|Heidelburg|Heidelbärg|Heidlbeag|Heidlberg|Hejdelbergo|Heydelberg|Heydelberq|Héydélbérg|Khajdel'berg|Khajdelberg
+Heidelberg			49.408	8.691	+	Chaidelvergi|Edelberga|Gajdel'berg|Gejdehl'berg|Gejdel'berg|Haidlbaersch|Haidlbärsch|Hajdelberg|Hajdelbergo|Heidelbaerg|Heidelbarg|Heidelberch|Heidelberga|Heidelbergas|Heidelburg|Heidelbärg|Heidlbeag|Heidlberg|Hejdelbergo|Heydelberg|Heydelberq|Héydélbérg|Khajdel'berg|Khajdelberg
 Paderborn			51.719	8.754		Padehrborn|Paderborna|Paderbornas|Paderbronna|Patterbuorn|Pāderborna
 Würzburg			49.794	9.951		Birtsmpournk|Herbipolis|Herbopolis|Vircburg|Vircburga|Virteburh [a. 704]|Virtibriga|Viurcburgas|Vjurcburg|Vuirziburga [a. 779]|Wiazburg|Wirciburc|Wirzaburg [a. 742]|Wirziburg [a. 779]|Wuerzboerj|Wuerzburg|Wurtzbourg|Wurtzburgo|Wurzburgo|Würzbörj
 Fürth			49.476	10.989
-Charlottenburg			52.517	13.283		Berlin-Charlottenburg|Sharlottenburg
 Wolfsburg			52.424	10.776		Vol'fsburg|Volfsburg|Volfsburgas|Volfsmpournk|Wolfsboerj|Wolfsbourg|Wolfsburgo|Wolfsbuurich|Wolfsbörj|Wulfsborg
-Schöneberg			52.498	13.344		Schoeneberg|Shoeneberg
 Recklinghausen			51.614	7.197		Recklinghusium|Reklinghauzenas|Reklingkhauzen|Riaekelhusen|Riäkelhusen
 Göttingen			51.534	9.932		Choettingen|Chöttingen|G'otingen|Getingen|Getingenas|Getingene|Getynga|Gjottingen|Gjotyngen|Goettingen|Gotinga|Gottinga|Nketin'nken
 Heilbronn			49.140	9.221		Chailmpron|Gajl'bronn|Hailprunna|Hajlbrono|Heilbronas|Heilbronn Neckar|Khajl'bronn|Khajlbron
 Ingolstadt			48.765	11.424		Ingol'shtadt|Ingolshhat|Ingolshtat
 Ulm			48.398	9.992		Oulm|Owlm|Ulma|Ulmas
 Bottrop			51.524	6.928		Botrop|Botropas|Botropo
-Bergedorf			53.485	10.229		Bardoerp|Bardörp|Bezirk Bergedorf|Distretto di Bergedorf|Hambourg-Bergedorf|Hamburg-Bergedorf
 Pforzheim			48.884	8.699		Pforcheimas|Pforckhajm|Pfortschaim|Phorca|Porta Hercyneae
 Offenbach			50.101	8.766		Frankfurt-Offenbach|Offenbach am Main|Offenbakh
 Bremerhaven			53.554	8.576		Bremergafen|Bremerhafenas|Bremerhafene|Bremerhoawen|Bremerhoben|Bremerhuuwen|Bremerkhafen|Brēmerhāfene|Brėmerhafenas|Kreisfreie Stadt Bremerhaven|Stadtgemeinde Bremerhaven|Wesermuende|Wesermunde|Wesermünde
-Friedrichshain			52.516	13.455		Berlin-Friedrichshain|Fridrikhskhajn|Verwaltungsbezirk Friedrichshain
 Remscheid			51.180	7.192		Remsaint|Remsayd|Remseidas|Remshajd|Remşayd|Remšeidas
-Nippes			50.965	6.953
-Porz am Rhein			50.886	7.058		Koeln-Porz|Köln-Porz|Porc|Porz
 Reutlingen			48.491	9.204		Rejtlingen|Roitlingenas|Roitlinken|Rojtlingen
-Marzahn			52.545	13.570		Berlin-Marzahn|Marcan
-Rodenkirchen			50.893	6.995
-Koblenz			50.354	7.579		Coblenca|Coblence|Coblentz|Coblenz|Coblenza|Coblença|Confluentes|Koblenc|Koblencas|Koblenci|Koblencja|Koblenco|Koblentza|Komplents
+Koblenz			50.354	7.579	+	Coblenca|Coblence|Coblentz|Coblenz|Coblenza|Coblença|Confluentes|Koblenc|Koblencas|Koblenci|Koblencja|Koblenco|Koblentza|Komplents
 Siegen			50.875	8.024		Zigen
 Bergisch Gladbach			50.986	7.133		Bergish Gladbakh|Jlaebbisch|Jläbbisch
 Salzgitter			52.157	10.415		Zal'cgitehr|Zal'cgitter|Zalcgiter|Zalcgiteris
-Jena			50.929	11.590		Iena|Iéna|Jena (Thueringen)
+Jena			50.929	11.590	+	Iena|Iéna|Jena (Thueringen)
 Gera			50.880	12.082		Gerapolis
 Moers			51.453	6.633		M'ors|Mers|Mersas|Meurs|Mjors|Mors|Mörs|Mėrsas
 Hildesheim			52.151	9.951		Chilnteschaim|Gil'dehsgajm|Gil'desgajm|Hildesheima|Hildesheimas|Hildesia|Hilmessen|Khil'deskhajm|Khildeskhajm
 Erlangen			49.591	11.008		Ehrlangen|Erlanga|Erlangenas|Erlangene|Erlanken
-Mitte			52.520	13.405
-Wilmersdorf			52.483	13.317		Vil'mersdorf
 Trier			49.756	6.639		Augusta Treverorum|Treier|Trev|Trevere|Treveri|Treveris|Treves|Trevir|Treviri|Treviro|Trevèri|Trevír|Trewir|Trir|Trire|Triri|Tryr|Tryras|Trèveris|Trèves|Tréier|Tréveris|Trīre
 Zwickau			50.727	12.488		Cvikau|Cvikava|Cvikkau|Cygnea|Stadt Zwickau|Swikawa|Šwikawa
 Kaiserslautern			49.443	7.772		K-Town|Kaiserlautern|Kaiserslantern|Kaizerslauternas|Kajzerslautern|Lutra
 Schwerin			53.629	11.413		Shverin|Shverini|Shveryn|Suerinum|Sverin|Sverinas|Sverine|Swerin|Zwerin|Zwěrin|Şverin|Šverinas|Šverīne
 Gütersloh			51.907	8.379		Giterslokh|Giuterslas|Giuterslo|Gjuterslo|Guetersloh
-Gesundbrunnen			52.550	13.391
 Düren			50.804	6.493		Diren|Djuren|Dueren
-Rahlstedt			53.602	10.157		Hamburg-Rahlstedt|Ralshtet
-Esslingen			48.740	9.305		Ehslingen-am-Nekkar|Eslinga|Eslingen|Esslingen am Neckar|Eszlingen|Eszlingen am Neckar
+Esslingen			48.740	9.305	+	Ehslingen-am-Nekkar|Eslinga|Eslingen|Esslingen am Neckar|Eszlingen|Eszlingen am Neckar
 Tübingen			48.523	9.052		Cjubingen|ITuebingen|ITübingen|Tibingen|Tibingene|Tiubingenas|Tjubingen|Tubinga|Tuebinga|Tuebingen|Tybinga|Tybingen|Tympinken|Tübinga|Tībingene
 Iserlohn			51.375	7.703		Iserlaun|Iserlon|Izerlon|Izerlonas
 Witten			51.444	7.353		Vitehn|Viten|Vitenas|Vitten
 Ratingen			51.297	6.849
 Marl			51.657	7.090		Alt-Marl
-Lünen			51.616	7.529		Hliunon|Linen|Ljunen|Luenen
-Gießen			50.587	8.676		Gieseni|Giessa|Gisen|Gissen|Gysenas|Nkisen
+Lünen			51.616	7.529	+	Hliunon|Linen|Ljunen|Luenen
+Gießen			50.587	8.676	+	Gieseni|Giessa|Gisen|Gissen|Gysenas|Nkisen
 Hanau am Main			50.134	8.914		Chanaou|Hanau|Khanau
 Velbert			51.335	7.043		Fel'bert|Felbert|Velbed|Vèlbed
 Ludwigsburg			48.897	9.192		Liudvigsburgas|Ljudvigsburg|Lountvinksmpournk|Ludoviciburgum|Ludvigsburg|Ludwigsbourg|Ludwigsburgo|Luedviqsburq|Luisburgo|Lüdviqsburq
-Lichterfelde			52.433	13.308		Gross Lichterfelde|Groß Lichterfelde
 Flensburg			54.788	9.437		Flensboarch|Flensborag|Flensborg|Flensbourg|Flensburga|Flensburgas|Flensburgh|Flensburgo|Flensbuurich|Flensmpournk|Flenzburg
-Wedding			52.547	13.356		Berlin-Wedding|Vedding|Veding
 Cottbus			51.758	14.329		Chocebuz|Chociebuz|Chociebuż|Chosebuz|Chotebuz|Chotěbuz|Choćebuz|Chóśebuz|Cotbusium|Kotbus|Kotbusa|Kotbusas|Kottbus
 Wilhelmshaven			53.548	8.104		Vil'gel'msgafen|Vil'gel'mskhafen|Vilchelmschafen|Vilhelmshafenas|Vilkhelmskhafen|Willelmeshaefen|Willelmeshæfen|Willemshaven|Wuelmshoawen|Wülmshoawen
-Hellersdorf			52.533	13.609		Berlin-Hellersdorf
-Reinickendorf			52.564	13.336		Berlin-Reinickendorf
-Minden			52.290	8.915		Mindeno|Minn
+Minden			52.290	8.915	+	Mindeno|Minn
 Norderstedt			53.702	9.993		Nordershtedt|Nordershtet|Norderstedt Stadt
 Villingen-Schwenningen			48.062	8.494		Filingen-Shveningen|Filingenas-Sveningenas|Filingenas-Šveningenas|Fillingen-Shvenningen|Villingen-Shvenningen
 Konstanz			47.660	9.176		Constanca|Constance|Constanta|Constantia|Constanza|Constança|Constanța|Costansa|Costanz|Costanza|Costnitz|Kanstanc|Konstanc|Konstanca|Konstancas|Konstancja|Konstanco|Konstantia|Konstantza|Kostnica|Kostnice|Kostnitz
 Worms			49.633	8.359		Borbetomagus|Vormatia|Vorms|Vormsa|Vormsas|Woms|Wormacja|Wormatia
-Moabit			52.526	13.339		Berlin-Moabit|Maabit
 Neumünster			54.074	9.985		Naimuenster|Naimünster|Neumuenster|Niemuenster|Niemünster|Nojminster|Nojmjunster|Novum Monasterium
 Dorsten			51.662	6.965		Doessen|Dössen
 Lüdenscheid			51.220	7.627		Leudenscheid|Lidenshajd|Liudolvescetha|Ljudenshajd|Luedenscheid|Luensche|Lünsche
 Marburg an der Lahn			50.809	8.771		Marbourg|Marburg|Marburgo|Marmpournk
-Rheinhausen			51.401	6.712
 Castrop-Rauxel			51.557	7.312		Kastrop-Rauksel|Kastrop-Rauksel'|Stadt Castrop-Rauxel
-Bogenhausen			48.152	11.616
 Rheine			52.282	7.441		Rajn|Rajne|Rene
 Viersen			51.254	6.394		Firzen|Veeese|Veeëse
 Delmenhorst			53.051	8.631		Dehl'menkhorst|Del'menkhorst|Delmenkhorst|Demost
@@ -148,83 +118,70 @@ Gladbeck			51.571	6.986		Gladbek|Gladbeki|Gladbėki
 Arnsberg			51.383	8.083		Arensperg|Arnsberga|Arnsbergas|Arnsberge
 Troisdorf			50.809	7.150		Trojsdorf
 Wattenscheid			51.481	7.143		Bochum-Wattenscheid|Vatenseidas|Vatenšeidas|Vattenshajd|Vattenstadt|Wattsche
-Bocholt			51.839	6.615		Bokelt|Bokhol't|Bokholt|Bōkholt
+Bocholt			51.839	6.615	+	Bokelt|Bokhol't|Bokholt|Bōkholt
 Detmold			51.939	8.873		Detmolda|Detmoldas
 Bayreuth			49.948	11.579		Bairoit|Bajrojt|Baruthum|Bayreith
-Steglitz			52.456	13.332		Berlin-Steglitz|Shteglic
 Landshut			48.530	12.162		Landishuta|Landsgut|Landshuad|Landshutas|Landskhut|Lantschout
 Lüneburg			53.251	10.415		Glain|Lineburg|Ljuneburg|Luemborg|Lueneburg|Luneberg|Lunebourg|Luneburgo|Luneburgum|Luneburk|Lyneburgu|Lynempournk|Lümborg
-Billstedt			53.550	10.133		Bilshtet|Hamburg-Billstedt
 Celle			52.623	10.080		Cehle|Cele|Cella|Celle i Tyskland|Celė
-Bamberg			49.899	10.901		Bambarg|Bamberga|Bambergas|Bamberk|Bampernk
+Bamberg			49.899	10.901	+	Bambarg|Bamberga|Bambergas|Bamberk|Bampernk
 Aschaffenburg			49.977	9.152		A-Burg|Asafenburga|Asafenmpournk|Aschaffenbourg|Aschaffenburg / Bayern|Aschaffenburgum|Ashafenburg|Ashaffenburg|Auscheffenburg|Ašafenburga
 Neubrandenburg			53.557	13.261		Neibrandenburga|Neubrandenbourg|Noibrandenburgas|Nojbrandenburg|Nojbrandenburge|Nuevo Brandeburgo
 Dessau			51.839	12.246		Desau|Desava|Dessau-Rosslau|Dessau-Roßlau|Dessavia|Ntesaou
 Lippstadt			51.674	8.345		Lip'stant|Lippshtadt|Lippshtadte|Lipshhat|Lipshtat
-Köpenick			52.446	13.575		Berlin-Koepenick|Berlin-Köpenick|Copenicum|Kjopenik|Kopenik|Verwaltungsbezirk Kopenick|Verwaltungsbezirk Köpenick
 Aalen			48.838	10.093		Alen|Alenas|Alene|Ālene
 Dinslaken			51.562	6.743		Dinslakena|Dinslakeno|Ntinslaken
 Neuwied			50.434	7.471		Langendorf|Neuweid|Nojvid|Nojvido
 Unna			51.538	7.690
 Plauen			50.497	12.138		Plauehn|Plauenas|Plauene|Plavia Variscorum|Plavno|Plawno|Pławno
-Pankow			52.569	13.402		Pankov
-Herten			51.596	7.144		Gerten|Heritono|Hiaetten|Hiätten|Hėritono|Kherten
+Herten			51.596	7.144	+	Gerten|Heritono|Hiaetten|Hiätten|Hėritono|Kherten
 Herford			52.115	8.673		Herfordo|Hiarwede|Kherford
 Grevenbroich			51.091	6.583		Grefenbrojkh|Grevenbroichas|Grevenbroikh|Grevenbrokh
-Weimar			50.980	11.329		Vaimari|Vajmar|Vajmaro|Veimar|Veimara|Veimaras|Veimāra|Vejmar|Veymar|Vimaria|Vymar|Výmar|Wehimala
+Weimar			50.980	11.329	+	Vaimari|Vajmar|Vajmaro|Veimar|Veimara|Veimaras|Veimāra|Vejmar|Veymar|Vimaria|Vymar|Výmar|Wehimala
 Kerpen			50.870	6.697		Kerpe
-Fulda			50.552	9.675		Foulnta
+Fulda			50.552	9.675	+	Foulnta
 Dormagen			51.097	6.832		Dormaje
-Bergheim			50.956	6.640
+Bergheim			50.956	6.640	+
 Garbsen			52.420	9.603		Garbseno|Garbzen|Gerbernessen [a. 1286]|Olengarbsen
-Tempelhof			52.467	13.400		Berlin-Tempelhof|Tempel'gof|Tempel'khof|Templinum
 Wesel			51.667	6.620		Vezel|Vezel'
-Kempten (Allgäu)			47.727	10.314		Kempten
+Kempten (Allgäu)			47.727	10.314	+	Kempten
 Sindelfingen			48.700	9.017		Zindel'fingen|Zindelfingen|Zintelfinken
 Schwäbisch Gmünd			48.799	9.798		Gamundia|Gmund|Gmünd|Schwaebisch Gmuend|Shvebish Gmind|Shvebish Gmjund|Shvebish-Gmjund|Svabijos Gmiundas|Švabijos Gmiundas
 Rosenheim			47.856	12.122		Pons Aeni|Rousnam|Rozengajm|Rozenkhajm
-Brandenburg an der Havel			52.417	12.550		Brandebourg-sur-la-Havel|Brandeburgas|Brandeburgo sulla Havel|Brandenburg|Brandenburg na Khafelu|Brandenburg un der Havel|Brandenburg-na-Khafele|Brandenburg-na-Khafeli|Brandenburgas|Brandenburgum|Brannenborg an de Havel
+Brandenburg an der Havel			52.417	12.550	+	Brandebourg-sur-la-Havel|Brandeburgas|Brandeburgo sulla Havel|Brandenburg|Brandenburg na Khafelu|Brandenburg un der Havel|Brandenburg-na-Khafele|Brandenburg-na-Khafeli|Brandenburgas|Brandenburgum|Brannenborg an de Havel
 Rüsselsheim am Main			49.990	8.423		Riselsheima|Riselskhajm|Rjussel'sgajm-am-Majn|Rjussel'skhajm|Rjusselskhajm|Rouselschaim|Ruesselsheim|Ruesselsheim am Main|Rusel'sgajm|Russelsheim|Rüsselsheim
-Berlin Köpenick			52.443	13.582		Koepenick|Köpenick
 Offenburg			48.474	7.945		Ofenburg|Offenbourg|Offenburgum
-Langenfeld			51.108	6.948
+Langenfeld			51.108	6.948	+
 Stralsund			54.309	13.082		Shhralzund|Shtral'zund|Shtralzund|Stralsunda|Stralzunde|Strzalowo|Strzałowò|Štrālzunde
 Hameln			52.104	9.356		Gamel'n|Hamala|Hamelen|Hamelin|Hamelín|Khamel'n|Khameln
 Friedrichshafen			47.657	9.476		Fridrikhsgafen|Fridrikhskhafen|Fridrixshafen|Frydrykhsgafen
 Göppingen			48.704	9.652		G'opingen|Gepingen|Geppingen|Gjoppingen|Goeppingen
 Görlitz			51.155	14.989		G'orlic|Gerlic|Gerlica|Giorlicas|Gjorlic|Goerlitz|Gorlicium Germaniae|Nkerlits|Zgorjelc|Zgórjelc|Zhorelec|Zhorjelc|Zhořelec
 Stolberg			50.774	6.226
-Frankfurt (Oder)			52.347	14.551		Francfort|Francfort del Oder|Francfort del Odra|Francfort-sur-l'Oder|Francoforte sull'Oder|Frankfordt|Frankfort an de Oder|Frankfort on the Oder|Frankfurt|Frankfurt Oderi aeaeres|Frankfurt Oderi ääres|Frankfurt an der Oder|Frankfurt de l'Oder|Frankfurt len Oder|Frankfurt na Oder|Frankfurt na Odri|Frankfurt nad Odra|Frankfurt nad Odrą|Frankfurt pe Oder|Frankfurt-na-Odere|Frankfurt/Oder|Frankfurtas prie Oderio|Frankfurto ce Odro|Frankfurto ĉe Odro|Frankurt na Odri|Fráncfort|Fráncfort del Odra|Fráncfort del Óder
-Neu-Hohenschönhausen			52.567	13.513		Berlin-Neu-Hohenschoenhausen|Berlin-Neu-Hohenschönhausen
-Baden-Baden			48.761	8.240		Aquae Aureliae|Badehn-Badehn|Baden|Badenas-Badenas|Badenbadene|Banten-Banten|Bādenbādene
+Frankfurt (Oder)			52.347	14.551		Francfort|Francfort del Oder|Francfort del Odra|Francfort-sur-l'Oder|Francoforte sull'Oder|Frankfordt|Frankfort an de Oder|Frankfort on the Oder|Frankfurt|Frankfurt Oderi aeaeres|Frankfurt Oderi ääres|Frankfurt an der Oder|Frankfurt de l'Oder|Frankfurt len Oder|Frankfurt na Oder|Frankfurt na Odri|Frankfurt nad Odra|Frankfurt nad Odrą|Frankfurt pe Oder|Frankfurt-na-Odere|Frankfurtas prie Oderio|Frankfurto ce Odro|Frankfurto ĉe Odro|Frankurt na Odri|Fráncfort|Fráncfort del Odra|Fráncfort del Óder
+Baden-Baden			48.761	8.240	+	Aquae Aureliae|Badehn-Badehn|Baden|Badenas-Badenas|Badenbadene|Banten-Banten|Bādenbādene
 Hattingen			51.399	7.186		Chatin'nken|Khatingen|Khattingen
 Hilden			51.168	6.931		Gil'den|Hilde|Khil'den|Khilden
-Winterhude			53.594	10.011		Hamborg-Winterhuud|Hamburg-Winterhude|Vinterkhude
-Sankt Augustin			50.775	7.197		Sankt-Avgustin|St. Augustin|Zankt-Augustin
+Sankt Augustin			50.775	7.197	+	Sankt-Avgustin|Zankt-Augustin
 Eschweiler			50.819	6.272		Aischwiele|Ascvilare|Ehshvajler|Eshvajler|Esvayler|Esveilere|Esveileris|Esveilers|Eşvayler|Ešveilere|Ešveileris|Ešveilers
-Friedrichsfelde			52.506	13.508		Berlin-Friedrichsfelde
 Ahlen			51.763	7.889		Alen|Alenas|Alene|Aleno|Alna|Alnon|Aulen|Ālene|Ālna|Ālnon
 Bad Salzuflen			52.086	8.744		Bad Zalcuflen|Bad-Zal'cuflen
 Euskirchen			50.661	6.787		OEskerche|Ojskirkhen|Öskerche
 Meerbusch			51.253	6.688		Merbush
 Wolfenbüttel			52.164	10.541		Guelpherbytum|Vol'fenbjuttel'|Volfembutel|Volfenbitel|Volfenbjutel|Wolfenbuettel|Wulfenbuettel|Wulfenbüttel
 Hürth			50.871	6.868		Gjurt|Hiurtas|Huerth|Khirt|Khjurt
-Zehlendorf			52.433	13.250		Celendorf
 Schweinfurt			50.049	10.222		Shvajnfurt|Suevofortum
 Neustadt an der Weinstraße			49.350	8.139		Neustadt|Neustadt an der Haardt|Neustadt ce la Vinstrato|Neustadt ĉe la Vinstrato|Nojshhat an der Vajnshhrase|Nojshtadt-an-der-Vajnshtrase|Nojshtadt-an-der-Vajnshtrasse|Nojshtat an der Vajnshtrase
 Pulheim			51.000	6.806		Pul'gajm|Pul'khajm|Pulkhajm|Pullem
 Gummersbach			51.026	7.565		Gumersbakh|Gummersbakh
-Wilhelmsburg			53.493	10.014		Hamburg-Wilhelmsburg|Vilkhelmsburg|Willemsborg
 Waiblingen			48.832	9.316		Vajblingen|Vayblingen|Waiblinga
 Nordhorn			52.431	7.068		Nordkhorn|Nothoorn
-Mariendorf			52.438	13.381		Berlin-Mariendorf
 Universitäts- und Hansestadt Greifswald			54.089	13.402		Grajfsval'd|Grajfsvald|Greifsvaldas|Greifsvalde|Greifswald|Greifswald / Vorpommern|Griefswald|Griepswohld|Gripiew Las
 Cuxhaven			53.868	8.699		Cuxhoben|Cuxhuuwen|Kuksgafen|Kukskhafen|Kukskhaven
 Wetzlar			50.561	8.505		Betslar|Veclar|Veclara|Veclaras|Veclaro|Veclāra|Vetclar|Vetzlar|Weslar|Weslår|Wetzlaria
 Menden			51.443	7.778		Mennen
 Bergkamen			51.616	7.645		Berkamen|Biaergkoamen|Biärgkoamen
 Frechen			50.915	6.812		Frechem|Frekhen
-Lichtenrade			52.398	13.406		Berlin-Lichtenrade|Likhtenrade
 Bad Homburg vor der Höhe			50.227	8.618		Bad Homburg|Bad Homburg v.d. Hoehe|Bad Homburg v.d. Höhe|Bad Homburg vor der Hoehe|Bad Khomburg|Bad-Gomburg|Bad-Khomburg|Bant Chompournk|Homburg vor der Hohe|Homburg vor der Höhe
 Willich			51.264	6.547		Vilikh|Villikh|Villix
 Emden			53.366	7.208		Ehmdehn|Ehmden|Emda|Oamde
@@ -239,51 +196,42 @@ Gronau			52.212	7.024
 Langenhagen			52.442	9.737		Langenhageno|Langenhogen|Langenkhagen|Nienhagen [a. 1312]
 Schwerte			51.444	7.567		Schweierte|Shverte|Sverte|Švertė
 Speyer			49.321	8.431		Espira|Noviomagus|Schbaya|Shpaer|Shpajer|Shpejer|Spaier|Spira|Spire|Spires|Spyr|Špýr
-Alt-Hohenschönhausen			52.546	13.501		Berlin-Alt-Hohenschoenhausen|Berlin-Alt-Hohenschönhausen|Wilhelmsberg
 Heidenheim an der Brenz			48.678	10.152		Chainten'chaim|Gajdengajm-na-Brenci|Haidenhaim Brencal|Heidenheim|Heidenheim in Wurttemberg|Heidenheim in Württemberg|Hoana|Khajdenkhajm an der Brenc|Khajdenkhajm na Brencu|Khajdenkhajm-an-der-Brenc|Khajdenkhajm-na-Brence
-Treptow			52.494	13.445
 Peine			52.319	10.235
-Neunkirchen			49.344	7.180
+Neunkirchen			49.344	7.180	+
 Bad Oeynhausen			52.207	8.804
 Leonberg			48.800	9.017
-Hof			50.313	11.913
+Hof			50.313	11.913	+
 Kleve			51.788	6.139
 Ravensburg			47.782	9.611
 Elmshorn			53.749	9.662
 Bornheim			50.763	6.991
-Soest			51.576	8.106
+Soest			51.576	8.106	+
 Hennef (Sieg)			50.776	7.283		Hennef
 Rastatt			48.859	8.210
 Erkrath			51.222	6.908
 Bruchsal			49.124	8.598
-Weißensee			52.556	13.466
 Singen			47.759	8.840
-Stuttgart-Ost			48.784	9.210
 Dülmen			51.831	7.281
 Frankenthal			49.534	8.354
 Herzogenrath			50.869	6.093
 Lörrach			47.615	7.665
 Albstadt			48.216	9.026
 Oberursel			50.207	8.577
-Gotha			50.948	10.702
-Melle			52.202	8.338
-Staaken			52.537	13.151
-Bünde			52.198	8.586
+Gotha			50.948	10.702	+
+Melle			52.202	8.338	+
+Bünde			52.198	8.586	+
 Alsdorf			50.877	6.164
 Böblingen			48.682	9.012
-Langenhorn			53.667	10.017
 Rheda-Wiedenbrück			51.850	8.300
-Kamen			51.592	7.664
-Gohlis			51.366	12.367
+Kamen			51.592	7.664	+
 Hansestadt Stade			53.594	9.473
-Meiderich			51.467	6.767
 Wismar			53.892	11.456
 Amberg			49.443	11.863
 Neustadt am Rübenberge			52.505	9.459		Neustadt
 Erkelenz			51.079	6.315
-Homburg			49.326	7.339
+Homburg			49.326	7.339	+
 Straubing			48.881	12.574
-Halle-Neustadt			51.479	11.916
 Memmingen			47.984	10.185
 Brühl			50.829	6.905
 Fellbach			48.809	9.277
@@ -292,37 +240,29 @@ Nordhausen			51.502	10.796
 Freiberg			50.911	13.339
 Pirmasens			49.201	7.605
 Goslar			51.904	10.428
-Lankwitz			52.436	13.346
 Bietigheim-Bissingen			48.944	9.118
 Filderstadt			48.657	9.220
 Suhl			50.609	10.694
 Weinheim			49.549	8.667
 Rodgau			50.026	8.886
 Bad Kreuznach			49.841	7.867
-Ohligs			51.150	7.000
 Monheim am Rhein			51.092	6.892		Monheim
 Gifhorn			52.479	10.552
-Britz			52.443	13.434
 Rottenburg			48.476	8.935
-Rudow			52.424	13.485
 Freising			48.404	11.749
 Weiden			49.677	12.156
 Kaufbeuren			47.882	10.622
 Nettetal			51.317	6.283
 Kaarst			51.229	6.619
-Gallus			50.100	8.630
 Eberswalde			52.835	13.820
 Bautzen			51.180	14.435
 Lemgo			52.028	8.899
-Coburg			50.259	10.964
+Coburg			50.259	10.964	+
 Laatzen			52.315	9.797
-Mülheim		North Rhine-Westphalia	50.966	7.004
 Dreieich			50.020	8.696
 Schorndorf			48.805	9.527
 Landau in der Pfalz			49.198	8.117		Landau
 Heinsberg			51.064	6.100
-Lichtenberg			52.514	13.500
-Westend			52.517	13.276
 Seevetal			53.400	9.967
 Wunstorf			52.424	9.438
 Leinfelden-Echterdingen			48.694	9.168
@@ -330,25 +270,18 @@ Königswinter			50.677	7.192
 Bensheim			49.684	8.618
 Völklingen			49.252	6.859
 Germering			48.134	11.377
-Niendorf			53.618	9.950
 Borken			51.844	6.858
 Buchholz in der Nordheide			53.330	9.866		Buchholz
 Oranienburg			52.748	13.252
 Eisenach			50.981	10.315
 Pinneberg			53.659	9.797
-Südstadt			52.360	9.751
-Wilhelmstadt			52.524	13.189
 Pirna			50.958	13.937
 Aurich			53.470	7.482
-Barmbek-Nord			53.605	10.040
 Nürtingen			48.626	9.342
 Kirchheim unter Teck			48.647	9.454		Kirchheim
-Buckow			52.422	13.436
-Märkisches Viertel			52.598	13.358
 Hückelhoven			51.056	6.227
 Dachau			48.260	11.434
 Halberstadt			51.896	11.056
-Spandau			52.551	13.199
 Kehl			48.573	7.815
 Neumarkt in der Oberpfalz			49.280	11.463		Neumarkt
 Mettmann			51.250	6.975
@@ -359,64 +292,47 @@ Siegburg			50.800	7.208
 Maintal			50.150	8.833
 Ilmenau			50.683	10.919
 Backnang			48.947	9.437
-Langen			49.990	8.669
-Biebrich			50.041	8.249
+Langen			49.990	8.669	+
 Warendorf			51.951	7.988
 Sankt Ingbert			49.277	7.117
-Falkenhagener Feld			52.552	13.168
 Ettlingen			48.941	8.408
 Altenburg			50.988	12.437
 Schwabach			49.330	11.023
-Leuben			51.011	13.820
 Saarlouis			49.314	6.752
-Linden			52.364	9.712
 Buxtehude			53.470	9.690
 Ahaus			52.079	7.013
 Haltern am See			51.743	7.182		Haltern
 Mühlhausen			51.209	10.453
-Hamm		Hamburg	53.555	10.057
-Neustadt/Süd			50.925	6.948
 Weißenfels			51.201	11.968
-Horn			53.554	10.090
 Beckum			51.756	8.041
 Hofheim am Taunus			50.090	8.449		Hofheim
 Stendal			52.606	11.861
-Gropiusstadt			52.427	13.461
 Hemer			51.387	7.770
 Falkensee			52.563	13.087
 Würselen			50.818	6.135
 Sinsheim			49.253	8.879
 Wermelskirchen			51.140	7.216
-Tegel			52.576	13.294
 Coesfeld			51.943	7.168
 Bitterfeld-Wolfen			51.624	12.324		Bitterfel'd|Bitterfeld
 Schwäbisch Hall			49.111	9.739
-Lurup			53.593	9.877
 Niederkassel			50.815	7.038
 Porta Westfalica			52.230	8.916
 Datteln			51.656	7.345
 Bad Vilbel			50.179	8.738
-Barmbek-Süd			53.580	10.041
 Crailsheim			49.134	10.072
-Pasing			48.141	11.456
 Wesseling			50.827	6.975
 Voerde			51.597	6.686
 Emsdetten			52.173	7.528
-Farmsen-Berne			53.606	10.120
 Neu-Isenburg			50.048	8.694
 Zweibrücken			49.247	7.370
-Ottensen			53.557	9.918
 Greven			52.094	7.594
-Eidelstedt			53.607	9.905
 Lage			51.992	8.793
-Bonn Hardtberg			50.704	7.054
 Uelzen			52.964	10.567
 Wedel			53.584	9.698
 Bernau bei Berlin			52.680	13.587		Bernau
 Tuttlingen			47.985	8.818
 Merseburg			51.355	11.989
-Vegesack			53.179	8.622
-Rheinfelden			47.560	7.787
+Rheinfelden			47.560	7.787	+
 Steinfurt			52.150	7.337
 Balingen			48.275	8.855
 Seelze			52.395	9.595
@@ -427,9 +343,8 @@ Kempen			51.364	6.419
 Geldern			51.519	6.324
 Kornwestheim			48.862	9.186
 Jülich			50.921	6.363
-Leer			53.232	7.461
+Leer			53.232	7.461	+
 Limburg an der Lahn			50.384	8.050		Limburg
-Fennpfuhl			52.529	13.473
 Schwedt (Oder)			53.060	14.282		Schwedt
 Goch			51.679	6.159
 Ostfildern			48.727	9.250
@@ -439,9 +354,7 @@ Erding			48.306	11.907
 Korschenbroich			51.191	6.514
 Dietzenbach			50.010	8.778
 Itzehoe			53.921	9.515
-Burglesum			53.165	8.689
 Radebeul			51.107	13.660
-Buer			51.577	7.052
 Achim			53.014	9.026
 Mörfelden-Walldorf			49.995	8.584
 Höxter			51.775	9.382
@@ -452,19 +365,15 @@ Viernheim			49.540	8.578
 Ennepetal			51.298	7.363
 Königs Wusterhausen			52.301	13.633
 Stuhr			53.033	8.750
-Lampertheim			49.598	8.473
+Lampertheim			49.598	8.473	+
 Biberach an der Riß			48.093	9.791		Biberach
-Marienfelde			52.419	13.367
 Weil am Rhein			47.593	7.621
 Meschede			51.350	8.283
 Rheinberg			51.546	6.595
 Wernigerode			51.837	10.782
 Werl			51.555	7.914
 Bernburg			51.795	11.740
-Neugraben-Fischbek			53.466	9.843
 Eisenhüttenstadt			52.150	14.650
-Langendreer			51.460	7.326
-Niederschönhausen			52.585	13.403
 Neuruppin			52.928	12.803
 Ansbach			49.305	10.593
 Emmerich			51.839	6.248
@@ -472,15 +381,13 @@ Kreuztal			50.968	7.988
 Radolfzell			47.742	8.971
 Osterholz-Scharmbeck			53.227	8.792
 Lohmar			50.839	7.214
-Hakenfelde			52.559	13.208
 Georgsmarienhütte			52.203	8.045
 Güstrow			53.797	12.173
 Cloppenburg			52.848	8.047
 Ganderkesee			53.036	8.545
 Merzig			49.443	6.639
 Deggendorf			48.841	12.961
-Bahrenfeld			53.574	9.900
-Burgdorf			52.446	10.006
+Burgdorf			52.446	10.006	+
 Northeim			51.707	10.000
 Werne			51.664	7.634
 Hoyerswerda			51.438	14.235
@@ -496,21 +403,17 @@ Schwelm			51.286	7.294
 Waltrop			51.621	7.402
 Taunusstein			50.150	8.152
 Ahrensburg			53.677	10.237
-Schnelsen			53.637	9.920
 Rietberg			51.809	8.428
-Wittenberg			51.866	12.650
+Wittenberg			51.866	12.650	+
 Friedberg			48.357	10.985
 Delbrück			51.765	8.562
 Winnenden			48.876	9.398
 Springe			52.208	9.554
-Mahlsdorf			52.509	13.614
 Einbeck			51.820	9.870
 Vechta			52.731	8.290
 Naumburg			51.150	11.810
-Altglienicke			52.411	13.536
 Gaggenau			48.800	8.333
 Geesthacht			53.437	10.373
-Altona-Altstadt			53.550	9.947
 Haan			51.194	7.013
 Riesa			51.308	13.292
 Oelde			51.829	8.147
@@ -518,12 +421,10 @@ Idar-Oberstein			49.714	7.308
 Wetter			51.387	7.393
 Blankenfelde-Mahlow			52.336	13.413
 Senftenberg			51.525	14.002
-Biesdorf			52.509	13.553
-Düsseldorf-Pempelfort			51.238	6.787
 Vaihingen an der Enz			48.936	8.960		Vaihingen
 Köthen			51.752	11.971
 Geislingen an der Steige			48.624	9.827		Geislingen
-Bühl			48.697	8.135
+Bühl			48.697	8.135	+
 Mühlheim am Main			50.117	8.833		Mühlheim
 Warstein			51.445	8.349
 Meissen			51.162	13.474
@@ -534,19 +435,15 @@ Zeitz			51.050	12.137
 Rendsburg			54.302	9.672
 Schwandorf in Bayern			49.325	12.110		Schwandorf
 Bramsche			52.409	7.973
-Karlshorst			52.484	13.532
 Plettenberg			51.209	7.873
 Kelkheim			50.137	8.450
-Neustadt/Nord			50.949	6.948
 Neukirchen-Vluyn			51.447	6.552
 Lennestadt			51.117	8.067
 Lohne		Lower Saxony	52.666	8.238
 Wegberg			51.142	6.284
 Leichlingen			51.106	7.019
 Kevelaer			51.582	6.246
-Stuttgart Feuerbach			48.809	9.157
 Saalfeld			50.648	11.365
-Friedenau			52.471	13.328
 Baunatal			51.252	9.407
 Königsbrunn			48.275	10.892
 Baesweiler			50.910	6.189
@@ -554,26 +451,21 @@ Bad Neuenahr-Ahrweiler			50.543	7.111
 Ehingen			48.283	9.727
 Wiesloch			49.295	8.698
 Heiligenhaus			51.327	6.971
-Hörde			51.484	7.500
 Dorstfeld			51.501	7.411
 Sundern			51.328	8.004
 Kulmbach			50.101	11.450
-Dotzheim			50.074	8.195
 Bad Zwischenahn			53.185	8.003
 Selm			51.697	7.468
 Mechernich			50.593	6.652
 Grimma			51.234	12.720
-Altstadt Sud			50.933	6.960
 Friedberg		Hesse	50.337	8.756
 Hamminkeln			51.733	6.590
 Emmendingen			48.121	7.854
 Overath			50.933	7.284
-Wersten			51.185	6.812
 Leimen			49.347	8.687
 Rathenow			52.607	12.337
 Petershagen			52.375	8.965
-Wangen			47.690	9.832
-Niederrad			50.083	8.629
+Wangen			47.690	9.832	+
 Brilon			51.395	8.571
 Landsberg am Lech			48.048	10.883		Landsberg
 Verden			52.923	9.238
@@ -586,7 +478,6 @@ Strausberg			52.579	13.887
 Weiterstadt			49.904	8.589
 Remseck am Neckar			48.872	9.273
 Neckarsulm			49.189	9.225
-Osdorf			53.580	9.858
 Lauf an der Pegnitz			49.514	11.282		Lauf
 Sprockhövel			51.347	7.243
 Espelkamp			52.381	8.623
@@ -596,20 +487,14 @@ Rheinbach			50.626	6.949
 Weinstadt-Endersbach			48.813	9.364
 Schmallenberg			51.155	8.285
 Hennigsdorf			52.636	13.204
-Misburg			52.390	9.852
-Stuttgart Mühlhausen			48.842	9.230
-Fischeln			51.304	6.588
 Garmisch-Partenkirchen			47.492	11.096
 Delitzsch			51.525	12.343
 Nordenham			53.501	8.490
-Altona-Nord			53.563	9.943
 Idstein			50.218	8.267
 Zirndorf			49.442	10.954
-Rummelsburg			52.501	13.493
 Olpe			51.029	7.851
-Babelsberg			52.392	13.106
 Arnstadt			50.840	10.952
-Horb am Neckar			48.444	8.691		Horb
+Horb am Neckar			48.444	8.691	+	Horb
 Aschersleben			51.757	11.461
 Herdecke			51.400	7.436
 Rinteln			52.186	9.079
@@ -634,22 +519,16 @@ Roth			49.248	11.091
 Hannoversch Münden			51.415	9.650
 Hattersheim			50.069	8.486
 Ellwangen			48.962	10.132
-Gonsenheim			50.002	8.197
 Ingelheim am Rhein			49.971	8.059		Ingelheim
 Burg bei Magdeburg			52.272	11.855		Burg
 Bedburg			50.993	6.571
 Brackel			51.526	7.544
 Wertheim			49.759	9.509
-Blasewitz			51.053	13.798
-Eißendorf			53.452	9.951
 Rudolstadt			50.720	11.340
-Eppendorf			53.592	9.988
 Apolda			51.026	11.516
 Attendorn			51.126	7.903
 Norden			53.595	7.206
-Wittenau			52.593	13.321
 Waldkraiburg			48.209	12.399
-Nieder-Ingelheim			49.978	8.072
 Salzkotten			51.672	8.601
 Lindau			47.546	9.684
 Korbach			51.276	8.873
@@ -664,7 +543,6 @@ Wallenhorst			52.350	8.017
 Ludwigsfelde			52.303	13.254
 Ditzingen			48.827	9.067
 Greiz			50.658	12.199
-Poppenbüttel			53.659	10.085
 Schleswig			54.520	9.568
 Radevormwald			51.202	7.360
 Lüdinghausen			51.768	7.444
@@ -677,29 +555,22 @@ Döbeln			51.122	13.110
 Weingarten			47.810	9.639
 Calw			48.714	8.740
 Wipperfürth			51.116	7.399
-Limbach-Oberfrohna			50.859	12.762		Limbach
+Limbach-Oberfrohna			50.859	12.762	+	Limbach
 Groß-Gerau			49.921	8.483
-Oberschöneweide			52.461	13.521
-Neuehrenfeld			50.958	6.936
 Lobeda			50.896	11.602
-Stellingen			53.592	9.929
 Ronnenberg			52.319	9.655
 Weilheim			47.841	11.155
-Misburg-Nord			52.397	9.860
 Geretsried			47.858	11.481
 Sangerhausen			51.472	11.295
 Pfaffenhofen an der Ilm			48.531	11.505
 Staßfurt			51.852	11.585
 Riedstadt			49.834	8.496
 Quedlinburg			51.788	11.150
-Sasel			53.654	10.112
-Hoheluft-Ost			53.584	9.976		Hoheluft
 Bad Soden am Taunus			50.141	8.504		Bad Soden
 Annaberg-Buchholz			50.580	13.006
 Stadthagen			52.323	9.203
 Lütgendortmund			51.499	7.348
 Sehnde			52.314	9.968
-Neheim			51.450	7.970
 Opladen			51.069	7.004
 Dillenburg			50.741	8.287
 Bad Harzburg			51.883	10.562
@@ -707,22 +578,19 @@ Nagold			48.550	8.724
 Duderstadt			51.513	10.260
 Neusäß			48.392	10.833
 Forst			51.735	14.640
-Kalk			50.940	7.006
 Öhringen			49.199	9.507
-Schmargendorf			52.475	13.291
-Kapellen			51.571	6.367
+Kapellen			51.571	6.367	+
 Lengerich			52.186	7.859
 Isernhagen Farster Bauerschaft			52.471	9.842
 Schwetzingen			49.382	8.582
 Jüchen			51.100	6.500
-Haren			52.793	7.241
-Rees			51.763	6.398
-Reichenbach/Vogtland			50.623	12.303
+Haren			52.793	7.241	+
+Rees			51.763	6.398	+
+Reichenbach			50.623	12.303
 Eisleben Lutherstadt			51.528	11.548		Eisleben
 Bad Mergentheim			49.492	9.774
-Eving			51.552	7.481
 Vreden			52.038	6.828
-Büdingen			50.290	9.111
+Büdingen			50.290	9.111	+
 Waldshut-Tiengen			47.623	8.217		Waldshut
 Eschborn			50.143	8.571
 Werder			52.379	12.934
@@ -731,17 +599,14 @@ Eislingen			48.695	9.707
 Coswig			51.132	13.583
 Neustrelitz			53.360	13.073
 Senden			48.324	10.044
-Büren			51.551	8.560
-Eilbek			53.568	10.047
+Büren			51.551	8.560	+
 Rotenburg			53.110	9.404
 Metzingen			48.537	9.283
-Scharnhorst			51.549	7.539
 Meinerzhagen			51.107	7.648
 Elsdorf			50.937	6.568
 Soltau			52.985	9.840
 Marsberg			51.462	8.849
 Seesen			51.891	10.178
-St. Pauli			53.557	9.964
 Westerstede			53.257	7.927
 Hohen Neuendorf			52.677	13.279
 Gelnhausen			50.202	9.187
@@ -753,20 +618,17 @@ Bad Pyrmont			51.986	9.252
 Luckenwalde			52.090	13.168
 Guben			51.950	14.706
 Donaueschingen			47.955	8.497
-Aplerbeck			51.483	7.550
 Gorbitz			51.045	13.661
 Xanten			51.659	6.453
-Meiningen			50.568	10.415
+Meiningen			50.568	10.415	+
 Eckernförde			54.469	9.838
 Dillingen			49.356	6.728
-Lusan			50.844	12.065
 Überlingen			47.770	9.171
 Wilnsdorf			50.817	8.100
 Waren			53.520	12.681
-Französisch Buchholz			52.602	13.430
 Glauchau			50.820	12.545
 Stadtallendorf			50.823	9.013
-Halle			52.060	8.361
+Halle			52.060	8.361	+
 Kitzingen			49.740	10.151
 Auerbach			50.512	12.401
 Schortens			53.538	7.948
@@ -774,7 +636,6 @@ Wittmund			53.577	7.776
 Lichtenfels			50.146	11.059
 Bad Kissingen			50.202	10.078
 Seligenstadt			50.043	8.974
-Querenburg			51.452	7.266
 Sonthofen			47.518	10.283
 Groß-Umstadt			49.869	8.932
 Traunreut			47.963	12.592
@@ -794,7 +655,7 @@ Prenzlau			53.317	13.864
 Altena			51.295	7.673
 Sömmerda			51.159	11.115
 Unterhaching			48.066	11.616
-Husum			54.486	9.052
+Husum			54.486	9.052	+
 Engelskirchen			50.989	7.414
 Haßloch			49.363	8.258
 Bothfeld			52.417	9.796
@@ -802,14 +663,11 @@ Hiddenhausen			52.167	8.617
 Bad Berleburg			51.052	8.392
 Wülfrath			51.282	7.038
 Ennigerloh			51.838	8.031
-Loschwitz			51.054	13.814
-Volksdorf			53.650	10.184
 Edewecht			53.128	7.984
-Bockum			51.347	6.616
 Hockenheim			49.323	8.552
 Geseke			51.641	8.511
 Stadtlohn			51.994	6.919
-Heide			54.196	9.097
+Heide			54.196	9.097	+
 Bad Rappenau			49.238	9.102
 Bergneustadt			51.025	7.656
 Werdau			50.736	12.375
@@ -819,7 +677,7 @@ Herborn			50.681	8.304
 Nottuln			51.933	7.350
 Quickborn			53.728	9.911
 Rheinstetten			48.968	8.307
-Oberkirch			48.532	8.079
+Oberkirch			48.532	8.079	+
 Werdohl			51.260	7.766
 Senden		North Rhine-Westphalia	51.856	7.483
 Nördlingen			48.851	10.489
@@ -828,13 +686,12 @@ Haldensleben I			52.289	11.410		Haldensleben
 Gersthofen			48.424	10.873
 Haiger			50.742	8.208
 Vlotho			52.165	8.860
-Adlershof			52.435	13.548
 Zülpich			50.694	6.654
 Giengen an der Brenz			48.622	10.243		Giengen
 Blieskastel			49.237	7.256
 Waghäusel			49.250	8.513
 Wittenberge			53.000	11.749
-Waldkirch			48.096	7.964
+Waldkirch			48.096	7.964	+
 Neu Wulmstorf			53.466	9.792
 Hessisch Oldendorf			52.173	9.249
 Nidderau			50.238	8.867
@@ -845,7 +702,6 @@ Flörsheim			50.013	8.428
 Schwanewede			53.224	8.590
 Mössingen			48.406	9.054
 Heusweiler			49.336	6.930
-Johannisthal			52.447	13.507
 Hörstel			52.298	7.585
 Wandlitz			52.742	13.458
 Steinhagen			52.000	8.400
@@ -858,23 +714,18 @@ Günzburg			48.456	10.277
 Bad Schwartau			53.919	10.697
 Bad Driburg			51.733	9.020
 Schmalkalden			50.721	10.444
-Kröpeliner-Tor-Vorstadt			54.088	12.115
 Waldbröl			50.876	7.617
 Teltow			52.397	13.276
-Bemerode			52.350	9.833
 Lebach			49.411	6.910
 Ochtrup			52.211	7.190
 Schwalmtal			51.217	6.267
-Charlottenburg-Nord			52.533	13.295
 Mayen			50.328	7.223
-Kaulsdorf			52.511	13.580
 Hechingen			48.351	8.963
 Bönen			51.600	7.767
 Telgte			51.980	7.783
 Schopfheim			47.651	7.821
 Sulzbach-Rosenberg			49.501	11.746		Sulzbach
-Puchheim			48.150	11.350
-Steilshoop			53.610	10.059
+Puchheim			48.150	11.350	+
 Weil der Stadt			48.750	8.872		Weil
 Schwalmstadt			50.933	9.217
 Bremervörde			53.485	9.146
@@ -892,14 +743,11 @@ Eselsberg			48.410	9.951
 Gerlingen			48.800	9.063
 Heusenstamm			50.056	8.801
 Laupheim			48.228	9.879
-Friedrichshagen			52.451	13.625
 Lauchhammer			51.488	13.766
 Alzenau in Unterfranken			50.089	9.065		Alzenau
 Finsterwalde			51.634	13.707
-Baumschulenweg			52.466	13.485
-Langen		Lower Saxony	53.606	8.595
+Langen		Lower Saxony	53.606	8.595	+
 Oschersleben			52.030	11.229
-Karow			52.609	13.481
 Borna			51.124	12.496
 Dingolfing			48.642	12.493
 Lahnstein			50.300	7.617
@@ -920,7 +768,7 @@ Marktoberdorf			47.780	10.617
 Illingen			49.374	7.048
 Schkeuditz			51.397	12.221
 Hemmingen			52.314	9.724
-Mölln			53.621	10.687
+Mölln			53.621	10.687	+
 Wadgassen			49.267	6.783
 Traunstein			47.868	12.643
 Löbau			51.100	14.667
@@ -940,39 +788,32 @@ Kierspe			51.134	7.591
 Großenhain			51.290	13.534
 Tettnang			47.669	9.591
 Wildeshausen			52.894	8.434
-Heiligensee			52.614	13.245
-Äußere Neustadt			51.069	13.756
-Müllheim			47.808	7.630
+Müllheim			47.808	7.630	+
 Korntal			48.832	9.121
 Eppelborn			49.400	6.967
 Bad Wildungen			51.120	9.125
 Kolbermoor			47.850	12.067
-Altstadt Nord			50.939	6.958
 Uetersen			53.689	9.662
 Karlsfeld			48.227	11.476
 Bad Saulgau			48.017	9.501
 Kleinmachnow			52.408	13.225
-Uerdingen			51.355	6.639
 Wittlich			49.986	6.893
 Sinzig			50.544	7.246
 Reinheim			49.829	8.836
 Holzwickede			51.500	7.633
-Arheilgen			49.913	8.657
-Brakel			51.718	9.186
+Brakel			51.718	9.186	+
 Bexbach			49.346	7.255
 Krämpfervorstadt			50.985	11.058
 Taufkirchen			48.049	11.617
-Munster		Lower Saxony	52.985	10.090
-Gartenstadt			49.459	8.404
+Munster		Lower Saxony	52.985	10.090	+
 Kronberg			50.181	8.513
 Babenhausen			49.965	8.951
 Bad Aibling			47.864	12.011
-Harvestehude			53.578	9.989
 Garching			48.249	11.651
 Halver			51.186	7.498
 Frankenberg			51.059	8.801
 Templin			53.119	13.502
-Mühldorf			48.247	12.522
+Mühldorf			48.247	12.522	+
 Schmelz			49.433	6.850
 Haar			48.109	11.727
 Kronberg Tal			50.179	8.504
@@ -982,14 +823,13 @@ Bad Tölz			47.761	11.559
 Nordstadt			52.386	9.716
 Nümbrecht			50.904	7.541
 Oerlinghausen			51.955	8.662
-Hummelsbüttel			53.648	10.041
-Moosburg			48.471	11.938
+Moosburg			48.471	11.938	+
 Wittstock			53.161	12.483
 Meerane			50.847	12.465
-Cham			49.226	12.655
+Cham			49.226	12.655	+
 Oberasbach			49.423	10.958
 Michelstadt			49.676	9.004
-Wörth am Rhein			49.049	8.260		Worth|Wörth
+Wörth am Rhein			49.049	8.260	+	Worth|Wörth
 Schlüchtern			50.349	9.525
 Heilbad Heiligenstadt			51.378	10.137
 Wolfratshausen			47.913	11.422
@@ -997,28 +837,21 @@ Blomberg			51.943	9.091
 Zossen			52.216	13.449
 Selb			50.171	12.131
 Gescher			51.954	7.005
-Rotherbaum			53.567	9.981
 Elmschenhagen			54.289	10.190
 Hochheim am Main			50.014	8.352		Hochheim
-Dulsberg			53.584	10.064
 Eutin			54.135	10.611
-Hausbruch			53.474	9.883
 Kamenz			51.268	14.094
-Dahlem			52.458	13.287
 Bad Reichenhall			47.729	12.878
 Gilching			48.108	11.294
 Bad Arolsen			51.380	9.014
 Eltville			50.029	8.118
 Stockach			47.851	9.009
-Huckarde			51.532	7.415
 Schneeberg			50.595	12.641
 Diepholz			52.607	8.370
 Holzkirchen			47.877	11.702
-Hermsdorf			52.614	13.306
 Bad Langensalza			51.108	10.646
 Marienberg			50.651	13.161
 Vilshofen			48.627	13.192
-Frohnau			52.633	13.290
 Heidenau			50.972	13.867
 Bobingen			48.271	10.834
 Losheim			49.510	6.745
@@ -1032,9 +865,7 @@ Bad Säckingen			47.554	7.946
 Hohenstein-Ernstthal			50.801	12.713
 Eilenburg			51.460	12.633
 Illertissen			48.223	10.103
-Harpen			51.498	7.288
 Gunzenhausen			49.117	10.760
-Haselhorst			52.544	13.237
 Hilchenbach			50.997	8.111
 Wadern			49.541	6.888
 Wendelstein			49.352	11.151
@@ -1047,12 +878,10 @@ Loxstedt			53.471	8.646
 Kirchhain			50.827	8.928
 Sulzbach			49.299	7.057
 Hückeswagen			51.150	7.345
-Kladow			52.454	13.144
 Großostheim			49.920	9.076
 Kirchlengern			52.200	8.633
 Hünfeld			50.680	9.767
 Weilerswist			50.753	6.846
-Hochfeld			51.419	6.755
 Remagen			50.579	7.227
 Baiersbronn			48.503	8.377
 Leopoldshöhe			52.012	8.698
@@ -1061,11 +890,9 @@ Boppard			50.231	7.590
 Halstenbek			53.633	9.839
 Glinde			53.540	10.213
 Bassum			52.851	8.728
-Stern			52.383	13.139
 Neuenhagen			52.530	13.689
 Brake (Unterweser)			53.333	8.483		Brake
 Schrobenhausen			48.561	11.261
-Linden-Nord			52.372	9.707
 Rahden			52.434	8.613
 Lohr am Main			49.989	9.572		Lohr
 Künzell			50.544	9.718
@@ -1074,13 +901,10 @@ Erwitte			51.613	8.338
 Penzberg			47.753	11.377
 Witzenhausen			51.341	9.855
 Bad Segeberg			53.938	10.307
-Rissen			53.583	9.757
 Ginsheim-Gustavsburg			49.971	8.345
-Damme			52.521	8.198
-Petershausen-West			47.674	9.178
+Damme			52.521	8.198	+
 Wardenburg			53.059	8.197
 Grefrath			51.336	6.341
-Othmarschen			53.552	9.886
 Oschatz			51.300	13.110
 Beckingen			49.400	6.700
 Blankenburg			51.790	10.955
@@ -1092,7 +916,6 @@ Neustadt in Holstein			54.107	10.815		Neustadt
 Ratekau			53.946	10.731
 Ebersbach an der Fils			48.716	9.524		Ebersbach
 Freilassing			47.841	12.981
-Unterkrozingen			47.919	7.690
 Bruckmühl			47.879	11.911
 Olsberg			51.356	8.489
 Schiffweiler			49.367	7.133
@@ -1114,35 +937,30 @@ Marbach am Neckar			48.940	9.260		Marbach
 Hude			53.107	8.468
 Bad Bentheim			52.301	7.158
 Niederkrüchten			51.200	6.217
-Schwarzenberg			50.538	12.785
+Schwarzenberg			50.538	12.785	+
 Angermünde			53.015	13.999
 Bad Neustadt an der Saale			50.322	10.207		Bad Neustadt
-Bilderstöckchen			50.970	6.930
 Ober-Ramstadt			49.831	8.749
 Bürstadt			49.643	8.459
-Bochum-Werne			51.488	7.312
 Clausthal-Zellerfeld			51.809	10.338
 Ribnitz-Damgarten			54.242	12.457
 Straelen			51.442	6.266
-Altdorf bei Nürnberg			49.386	11.357		Altdorf
+Altdorf bei Nürnberg			49.386	11.357	+	Altdorf
 Oyten			53.055	9.020
 Lauda-Königshofen			49.565	9.708
 Neu-Anspach			50.317	8.500
 Karlstadt			49.960	9.772
 Beverungen			51.668	9.374
 Drensteinfurt			51.795	7.738
-Deutz			50.935	6.975
 Freiberg am Neckar			48.932	9.202		Freiberg
 Wurzen			51.371	12.739
 Much			50.904	7.403
-Alsterdorf			53.611	10.013
 Wickede			51.534	7.616
 Eggenstein-Leopoldshafen			49.090	8.399
 Ascheberg			51.783	7.617
 Bad Laasphe			50.931	8.425
 Bad Lippspringe			51.783	8.817
 Dieburg			49.897	8.846
-Humboldtkolonie			50.932	6.995
 Brackenheim			49.078	9.066
 Künzelsau			49.282	9.684
 Trossingen			48.077	8.644
@@ -1150,8 +968,6 @@ Weißwasser			51.504	14.640
 Regenstauf			49.120	12.130
 Gehrden			52.314	9.600
 Burbach			50.751	8.079
-Ohlsdorf			53.626	10.031
-Tiergarten			52.517	13.367
 Homberg			51.030	9.403
 Walldorf			49.306	8.642
 Bebra			50.974	9.796
@@ -1164,7 +980,7 @@ Neustadt an der Donau			48.807	11.770		Neustadt
 Wiefelstede			53.256	8.117
 Langwedel			52.979	9.184
 Oberndorf			48.291	8.572
-Lubin			51.938	13.888
+Lubin			51.938	13.888	+
 Stadtbergen			48.366	10.846
 Anklam			53.856	13.690
 Gernsbach			48.770	8.343
@@ -1178,7 +994,7 @@ Quierschied			49.317	7.050
 Kalkar			51.739	6.291
 Niedernhausen			50.163	8.313
 Lauterbach			50.636	9.398
-Münsingen			48.411	9.497
+Münsingen			48.411	9.497	+
 Ahrensfelde			52.577	13.580
 Immenstadt im Allgäu			47.560	10.214		Immenstadt
 Isny			47.693	10.039
@@ -1200,7 +1016,7 @@ Ottweiler			49.401	7.164
 Sahlkamp			52.419	9.771
 Malsch			48.883	8.333
 Grünberg			50.594	8.959
-Neunkirchen		North Rhine-Westphalia	50.800	8.000
+Neunkirchen		North Rhine-Westphalia	50.800	8.000	+
 Barsinghausen			52.300	9.450
 Bad Camberg			50.297	8.269
 Ritterhude			53.183	8.736
@@ -1216,21 +1032,17 @@ Altes Lager			48.418	9.536
 Uhingen			48.705	9.586
 Bad Wörishofen			48.007	10.597
 Langerwehe			50.817	6.350
-Münster		Hesse	49.923	8.868
-Oststadt			52.382	9.749
+Münster		Hesse	49.923	8.868	+
 Edingen-Neckarhausen			49.457	8.606
 Melsungen			51.130	9.552
 Bovenden			51.588	9.922
 Mainburg			48.642	11.781
-Prinzenpark			52.265	10.550
 Bad Soden-Salmünster			50.276	9.367
 Neuenkirchen			52.245	7.372
 Brunsbüttel			53.896	9.105
 Grafing bei München			48.046	11.968		Grafing
 Jever			53.573	7.900
-Babelsberg Süd			52.385	13.108
-Stein			49.416	11.016
-Travemünde			53.963	10.871
+Stein			49.416	11.016	+
 Belm			52.300	8.133
 Pattensen			52.264	9.764
 Groß-Zimmern			49.874	8.829
@@ -1257,35 +1069,30 @@ Großenkneten			52.944	8.253
 Schermbeck			51.683	6.867
 Frankenberg		Saxony	50.913	13.040
 Bargteheide			53.730	10.267
-Blankenese			53.557	9.806
-St. Georgen im Schwarzwald			48.127	8.335
+St. Georgen im Schwarzwald			48.127	8.335		Sankt Georgen
 Ratzeburg			53.700	10.773
 Raunheim			50.013	8.453
 Saarwellingen			49.354	6.805
-Bergen			52.808	9.964
+Bergen			52.808	9.964	+
 Lotte			52.277	7.917
-Döhren			52.338	9.763
 Haßfurt			50.035	10.516
 Schmölln			50.897	12.353
 Lich			50.521	8.816
 Denzlingen			48.067	7.883
 Usingen			50.336	8.537
-Hatten			53.050	8.383
+Hatten			53.050	8.383	+
 Dorfen			48.270	12.161
 Pritzwalk			53.149	12.174
 Feucht			49.376	11.214
 Bad Fallingbostel			52.866	9.695
-Bergen auf Rügen			54.418	13.433		Bergen
+Bergen auf Rügen			54.418	13.433	+	Bergen
 Preußisch Oldendorf			52.306	8.493
-Hoheluft-West			53.581	9.967
 Genthin			52.409	12.159
-Hagen		Lower Saxony	52.196	7.980
+Hagen		Lower Saxony	52.196	7.980	+
 Mickten			51.083	13.709
 Thale			51.749	11.041
 Weißenhorn			48.305	10.160
 Eppstein			50.143	8.392
-Kastel			50.010	8.283
-Fuhlsbüttel			53.635	10.016
 Büttelborn			49.903	8.523
 Erbach		Baden-Wurttemberg	48.328	9.888
 Sendenhorst			51.843	7.830
@@ -1305,7 +1112,6 @@ Fehmarn			54.438	11.194
 Meckenbeuren			47.700	9.567
 Bad Bramstedt			53.918	9.882
 Langelsheim			51.938	10.333
-Alt-Treptow			52.489	13.459
 Tholey			49.484	7.037
 Wiesmoor			53.415	7.736
 Bohmte			52.367	8.317
@@ -1313,23 +1119,19 @@ Nordstemmen			52.162	9.784
 Peißenberg			47.805	11.070
 Treuchtlingen			48.955	10.908
 Burladingen			48.291	9.113
-Großauheim			50.103	8.948
 Eichstätt			48.889	11.197
 Ketsch			49.368	8.531
-Scharnhorst-Ost			51.550	7.533
 Herbrechtingen			48.622	10.176
 Perleberg			53.075	11.857
 Löningen			52.736	7.757
 Wettbergen			52.330	9.695
 Tornesch			53.699	9.717
 Bad Freienwalde			52.787	14.030
-Velen			51.894	6.988
+Velen			51.894	6.988	+
 Hilpoltstein			49.190	11.191
 Plön			54.162	10.428
 Markranstädt			51.301	12.220
 Wehr			47.630	7.904
-Kessenich			50.712	7.111
-Niederschöneweide			52.456	13.516
 Lengede			52.205	10.308
 Gräfelfing			48.119	11.429
 Kirchhundem			51.086	8.089
@@ -1338,54 +1140,40 @@ Kleinblittersdorf			49.158	7.037
 Monschau			50.555	6.240
 Rotenburg an der Fulda			50.996	9.728		Rotenburg
 Petershagen		Brandenburg	52.521	13.787
-Ricklingen			52.346	9.726
 Alpen			51.583	6.517
 Bitburg			49.968	6.527
 Scheeßel			53.169	9.483
-Oppum			51.322	6.615
 Altötting			48.225	12.677
 Trebur			49.926	8.407
 Östringen			49.219	8.712
 Asperg			48.905	9.135
-Stöcken			52.411	9.659
 Eggenfelden			48.405	12.758
-Buchheim			50.952	7.021
 Winsen		Lower Saxony	52.683	9.910
 Sulingen			52.683	8.813
 Bad Urach			48.491	9.400
 Bad Dürrheim			48.021	8.531
 Mering			48.266	10.985
 Cremlingen			52.248	10.655
-Dahlhausen			51.427	7.148
-Krumbach			48.242	10.363
-Eching			48.300	11.617
+Krumbach			48.242	10.363	+
+Eching			48.300	11.617	+
 Herzberg am Harz			51.655	10.339		Herzberg
-Döse			53.884	8.674
-Sulz am Neckar			48.362	8.633		Sulz
+Sulz am Neckar			48.362	8.633	+	Sulz
 Lappersdorf			49.047	12.091
 Lorsch			49.650	8.567
-Siemensstadt			52.541	13.263
 Ubstadt-Weiher			49.163	8.632
 Quakenbrück			52.674	7.949
-Kleefeld			52.374	9.791
 Neubiberg			48.077	11.658
-Neustadt			53.552	9.986
 Oelsnitz			50.415	12.169
 Kaufungen			51.281	9.619
-Buch			52.635	13.497
 Wolgast			54.052	13.771
 Erlensee			50.163	8.978
 Langenselbold			50.177	9.040
-Endenich			50.724	7.073
 Twistringen			52.800	8.639
 Dinklage			52.662	8.126
 Neutraubling			48.987	12.201
-Bierstadt			50.083	8.286
 Friedland			51.419	9.918
 Zeven			53.296	9.276
 Bopfingen			48.858	10.354
-Halensee			52.498	13.292
-Am Hagenring			52.273	10.542
 Neuenrade			51.283	7.782
 Gaildorf			49.000	9.770
 Abensberg			48.817	11.850
@@ -1396,7 +1184,6 @@ Hauzenberg			48.650	13.626
 Wernau			48.693	9.415
 Maisach			48.217	11.267
 Wickede		North Rhine-Westphalia	51.496	7.866
-Nördliche Innenstadt			52.399	13.058
 Westerland			54.908	8.303
 Demmin			53.908	13.031
 Mülsen			50.750	12.567
@@ -1442,20 +1229,12 @@ Ottersberg			53.109	9.146
 Roßdorf			49.860	8.762
 Sankt Leon-Rot			49.266	8.618
 Fuldatal			51.383	9.567
-Linden-Mitte			52.366	9.701
-Roßlau			51.887	12.242
 Bretzfeld			49.179	9.438
-Badenstedt			52.358	9.671
 Zella-Mehlis			50.656	10.660
-Weststadt			53.635	11.396
-Altstadt			47.661	9.173
-Kirchheim bei München			48.177	11.756		Kirchheim
-Höhenberg			50.941	7.027
 Olfen			51.708	7.379
 Hadamar			50.446	8.043
 Tamm			48.920	9.116
 Hagenow			53.432	11.192
-Kirchrode			52.360	9.830
 Glückstadt			53.788	9.424
 Pasewalk			53.506	13.990
 Walldürn			49.584	9.366
@@ -1465,10 +1244,8 @@ Wentorf bei Hamburg			53.495	10.254		Wentorf
 Burglengenfeld			49.204	12.045
 Scharbeutz			54.024	10.752
 Gerstetten			48.623	10.020
-Berghofen			51.467	7.529
 Bischofsheim			49.994	8.367
 Überherrn			49.242	6.698
-Kranichstein			49.905	8.681
 Havixbeck			51.983	7.417
 Bad Windsheim			49.503	10.415
 Titisee-Neustadt			47.921	8.191
@@ -1489,14 +1266,11 @@ Kall			50.542	6.563
 Pfarrkirchen			48.432	12.938
 Teningen			48.130	7.812
 Besigheim			48.998	9.143
-Wenigenjena			50.932	11.600
 Osterhofen			48.700	13.022
 Gardelegen			52.525	11.395
-Bohnsdorf			52.394	13.573
 Kronshagen			54.337	10.082
 Weinsberg			49.151	9.288
 Wilkau-Haßlau			50.675	12.515
-Hombruch			51.473	7.441
 Rosdorf			51.500	9.900
 Lauenburg			53.372	10.557
 Neustadt in Sachsen			51.028	14.218
@@ -1512,21 +1286,17 @@ Rosbach vor der Höhe			50.303	8.690		Rosbach
 Rudersberg			48.885	9.529
 Wald-Michelbach			49.570	8.832
 Zschopau			50.748	13.077
-Finkenwerder			53.533	9.863
 Billerbeck			51.978	7.293
 Graben-Neudorf			49.167	8.492
-Ostheim			50.931	7.044
 Zetel			53.416	7.968
 Neuenburg am Rhein			47.814	7.560		Neuenburg
 Trostberg an der Alz			48.028	12.558		Trostberg
 Durmersheim			48.933	8.267
 Zündorf			50.868	7.047
 Bad Sassendorf			51.583	8.167
-Nikolassee			52.423	13.185
 Eichenau			48.167	11.317
 Hildburghausen			50.426	10.732
-Grunewald			52.483	13.266
-Morsbach			50.867	7.728
+Morsbach			50.867	7.728	+
 Holzgerlingen			48.640	9.011
 Dossenheim			49.450	8.675
 Linkenheim-Hochstetten			49.132	8.412
@@ -1555,7 +1325,7 @@ Gangelt			50.992	5.998
 Nörvenich			50.806	6.640
 Ladenburg			49.473	8.609
 Schüttorf			52.322	7.225
-Neuhausen auf den Fildern			48.683	9.283		Neuhausen
+Neuhausen auf den Fildern			48.683	9.283	+	Neuhausen
 Waltershausen			50.898	10.558
 Friedrichsthal			49.328	7.096
 Eisenberg			50.969	11.902
@@ -1571,19 +1341,16 @@ Gemünden am Main			50.049	9.706
 Schwarzenbach an der Saale			50.223	11.935		Schwarzenbach
 Steinheim an der Murr			48.968	9.277		Steinheim
 Marpingen			49.452	7.058
-Altdorf			48.154	12.184
+Altdorf			48.154	12.184	+
 Miesbach			47.789	11.834
-St. Georg			53.555	10.012
 Rodenbach			50.150	9.033
 Calbe			51.907	11.775
-Poll			50.913	6.991
 Welzheim			48.877	9.634
 Steinau an der Straße			50.314	9.463		Steinau
-Plänterwald			52.481	13.473
 Rüthen			51.491	8.436
 Lügde			51.958	9.247
 Oberschleißheim			48.250	11.567
-Dassel			51.802	9.689
+Dassel			51.802	9.689	+
 Brand-Erbisdorf			50.866	13.323
 Geeste			52.600	7.267
 Kirchhellen			51.605	6.923
@@ -1594,11 +1361,9 @@ Isselburg			51.832	6.464
 Manching			48.717	11.494
 Gengenbach			48.405	8.014
 Gräfenhainichen			51.729	12.457
-Felsberg			51.138	9.421
+Felsberg			51.138	9.421	+
 Raesfeld			51.767	6.850
 Meitingen			48.546	10.852
-Babelsberg Nord			52.400	13.101
-Riehl			50.967	6.976
 Fürth		Hesse	49.651	8.785
 Bockenem			52.010	10.132
 Kirchlinde			51.526	7.367
@@ -1614,9 +1379,7 @@ Bad Schwalbach			50.142	8.070
 Niesky			51.292	14.821
 Rothenburg ob der Tauber			49.379	10.187		Rothenburg
 Bad Gandersheim			51.872	10.025
-Waidmannslust			52.607	13.320
 Sinzheim			48.767	8.167
-Groß Flottbek			53.565	9.878
 Stelle			53.384	10.111
 Essenbach			48.613	12.218
 Lauffen am Neckar			49.073	9.146		Lauffen
@@ -1628,21 +1391,16 @@ Eichenzell			50.495	9.697
 Ebersberg			48.077	11.971
 Herzberg			51.687	13.220
 Hasbergen			52.238	7.961
-Kleinzschocher			51.316	12.320
 Marktheidenfeld			49.845	9.604
 Burgkirchen an der Alz			48.168	12.732		Burgkirchen
 Ueckermünde			53.738	14.045
-Rath			50.924	7.093
-Stetten			47.602	7.665
 Rheinau			48.666	7.937
 Apen			53.221	7.809
 Sassenburg			52.517	10.633
-Rheinau		Baden-Wurttemberg	48.872	8.191
 Grevesmühlen			53.861	11.191
 Wolnzach			48.604	11.626
 Dippoldiswalde			50.896	13.669
-Wellingsbüttel			53.641	10.080
-Prien am Chiemsee			47.856	12.346		Prien
+Prien am Chiemsee			47.856	12.346	+	Prien
 Wietmarschen			52.518	7.134
 Rehburg-Loccum			52.470	9.200
 Bad Liebenwerda			51.518	13.395
@@ -1663,7 +1421,6 @@ Visselhövede			52.986	9.581
 Böhl-Iggelheim			49.381	8.304
 Sassnitz			54.516	13.645
 Waldkirchen			48.733	13.601
-Lankow			53.650	11.369
 Aerzen			52.050	9.259
 Limburgerhof			49.424	8.392
 Ruppichteroth			50.844	7.484
@@ -1676,25 +1433,20 @@ Leutenbach			48.888	9.393
 Eningen unter Achalm			48.487	9.259		Eningen
 Klarenthal			50.088	8.202
 Ostrhauderfehn			53.139	7.619
-Mitte		Lower Saxony	52.375	9.738
 Nohfelden			49.587	7.143
 Gernsheim			49.753	8.489
 Maxhütte-Haidhof			49.200	12.092		Maxhutte|Maxhütte
 Grimmen			54.112	13.041
-Davenstedt			52.366	9.672
 Torgelow			53.634	14.012
 Ostbevern			52.040	7.842
-Schierstein			50.045	8.198
 Kriftel			50.084	8.470
 Langenzenn			49.495	10.792
 Bad Staffelstein			50.102	11.001
-Oberricklingen			52.339	9.709
 Birkenfeld			48.867	8.633
 Friedeburg			53.454	7.831
 Winzerla			50.893	11.584
 Salzhemmendorf			52.067	9.587
 Melchendorf			50.952	11.073
-Ossendorf			50.971	6.906
 Leingarten			49.146	9.117
 Bischofswerda			51.128	14.180
 Brachenfeld-Ruthenberg			54.072	10.009
@@ -1702,7 +1454,6 @@ Gemeinde Friedland			51.417	9.933
 Mörlenbach			49.599	8.735
 Betzdorf			50.791	7.872
 Penig			50.933	12.704
-Dierkow-Neu			54.106	12.168
 Debschwitz			50.856	12.072
 Oberderdingen			49.066	8.803
 Planegg			48.107	11.425
@@ -1719,14 +1470,11 @@ Mülheim-Kärlich			50.385	7.499
 Lößnitz			50.622	12.731
 Herxheim am Berg			49.509	8.179		Herxheim
 Möglingen			48.887	9.127
-Schüren			51.493	7.544
 Feldkirchen-Westerham			47.907	11.843
 Riedlingen			48.155	9.476
-Bornstedt			52.416	13.024
 Brieselang			52.589	12.995
 Kümmersbruck			49.419	11.888
 Denkendorf			48.696	9.317
-Mengenich			50.978	6.867
 Kirkel			49.283	7.233
 Zwiesel			49.017	13.238
 Birkenau			49.562	8.707
@@ -1740,21 +1488,18 @@ Bad Nenndorf			52.337	9.379
 Nordkirchen			51.738	7.522
 Kolkwitz			51.750	14.250
 Rutesheim			48.808	8.945
-Kirchwerder			53.420	10.202
-Höchst im Odenwald			49.800	8.999		Hochst|Höchst
+Höchst im Odenwald			49.800	8.999	+	Hochst|Höchst
 Laubach			50.542	8.990
 Mengen			48.050	9.330
 Königstädten			49.963	8.450
-Worringen			51.065	6.859
 Schönaich			48.659	9.060
 Wildberg			48.623	8.745
 Bad Orb			50.228	9.348
 Hilter			52.136	8.147
-Steinbach am Taunus			50.168	8.573		Steinbach
+Steinbach am Taunus			50.168	8.573	+	Steinbach
 Heubach			48.793	9.934
 Süßen			48.679	9.755
 Cadolzburg			49.457	10.853
-Wieseck			50.605	8.702
 Oberzent			49.568	8.974
 Doberlug-Kirchhain			51.626	13.562
 Meuselwitz			51.043	12.299
@@ -1762,8 +1507,7 @@ Wendeburg			52.330	10.393
 Büdelsdorf			54.318	9.673
 Lollar			50.647	8.705
 Weeze			51.627	6.198
-Steinen			47.644	7.739
-Wannsee			52.419	13.155
+Steinen			47.644	7.739	+
 Obernkirchen			52.272	9.129
 Bobenheim-Roxheim			49.587	8.358		Bobenheim
 Premnitz			52.530	12.342
@@ -1776,15 +1520,14 @@ Aulendorf			47.951	9.637
 Rehau			50.249	12.034
 Roßtal			49.396	10.888
 Werneck			49.982	10.099
-Dießen am Ammersee			47.951	11.103		Diessen|Dießen
-Goldbach			50.000	9.184
+Dießen am Ammersee			47.951	11.103	+	Diessen|Dießen
+Goldbach			50.000	9.184	+
 Weil im Schönbuch			48.623	9.064		Weil
 Ainring			47.813	12.940
 Diedorf			48.353	10.782
 Eisenberg		Rheinland-Pfalz	49.559	8.072
 Herrsching am Ammersee			47.999	11.177		Herrsching
 Simbach am Inn			48.265	13.023		Simbach
-Linden-Süd			52.358	9.713
 Altusried			47.804	10.214
 Fürstenau			52.517	7.677
 Oldenburg in Holstein			54.295	10.890		Ol'denburg|Oldenburg
@@ -1792,16 +1535,11 @@ Rüdesheim am Rhein			49.979	7.924		Rudesheim|Rüdesheim
 Tangermünde			52.545	11.976
 Giesen			52.197	9.899
 Königsbach-Stein			48.966	8.606
-Heumaden			48.747	9.235
 Augustdorf			51.909	8.732
-Friedrichstadt			51.060	13.708
-Waldstadt II			52.363	13.090
-Rosenthal			52.600	13.378
 Tungendorf			54.099	9.997
 Runkel			50.406	8.155
 Adendorf			53.282	10.438
 Vetschau			51.786	14.079
-Bergstedt			53.671	10.127
 Kaufering			48.091	10.879
 Hohenhameln			52.258	10.064
 Vahrenheide			52.416	9.748
@@ -1816,7 +1554,7 @@ Bad Ems			50.335	7.714
 Wallerfangen			49.327	6.711
 Kirchzarten			47.967	7.950
 Brandis			51.336	12.610
-Erlenbach am Main			49.803	9.163		Erlenbach
+Erlenbach am Main			49.803	9.163	+	Erlenbach
 Bad Frankenhausen			51.356	11.100
 Nalbach			49.383	6.783
 Borgentreich			51.569	9.241
@@ -1825,10 +1563,8 @@ Elsterwerda			51.460	13.520
 Bad König			49.743	9.008
 Lüchow			52.967	11.158
 Kappeln			54.661	9.931
-Rothenburg			52.244	10.478
 Furtwangen			48.052	8.207
 Egelsbach			49.968	8.663
-Groß Borstel			53.614	9.983
 Brechten			51.576	7.467
 Weilheim an der Teck			48.616	9.538		Weilheim
 Herbolzheim			48.219	7.777
@@ -1840,11 +1576,10 @@ Wölfersheim			50.400	8.817
 Ostercappeln			52.350	8.233
 Volkach			49.864	10.228
 Elze			52.123	9.736
-Burgau			48.432	10.410
+Burgau			48.432	10.410	+
 Everswinkel			51.926	7.847
 Bad Wildbad			48.751	8.550
 Plüderhausen			48.799	9.596
-Petritor - Ost			52.268	10.507
 Weingarten		Baden-Wurttemberg	49.055	8.527
 Stephanskirchen			47.854	12.186
 Twist			52.638	7.066
@@ -1874,13 +1609,13 @@ Fehrbellin			52.813	12.764
 Tirschenreuth			49.883	12.331
 Eft			49.476	6.447
 Perl			49.472	6.381
-Kirchberg			50.622	12.524
-Steinfeld			52.585	8.211
+Kirchberg			50.622	12.524	+
+Steinfeld			52.585	8.211	+
 Töging am Inn			48.260	12.585		Toging|Töging
 Wehrheim			50.300	8.567
 Heilsbronn			49.336	10.787
 Höchberg			49.784	9.882
-Sande			53.505	8.014
+Sande			53.505	8.014	+
 Kirchen			50.808	7.886
 Karlsdorf-Neuthard			49.135	8.530
 Bisingen			48.310	8.917
@@ -1897,7 +1632,6 @@ Hirschberg an der Bergstraße			49.507	8.657
 Aidlingen			48.678	8.895
 Oberstdorf			47.407	10.279
 Dettingen an der Erms			48.531	9.345		Dettingen
-Großzschocher			51.301	12.323
 Dissen			52.116	8.200
 Markt Indersdorf			48.361	11.378
 Werlte			52.851	7.675
@@ -1906,11 +1640,8 @@ Nittendorf			49.025	11.961
 Breckerfeld			51.259	7.468
 Großrosseln			49.203	6.841
 Plankstadt			49.394	8.596
-Reinhausen			49.031	12.113
-Westhagen			52.404	10.739
 Trebbin			52.217	13.225
 Treuen			50.542	12.303
-Roxel			51.952	7.537
 Nersingen			48.428	10.124
 Ehrang			49.816	6.698
 Kirchseeon			48.071	11.889
@@ -1931,16 +1662,13 @@ Rheinsberg			53.100	12.899
 Goldenstedt			52.788	8.432
 Kenzingen			48.196	7.770
 Auerbach		Bavaria	49.692	11.633
-Alsbach			49.741	8.623
 Willstätt			48.541	7.893
 Magstadt			48.745	8.967
 Schlaatz			52.376	13.096
 Waltenhofen			47.673	10.307
-Breitenfeld			51.404	12.342
-Rothenburgsort			53.535	10.041
-Schmitten			50.267	8.450
+Schmitten			50.267	8.450	+
 Reichelsheim			49.712	8.839
-Endingen			48.142	7.700
+Endingen			48.142	7.700	+
 Gudensberg			51.177	9.367
 Unterhausen			48.430	9.255
 Bad Lausick			51.145	12.644
@@ -1950,7 +1678,7 @@ Teisendorf			47.849	12.819
 Steinheim am Albuch			48.691	10.064
 Großhansdorf			53.665	10.286
 Memmelsdorf			49.930	10.959
-Waldheim			51.073	13.020
+Waldheim			51.073	13.020	+
 Dielheim			49.284	8.738
 Bad Düben			51.592	12.585
 Landstuhl			49.413	7.570
@@ -1962,14 +1690,11 @@ Wertingen			48.563	10.681
 Biblis			49.692	8.459
 Ebersbach			51.008	14.586
 Ochsenhausen			48.070	9.950
-Rahnsdorf			52.441	13.687
 Bockhorn			53.395	8.020
-Weinberg			52.257	10.474
 Bad Sooden-Allendorf			51.271	9.975		Bad Sooden
 Reinsdorf			50.698	12.556
 Florstadt			50.317	8.867
 Zwenkau			51.219	12.330
-Kelkheim-Mitte			50.136	8.451
 Pfedelbach			49.178	9.505
 Grafenau			48.858	13.397
 Wetter		Hesse	50.903	8.724
@@ -2004,7 +1729,6 @@ Faldera			54.061	9.948
 Mittenwalde			52.260	13.539
 Elsenfeld			49.843	9.164
 Schömberg			48.787	8.645
-Bayenthal			50.912	6.968
 Dörentrup			52.041	9.003
 Weilmünster			50.431	8.377
 Bad Bevensen			53.079	10.581
@@ -2029,13 +1753,12 @@ Hohenbrunn			48.048	11.702
 Pullach im Isartal			48.061	11.521		Pullach
 Hellenthal			50.483	6.433
 Zorneding			48.084	11.824
-Benninghofen			51.475	7.518
 Freystadt			49.200	11.330
 Wissen			50.779	7.735
 Rimbach			49.625	8.763
 Weida			50.774	12.060
 Daun			50.197	6.829
-Laufenburg			47.565	8.060
+Laufenburg			47.565	8.060	+
 Nörten-Hardenberg			51.629	9.936
 Nieder-Olm			49.912	8.205
 Dornstadt			48.467	9.944
@@ -2047,23 +1770,18 @@ Hallstadt			49.929	10.875
 Nittenau			49.194	12.267
 Beeskow			52.173	14.246
 Titz			51.006	6.425
-Stöckheim			52.211	10.522
 Groß Kreutz			52.403	12.782
-Naila			50.330	11.705
-Warnemünde			54.177	12.084
-Rain			48.690	10.916
+Naila			50.330	11.705	+
+Rain			48.690	10.916	+
 Bad Griesbach			48.452	13.193
 Dannenberg			53.097	11.090
 Arnstein			49.978	9.970
 Kleinostheim			50.000	9.067
-Herrenhausen			52.392	9.697
 Gomaringen			48.453	9.096
 Kandel			49.083	8.197
 Mainaschaff			49.982	9.090
-Friesdorf			50.696	7.129
 Oberkochen			48.784	10.105
 Söhlde			52.189	10.232
-Wilhelmitor - Süd			52.251	10.511
 Staufenberg			50.662	8.732
 Reinfeld			53.831	10.492
 Schwaig			49.470	11.201
@@ -2071,7 +1789,6 @@ Spelle			52.364	7.474
 Meinersen			52.474	10.352
 Bad Schussenried			48.005	9.657
 Möckmühl			49.325	9.358
-Paulsstadt			53.633	11.404
 Großbottwar			49.001	9.293
 Kusterdingen			48.523	9.120
 Küps			50.193	11.276
@@ -2079,7 +1796,6 @@ Algermissen			52.253	9.969
 Medebach			51.197	8.706
 Heek			52.117	7.100
 Neresheim			48.755	10.330
-Wetzendorf			49.471	11.041
 Hilzingen			47.767	8.783
 Colditz			51.128	12.803
 Bad Sachsa			51.595	10.555
@@ -2101,19 +1817,17 @@ Essen		Lower Saxony	52.723	7.937	DE
 Hausham			47.747	11.841
 Roetgen			50.650	6.200
 Mühlhausen		Baden-Wurttemberg	49.249	8.727
-Überruhr-Holthausen			51.418	7.085
 Neunburg vorm Wald			49.348	12.386
 Barop			51.482	7.432
 Eichlinghofen			51.479	7.409
 Schöppingen			52.100	7.233
 Laage			53.926	12.349
-Heiden			51.828	6.933
+Heiden			51.828	6.933	+
 Bützow			53.841	11.981
-Rohr			48.719	9.092
+Rohr			48.719	9.092	+
 Bühlertal			48.686	8.189
-Lengenfeld			50.569	12.364
-Aspach			48.967	9.400
-Wilhelmsruh			52.587	13.369
+Lengenfeld			50.569	12.364	+
+Aspach			48.967	9.400	+
 Wenzenbach			49.076	12.200
 Ottobeuren			47.941	10.300
 Moritzburg			51.159	13.680
@@ -2126,7 +1840,7 @@ Allersberg			49.251	11.237
 Oberstenfeld			49.026	9.321
 Reichenbach an der Fils			48.710	9.464		Reichenbach
 Dietmannsried			47.808	10.289
-Zell			48.692	8.063
+Zell			48.692	8.063	+
 Uhldingen-Mühlhofen			47.733	9.250
 Kirchheimbolanden			49.662	8.015
 Herrenberg		Thuringia	50.955	11.077
@@ -2136,8 +1850,7 @@ Frohburg			51.057	12.557
 Simmern			49.982	7.524
 Niederwerrn			50.061	10.183
 Elz			50.417	8.033
-Sternschanze			53.562	9.966
-Sonnenberg			50.098	8.262
+Sonnenberg			50.098	8.262	+
 Egestorf			52.286	9.517
 Bersenbrück			52.550	7.948
 Lenningen			48.550	9.477
@@ -2145,11 +1858,9 @@ Löffingen			47.884	8.344
 Strullendorf			49.844	10.972
 Kellinghusen			53.952	9.720
 Rülzheim			49.153	8.293
-Ludenberg			51.257	6.865
 Lugau			50.738	12.749
 Coppenbrügge			52.119	9.549
 Nettersheim			50.494	6.629
-Südliche Innenstadt			52.392	13.070
 Wettringen			52.209	7.319
 Burkardroth			50.271	9.992
 Pfronten			47.582	10.550
@@ -2158,13 +1869,11 @@ Gedern			50.425	9.198
 Schipkau			51.518	13.897
 Homberg		Hesse	50.731	8.996
 Oststeinbek			53.543	10.169
-Kornharpen			51.490	7.265
-Anderten			52.363	9.857
 Grömitz			54.151	10.960
 Winterbach			48.799	9.479
 Neuendettelsau			49.283	10.783
 Kressbronn am Bodensee			47.598	9.597		Kressbronn
-Falkenberg			51.586	13.243
+Falkenberg			51.586	13.243	+
 Nordenstadt			50.065	8.343
 Georgenthal			50.832	10.663
 Wachtendonk			51.409	6.339
@@ -2172,11 +1881,10 @@ Radeburg			51.215	13.728
 Hohberg			48.323	7.900
 Altrip			49.436	8.495
 Bruchmühlbach-Miesau			49.383	7.433
-Hermsdorf		Thuringia	50.897	11.855
+Hermsdorf			50.897	11.855
 Waldeck			51.206	9.063
-Neunkirchen am Main			49.923	11.648		Neunkirchen
+Neunkirchen am Main			49.923	11.648	+	Neunkirchen
 Neuenbürg			48.845	8.596
-Heinersdorf			52.572	13.438
 Salach			48.692	9.737
 Werneuchen			52.633	13.734
 Calden			51.409	9.402
@@ -2188,8 +1896,7 @@ Wustermark			52.545	12.945
 Fürstenzell			48.522	13.317
 Meldorf			54.092	9.069
 Rimpar			49.857	9.957
-Friedrichstadt		Saxony-Anhalt	51.888	12.669
-Weissach			48.847	8.928
+Weissach			48.847	8.928	+
 Bordesholm			54.176	10.031
 Molbergen			52.858	7.925
 Wabern			51.100	9.350
@@ -2218,7 +1925,7 @@ Weißenthurm			50.417	7.451
 Rodalben			49.239	7.640
 Bad Blankenburg			50.682	11.274
 Dittelbrunn			50.072	10.220
-Neukirchen			50.869	9.347
+Neukirchen			50.869	9.347	+
 Nordholz			53.784	8.614
 Eiterfeld			50.767	9.800
 Raisdorf			54.281	10.249
@@ -2229,11 +1936,10 @@ Salzbergen			52.322	7.346
 Grünheide			52.423	13.813
 Leck			54.767	8.983
 Aldingen			48.100	8.700
-Bunde		Lower Saxony	53.184	7.273
+Bunde		Lower Saxony	53.184	7.273	+
 Nossen			51.058	13.297
 Katlenburg-Lindau			51.683	10.100
 Woltersdorf			52.456	13.750
-Wambel			51.518	7.526
 Rodewisch			50.531	12.413
 Weikersheim			49.479	9.900
 Roßwein			51.066	13.183
@@ -2250,22 +1956,19 @@ Kuppenheim			48.828	8.254
 Krailling			48.100	11.400
 Johannesvorstadt			50.992	11.035
 Bad Herrenalb			48.798	8.436
-Neukirchen		Saxony	50.780	12.868
+Neukirchen		Saxony	50.780	12.868	+
 Hardheim			49.612	9.472
 Langenargen			47.599	9.542
 Moringen			51.699	9.871
-Hainholz			52.404	9.711
 Bösel			53.004	7.954
 Greifenstein			50.617	8.300
 Waldsassen			50.002	12.304
-Garbsen-Mitte			52.427	9.604
 Uetze			52.465	10.205
 Ergoldsbach			48.693	12.204
 Pleinfeld			49.105	10.982
 Bönnigheim			49.040	9.094
-Siegfriedviertel			52.289	10.533
 Stolzenau			52.517	9.070
-Berg			49.814	12.142
+Berg			49.814	12.142	+
 Kötzting			49.176	12.855
 Neuried			48.093	11.466
 Bad Endorf			47.909	12.298
@@ -2285,7 +1988,6 @@ Großalmerode			51.259	9.784
 Waldmünchen			49.378	12.709
 Malchow			53.475	12.422
 Abtsgmünd			48.895	10.002
-Calenberger Neustadt			52.371	9.729
 Albbruck			47.591	8.130
 Aldenhoven			50.900	6.283
 Kreiensen			51.854	9.965
@@ -2320,19 +2022,15 @@ Am Mellensee			52.183	13.400
 Gersheim			49.150	7.200
 Hinte			53.407	7.199
 Kalefeld			51.800	10.033
-Drewitz			52.362	13.126
 Mitterteich			49.951	12.242
-Petershausen-Ost			47.672	9.191
 Adelsdorf			49.470	10.685
 Herdorf			50.777	7.954
 Greding			49.047	11.357
 Kurl-Husen			51.556	7.595
-Sankt Leon			49.267	8.600
 Osterburg			52.787	11.754
 Bindlach			49.982	11.614
 Dannstadt-Schauernheim			49.440	8.309
 Hartha			51.099	12.974
-Grünau			52.416	13.580
 Müncheberg			52.507	14.137
 Boxberg			49.480	9.640
 Illingen		Baden-Wurttemberg	48.956	8.925
@@ -2346,26 +2044,21 @@ Enkenbach-Alsenborn			49.483	7.900
 Karstädt			53.162	11.742
 Alfdorf			48.844	9.719
 Ankum			52.542	7.875
-Buchforst			50.951	7.006
 Lichtentanne			50.693	12.426
 Wellinghofen			51.469	7.490
-Pfaffenhofen an der Roth			48.355	10.162		Pfaffenhofen
+Pfaffenhofen an der Roth			48.355	10.162	+	Pfaffenhofen
 Heringen			50.888	10.007
 Oederan			50.861	13.172
 Wagenfeld			52.549	8.589
 Schelklingen			48.376	9.733
 Lemwerder			53.163	8.615
 Birkenwerder			52.691	13.278
-Nienstedten			53.556	9.845
 Schutterwald			48.450	7.883
-Borsigwalde			52.585	13.308
 Vohburg an der Donau			48.770	11.618		Vohburg
-Borgfelde			53.555	10.034
 Ruhstorf			48.540	12.683
 Markneukirchen			50.311	12.330
 Elzach			48.172	8.070
 Cölbe			50.851	8.781
-Probstheida			51.306	12.429
 Havelberg			52.831	12.076
 Baiersdorf			49.658	11.036
 Burkhardtsdorf			50.733	12.917
@@ -2374,16 +2067,14 @@ Jesteburg			53.310	9.953
 Asbach			50.667	7.417
 Sulzbach am Main			49.911	9.153		Sulzbach
 Allensbach			47.715	9.071
-Auf der Horst			52.419	9.602
 Pfalzgrafenweiler			48.526	8.566
 Obertraubling			48.967	12.167
 Rednitzhembach			49.301	11.080
 Brombach			47.633	7.695
-Seefeld			48.035	11.214
+Seefeld			48.035	11.214	+
 Gorndorf			50.655	11.394
 Saerbeck			52.174	7.634
 Reilingen			49.295	8.569
-Horn		North Rhine-Westphalia	51.872	8.945
 Alpirsbach			48.345	8.402
 Goddelau			49.834	8.498
 Lohne			52.501	7.221
@@ -2411,7 +2102,6 @@ Beerfelden			49.569	8.974
 Diekholzen			52.096	9.919
 Leuna			51.318	12.016
 Blankenhain			50.860	11.344
-Blankenburg		State of Berlin	52.593	13.455
 Kiefersfelden			47.614	12.191
 Bodenheim			49.935	8.320
 Holm-Seppensen			53.287	9.870
@@ -2422,15 +2112,14 @@ Bernkastel-Kues			49.916	7.077
 Bonndorf			47.819	8.341
 Haslach			48.565	8.057
 Geiselhöring			48.825	12.396
-Laufen			47.936	12.929
-Glandorf			52.085	7.999
+Laufen			47.936	12.929	+
+Glandorf			52.085	7.999	+
 Breidenbach			50.887	8.457
 Großkarolinenfeld			47.891	12.081
 Jettingen-Scheppach			48.390	10.438
 Ebermannstadt			49.782	11.182
 Nachrodt-Wiblingwerde			51.317	7.617
 Schwanau			48.367	7.762
-Rot			49.264	8.634
 Esens			53.649	7.613
 Rochlitz			51.050	12.798
 Nünchritz			51.300	13.386
@@ -2448,7 +2137,6 @@ Maulbronn			49.000	8.803
 Reichelsheim		Hesse	50.356	8.874
 Salzweg			48.617	13.483
 Stegaurach			49.865	10.844
-Vaihingen-Mitte			48.732	9.112
 Höchstädt an der Donau			48.611	10.568		Hochstadt|Höchstädt
 Oberlungwitz			50.782	12.708
 Gammertingen			48.252	9.223
@@ -2518,19 +2206,17 @@ Adelebsen			51.583	9.755
 Leegebruch			52.723	13.193
 Loßburg			48.400	8.450
 Aschheim			48.171	11.717
-Obernbeck			52.202	8.704
 Eberdingen			48.879	8.965
 Weiler-Simmerberg			47.583	9.914
 Gochsheim			50.017	10.283
 Bammental			49.356	8.779
 Metelen			52.144	7.213
 Neulußheim			49.293	8.522
-Velden			48.366	12.256
+Velden			48.366	12.256	+
 Altentreptow			53.693	13.256
 Neuhaus am Rennweg			50.510	11.138		Neuhaus
 Bad Sobernheim			49.786	7.651
 Nattheim			48.700	10.242
-Müggelheim			52.411	13.664
 Artern			51.364	11.292
 Geithain			51.055	12.697
 Bleicherode			51.440	10.572
@@ -2542,7 +2228,6 @@ Grafenau		Baden-Wurttemberg	48.714	8.912
 Obergünzburg			47.845	10.418
 Ellrich			51.587	10.663
 Altbach			48.723	9.381
-Gesundbrunnen		Saxony	51.190	14.443
 Ruhpolding			47.767	12.650
 Schliersee			47.736	11.859
 Untermeitingen			48.161	10.807
@@ -2574,7 +2259,6 @@ Beelen			51.929	8.111
 Riedenberg			48.737	9.214
 Drebkau			51.654	14.223
 Thannhausen			48.283	10.469
-Hellerau			51.117	13.750
 Ilsenburg			51.867	10.678
 Grassau			47.781	12.454
 Kropp			54.412	9.508
@@ -2590,23 +2274,20 @@ Vöhl			51.206	8.945
 Klingenberg am Main			49.785	9.180		Klingenberg
 Untergriesbach			48.574	13.667
 Waging am See			47.934	12.734		Waging
-Strasburg			53.507	13.744
+Strasburg			53.507	13.744	+
 Bispingen			53.083	9.998
 Speichersdorf			49.871	11.781
 Stolpen			51.049	14.079
-Limmer			52.375	9.691
 Isenbüttel			52.435	10.579
 Cappeln			52.810	8.114
-Grabow			53.279	11.564
+Grabow			53.279	11.564	+
 Bestensee			52.240	13.637
-Milse			52.060	8.617
 Schlangenbad			50.093	8.103
 Ihringshausen			51.352	9.527
 Wittichenau			51.385	14.244
 Neugersdorf			50.977	14.609
 Hirschau			49.544	11.946
 Rodenberg			52.312	9.356
-Laer			51.472	7.274
 Mellrichstadt			50.428	10.303
 Wassertrüdingen			49.043	10.599
 Muggensturm			48.867	8.283
@@ -2618,7 +2299,7 @@ Hohenlockstedt			53.968	9.620
 Edertal			51.167	9.078
 Saarburg			49.606	6.544
 Glücksburg			54.835	9.552
-Haag in Oberbayern			48.162	12.179		Haag
+Haag in Oberbayern			48.162	12.179	+	Haag
 Pleidelsheim			48.959	9.203
 Roßleben			51.299	11.434
 Königsfeld im Schwarzwald			48.138	8.420		Konigsfeld|Königsfeld
@@ -2634,7 +2315,6 @@ Pilsting			48.701	12.651
 Veitsbronn			49.512	10.888
 Ampfing			48.254	12.415
 Bodenwerder			51.972	9.519
-Königsbau			47.680	9.185
 Großschirma			50.966	13.286
 Dietfurt			49.036	11.586
 Klipphausen			51.068	13.514
@@ -2659,9 +2339,8 @@ Lambsheim			49.514	8.288
 Beilstein			49.041	9.314
 Litzendorf			49.914	11.010
 Offenbach an der Queich			49.195	8.198		Offenbach
-Paradies			47.666	9.164
 Steinenbronn			48.667	9.117
-Gmund am Tegernsee			47.751	11.738		Gmund
+Gmund am Tegernsee			47.751	11.738	+	Gmund
 Tittmoning			48.062	12.768
 Schrozberg			49.345	9.979
 Stadtoldendorf			51.882	9.627
@@ -2686,13 +2365,11 @@ Dierdorf			50.546	7.653
 Duvenstedt			53.708	10.104
 Traben-Trarbach			49.951	7.116
 Zeil			50.010	10.595
-Rohrbach			48.617	11.567
-Konradshöhe			52.585	13.228
-Linz am Rhein			50.569	7.284		Linz
+Rohrbach			48.617	11.567	+
+Linz am Rhein			50.569	7.284	+	Linz
 Ispringen			48.917	8.667
 Lindenhorst			51.547	7.450
 Niedereschach			48.133	8.533
-Burg auf Fehmarn			54.433	11.200		Burg
 Ehringsdorf			50.959	11.342
 Lommatzsch			51.195	13.309
 Wolfach			48.293	8.216
@@ -2725,8 +2402,6 @@ Oedheim			49.240	9.253
 Oberkotzau			50.262	11.935
 Ingelfingen			49.300	9.653
 Kleinschwabhausen			48.402	11.357
-Linn			51.337	6.642
-Petritor - Nord			52.277	10.502
 Rombergpark-Lücklemberg			51.463	7.470
 Billigheim			49.349	9.254
 Barleben			52.202	11.618
@@ -2748,7 +2423,7 @@ Schlüsselfeld			49.756	10.619
 Waldbrunn			50.519	8.108
 Schleusingen			50.511	10.757
 Fraureuth			50.700	12.350
-Rothenburg		Saxony	51.334	14.969
+Rothenburg			51.334	14.969
 Schallstadt			47.959	7.758
 Zeithain			51.334	13.338
 Appen			53.658	9.746
@@ -2758,7 +2433,6 @@ Pyrbaum			49.296	11.287
 Ihringen			48.043	7.648
 Wernberg-Köblitz			49.539	12.161		Wernberg
 Kölleda			51.187	11.245
-Wilhelmitor - Nord			52.259	10.498
 Haiterbach			48.521	8.644
 Bischberg			49.911	10.832
 Wegscheid			48.601	13.787
@@ -2767,7 +2441,6 @@ Lütjenburg			54.292	10.589
 Wittorf			54.057	9.967
 Adorf			50.320	12.260
 Lachendorf			52.617	10.242
-HafenCity			53.542	9.993
 Plaidt			50.393	7.393
 Kuchen			48.636	9.800
 Kappelrodeck			48.592	8.117
@@ -2777,7 +2450,6 @@ Böhmenkirch			48.683	9.933
 Bad Hönningen			50.517	7.312
 Callenberg			50.850	12.633
 Waibstadt			49.295	8.918
-Bövinghausen			51.517	7.317
 Ovelgönne			53.342	8.422
 Sickte			52.218	10.642
 Lathen			52.860	7.324
@@ -2798,7 +2470,7 @@ Gadeland			54.056	10.025
 Mockrehna			51.508	12.814
 Wehrda			50.838	8.756
 Markt Erlbach			49.494	10.653
-Tarp			54.667	9.400
+Tarp			54.667	9.400	+
 Hermeskeil			49.655	6.944
 Dietenhofen			49.400	10.690
 Dudenhofen			49.319	8.389
@@ -2808,10 +2480,10 @@ Niedenstein			51.233	9.310
 Igersheim			49.494	9.817
 Walluf			50.040	8.155
 Mengkofen			48.719	12.440
-Harburg		Bavaria	48.787	10.689
+Harburg			48.787	10.689
 Neuenkirchen		Lower Saxony	53.033	9.706
 Hachenburg			50.660	7.823
-Laer		North Rhine-Westphalia	52.056	7.358
+Laer			52.056	7.358
 Sinnersdorf			51.024	6.818
 Riedenburg			48.964	11.689
 Vogtsburg			48.097	7.642
@@ -2819,7 +2491,7 @@ Mainhardt			49.076	9.556
 Bakum			52.741	8.195
 Hüttlingen			48.893	10.101
 Willingen			51.294	8.609
-Vorst			51.215	6.584
+Vorst			51.215	6.584	+
 Wemding			48.875	10.725
 Windischeschenbach			49.801	12.157
 Sontheim an der Brenz			48.552	10.291		Sontheim
@@ -2827,7 +2499,6 @@ Brannenburg			47.740	12.092
 Braunshardt			49.914	8.567
 Mengerskirchen			50.564	8.156
 Erdweg			48.332	11.303
-Hansaviertel			52.519	13.342
 Saal			48.901	11.932
 Blaichach			47.542	10.258
 Tharandt			50.985	13.580
@@ -2855,7 +2526,7 @@ Friedrichsdorf		North Rhine-Westphalia	51.938	8.487
 Feldkirchen			48.148	11.731
 Johanngeorgenstadt			50.433	12.711
 Dettingen unter Teck			48.617	9.450		Dettingen
-Neukirch/Lausitz			51.097	14.308
+Neukirch			51.097	14.308
 Pfreimd			49.491	12.181
 Naumburg		Hesse	51.248	9.166
 Rechberghausen			48.731	9.644
@@ -2874,9 +2545,9 @@ Bad Kösen			51.134	11.722
 Röbel			53.376	12.604
 Glessen			50.967	6.749
 Ertingen			48.100	9.467
-Rohrbach		Bavaria	48.289	12.556
+Rohrbach		Bavaria	48.289	12.556	+
 Biesenthal			52.766	13.644
-Pottenstein			49.771	11.408
+Pottenstein			49.771	11.408	+
 Ellerau			53.756	9.931
 Niederstetten			49.400	9.919
 Hagenbach			49.017	8.250
@@ -2885,8 +2556,8 @@ Pentling			48.983	12.059
 Abenberg			49.243	10.964
 Ronneburg			50.863	12.187
 Benningen am Neckar			48.947	9.242		Benningen
-Forbach			48.683	8.350
-Neuhausen			48.793	8.776
+Forbach			48.683	8.350	+
+Neuhausen			48.793	8.776	+
 Hambergen			53.308	8.825
 Ebstorf			53.028	10.418
 Fischbachau			47.720	11.951
@@ -2913,9 +2584,8 @@ Stockum			51.470	7.368
 Au in der Hallertau			48.558	11.741
 Waldmohr			49.383	7.333
 Triftern			48.395	13.006
-Waldstadt I			52.369	13.099
 Oerlenbach			50.150	10.133
-Aschau im Chiemgau			47.777	12.323		Aschau
+Aschau im Chiemgau			47.777	12.323	+	Aschau
 Grafenwald			51.570	6.912
 Rhade			51.752	6.936
 Meckesheim			49.322	8.819
@@ -2937,7 +2607,6 @@ Erbendorf			49.840	12.046
 Ehrenfriedersdorf			50.649	12.970
 Laufach			50.017	9.300
 Löchgau			49.004	9.106
-Allmannsdorf			47.680	9.204
 Blaufelden			49.298	9.974
 Schwaan			53.940	12.111
 Sonnefeld			50.217	11.133
@@ -2951,7 +2620,7 @@ Oettingen in Bayern			48.953	10.605		Oettingen
 Hemhofen			49.683	10.933
 Kemnath			49.870	11.891
 Dasing			48.385	11.047
-Gartenstadt		Schleswig-Holstein	54.093	9.970
+Gartenstadt			54.093	9.970
 Röttgen			50.678	7.071
 Laboe			54.403	10.226
 Riedering			47.839	12.208
@@ -2965,7 +2634,7 @@ Stühlingen			47.746	8.448
 Boll			48.644	9.613
 Altlußheim			49.302	8.499
 Dusslingen			48.454	9.056
-Stockheim		Bavaria	50.306	11.282
+Stockheim			50.306	11.282
 Kastellaun			50.069	7.442
 Schäftlarn			47.990	11.456
 Reken			51.830	7.045
@@ -2981,7 +2650,6 @@ Hahnbach			49.534	11.803
 Büchenbach			49.268	11.059
 Dietramszell			47.849	11.595
 Schladen			52.022	10.540
-Heerstraße			48.735	9.100
 Nufringen			48.623	8.890
 Grävenwiesbach			50.390	8.457
 Bötzingen			48.076	7.725
@@ -2990,7 +2658,7 @@ Heimsheim			48.807	8.867
 Rottendorf			49.792	10.026
 Buldern			51.866	7.367
 Westerrönfeld			54.280	9.650
-Isen			48.212	12.057
+Isen			48.212	12.057	+
 Niederwiesa			50.867	13.017
 Dingden			51.770	6.613
 Spalt			49.176	10.925
@@ -2998,7 +2666,6 @@ Cochem			50.145	7.164
 Otterberg			49.503	7.770
 Driedorf			50.633	8.183
 Osterrönfeld			54.290	9.699
-Bennewitz			51.361	12.714
 Dahlen			51.365	12.999
 Rommerskirchen			51.033	6.683
 Esterwegen			52.993	7.633
@@ -3011,17 +2678,17 @@ Augustusburg			50.812	13.102
 Wirges			50.472	7.798
 Niederwenigern			51.404	7.139
 Hofheim in Unterfranken			50.137	10.523		Hofheim
-Münstertal/Schwarzwald			47.855	7.784
+Münstertal			47.855	7.784		Schwarzwald
 Sersheim			48.967	9.017
 Herbstein			50.561	9.346
 Kirchheim am Neckar			49.045	9.142		Kirchheim
 Rangendingen			48.382	8.889
 Borkum			53.581	6.692
-Horst			53.810	9.625
+Horst			53.810	9.625	+
 Schwarza			50.690	11.322
 Weitramsdorf			50.256	10.880
 Bischofsheim in der Rhön			50.402	10.008		Bischofsheim
-Sankt Johann			48.454	9.344
+Sankt Johann			48.454	9.344	+
 Zons			51.124	6.845
 Peitz			51.858	14.411
 Satteldorf			49.170	10.080
@@ -3031,14 +2698,13 @@ Affing			48.467	10.983
 Jestetten			47.650	8.567
 Uelsen			52.494	6.883
 Simmerath			50.600	6.300
-Altenberg			50.766	13.753
+Altenberg			50.766	13.753	+
 Moosinning			48.277	11.844
 Rot am See			49.250	10.017
-Lübars			52.616	13.354
 Braunlage			51.727	10.611
 Langquaid			48.823	12.051
 Schwarmstedt			52.678	9.618
-Breitenbrunn			50.476	12.766
+Breitenbrunn			50.476	12.766	+
 Munderkingen			48.236	9.644
 Elsterberg			50.608	12.168
 Oberthulba			50.199	9.959
@@ -3083,7 +2749,6 @@ Ebersbach		Saxony	51.233	13.650
 Todtnau			47.829	7.944
 Bruckberg			48.522	11.994
 Eckersdorf			50.029	11.396
-Hammerbrook			53.545	10.030
 Mömlingen			49.860	9.083
 Wiggensbach			47.748	10.230
 Ahlerstedt			53.407	9.454
@@ -3091,7 +2756,6 @@ Egling			47.923	11.505
 Belecke			51.481	8.332
 Heroldsbach			49.693	10.999
 Nackenheim			49.915	8.339
-Kirchsteigfeld			52.362	13.135
 Nandlstadt			48.536	11.807
 Hartenstein			50.662	12.670
 Ranstadt			50.357	8.984
@@ -3112,7 +2776,7 @@ Mittenaar			50.700	8.383
 Bad Lauchstädt			51.387	11.870
 Lamme			52.269	10.441
 Zapfendorf			50.018	10.932
-Nassau			50.315	7.800
+Nassau			50.315	7.800	+
 Rennertshofen			48.759	11.045
 Karlshuld			48.682	11.285
 Heideck			49.134	11.127
@@ -3128,7 +2792,7 @@ Calberlah			52.421	10.623
 Reichertshausen			47.899	11.558
 Nienstädt			52.292	9.164
 Aglasterhausen			49.357	8.987
-Wörth am Main			49.797	9.154		Worth|Wörth
+Wörth am Main			49.797	9.154	+	Worth|Wörth
 Iffezheim			48.822	8.143
 Hilders			50.572	10.003
 Letschin			52.644	14.360
@@ -3141,9 +2805,7 @@ Monheim			48.844	10.858
 Heideviertel			52.379	9.816
 Unkel			50.597	7.219
 Dörpen			52.965	7.323
-Lehndorf			52.276	10.479
 Wesendorf			52.592	10.537
-Zoo			52.384	9.772
 Niederstotzingen			48.541	10.235
 Schönau			49.437	8.809
 Winhöring			48.267	12.650
@@ -3157,9 +2819,7 @@ Haßmersheim			49.300	9.150
 Uchte			52.500	8.909
 Emmelshausen			50.155	7.552
 Krautheim			49.388	9.636
-Neuenfelde			53.518	9.798
-Marlow			54.154	12.573
-Stadtkern			52.263	10.521
+Marlow			54.154	12.573	+
 Mügeln			51.236	13.046
 Dingelstädt			51.315	10.317
 Seifhennersdorf			50.935	14.602
@@ -3171,13 +2831,12 @@ Schweitenkirchen			48.503	11.605
 Röthlein			49.983	10.217
 Creußen			49.845	11.627
 Gelenau			50.712	12.967
-Eppendorf		Saxony	50.800	13.233
+Eppendorf			50.800	13.233
 Sternberg			53.712	11.827
 Baar-Ebenhausen			48.671	11.470
 Untermhaus			50.885	12.065
 Herbertingen			48.067	9.433
-Erlenbach			49.172	9.268
-Herrmannshöhe			52.250	10.500
+Erlenbach			49.172	9.268	+
 Winnweiler			49.567	7.850
 Erdmannhausen			48.943	9.296
 Weismain			50.085	11.240
@@ -3218,7 +2877,7 @@ Lonsee			48.543	9.920
 Pegau			51.167	12.251
 Wiesentheid			49.795	10.345
 Mühlberg			51.435	13.222
-Neunkirchen am Sand			49.525	11.320		Neunkirchen
+Neunkirchen am Sand			49.525	11.320	+	Neunkirchen
 Selbitz			50.317	11.750
 Talheim			49.083	9.193
 Oberaudorf			47.648	12.172
@@ -3228,24 +2887,23 @@ Frammersbach			50.065	9.469
 Rabenau		Saxony	50.965	13.643
 Allershausen			48.433	11.600
 Fischach			48.290	10.656
-Hartmannsdorf			50.886	12.799
+Hartmannsdorf			50.886	12.799	+
 Bergen		Bavaria	47.808	12.590	NO
 Steinach			50.431	11.159
 Thedinghausen			52.962	9.021
 Bad Berneck im Fichtelgebirge			50.046	11.672		Bad Berneck
 Helbra			51.550	11.500
-Schwarzer Berg			52.290	10.512
 Altenstadt an der Waldnaab			49.716	12.160		Altenstadt
 Gablingen			48.450	10.817
 Crottendorf			50.517	12.950
 Erfelden			49.836	8.468
 Moosthenning			48.677	12.497
-Tann			50.643	10.024
+Tann			50.643	10.024	+
 Hallenberg			51.111	8.620
 Hügelsheim			48.800	8.117
 Unterschneidheim			48.933	10.367
 Haimhausen			48.315	11.555
-Oberhaid			50.126	11.805
+Oberhaid			50.126	11.805	+
 Wachenheim			49.440	8.180
 Sulzfeld			49.105	8.856
 Bernsbach			50.576	12.768
@@ -3253,7 +2911,7 @@ Steinhöfel			52.400	14.167
 Tengen			47.821	8.661
 Mintraching			48.954	12.242
 Schacht-Audorf			54.313	9.716
-Hochdorf			48.693	9.465
+Hochdorf			48.693	9.465	+
 Horgenzell			47.805	9.497
 Merzhausen			47.967	7.833
 Groß Pankow			53.120	12.051
@@ -3265,14 +2923,13 @@ Böbingen an der Rems			48.820	9.921		Böbingen
 Pressath			49.769	11.940
 Liebenwalde			52.871	13.395
 Röttenbach			49.664	10.926
-Barby			51.967	11.883
+Barby			51.967	11.883	+
 Dachswald			48.745	9.118
 Igensdorf			49.623	11.231
 Breitengüßbach			49.972	10.886
 Bad Bocklet			50.266	10.079
 Lohsa			51.383	14.400
 Gersdorf			50.750	12.717
-Bad Meinberg			51.896	8.983
 Waldershof			49.981	12.063
 Schömberg		Baden-Wurttemberg	48.210	8.759
 Boostedt			54.011	10.024
@@ -3287,13 +2944,13 @@ Bellenberg			48.257	10.091
 Glashütte			50.852	13.780
 Rehfelde			52.534	13.909
 Rheinbreitbach			50.617	7.233
-Waldenburg			50.877	12.599
+Waldenburg			50.877	12.599	+
 Bad Saarow			52.283	14.067
 Groß-Bieberau			49.801	8.824
 Wörthsee			48.072	11.202
 Hungen			50.474	8.893
 Görwihl			47.643	8.075
-Sulzberg			47.660	10.350
+Sulzberg			47.660	10.350	+
 Heiligengrabe			53.145	12.363
 Emmingen-Liptingen			47.933	8.883
 Röhrnbach			48.739	13.523
@@ -3302,11 +2959,10 @@ Hanstedt			53.258	10.014
 Philippsthal			50.839	10.009
 Hagenburg			52.434	9.325
 Neuenkirchen			52.138	8.388
-Burgsolms			50.542	8.404
 Unterensingen			48.655	9.358
 Landsberg			51.527	12.161
 Baindt			47.850	9.667
-Wörth			48.245	11.902
+Wörth			48.245	11.902	+
 Harpstedt			52.908	8.590
 Allmendingen			48.331	9.724
 Dischingen			48.700	10.367
@@ -3322,15 +2978,15 @@ Uttenreuth			49.597	11.072
 Oy-Mittelberg			47.633	10.433
 Mammendorf			48.208	11.163
 Neuzelle			52.090	14.648
-Hartheim			47.933	7.633
+Hartheim			47.933	7.633	+
 Kreischa			50.945	13.755
 Zwötzen			50.849	12.086
 Maselheim			48.133	9.883
 Vogt			47.767	9.767
 Gerabronn			48.971	9.920
-Nienburg/Saale			51.837	11.770
-Lucka			51.097	12.333
-Wörth an der Donau			49.001	12.405		Worth|Wörth
+Nienburg		Saxony-Anhalt	51.837	11.770
+Lucka			51.097	12.333	+
+Wörth an der Donau			49.001	12.405	+	Worth|Wörth
 Rückersdorf			49.498	11.248
 Bubenreuth			49.627	11.017
 Wöllstein			49.817	7.967
@@ -3345,13 +3001,13 @@ Thurnau			50.025	11.393
 Affaltrach			49.137	9.382
 Daaden			50.733	7.967
 Stadtlauringen			50.187	10.362
-Neukirchen			50.802	12.384
+Neukirchen			50.802	12.384	+
 Stegen			47.983	7.967
 Hankensbüttel			52.729	10.606
 Hornberg			48.211	8.233
 Neureichenau			48.749	13.747
 Fronreute			47.871	9.569
-Kirchberg an der Jagst			49.201	9.982		Kirchberg
+Kirchberg an der Jagst			49.201	9.982	+	Kirchberg
 Pappenheim			48.934	10.974
 Weilerbach			49.483	7.633
 Tambach-Dietharz			50.792	10.616
@@ -3369,11 +3025,8 @@ Rühen			52.486	10.886
 Aindling			48.514	10.953
 Freyburg			51.214	11.768
 Scheyern			48.500	11.467
-Wohldorf-Ohlstedt			53.693	10.131
 Netzschkau			50.614	12.244
-Altes Hochschulviertel			52.274	10.527
 Wilster			53.923	9.375
-Schmöckwitz			52.375	13.649
 Pretzschendorf			50.874	13.525
 Wittgensdorf			50.883	12.870
 Tegernheim			49.024	12.173
@@ -3386,22 +3039,21 @@ Jarplund-Weding			54.737	9.418
 Lähden			52.745	7.570
 Wyk auf Föhr			54.691	8.567
 Harzgerode			51.642	11.143
-Altdorf		Baden-Wurttemberg	48.631	8.996
+Altdorf		Baden-Wurttemberg	48.631	8.996	+
 Gessertshausen			48.329	10.733
 Beverstedt			53.434	8.819
 Dransfeld			51.499	9.762
-Reichenbach			51.141	14.803
+Reichenbach		Saxony	51.141	14.803
 Mahlberg			48.286	7.814
 Surwold			52.978	7.515
 Seckach			49.442	9.334
 Ihrlerstein			48.933	11.867
 Iphofen			49.702	10.260
-Wülfel			52.329	9.775
 Markersdorf			51.133	14.883
 Salzhausen			53.223	10.170
 Kraftsdorf			50.876	11.929
-Rot		Baden-Wurttemberg	47.923	9.105
-Zell		Rheinland-Pfalz	50.029	7.182
+Rot			47.923	9.105
+Zell		Rheinland-Pfalz	50.029	7.182	+
 Crumstadt			49.812	8.511
 Wanfried			51.182	10.173
 Eurasburg			47.854	11.406
@@ -3418,7 +3070,6 @@ Gingen an der Fils			48.660	9.781		Gingen
 Bevern			51.858	9.494
 Engelsbrand			48.833	8.650
 Wolkenstein			50.656	13.071
-Veddel			53.520	10.037
 Seehausen			52.887	11.752
 Leeheim			49.857	8.439
 Möhrendorf			49.633	11.000
@@ -3427,19 +3078,17 @@ Kaisheim			48.768	10.796
 Bürgstadt		Bavaria	49.715	9.269
 Metten			48.855	12.916
 Mittelherwigsdorf			50.917	14.767
-Niederau			51.177	13.546
+Niederau			51.177	13.546	+
 Kürnach			49.850	10.033
-Großreuth bei Schweinau			49.434	11.023		Grossreuth|Großreuth
 Ofterdingen			48.417	9.033
 Ellerbek			53.658	9.870
 Burg		Schleswig-Holstein	53.998	9.257
 Inzell			47.763	12.751
 Eriskirch			47.625	9.542
 Glonn			47.988	11.867
-Lemberg			49.173	7.651
+Lemberg			49.173	7.651	+
 Neuburg			48.507	13.447
 Nastätten			50.199	7.859
-Schelfstadt			53.634	11.417
 Niederndodeleben			52.134	11.501
 Oberteuringen			47.724	9.470
 Malsfeld			51.091	9.539
@@ -3455,7 +3104,7 @@ Albershausen			48.691	9.565
 Oberpleis			50.707	7.274
 Leutersdorf			50.950	14.650
 Pockau			50.700	13.233
-Kirchberg		Bavaria	48.900	13.182
+Kirchberg		Bavaria	48.900	13.182	+
 Wienhausen			52.580	10.189
 Pressig			50.352	11.310
 Niederbachem			50.646	7.180
@@ -3463,7 +3112,7 @@ Schliemannstadt Neubukow			54.032	11.673
 Odelzhausen			48.309	11.199
 Oespel			51.486	7.383
 Großhabersdorf			49.400	10.783
-Elmenhorst/Lichtenhagen			54.156	12.011
+Elmenhorst			54.156	12.011
 Nüdlingen			50.221	10.123
 Bodman-Ludwigshafen			47.818	9.055
 Freudenberg		Bavaria	49.483	11.983
@@ -3473,7 +3122,7 @@ Althütte			48.916	9.570
 Schonach im Schwarzwald			48.142	8.203		Schonach
 Ummendorf			48.067	9.833
 Heiligenrode			51.308	9.576
-Rodenkirchen		Lower Saxony	53.402	8.453
+Rodenkirchen			53.402	8.453
 Trebsen			51.289	12.755
 Seeheilbad Graal-Müritz			54.251	12.251
 Bad Schmiedeberg			51.685	12.735
@@ -3482,7 +3131,7 @@ Loitz			53.442	13.388
 Döhlau			50.283	11.950
 Neubeuern			47.774	12.140
 Strehla			51.352	13.227
-Dahlem		North Rhine-Westphalia	50.386	6.548
+Dahlem			50.386	6.548
 Altenmarkt			47.780	12.136
 Güsten			51.796	11.612
 Rheinböllen			50.011	7.672
@@ -3511,14 +3160,12 @@ Kochel			47.659	11.368
 Allendorf an der Lahn			50.551	8.620		Allendorf
 Vöhrenbach			48.050	8.300
 Gröningen		Saxony-Anhalt	51.937	11.216	NL
-Feldstadt			53.623	11.407
 Nehren			48.431	9.070
 Unterlüß			52.835	10.297
 Veenhusen			53.290	7.492
 Grabenstätt			47.845	12.543
 Lautertal			50.333	10.967
 Hauenstein			49.192	7.855
-Werdervorstadt			53.639	11.428
 Gößweinstein			49.769	11.338
 Massing			48.391	12.609
 Woldegk			53.459	13.583
@@ -3527,7 +3174,7 @@ Fridolfing			47.998	12.826
 Ober-Olm			49.937	8.189
 Niedernhall			49.295	9.616
 Spiegelau			48.915	13.362
-Eschau			49.819	9.259
+Eschau			49.819	9.259	+
 Wolpertswende			47.895	9.612
 Kraiburg am Inn			48.182	12.431		Kraiburg
 Empfingen			48.393	8.710
@@ -3583,9 +3230,8 @@ Nerchau			51.271	12.789
 Üchtelhausen			50.092	10.269
 Wildenfels			50.668	12.609
 Gemmrigheim			49.028	9.156
-Gliesmarode			52.279	10.557
-Neukirchen		Bavaria	49.260	12.969
-Neukirchen beim Heiligen Blut			49.259	12.969		Neukirchen
+Neukirchen		Bavaria	49.260	12.969	+
+Neukirchen beim Heiligen Blut			49.259	12.969	+	Neukirchen
 Beierfeld			50.565	12.790
 Finsing			48.216	11.824
 Maikammer			49.305	8.132
@@ -3604,10 +3250,10 @@ Rettenberg			47.574	10.292
 Aying			47.970	11.778
 Bad Buchau			48.062	9.612
 Hütschenhausen			49.417	7.483
-Tann		Bavaria	48.315	12.893
+Tann		Bavaria	48.315	12.893	+
 Billigheim-Ingenheim			49.137	8.091
 Weiherhammer			49.633	12.067
-Zell am Main			49.812	9.870		Zell
+Zell am Main			49.812	9.870	+	Zell
 Krostitz			51.462	12.454
 Zolling			48.450	11.767
 Bad Muskau			51.551	14.712
@@ -3620,13 +3266,12 @@ Brück		Brandenburg	52.198	12.769
 Rheinbrohl			50.500	7.333
 Sprendlingen			49.867	7.983
 Kirchderne			51.553	7.509
-Liebenau			52.604	9.097
+Liebenau			52.604	9.097	+
 Marktrodach			50.250	11.383
 Biessenhofen			47.831	10.640
 Großrückerswalde			50.633	13.117
 Reichenberg			49.732	9.915
-Piesteritz			51.870	12.598
-Amstetten			48.579	9.874
+Amstetten			48.579	9.874	+
 Baunach			49.986	10.852
 Krauschwitz			51.522	14.712
 Kühbach			48.491	11.187
@@ -3644,27 +3289,23 @@ Leubsdorf			50.800	13.167
 Rothenbergen			50.199	9.112
 Achstetten			48.259	9.897
 Hohndorf			50.740	12.681
-Querum -  Wabenkamp			52.295	10.568
 Lauf			48.650	8.133
 Winkelhaid			49.390	11.299
 Hecklingen			51.847	11.534
 Hücheln			50.927	6.804
 Langenbernsdorf			50.756	12.327
-Nordbahnhof			52.279	10.525
 Winzer			48.723	13.078
 Greußen			51.230	10.944
 Hoya			52.809	9.140
-Falkenberg		Bavaria	48.462	12.730
+Falkenberg		Bavaria	48.462	12.730	+
 Dietingen			48.205	8.649
 Gernrode			51.726	11.139
 Ebelsbach			49.986	10.674
 Teltower Vorstadt			52.389	13.077
-Bad Münster am Stein-Ebernburg			49.812	7.845		Bad Munster|Bad Münster
 Kirchenlamitz			50.152	11.948
 Obing			48.000	12.405
 Adlkofen			48.550	12.267
-Dürrlewang			48.718	9.118
-Hagen im Bremischen			53.357	8.643		Hagen
+Hagen im Bremischen			53.357	8.643	+	Hagen
 Hallerndorf			49.759	10.979
 Rossau			51.000	13.067
 Bad Köstritz			50.930	12.010
@@ -3680,8 +3321,6 @@ Wiesau			49.908	12.189
 Amelinghausen			53.124	10.213
 Johannesberg			50.032	9.143
 Kirchheim			50.833	9.567
-Ichtershausen			50.876	10.970
-Bürgerpark			52.251	10.528
 Wasserburg			47.572	9.632
 Alfhausen			52.502	7.955
 Bönningstedt			53.663	9.906
@@ -3695,12 +3334,12 @@ Rennerod			50.608	8.067
 Süderbrarup			54.637	9.775
 Mehlingen			49.491	7.855
 Durbach			48.494	8.017
-Schondorf am Ammersee			48.053	11.091		Schondorf
+Schondorf am Ammersee			48.053	11.091	+	Schondorf
 Eging			48.463	12.190
 Rickenbach			47.619	7.979
 Mulfingen			49.340	9.801
 Gosheim			48.134	8.754
-Berga			50.752	12.164
+Berga			50.752	12.164	+
 Kiedrich			50.040	8.085
 Steinwiesen			50.294	11.463
 Schöllkrippen			50.085	9.247
@@ -3715,12 +3354,12 @@ Untereisesheim			49.211	9.202
 Lübtheen			53.301	11.083
 Mistelgau			49.913	11.466
 Nobitz			50.976	12.486
-Vacha			50.828	10.022
+Vacha			50.828	10.022	+
 Kruft			50.383	7.333
 Mascherode			52.223	10.567
 Klein-Gerau			49.920	8.522
 Wolfskehlen			49.853	8.500
-Welden			48.455	10.661
+Welden			48.455	10.661	+
 Altenmünster			48.465	10.591
 Aukrug			54.083	9.783
 Obernzell			48.555	13.637
@@ -3739,21 +3378,20 @@ Wurmlingen			48.000	8.783
 Sailauf			50.025	9.259
 Wiesa			50.611	13.014
 Börnsen			53.476	10.282
-Beeckerwerth			51.476	6.701
 Hohnstein			50.980	14.114
 Gars			48.154	12.278
 Langerringen			48.146	10.759
 Malschwitz			51.238	14.522
 Tittling			48.726	13.382
 Grünsfeld			49.609	9.747
-Kirchberg		Rheinland-Pfalz	49.944	7.407
+Kirchberg		Rheinland-Pfalz	49.944	7.407	+
 Eschershausen			51.927	9.643
 Langewiesen			50.673	10.971
 Bitz			48.244	9.091
 Ludwigsstadt			50.486	11.387
 Maroldsweisach			50.196	10.660
 Bad Kleinen			53.771	11.472
-Schlierbach			48.674	9.518
+Schlierbach			48.674	9.518	+
 Ehekirchen			48.633	11.100
 Kanzlerfeld			52.286	10.457
 Pfaffing			48.055	12.109
@@ -3795,15 +3433,14 @@ Ellingen			49.061	10.968
 Jemgum			53.269	7.385
 Raguhn			51.712	12.275
 Wehingen			48.145	8.792
-Ostheim		Bavaria	50.460	10.231
+Ostheim			50.460	10.231	+
 Schöneck			50.391	12.327
 Deutsch Evern			53.201	10.433
 Amendingen			48.003	10.179
 Heimenkirch			47.630	9.903
 Farchant			47.530	11.112
-Weißensee		Thuringia	51.200	11.069
+Weißensee			51.200	11.069
 Hondelage			52.314	10.606
-Langenberg		Thuringia	50.922	12.057
 Helmstadt-Bargen			49.314	8.997
 Burg		Lower Saxony	52.404	9.693
 Tennenbronn			48.190	8.352
@@ -3814,9 +3451,9 @@ Bermatingen			47.733	9.350
 Goldkronach			50.011	11.688
 Wurmannsquick			48.353	12.786
 Bahlingen			48.121	7.740
-Buch		Bavaria	48.225	10.181
+Buch			48.225	10.181
 Sankt Egidien			50.786	12.624
-Penzing			48.075	10.927
+Penzing			48.075	10.927	+
 Bad Ditzenbach			48.588	9.704
 Gehren			50.649	11.005
 Guntersblum			49.797	8.346
@@ -3844,7 +3481,7 @@ Langenlonsheim			49.900	7.900
 Marktleuthen			50.130	12.002
 Simbach			48.566	12.739
 Mühlhausen-Ehingen			47.811	8.812
-Rosenthal		Thuringia	50.404	11.703
+Rosenthal			50.404	11.703
 Jeßnitz			51.683	12.300
 Dauchingen			48.090	8.550
 Schlier			47.770	9.674
@@ -3864,7 +3501,7 @@ Haldenwang			47.800	10.350
 Grafrath			48.117	11.167
 Wallhausen			49.210	10.062
 Ölbronn-Dürrn			48.967	8.750
-Hausen			49.689	11.032
+Hausen			49.689	11.032	+
 Zwätzen			50.959	11.617
 Drage			53.414	10.263
 Hechthausen			53.640	9.239
@@ -3881,22 +3518,19 @@ Bosau			54.098	10.436
 Wingst			53.736	9.081
 Mirow			53.504	11.502
 Orscholz			49.506	6.525
-Liebenau		Hesse	51.497	9.282
+Liebenau		Hesse	51.497	9.282	+
 Bissingen			48.717	10.618
 Owschlag			54.393	9.592
 Großbothen			51.188	12.751
 Neukieritzsch			51.150	12.411
 Niederaichbach			48.600	12.317
 Edemissen			52.387	10.261
-Kralenriede			52.307	10.528
 Warngau			47.832	11.722
 Priestewitz			51.250	13.517
 Friedland		Brandenburg	52.105	14.264
 Wiesenfelden			49.041	12.540
 Münchhausen			50.961	8.718
-Kirchberg an der Murr			48.943	9.341		Kirchberg
-Leinhausen			52.399	9.671
-Rosental			48.726	9.090
+Kirchberg an der Murr			48.943	9.341	+	Kirchberg
 Werbach			49.671	9.639
 Bodenfelde			51.640	9.556
 Icking			47.950	11.433
@@ -3904,7 +3538,7 @@ Nickenich			50.414	7.327
 Risum-Lindholm			54.758	8.869
 Satrup			54.692	9.605
 Ursberg			48.264	10.446
-Rust			48.267	7.733
+Rust			48.267	7.733	+
 Eschlkam			49.299	12.916
 Finnentrop			51.174	7.966
 Friolzheim			48.833	8.833
@@ -3934,7 +3568,7 @@ Konradsreuth			50.267	11.850
 Eisingen		Bavaria	49.760	9.831
 Bornhöved			54.068	10.228
 Carlsberg			49.504	8.042
-Hohenau			48.850	13.488
+Hohenau			48.850	13.488	+
 Floß			49.724	12.276
 Sankt Katharinen			50.583	7.383
 Anzing			48.152	11.853
@@ -3944,26 +3578,24 @@ Amtzell			47.700	9.750
 Spreenhagen			52.343	13.877
 Wasserlosen			50.095	10.030
 Schildau			51.457	12.930
-Steinbach			50.153	11.651
+Steinbach			50.153	11.651	+
 Bad Klosterlausnitz			50.917	11.867
 Halblech			47.632	10.820
-Seebad Heringsdorf			53.954	14.169
-Eching		Bavaria	48.500	12.067
+Eching		Bavaria	48.500	12.067	+
 Burgstetten			48.928	9.372
 Thaleischweiler-Fröschen			49.267	7.583
-Albersdorf			54.145	9.287
+Albersdorf			54.145	9.287	+
 Annaburg			51.733	13.047
 Vettelschoß			50.617	7.350
-Petritor - West			52.266	10.494
-Breitenbrunn		Bavaria	49.364	12.020
+Breitenbrunn		Bavaria	49.364	12.020	+
 Glattbach			50.008	9.150
 Loiching			48.617	12.433
 Claußnitz			50.933	12.883
-Luhe-Wildenau			49.584	12.149		Luhe
+Luhe-Wildenau			49.584	12.149	+	Luhe
 Schwangau			47.577	10.734
 Belgershain			51.233	12.550
 Groß Grönau			53.800	10.754
-Bösingen			48.233	8.550
+Bösingen			48.233	8.550	+
 Mansfeld			51.592	11.452
 Schwindegg			48.272	12.260
 Tiefenbach			48.500	12.100
@@ -3971,7 +3603,7 @@ Stromberg			49.944	7.773
 Mauer			49.341	8.800
 Nesselwang			47.623	10.502
 Beuren			48.569	9.404
-Biberbach			48.518	10.811
+Biberbach			48.518	10.811	+
 Stammham			48.296	11.870
 Langenenslingen			48.149	9.378
 Klein-Winternheim			49.938	8.212
@@ -3979,7 +3611,7 @@ Rodenbach		Rheinland-Pfalz	49.574	8.107
 Oberaula			50.850	9.467
 Urmitz			50.417	7.517
 Bischoffen			50.700	8.450
-Göda			51.178	14.320
+Göda			51.178	14.320	+
 Mühlheim am Bach			48.379	8.697		Mühlheim
 Oranienbaum			51.799	12.406
 Rimsting			47.881	12.337
@@ -3989,7 +3621,6 @@ Hildrizhausen			48.624	8.966
 Forstinning			48.169	11.912
 Wallerstein			48.887	10.476
 Gilserberg			50.950	9.067
-Gatow			52.483	13.183
 Dahlenburg			53.188	10.737
 Polling			48.217	12.567
 Warin			53.801	11.710
@@ -4005,7 +3636,7 @@ Joachimsthal			52.979	13.745
 Randersacker			49.760	9.983
 Aiterhofen			48.847	12.620
 Niederorschel			51.372	10.424
-Krakow am See			53.651	12.267		Krakow
+Krakow am See			53.651	12.267	+	Krakow
 Münchenbernsdorf			50.821	11.932
 Windach			48.067	11.033
 Kirchenthumbach			49.749	11.725
@@ -4032,12 +3663,10 @@ Neuental			51.000	9.217
 Heßdorf			49.627	10.910
 Freiensteinau			50.425	9.403
 Palling			48.002	12.637
-Bad Holzhausen			52.290	8.540
 Großharthau			51.107	14.099
 Jandelsbrunn			48.733	13.700
-Pfaffenwald			48.750	9.103
-Hamm (Sieg)			50.765	7.678		Hamm
-Buch		Lower Bavaria	48.652	12.163
+Hamm (Sieg)			50.765	7.678	+	Hamm
+Buch		Bavaria	48.652	12.163
 Dipperz			50.543	9.796
 Großweitzschen			51.158	13.045
 Dänischenhagen			54.428	10.126
@@ -4048,7 +3677,6 @@ Türkenfeld			48.105	11.083
 Haina			51.028	8.974
 Eystrup			52.779	9.213
 Türnich			50.859	6.755
-Pillnitz			51.007	13.876
 Redwitz an der Rodach			50.173	11.208		Redwitz
 Burgoberbach			49.233	10.583
 Bempflingen			48.572	9.268
@@ -4057,10 +3685,9 @@ Lamstedt			53.635	9.097
 Malsch		Baden-Wurttemberg	49.247	8.683
 Meckenheim		Rheinland-Pfalz	49.404	8.239
 Siegenburg			48.754	11.848
-Viewegs Garten			52.258	10.538
 Zschepplin			51.500	12.600
 Ettringen			48.100	10.650
-Rohr		Bavaria	49.341	10.890
+Rohr		Bavaria	49.341	10.890	+
 Simmelsdorf			49.598	11.339
 Sasbach		Baden-Wurttemberg	48.138	7.616
 Ohlstadt			47.633	11.233
@@ -4075,7 +3702,7 @@ Gnoien			53.969	12.711
 Nieder-Florstadt			50.316	8.862
 Behringen			50.773	11.014
 Melbeck			53.177	10.409
-Rohr		Lower Bavaria	48.768	11.972
+Rohr		Lower Bavaria	48.768	11.972	+
 Gensingen			49.900	7.933
 Falkenstein		Bavaria	49.097	12.488
 Fränkisch-Crumbach			49.746	8.859
@@ -4101,7 +3728,7 @@ Weidhausen bei Coburg			50.204	11.140		Weidhausen
 Hoffenheim			49.272	8.841
 Rickling			54.005	10.170
 Kettig			50.400	7.467
-Neuhausen		Saxony	50.676	13.467
+Neuhausen		Saxony	50.676	13.467	+
 Burtenbach			48.341	10.453
 Ellhofen			49.147	9.322
 Illerrieden			48.270	10.052
@@ -4152,7 +3779,6 @@ Wünschendorf			50.797	12.098
 Margetshöchheim			49.837	9.864
 Dermbach			50.714	10.118
 Egenhofen			48.283	11.167
-Hordel			51.498	7.176
 Graben			48.187	10.822
 Holzweißig			51.598	12.308
 Marksuhl			50.917	10.200
@@ -4186,20 +3812,18 @@ Prichsenstadt			49.819	10.348
 Legau			47.856	10.130
 Rieden an der Kötz			48.385	10.257
 Hillesheim			50.292	6.670
-Bult			52.365	9.772
 Neuburg		Bavaria	47.771	10.356
 Vollersode			53.326	8.913
-Wangen		Baden-Wurttemberg	48.729	9.612
+Wangen		Baden-Wurttemberg	48.729	9.612	+
 Staig			48.300	9.991
 Bad Salzschlirf			50.624	9.508
-Altstadt		Mecklenburg-Vorpommern	53.628	11.416
 Saara			50.933	12.421
 Merenberg			50.507	8.192
 Zingst			54.436	12.689
 Teuchern			51.121	12.024
 Rieste			52.485	8.011
-Moos			47.724	8.935
-Lauterbach/Schwarzwald			48.230	8.342
+Moos			47.724	8.935	+
+Lauterbach		Baden-Wurttemberg	48.230	8.342
 Braubach			50.274	7.645
 Mundelsheim			49.001	9.208
 Geroldsgrün			50.333	11.600
@@ -4213,7 +3837,7 @@ Eichstetten			48.094	7.742
 Wusterwitz			52.367	12.385
 Gondelsheim			49.059	8.658
 Andechs			47.975	11.183
-Sand			49.986	10.586
+Sand			49.986	10.586	+
 Bolheim			48.631	10.150
 Ascheberg		Schleswig-Holstein	54.150	10.346
 Elstra			51.222	14.132
@@ -4262,8 +3886,8 @@ Stimpfach			49.061	10.093
 Buchbach			48.312	12.273
 Demitz-Thumitz			51.141	14.247
 Oberwesel			50.108	7.725
-Waldenburg		Baden-Wurttemberg	49.185	9.640
-Langenhorn		Schleswig-Holstein	54.667	8.917
+Waldenburg		Baden-Wurttemberg	49.185	9.640	+
+Langenhorn			54.667	8.917
 Marquartstein			47.759	12.462
 Burgberg			47.537	10.289
 Bühlertann			49.042	9.909
@@ -4320,7 +3944,7 @@ Garding			54.331	8.781
 Harthausen			49.294	8.345
 Hohburg			51.412	12.805
 Buxheim			48.000	10.133
-Lichtenberg		Saxony	50.835	13.425
+Lichtenberg			50.835	13.425	+
 Oppach			51.067	14.500
 Schkopau			51.392	11.952
 Neudietendorf			50.913	10.913
@@ -4328,7 +3952,7 @@ Pfatter			48.963	12.383
 Walheim			49.014	9.151
 Burgbernheim			49.451	10.324
 Bad Teinach-Zavelstein			48.691	8.693
-Mommenheim			49.880	8.265
+Mommenheim			49.880	8.265	+
 Brotterode			50.824	10.444
 Büddenstedt			52.170	11.019
 Tuningen			48.033	8.600
@@ -4348,7 +3972,6 @@ Münchweiler an der Rodalb			49.218	7.703		Munchweiler|Münchweiler
 Aidenbach			48.570	13.090
 Pampow			53.754	12.607
 Kalchreuth			49.558	11.133
-Menglinghausen			51.473	7.425
 Oberriexingen			48.927	9.027
 Gaißach			47.750	11.583
 Bad Sulza			51.089	11.625
@@ -4363,7 +3986,6 @@ Neuler			48.928	10.069
 Rhens			50.281	7.617
 Bippen			52.581	7.739
 Brehna			51.558	12.213
-Lauchäcker			48.739	9.071
 Ichenheim			48.433	7.811
 Königstein			50.916	14.072
 Schirgiswalde			51.076	14.428
@@ -4377,9 +3999,7 @@ Kaisersesch			50.231	7.139
 Burkau			51.176	14.173
 Durlangen			48.856	9.797
 Hörnsheim			50.518	8.630
-Ochsenwerder			53.476	10.101
 Günthersleben-Wechmar			50.894	10.770
-Billwerder			53.498	10.139
 Gleichamberg			50.371	10.598
 Tinnum			54.899	8.335
 Landesbergen			52.556	9.125
@@ -4394,14 +4014,13 @@ Körle			51.173	9.512
 Escheburg			53.467	10.309
 Ostritz			51.015	14.931
 Apensen			53.438	9.617
-Ried			48.477	11.261
+Ried			48.477	11.261	+
 Unterneukirchen			48.167	12.617
 Hemmingstedt			54.155	9.081
 Lorup			52.925	7.643
 Zell unter Aichelberg			48.649	9.571
-Bebelhof			52.243	10.541
-Rieden			49.324	11.942
-Kaulsdorf		Thuringia	50.617	11.433
+Rieden			49.324	11.942	+
+Kaulsdorf			50.617	11.433
 Kirchanschöring			47.953	12.834
 Wintersdorf			51.053	12.354
 Fintel			53.172	9.670
@@ -4411,8 +4030,8 @@ Nortrup			52.615	7.861
 Perlesreut			48.782	13.438
 Oberelsbach			50.441	10.117
 Obermichelbach			49.531	10.909
-Speicher			49.933	6.633
-Valley			47.893	11.779
+Speicher			49.933	6.633	+
+Valley			47.893	11.779	+
 Frauenau			48.989	13.301
 Großbreitenbach			50.583	11.010
 Hattenhofen			48.666	9.575
@@ -4446,7 +4065,6 @@ Kollnburg			49.047	12.861
 Feilitzsch			50.367	11.933
 Gremberghoven			50.905	7.055
 Kubschütz			51.167	14.500
-Rüningen			52.221	10.504
 Waigolshausen			49.964	10.120
 Wittenförden			53.629	11.330
 Niederdorfelden			50.194	8.800
@@ -4467,10 +4085,10 @@ Wankendorf			54.112	10.205
 Morsum			52.953	9.080
 Heiligenberg			47.821	9.313
 Wolframs-Eschenbach			49.227	10.728
-Haag an der Amper			48.458	11.828		Haag
+Haag an der Amper			48.458	11.828	+	Haag
 Schkölen			51.042	11.821
 Uehlfeld			49.671	10.720
-Aschau am Inn			48.198	12.350		Aschau
+Aschau am Inn			48.198	12.350	+	Aschau
 Eibelstadt			49.724	10.000
 Malterdingen			48.157	7.786
 Elze		Lower Saxony	52.582	9.735
@@ -4483,7 +4101,7 @@ Marzling			48.409	11.794
 Straßlach-Dingharting			48.005	11.514		Strasslach|Straßlach
 Fahrenbach			49.431	9.151
 Merkendorf			49.204	10.704
-Schwarzach			48.916	12.811
+Schwarzach			48.916	12.811	+
 Wurmberg			48.867	8.817
 Rehna			53.780	11.052
 Bamenohl			51.165	7.984
@@ -4538,7 +4156,7 @@ Steingaden			47.700	10.867
 Klostermansfeld			51.583	11.500
 Schwepnitz			51.328	13.958
 Kalbe			52.657	11.386
-Börger			52.912	7.536
+Börger			52.912	7.536	+
 Friesack			52.738	12.580
 Kieselbronn			48.933	8.750
 Golßen			51.972	13.601
@@ -4557,13 +4175,13 @@ Niederzissen			50.459	7.218
 Lägerdorf			53.888	9.572
 Bassenheim			50.358	7.460
 Mariaveen			51.838	7.091
-Wald			49.150	12.350
+Wald			49.150	12.350	+
 Alsleben			51.702	11.676
 Elmstein			49.367	7.933
 Vörstetten			48.067	7.850
 Faulbach			49.785	9.444
 Schwallungen			50.693	10.357
-Südstadt		Lower Saxony	52.233	10.558
+Südstadt			52.233	10.558
 Kottenheim			50.350	7.250
 Volkertshausen			47.817	8.867
 Effeltrich			49.659	11.093
@@ -4590,12 +4208,9 @@ Offenau			49.246	9.161
 Ebringen			47.958	7.777
 Gröbzig			51.682	11.875
 Unterthingau			47.772	10.504
-Weißenborn			50.740	12.471
-Misburg-Süd			52.381	9.871
 Oberschneiding			48.796	12.642
 Aresing			48.277	12.605
 Steinhagen		Mecklenburg-Vorpommern	54.226	12.989
-Veltenhof			52.308	10.489
 Benshausen			50.646	10.596
 Schlettau			50.559	12.953
 Simmozheim			48.751	8.811
@@ -4604,11 +4219,10 @@ Pleystein			49.649	12.406
 Groß Twülpstedt			52.374	10.919
 Grebenau			50.742	9.473
 Kodersdorf			51.243	14.893
-Lindenberg		Lower Saxony	52.246	10.562
 Thüngersheim			49.878	9.849
 Wallerstädten			49.904	8.451
 Köditz			50.333	11.850
-Schönsee			49.510	12.548
+Schönsee			49.510	12.548	+
 Weisenbach			48.728	8.354
 Unterpleichfeld			49.869	10.044
 Sulzburg			47.841	7.708
@@ -4616,14 +4230,14 @@ Derenburg			51.871	10.910
 Riede			52.967	8.950
 Neuenkirchen			52.510	8.064
 Soyen			48.108	12.210
-Weiler			49.957	7.865
+Weiler			49.957	7.865	+
 Lieskau			51.504	11.862
 Selters		Rheinland-Pfalz	50.533	7.756
 Kriebstein			51.044	13.015
 Burgsinn			50.150	9.651
 Kammerstein			49.293	10.973
 Pech			50.653	7.112
-Wald		Baden-Wurttemberg	47.933	9.167
+Wald		Baden-Wurttemberg	47.933	9.167	+
 Wimsheim			48.850	8.833
 Kastl			49.370	11.683
 Dreierwalde			52.332	7.503
@@ -4631,7 +4245,6 @@ Stadtlengsfeld			50.783	10.129
 Erligheim			49.023	9.097
 Loffenau			48.772	8.385
 Naundorf			51.257	13.108
-Oberbiel			50.553	8.428
 Hatzenbühl			49.111	8.245
 Alsheim			49.768	8.340
 Hillscheid			50.406	7.699
@@ -4650,7 +4263,7 @@ Lengerich		Lower Saxony	52.554	7.532
 Obernzenn			49.452	10.467
 Birken-Honigsessen			50.817	7.733
 Gägelow			53.686	11.896
-Heist			53.654	9.660
+Heist			53.654	9.660	+
 Lobstädt			51.134	12.449
 Apelern			52.290	9.336
 Dürrwangen			49.108	10.385
@@ -4669,9 +4282,8 @@ Frickingen			47.814	9.273
 Pilsach			49.321	11.503
 Creuzburg			51.053	10.248
 Berkheim			48.043	10.082
-Rosenberg			49.019	10.030
+Rosenberg			49.019	10.030	+
 Jesberg			51.000	9.150
-Pappelberg			52.285	10.574
 Weißensberg			47.581	9.726
 Brohl-Lützing			50.483	7.329
 Marktl			48.255	12.845
@@ -4688,7 +4300,7 @@ Merdingen			48.017	7.683
 Regnitzlosau			50.300	12.050
 Armsheim			49.810	8.057
 List			55.019	8.431
-Rain		Bavaria	48.905	12.469
+Rain		Bavaria	48.905	12.469	+
 Roggenburg			48.276	10.231
 Sigmarszell			47.589	9.762
 Großheirath			50.176	10.950
@@ -4716,7 +4328,7 @@ Bertsdorf-Hörnitz			50.886	14.737
 Kemberg			51.772	12.632
 Söchtenau			47.931	12.230
 Klein Reken			51.787	7.044
-Neukirch			47.657	9.703
+Neukirch		Baden-Wurttemberg	47.657	9.703
 Inzlingen			47.589	7.691
 Freihung			49.621	11.908
 Chorin			52.902	13.872
@@ -4728,10 +4340,8 @@ Welschbillig			49.850	6.567
 Haarbach			48.500	13.150
 Grünhain			50.580	12.807
 Kasendorf			50.037	11.352
-Bergheim		Bavaria	48.320	10.820
 Seiffen			50.650	13.450
 Bockau			50.542	12.686
-Altenbruch			53.823	8.771
 Geldersheim			50.043	10.156
 Hardt			48.183	8.417
 Moosbach			49.589	12.410
@@ -4756,7 +4366,6 @@ Aitrach			47.933	10.083
 Helmstadt			49.762	9.708
 Memmingerberg			47.988	10.223
 Hinterschmiding			48.823	13.604
-Wartenberg		State of Berlin	52.575	13.516
 Büsnau			48.751	9.083
 Drebach			50.676	13.016
 Marxheim			48.742	10.945
@@ -4765,7 +4374,7 @@ Eschelbronn			49.319	8.865
 Westrich			51.518	7.353
 Samerberg			47.777	12.191
 Schopfloch		Baden-Wurttemberg	48.455	8.551
-Langendorf			51.180	11.961
+Langendorf			51.180	11.961	+
 Mauth			48.890	13.585
 Teistungen			51.467	10.267
 Kirchheim		Bavaria	48.175	10.475
@@ -4785,13 +4394,13 @@ Dorndorf-Steudnitz			51.008	11.681
 Kenn			49.800	6.717
 Bentwisch			54.115	12.205
 Neuburg		Rheinland-Pfalz	48.989	8.247
-Friedrichstadt		Schleswig-Holstein	54.376	9.087
+Friedrichstadt			54.376	9.087
 Schönwald		Baden-Wurttemberg	48.105	8.204
 Kist			49.743	9.844
 Oderberg			52.866	14.045
 Iggingen			48.832	9.879
 Watenbüttel			52.306	10.466
-Berg		Bavaria	50.375	11.778
+Berg		Bavaria	50.375	11.778	+
 Schwarme			52.898	9.019
 Klein Wanzleben			52.070	11.366
 Kölln-Reisiek			53.757	9.698
@@ -4822,7 +4431,7 @@ Leutenberg			50.564	11.456
 Dentlein am Forst			49.148	10.423		Dentlein
 Brieskow-Finkenheerd			52.254	14.573		Brieskow
 Laucha			51.224	11.680
-Haiming			48.217	12.900
+Haiming			48.217	12.900	+
 Tettau			50.470	11.259
 Rothenberg			49.499	8.919
 Burghaslach			49.733	10.601
@@ -4831,7 +4440,7 @@ Papendorf			54.035	12.133
 Unlingen			48.167	9.522
 Meyenburg			53.045	14.237
 Gerhardshofen			49.631	10.691
-Sankt Peter			48.015	8.033
+Sankt Peter			48.015	8.033	+
 Uder			51.362	10.072
 Beimerstetten			48.483	9.983
 Handeloh			53.246	9.839
@@ -4862,7 +4471,6 @@ Irxleben			52.167	11.481
 Neusalza-Spremberg			51.039	14.536		Neusalza
 Berliner Vorstadt			52.412	13.083
 Großlehna			51.307	12.172
-Neumühle			53.632	11.371
 Griesstätt			47.994	12.177
 Walkenried			51.583	10.617
 Schechingen			48.873	9.917
@@ -4888,16 +4496,16 @@ Loburg			52.115	12.078
 Brüsewitz			53.676	11.244
 Bansin			53.971	14.143
 Dörzbach			49.384	9.707
-Falkenberg		Brandenburg	52.805	13.958
+Falkenberg		Brandenburg	52.805	13.958	+
 Dahlewitz			52.321	13.440
 Denklingen			47.917	10.850
 Hochstadt			49.248	8.209
 Gröbers			51.431	12.116
 Bachhagel			48.632	10.320
 Horgau			48.395	10.683
-Ottenbach			48.736	9.748
+Ottenbach			48.736	9.748	+
 Schwörstadt			47.593	7.878
-Seebach			51.165	10.514
+Seebach			51.165	10.514	+
 Brachbach			50.817	7.933
 Thurmansbang			48.766	13.316
 Ittlingen			49.191	8.931
@@ -4920,7 +4528,7 @@ Vilgertshofen			47.950	10.917
 Niederviehbach			48.617	12.383
 Schapen			52.402	7.559
 Weferlingen			52.312	11.058
-Biere			51.974	11.654
+Biere			51.974	11.654	+
 Lechbruck			47.702	10.795
 Krempe			53.837	9.490
 Kürnbach			49.078	8.846
@@ -4935,7 +4543,7 @@ Schwanebeck			51.968	11.124
 Nahe			53.794	10.136
 Simmershausen			51.370	9.517
 Jengen			47.999	10.726
-Berkum			50.623	7.134
+Berkum			50.623	7.134	+
 Klingenmünster			49.141	8.019
 Neuschönau			48.884	13.476
 Pfaffenhausen			48.119	10.455
@@ -4961,10 +4569,10 @@ Bolanden			49.639	8.012
 Geiselwind			49.774	10.471
 Zschortau			51.479	12.359
 Heringen		Thuringia	51.447	10.876
-Hausen		Baden-Wurttemberg	47.681	7.840
+Hausen		Baden-Wurttemberg	47.681	7.840	+
 Ronshausen			50.950	9.850
 Rüdesheim			49.845	7.815
-Osdorf		Schleswig-Holstein	54.426	10.016
+Osdorf			54.426	10.016
 Pleiskirchen			48.307	12.598
 Elxleben			51.050	10.950
 Mitterfels			48.976	12.678
@@ -4976,7 +4584,7 @@ Röslau			50.083	11.983
 Eschenau			49.138	9.401
 Irsch			49.726	6.698
 Neuensalz			50.500	12.217
-Wörth an der Isar			48.623	12.339		Wörth
+Wörth an der Isar			48.623	12.339	+	Wörth
 Harsleben			51.867	11.100
 Wichlinghofen			51.453	7.491
 Bad Grund			51.810	10.237
@@ -4990,7 +4598,7 @@ Schashagen			54.135	10.883
 Osteel			53.544	7.254
 Braunsbach			49.199	9.791
 Frauenstein		Hesse	50.064	8.153
-Erlenbach		Bavaria	49.979	9.645
+Erlenbach		Bavaria	49.979	9.645	+
 Rehling			48.483	10.933
 Södel			50.394	8.805
 Warmensteinach			49.993	11.779
@@ -5021,7 +4629,7 @@ Westerholt			53.590	7.457
 Klosterlechfeld			48.156	10.830
 Roggentin			54.071	12.204
 Petting			47.912	12.815
-Tannheim			48.000	10.083
+Tannheim			48.000	10.083	+
 Hostedde			51.565	7.535
 Prittriching			48.201	10.928
 Tawern			49.667	6.517
@@ -5030,16 +4638,16 @@ Großengottern			51.148	10.562
 Lobbach			49.375	8.889
 Bawinkel			52.601	7.410
 Fell			49.767	6.783
-Pfaffenhofen			49.064	8.976
+Pfaffenhofen			49.064	8.976	+
 Weilbach			49.668	9.216
 Reinsfeld			49.683	6.883
-Mühlau			50.900	12.767
+Mühlau			50.900	12.767	+
 Berngau			49.250	11.400
 Brüssow			53.400	14.125
 Dogern			47.610	8.167
 Fladungen			50.521	10.146
 Theilheim			49.754	10.031
-Husum		Lower Saxony	52.567	9.250
+Husum		Lower Saxony	52.567	9.250	+
 Lupburg			49.155	11.756
 Runding			49.215	12.762
 Gaukönigshofen			49.633	10.000
@@ -5048,7 +4656,6 @@ Mieste			52.482	11.206
 Freudental			49.010	9.059
 Waldböckelheim			49.817	7.717
 Altendiez			50.367	7.983
-Hamburg-Altstadt			53.550	10.000
 Lentföhrden			53.873	9.886
 Niemegk			52.074	12.689
 Treis-Karden			50.172	7.302
@@ -5057,7 +4664,7 @@ Dollbergen			52.407	10.181
 Glatten			48.442	8.511
 Köfering			48.933	12.200
 Beeck			51.134	6.306
-Britz		Brandenburg	52.887	13.811
+Britz			52.887	13.811
 Osburg			49.717	6.783
 Wolfersdorf			48.479	11.709
 Bad Rippoldsau-Schapbach			48.429	8.326
@@ -5071,7 +4678,7 @@ Gachenbach			48.500	11.233
 Eldingen			52.684	10.344
 Kröv			49.983	7.083
 Julbach			48.254	12.958
-Eschenbach			48.653	9.670
+Eschenbach			48.653	9.670	+
 Salmtal			49.933	6.850
 Neundorf			51.821	11.575
 Wartmannsroth			50.167	9.783
@@ -5089,17 +4696,16 @@ Hanhofen			49.317	8.341
 Kirchehrenbach			49.733	11.150
 Kohlberg			48.558	9.336
 Langlingen			52.556	10.284
-Steinfeld		Bavaria	49.953	9.669
-Breitenbrunn		Swabia	48.133	10.400
+Steinfeld		Bavaria	49.953	9.669	+
+Breitenbrunn		Swabia	48.133	10.400	+
 Uebigau			51.594	13.300
 Nauort			50.467	7.633
 Vögelsen			53.274	10.354
 Seitingen-Oberflacht			48.017	8.717
 Thiendorf			51.294	13.741
 Heldrungen			51.302	11.218
-Seedorf			54.051	10.409
+Seedorf			54.051	10.409	+
 Breitenworbis			51.413	10.428
-Grafenhausen		Baden-Wurttemberg	48.284	7.767
 Oberdorla			51.166	10.422
 Ockenheim			49.944	7.971
 Reichenschwand			49.514	11.373
@@ -5142,7 +4748,6 @@ Großkugel			51.417	12.146
 Kerzenheim			49.576	8.060
 Wanderup			54.683	9.333
 Pemfling			49.267	12.617
-Waldhausen			52.346	9.763
 Gornsdorf			50.700	12.883
 Gruibingen			48.595	9.644
 Wasserliesch			49.707	6.539
@@ -5160,10 +4765,8 @@ Eisenbach			47.961	8.268
 Windischleuba			51.016	12.469
 Dobel			48.800	8.500
 Niederwinkling			48.883	12.800
-Querumer Forst			52.305	10.564
 Bockenheim			49.607	8.185
 Bendestorf			53.336	9.962
-Beuern			50.627	8.821
 Banzkow			53.525	11.523
 Obercunnersdorf			50.917	13.560
 Wohltorf			53.517	10.291
@@ -5176,9 +4779,7 @@ Teuschnitz			50.398	11.382
 Tiefenbach		Bavaria	49.185	12.323
 Wees			54.806	9.517
 Ducherow			53.764	13.784
-Niederbiel			50.555	8.398
-Höhenrand			48.732	9.125
-Elmenhorst			53.766	10.264
+Elmenhorst		Schleswig-Holstein	53.766	10.264
 Weichering			48.717	11.321
 Mehring			48.183	12.783
 Panschwitz-Kuckau			51.234	14.198
@@ -5194,7 +4795,7 @@ Bücken			52.778	9.135
 Eitting			48.360	11.891
 Kirchensittenbach			49.556	11.422
 Geiersthal			49.046	12.982
-Sayda			50.711	13.422
+Sayda			50.711	13.422	+
 Weddingstedt			54.234	9.091
 Aholming			48.735	12.910
 Kurort Gohrisch			50.912	14.107
@@ -5205,7 +4806,7 @@ Michelbach			50.228	8.059
 Möhlau			51.731	12.353
 Brokstedt			53.991	9.821
 Hayingen			48.275	9.478
-Sosa			50.499	12.651
+Sosa			50.499	12.651	+
 Wechselburg			51.002	12.777
 Leezen			53.663	11.499
 Heede			52.992	7.298
@@ -5250,7 +4851,6 @@ Grossenbrode			54.383	11.083
 Ruhmannsfelden			48.983	12.983
 Wewelsburg			51.606	8.653
 Bartholomä			48.754	9.988
-Falkenberg		State of Berlin	52.568	13.546
 Lahe			52.420	9.824
 Roßhaupten			48.429	10.469
 Waldthurn			49.672	12.329
@@ -5266,7 +4866,7 @@ Wilburgstetten			49.024	10.395
 Sperenberg			52.141	13.365
 Lottstetten			47.633	8.567
 Osternienburg			51.794	12.026
-Schulenburg			52.195	9.777
+Schulenburg			52.195	9.777	+
 Spiegelberg			49.041	9.444
 Deutzen			51.112	12.425
 Kirchdorf im Wald			48.910	13.266		Kirchdorf
@@ -5299,7 +4899,7 @@ Sachsenhagen			52.397	9.268
 Zielitz			52.290	11.676
 Birkenfeld		Bavaria	49.859	9.696
 Lauenbrück			53.200	9.564
-Waal			47.997	10.778
+Waal			47.997	10.778	+
 Waidhofen			48.577	11.335
 Weitersburg			50.417	7.600
 Itzstedt			53.808	10.158
@@ -5351,14 +4951,13 @@ Ringsheim			48.248	7.778
 Fichtelberg			50.003	11.854
 Frittlingen			48.127	8.708
 Niederschöna			50.967	13.419
-Lewenberg			53.646	11.408
 Bacharach			50.057	7.769
 Egloffstein			49.702	11.257
 Hirschberg			50.405	11.818
-Berg		Rheinland-Pfalz	48.984	8.202
+Berg		Rheinland-Pfalz	48.984	8.202	+
 Hundsangen			50.450	7.983
 Lehesten			50.983	11.583
-Dürnau			48.641	9.635
+Dürnau			48.641	9.635	+
 Laußnitz			51.250	13.883
 Friedrichsort			54.394	10.176
 Nennhausen			52.604	12.505
@@ -5406,8 +5005,8 @@ Elsendorf			48.708	11.810
 Bischofsgrün			50.051	11.800
 Deiningen			48.867	10.567
 Miehlen			50.226	7.832
-Hochdorf		Baden-Wurttemberg	48.026	9.788
-Hausen		Bavaria	48.860	12.006
+Hochdorf		Baden-Wurttemberg	48.026	9.788	+
+Hausen		Bavaria	48.860	12.006	+
 Landscheid			49.983	6.767
 Münsterhausen			48.310	10.455
 Niederkirchen			49.583	7.700
@@ -5427,10 +5026,9 @@ Arnschwang			49.277	12.816
 Schönau		Bavaria	48.483	12.850
 Altfraunhofen			48.450	12.167
 Kötzschau			51.312	12.130
-Spay			50.259	7.648
+Spay			50.259	7.648	+
 Bordelum			54.633	8.933
 Horka			51.263	14.255
-Diesdorf			52.131	11.565
 Ottensoos			49.509	11.342
 Feldhausen			51.612	6.970
 Obergriesbach			48.423	11.069
@@ -5456,7 +5054,7 @@ Eichenried			48.277	11.782
 Teunz			49.483	12.383
 Kirrweiler			49.301	8.163
 Berkenthin			53.734	10.642
-Hausen		Regierungsbezirk Unterfranken	49.870	9.210
+Hausen		Regierungsbezirk Unterfranken	49.870	9.210	+
 Krün			47.505	11.279
 Marienhafe			53.523	7.274
 Schwanfeld			49.922	10.139
@@ -5483,7 +5081,7 @@ Ofterschwang			47.500	10.233
 Schönfeld			51.300	13.700
 Esselbach			49.855	9.526
 Weidenthal			49.417	8.000
-Altendorf			50.084	11.168
+Altendorf			50.084	11.168	+
 Ammerthal			49.441	11.762
 Groß Oesingen			52.648	10.464
 Legefeld			50.933	11.294
@@ -5495,7 +5093,7 @@ Sulzheim			49.950	10.333
 Aitrang			47.817	10.533
 Edelsfeld			49.576	11.696
 Kummerfeld			53.693	9.791
-Hausen		Rheinland-Pfalz	50.542	7.407
+Hausen		Rheinland-Pfalz	50.542	7.407	+
 Rothwesten			51.385	9.523
 Simmertal			49.810	7.523
 Egmating			48.004	11.795
@@ -5514,19 +5112,17 @@ Birgte			52.248	7.648
 Fedderwarden			53.561	8.044
 Niederroth			48.323	11.388
 Schillig			53.704	8.023
-Schwarzach		Baden-Wurttemberg	49.371	8.983
-Seedorf		Baden-Wurttemberg	48.249	8.490
+Schwarzach		Baden-Wurttemberg	49.371	8.983	+
 Sickenhausen			48.533	9.181
 Waffenbrunn			49.267	12.667
-Steinfeld		Rheinland-Pfalz	49.048	8.037
+Steinfeld		Rheinland-Pfalz	49.048	8.037	+
 Ralingen			49.817	6.500
 Badenhausen			51.770	10.205
-Langenstein			51.856	10.988
+Langenstein			51.856	10.988	+
 Oeversee			54.700	9.433
 Fambach			50.733	10.367
 Plaue			50.778	10.900
 Bernau			47.800	8.038
-Albshausen			50.544	8.438
 Gräfentonna			51.092	10.729
 Langeoog			53.746	7.482
 Neusitz			49.372	10.226
@@ -5549,15 +5145,13 @@ Gau-Bischofsheim			49.916	8.273
 Theißen			51.087	12.107
 Rothenbuch			49.965	9.394
 Windischholzhausen			50.947	11.093
-Thal			50.917	10.392
+Thal			50.917	10.392	+
 Parsau			52.535	10.890
 Teising			48.227	12.611
 Hangard			49.383	7.210
 Prohn			54.369	13.024
-Gartenstadt		Lower Saxony	52.235	10.506
 Pörnbach			48.617	11.467
 Widdern			49.318	9.422
-Wulsbüttel			53.317	8.667
 Dormitz			49.598	11.118
 Straußfurt			51.167	10.983
 Glaubitz			51.325	13.378
@@ -5575,7 +5169,7 @@ Otzing			48.761	12.809
 Remse			50.850	12.567
 Viöl			54.571	9.180
 Waldbreitbach			50.550	7.417
-Breitenbach			50.957	9.783
+Breitenbach			50.957	9.783	+
 Obhausen			51.392	11.653
 Wonfurt			50.017	10.467
 Höingen			50.719	8.920
@@ -5588,10 +5182,10 @@ Gablenz			51.533	14.667
 Leezdorf			53.548	7.296
 Mähring			49.911	12.524
 Wasbüttel			52.413	10.594
-Boos			48.075	10.195
+Boos			48.075	10.195	+
 Konradsreuth		Bavaria	49.742	12.296
 Eydelstedt			52.692	8.547
-Lautenbach			48.482	8.027
+Lautenbach			48.482	8.027	+
 Hörgertshausen			48.550	11.867
 Raubach			50.575	7.625
 Neidlingen			48.579	9.565
@@ -5627,7 +5221,7 @@ Münsterdorf			53.902	9.541
 Körner			51.231	10.589
 Rhinow			52.751	12.342
 Gutenzell-Hürbel			48.117	9.983
-Berga		Saxony-Anhalt	51.456	11.007
+Berga		Saxony-Anhalt	51.456	11.007	+
 Nittel			49.650	6.450
 Lonnerstadt			49.699	10.767
 Langenbogen			51.483	11.778
@@ -5636,7 +5230,7 @@ Bromskirchen			51.094	8.626
 Narsdorf			51.017	12.717
 Ahlsdorf			51.545	11.467
 Markersbach			50.535	12.861
-Schwarzach		Karlsruhe Region	48.747	8.037
+Schwarzach		Karlsruhe Region	48.747	8.037	+
 Dorfprozelten			49.781	9.380
 Leiferde			52.204	10.508
 Balge			52.719	9.185
@@ -5653,7 +5247,7 @@ Kempenich			50.420	7.117
 Sachsenhausen			51.243	9.010
 Pullenreuth			49.933	12.000
 Immenreuth			49.900	11.867
-Kirchberg an der Iller			48.133	10.083		Kirchberg
+Kirchberg an der Iller			48.133	10.083	+	Kirchberg
 Rauen			52.332	14.028
 Elkenroth			50.733	7.883
 Probsteierhagen			54.362	10.288
@@ -5668,24 +5262,22 @@ Offstein			49.606	8.238
 Tremsbüttel			53.744	10.310
 Werben			51.817	14.183
 Bernitt			53.904	11.887
-Freiburg (Elbe) Flecken			53.825	9.288		Freiburg|Freiburg (Elbe)
+Freiburg (Elbe) Flecken			53.825	9.288		Freiburg|Freiburg (Elbe)|Freiburg/Elbe
 Jägervorstadt			52.407	13.047
 Kissenbrück			52.110	10.590
 Rittersgrün			50.480	12.793
 Römhild			50.396	10.539
 Uettingen			49.795	9.731
-Velden		Bavaria	49.614	11.510
+Velden		Bavaria	49.614	11.510	+
 Ebergötzen			51.571	10.106
 Jembke			52.500	10.765
 Pettstadt			49.830	10.928
-Blankenfelde		State of Berlin	52.619	13.391
 Ering			48.299	13.150
 Schmalfeld			53.878	9.982
 Leimbach			50.817	10.200
 Schönborn			51.600	13.490
 Teupitz			52.130	13.620
 Bischbrunn			49.870	9.489
-Altewiek			52.262	10.530
 Wülknitz			51.367	13.400
 Bechtheim			49.728	8.292
 Alt Duvenstedt			54.359	9.644
@@ -5696,7 +5288,7 @@ Eschach			48.888	9.870
 Kröslin			54.117	13.751
 Nellingen			48.542	9.791
 Lamerdingen			48.092	10.740
-Sankt Martin			49.300	8.105
+Sankt Martin			49.300	8.105	+
 Adelmannsfelden			48.955	10.005
 Merklingen			48.511	9.755
 Großsolt			54.700	9.517
@@ -5708,14 +5300,14 @@ Gelting			54.745	9.897
 Müllheim-Feldberg			47.774	7.641
 Eckartsberga			51.124	11.560
 Gerzen			48.507	12.427
-Ramsen			49.537	8.013
+Ramsen			49.537	8.013	+
 Wansleben			51.460	11.751
 Pratau			51.842	12.644
 Immelborn			50.792	10.278
 Blekendorf			54.282	10.658
 Bramstedt			53.366	8.690
 Süpplingen			52.228	10.904
-Zell im Fichtelgebirge			50.135	11.823		Zell
+Zell im Fichtelgebirge			50.135	11.823	+	Zell
 Himbergen			53.094	10.729
 Stötten am Auerberg			47.739	10.689		Stotten|Stötten
 Haldenwang		Bavaria	48.438	10.448
@@ -5733,7 +5325,7 @@ Sankt Märgen			48.008	8.093
 Kleinkahl			50.107	9.279
 Stöttwang			47.883	10.717
 Ditfurt			51.833	11.200
-Goldbach		Thuringia	51.046	11.433
+Goldbach		Thuringia	51.046	11.433	+
 Hafenlohr			49.869	9.602
 Karsbach			50.041	9.785
 Wacken			54.021	9.376
@@ -5743,8 +5335,7 @@ Steina			51.200	14.050
 Groß Lindow			52.233	14.533
 Rattenberg			49.086	12.749
 Rettenbach			49.067	12.450
-Kirchberg		Saxony	50.761	12.765
-Hohetor			52.263	10.513
+Kirchberg		Saxony	50.761	12.765	+
 Lünne			52.430	7.427
 Brennberg			49.067	12.400
 Hohendodeleben			52.104	11.505
@@ -5758,7 +5349,7 @@ Sallgast			51.589	13.849
 Gebsattel			49.350	10.200
 Hainewalde			50.910	14.704
 Wallertheim			49.836	8.051
-Westendorf			47.933	10.717
+Westendorf			47.933	10.717	+
 Eisdorf am Harz			51.762	10.176		Eisdorf
 Schiltberg			48.463	11.249
 Bei der Höhne			53.514	9.112
@@ -5774,7 +5365,7 @@ Voltlage			52.432	7.747
 Altenriet			48.591	9.222
 Fuchsstadt			50.108	9.934
 Rullstorf			53.286	10.530
-Langenburg			49.254	9.857
+Langenburg			49.254	9.857	+
 Solnhofen			48.896	10.996
 Börtlingen			48.754	9.632
 Alsenz			49.717	7.817
@@ -5789,7 +5380,6 @@ Konzell			49.072	12.711
 Trunkelsberg			48.000	10.217
 Vorra			49.557	11.494
 Asendorf		Lower Saxony	53.293	9.979
-Nienhagen			54.149	12.174
 Bienrode			52.321	10.526
 Hartenholm			53.899	10.060
 Ponitz			50.858	12.423
@@ -5803,12 +5393,11 @@ Neidenstein			49.317	8.885
 Dorfchemnitz			50.664	12.837
 Marktzeuln			50.167	11.167
 Moisburg			53.406	9.699
-Neukirchen		Lower Bavaria	48.975	12.755
+Neukirchen		Lower Bavaria	48.975	12.755	+
 Sparneck			50.162	11.843
 Antriftal			50.794	9.186
 Niederlauer			50.294	10.177
 Seehausen		Saxony-Anhalt	52.103	11.292
-Laufdorf			50.516	8.460
 Sülzbach		Baden-Wurttemberg	49.147	9.340
 Jünkerath			50.344	6.581
 Himmelstadt			49.924	9.802
@@ -5816,8 +5405,7 @@ Ottersheim			49.191	8.232
 Quarnbek			54.330	9.985
 Holtgast			53.630	7.575
 Schönau-Berzdorf			51.064	14.884
-Neunkirchen		Baden-Wurttemberg	49.387	9.011
-Neuland			53.470	10.033
+Neunkirchen		Baden-Wurttemberg	49.387	9.011	+
 Scheuring			48.168	10.896
 Kollmar			53.729	9.479
 Reut			48.592	13.123
@@ -5837,13 +5425,12 @@ Neukirch		Saxony	51.283	13.983
 Rammelsbach			49.542	7.444
 Röthenbach			47.623	9.974
 Barum			53.348	10.411
-Halle		Lower Saxony	51.991	9.565
+Halle		Lower Saxony	51.991	9.565	+
 Ihlienworth			53.740	8.919
 Marktsteft			49.696	10.136
 Staad			47.681	9.208
 Thalfang			49.750	7.000
 Hohenleuben			50.711	12.054
-Horrenberg			49.280	8.781
 Reeßum			53.132	9.206
 Hergisdorf			51.533	11.483
 Train			48.733	11.833
@@ -5855,7 +5442,7 @@ Mühltroff			50.539	11.928
 Eggingen			47.700	8.400
 Fuchsmühl			49.923	12.146
 Gelbensande			54.203	12.302
-Werda			50.438	12.305
+Werda			50.438	12.305	+
 Rückersdorf		Brandenburg	51.570	13.572
 Rechtmehring			48.125	12.161
 Eglofs			47.663	9.931
@@ -5871,13 +5458,13 @@ Flechtingen			52.331	11.242
 Alsdorf		Rheinland-Pfalz	50.777	7.886
 Monakam			48.789	8.750
 Wildenhain			51.308	13.477
-Hofstetten			48.008	10.971
+Hofstetten			48.008	10.971	+
 Groß Börnecke			51.885	11.470
 Koserow			54.052	14.002
 Adenbüttel			52.380	10.451
 Königstein		Bavaria	49.609	11.631
 Kettenkamp			52.585	7.828
-Bach			49.400	12.383
+Bach			49.400	12.383	+
 Norddeich			53.613	7.160
 Untermerzbach			50.128	10.856
 Heimertingen			48.033	10.150
@@ -5900,7 +5487,6 @@ Ramsau bei Berchtesgaden			47.607	12.901
 Flossenbürg			49.733	12.350
 Holzheim		Bavaria	48.383	10.100
 Kramerhof			54.354	13.054
-Waldheim		Lower Saxony	52.350	9.781
 Börgerende-Rethwisch			54.142	11.925
 Damp			54.585	10.018
 Haseldorf			53.638	9.592
@@ -5919,7 +5505,7 @@ Stiefenhofen			47.593	10.004
 Saarhölzbach			49.516	6.607
 Guttau			51.259	14.561
 Kronburg			47.904	10.157
-Lichtenberg			51.183	13.967
+Lichtenberg		Saxony	51.183	13.967	+
 Aholfing			48.943	12.469
 Deusen			51.544	7.429
 Oelixdorf			53.927	9.564
@@ -5935,7 +5521,7 @@ Marienwerder		Brandenburg	52.842	13.599
 Ostseebad Prerow			54.445	12.577
 Hinterweidenthal			49.200	7.750
 Katzweiler			49.500	7.700
-Höfen an der Enz			48.800	8.583		Hofen|Höfen
+Höfen an der Enz			48.800	8.583	+	Hofen|Höfen
 Heiligenstedten			53.933	9.475
 Leubsdorf		Rheinland-Pfalz	50.550	7.300
 Hergensweiler			47.617	9.783
@@ -5950,11 +5536,10 @@ Könitz			50.650	11.488
 Petersdorf			48.517	11.033
 Röllbach			49.773	9.246
 Schlat			48.653	9.706
-Berlstedt			51.061	11.243
 Wilstedt			53.195	9.096
 Albisheim			49.649	8.094
 Hornbach			49.188	7.369
-Pfaffenhofen		Bavaria	48.393	11.206
+Pfaffenhofen		Bavaria	48.393	11.206	+
 Atting			48.894	12.488
 Hornhausen			52.045	11.171
 Zweiflingen			49.256	9.518
@@ -5974,7 +5559,7 @@ Beesten			52.434	7.502
 Pinnow			53.602	11.546
 Triebel			50.372	12.121
 Trebgast			50.067	11.550
-Breese			53.001	11.788
+Breese			53.001	11.788	+
 Hochstadt am Main			50.150	11.171		Hochstadt
 Stadtprozelten			49.785	9.412
 Tettenweis			48.443	13.270
@@ -5982,8 +5567,8 @@ Oberröblingen			51.437	11.307
 Eisenharz			47.689	9.958
 Hemdingen			53.765	9.842
 Schaalby			54.548	9.634
-Rohrbach		Rheinland-Pfalz	49.137	8.129
-Mühlenbach			48.250	8.117
+Rohrbach		Rheinland-Pfalz	49.137	8.129	+
+Mühlenbach			48.250	8.117	+
 Stützerbach			50.633	10.867
 Bobbau			51.687	12.273
 Fahrenkrug			53.944	10.253
@@ -6001,7 +5586,6 @@ Starkenberg			50.984	12.310
 Kleinlangheim			49.771	10.284
 Niedernissa			50.950	11.103
 Ostseebad Dierhagen			54.292	12.358
-Schuntersdlg - West			52.295	10.542
 Pronstorf			53.957	10.470
 Bliedersdorf			53.482	9.571
 Oberstreu			50.403	10.288
@@ -6018,7 +5602,7 @@ Gerolsheim			49.548	8.264
 Großensee			53.613	10.340
 Sennewitz			51.543	11.952
 Blankenbach			50.067	9.233
-Haselbach			48.646	13.390
+Haselbach			48.646	13.390	+
 Stulln			49.417	12.133
 Zerf			49.600	6.683
 Framersheim			49.758	8.174
@@ -6061,7 +5645,7 @@ Enkirch			49.984	7.130
 Reichertsheim			48.200	12.283
 Reichling			47.923	10.928
 Wölfis			50.808	10.779
-Hofstetten		Baden-Wurttemberg	48.258	8.066
+Hofstetten		Baden-Wurttemberg	48.258	8.066	+
 Dombühl			49.253	10.285
 Marktschorgast			50.095	11.655
 Burglauer			50.276	10.179
@@ -6085,7 +5669,6 @@ Hochstetten-Dhaun			49.800	7.500
 Oberottmarshausen			48.237	10.858
 Büchenbeuren			49.921	7.280
 Eschenlohe			48.017	12.030
-Billbrook			53.530	10.095
 Würgendorf			50.760	8.127
 Argenthal			49.967	7.600
 Hormersdorf			50.674	12.882
@@ -6095,7 +5678,7 @@ Marnheim			49.633	8.040
 Niederelbert			50.408	7.810
 Artlenburg			53.372	10.488
 Crawinkel			50.783	10.783
-Dornach			48.150	11.684
+Dornach			48.150	11.684	+
 Fischerbach			48.287	8.110
 Ziltendorf			52.206	14.624
 Hermsdorf		Saxony-Anhalt	52.187	11.476
@@ -6105,7 +5688,7 @@ Minfeld			49.072	8.145
 Rentweinsdorf			50.063	10.799
 Gröden			51.400	13.567
 Luisenthal			49.249	6.901
-Trogen			50.367	11.950
+Trogen			50.367	11.950	+
 Niederwangen			47.672	9.799
 Schapen		Lower Saxony	52.280	10.605
 Langsur			49.724	6.499
@@ -6114,14 +5697,14 @@ Euerdorf			50.149	10.023
 Kamp-Bornhofen			50.223	7.624
 Wattenheim			49.522	8.062
 Langenaubach			50.717	8.183
-Eching		Upper Bavaria	48.080	11.113
+Eching		Upper Bavaria	48.080	11.113	+
 Mittelstetten			48.250	11.100
 Tschernitz			51.583	14.617
 Bösdorf			54.140	10.491
 Neckarzimmern			49.319	9.133
 Oberbergkirchen			48.300	12.383
 Greußenheim			49.817	9.767
-Clausen			49.261	7.677
+Clausen			49.261	7.677	+
 Lützow			53.653	11.176
 Oberhof			50.704	10.727
 Schönecken			50.159	6.468
@@ -6135,7 +5718,7 @@ Cornberg			51.042	9.861
 Wippra			51.573	11.275
 Sandesneben			53.689	10.487
 Buchdorf			48.783	10.833
-Buckow		Brandenburg	52.566	14.074
+Buckow			52.566	14.074
 Hahnheim			49.861	8.237
 Rath-Anhoven			51.111	6.334
 Gaberndorf			50.997	11.276
@@ -6143,11 +5726,10 @@ Klietz			52.668	12.068
 Rastow			53.457	11.431
 Kurort Oybin			50.841	14.741
 Wallhausen		Rheinland-Pfalz	49.883	7.767
-Offenhausen			49.450	11.413
+Offenhausen			49.450	11.413	+
 Gerdau			52.967	10.419
 Pittenhart			47.977	12.390
 Bevenrode			52.340	10.577
-Zscherben			51.336	11.970
 Marloffstein			49.618	11.063
 Ließem			50.648	7.159
 Seggebruch			52.300	9.095
@@ -6158,10 +5740,8 @@ Altenthann			49.100	12.300
 Neutrebbin			52.665	14.228
 Brande-Hörnerkirchen			53.850	9.717
 Rettenbach		Bavaria	48.459	10.352
-Wipperdorf			51.456	10.644
 Duggendorf			49.117	11.917
 Weitenhagen			54.054	13.410
-Neues Hochschulviertel			52.281	10.543
 Bayrischzell			47.674	12.014
 Hiltpoltstein			49.661	11.323
 Panker			54.333	10.567
@@ -6170,9 +5750,8 @@ Ennetach			48.052	9.320
 Merkenbach			50.656	8.295
 Obermeitingen			48.147	10.806
 Oberrotweil			48.090	7.636
-Schwalbach		Hesse	50.497	8.469
 Stadtkyll			50.350	6.533
-Zscherben		Saxony-Anhalt	51.467	11.871
+Zscherben			51.467	11.871
 Haunsheim			48.600	10.374
 Rottleberode			51.516	10.947
 Freckenfeld			49.065	8.114
@@ -6216,11 +5795,11 @@ Oberstadion			48.186	9.692
 Urbach-Überdorf			50.557	7.587
 Vrees			52.886	7.772
 Zarpen			53.870	10.516
-Aga			50.950	12.083
+Aga			50.950	12.083	+
 Heeßen			52.232	9.096
 Schermen			52.232	11.814
 Siersleben			51.604	11.543
-Limbach			50.583	12.250
+Limbach			50.583	12.250	+
 Ahlden			52.759	9.551
 Mitteleschenbach			49.212	10.798
 Bad Neualbenreuth			49.980	12.444
@@ -6252,9 +5831,8 @@ Grabenstetten			48.524	9.462
 Pracht			50.760	7.649
 Rantrum			54.441	9.129
 Langendernbach			50.540	8.048
-Tauscha			51.267	13.800
 Albaching			48.110	12.111
-Bergen an der Dumme			52.891	10.956		Bergen
+Bergen an der Dumme			52.891	10.956	+	Bergen
 Thalheim		Saxony-Anhalt	51.653	12.228
 Winterhausen			49.707	10.017
 Achtrup			54.791	9.028
@@ -6305,15 +5883,15 @@ Thune			52.333	10.510
 Tännesberg			49.532	12.328
 Breiholz			54.206	9.524
 Neu Darchau			53.229	10.885
-Seebach		Baden-Wurttemberg	48.576	8.170
-Bell			50.383	7.233
+Seebach		Baden-Wurttemberg	48.576	8.170	+
+Bell			50.383	7.233	+
 Hartenstein		Bavaria	49.600	11.517
 Mertloch			50.269	7.308
 Deisenhausen			48.256	10.327
 Oldersum			53.328	7.342
 Paunzhausen			48.475	11.565
 Süstedt			52.862	8.922
-Kayna			50.994	12.237
+Kayna			50.994	12.237	+
 Krummesse			53.781	10.642
 Weingarten		Rheinland-Pfalz	49.259	8.286
 Bullay			50.054	7.137
@@ -6322,9 +5900,9 @@ Eppenbrunn			49.117	7.567
 Hähnichen			51.365	14.861
 Poxdorf			49.936	11.122
 Sonnen			48.683	13.717
-Berg			50.555	6.949
+Berg			50.555	6.949	+
 Dranske			54.631	13.230
-Bell		Rheinland-Pfalz	50.061	7.415
+Bell		Rheinland-Pfalz	50.061	7.415	+
 Görzke			52.172	12.375
 Riestedt			51.495	11.360
 Steeden			50.415	8.127
@@ -6344,15 +5922,14 @@ Maring-Noviand			49.933	7.000
 Queis			51.476	12.135
 Simmern		Rheinland-Pfalz	50.389	7.674
 Ascha			49.000	12.633
-Rühme - Lincolnsdlg.			52.307	10.520
 Dedelstorf			52.701	10.504
 Untrasried			47.833	10.383
 Bennstedt			51.482	11.826
 Daisendorf			47.713	9.268
 Großbodungen			51.476	10.481
 Kleinschmalkalden			50.796	10.475
-Merxheim			49.793	7.560
-Treia			54.516	9.316
+Merxheim			49.793	7.560	+
+Treia			54.516	9.316	+
 Seelingstädt			50.773	12.244
 Freudenburg			49.543	6.533
 Friedersdorf		Saxony	51.024	14.562
@@ -6364,7 +5941,7 @@ Crossen an der Elster			50.975	11.978
 Leubnitz			50.723	12.357
 Wasserleben			51.921	10.757
 Teugn			48.893	12.012
-Georgenberg			49.703	12.421
+Georgenberg			49.703	12.421	+
 Gielow			53.698	12.745
 Wolfsegg			49.107	11.978
 Oberschefflenz			49.416	9.282
@@ -6406,7 +5983,7 @@ Bechtolsheim			49.804	8.194
 Kessin			53.729	13.307
 Rohrenfels			48.687	11.156
 Sierksdorf			54.066	10.770
-Westendorf		Bavaria	48.572	10.840
+Westendorf		Bavaria	48.572	10.840	+
 Haidmühle			48.826	13.776
 Kottgeisering			48.117	11.133
 Schnega			52.891	10.892
@@ -6414,7 +5991,6 @@ Uchtspringe			52.539	11.598
 Freienwill			54.728	9.494
 Hainsfarth			48.958	10.625
 Plötzkau			51.750	11.683
-Ölper			52.286	10.499
 Estorf		Lower Saxony	53.576	9.203
 Destedt			52.238	10.711
 Weißkeißel			51.494	14.715
@@ -6430,7 +6006,7 @@ Schwenningen		Bavaria	48.650	10.650
 Hohenwarthe			52.230	11.715
 Reichenbach-Steegen			49.500	7.550
 Büsingen			47.696	8.688
-Winklarn			49.427	12.480
+Winklarn			49.427	12.480	+
 Dellfeld			49.234	7.474
 Gräfenhain			50.817	10.700
 Lehmkuhlen			54.233	10.367
@@ -6453,7 +6029,7 @@ Nennslingen			49.047	11.131
 Niederdorla			51.160	10.448
 Lutzerath			50.127	7.007
 Münchsteinach			49.639	10.595
-Hartmannsdorf		Saxony	50.758	12.427
+Hartmannsdorf		Saxony	50.758	12.427	+
 Lassan			53.948	13.850
 Niederneisen			50.333	8.050
 Roigheim			49.365	9.340
@@ -6542,7 +6118,7 @@ Außernzell			48.724	13.203
 Breitbrunn			48.043	12.154
 Ebertsheim			49.568	8.109
 Nottensdorf			53.485	9.603
-Wittnau			47.950	7.817
+Wittnau			47.950	7.817	+
 Evessen			52.189	10.711
 Zurow			53.864	11.614
 Dabel			53.661	11.900
@@ -6555,7 +6131,7 @@ Nahrendorf			53.174	10.814
 Frauenneuharting			48.039	12.048
 Ruppertsberg			49.400	8.196
 Wechingen			48.892	10.613
-Borne			51.949	11.559
+Borne			51.949	11.559	+
 Hattenhofen		Bavaria	48.222	11.116
 Bubesheim			48.433	10.250
 Hasloch			49.792	9.494
@@ -6573,7 +6149,7 @@ Golzow			52.276	12.601
 Großweil			47.676	11.301
 Mehlmeisel			49.974	11.862
 Malborn			49.717	6.983
-Altdorf		Regierungsbezirk Stuttgart	48.594	9.272
+Altdorf		Regierungsbezirk Stuttgart	48.594	9.272	+
 Kastl		Upper Palatinate	49.833	11.900
 Kasbach-Ohlenberg			50.583	7.267
 Trabitz			49.800	11.900
@@ -6599,13 +6175,12 @@ Brockel			53.096	9.522
 Bruckberg		Bavaria	49.360	10.699
 Appenheim			49.930	8.033
 Gutenstetten			49.617	10.633
-Allermöhe			53.488	10.116
 Cospeda			50.949	11.558
 Großniedesheim			49.575	8.312
 Kellmünz			48.122	10.128
 Niederwerth			50.400	7.617
 Wittmar			52.130	10.640
-Lachen			47.946	10.239
+Lachen			47.946	10.239	+
 Syburg			51.425	7.489
 Gartow			53.025	11.462
 Weng			48.659	12.369
@@ -6617,13 +6192,11 @@ Erbes-Büdesheim			49.754	8.031
 Lintig			53.603	8.879
 Mehren			50.183	6.883
 Landsberied			48.167	11.167
-Oetzen			52.959	9.081
 Wittorf		Lower Saxony	53.010	9.516
 Wittorf			53.330	10.376
 Döllnitz			51.408	12.028
 Grünhainichen			50.767	13.154
-Langen			52.540	7.467
-Österfeld			48.737	9.115
+Langen			52.540	7.467	+
 Leupoldsgrün			50.300	11.800
 Marktoffingen			48.926	10.471
 Stallwang			48.558	12.231
@@ -6635,7 +6208,7 @@ Kakenstorf			53.303	9.763
 Goßwitz			50.635	11.477
 Lindau		Schleswig-Holstein	54.385	9.905
 Großschweidnitz			51.069	14.643
-Niederdorf			50.726	12.786
+Niederdorf			50.726	12.786	+
 Wiedergeltingen			48.039	10.674
 Lengenwang			47.700	10.600
 Viereck			53.549	14.040
@@ -6661,14 +6234,14 @@ Liebstadt			50.864	13.857
 Mickhausen			48.242	10.640
 Neubrück		Lower Saxony	52.371	10.418
 Schwabstedt			54.397	9.186
-Osterfeld		Saxony-Anhalt	51.080	11.930
+Osterfeld			51.080	11.930
 Schönau		Regierungsbezirk Unterfranken	50.076	9.722
-Stetten		Bavaria	48.024	10.445
+Stetten			48.024	10.445	+
 Grünenbach			47.629	10.008
 Kropstädt			51.963	12.745
 Pennigsehl			52.642	9.026
 Borstendorf			50.773	13.179
-Neukirchen		Schleswig-Holstein	54.867	8.733
+Neukirchen		Schleswig-Holstein	54.867	8.733	+
 Ötzingen			50.500	7.833
 Düngenheim			50.261	7.165
 Lauben		Bavaria	48.059	10.290
@@ -6703,9 +6276,9 @@ Trautskirchen			49.458	10.594
 Glindenberg			52.239	11.684
 Ramerberg			48.018	12.145
 Irsee			47.908	10.572
-Kosel			54.506	9.757
+Kosel			54.506	9.757	+
 Reimlingen			48.817	10.517
-Steinbach		Thuringia	50.833	10.364
+Steinbach		Thuringia	50.833	10.364	+
 Quern			54.759	9.721
 Schwabsoien			47.833	10.833
 Kuddewörde			53.588	10.403
@@ -6741,7 +6314,7 @@ Holtsee			54.401	9.856
 Erxleben			52.218	11.242
 Fretter			51.194	8.048
 Kalkhorst			53.970	11.045
-Wellen			52.145	11.441
+Wellen			52.145	11.441	+
 Neustadt am Main			49.930	9.568		Neustadt
 Paulinenaue			52.677	12.711
 Udenheim			49.865	8.172
@@ -6787,17 +6360,17 @@ Schöfweg			48.839	13.229
 Waldsieversdorf			52.542	14.070
 Gommersheim			49.291	8.266
 Sprakensehl			52.767	10.492
-Au			47.950	7.833
+Au			47.950	7.833	+
 Georgsdorf			52.567	7.083
 Wustrow		Mecklenburg-Vorpommern	53.477	13.156
 Altenbuch			49.829	9.401
 Binau			49.368	9.058
-Brunn			49.236	12.192
+Brunn			49.236	12.192	+
 Cochstedt			51.882	11.411
 Grönwohld			53.642	10.408
 Hörselgau			50.920	10.584
 Steinheid			50.465	11.083
-Weißenborn		Thuringia	50.924	11.879
+Weißenborn			50.924	11.879
 Groß Düben			51.567	14.567
 Offenbach-Hundheim			49.617	7.551
 Pfaffen-Schwabenheim			49.850	7.950
@@ -6807,7 +6380,7 @@ Seck			50.577	8.050
 Radegast			51.657	12.095
 Steinsfeld			49.417	10.217
 Gersdorf		Saxony	51.112	12.939
-Rieden		Rheinland-Pfalz	50.400	7.183
+Rieden		Rheinland-Pfalz	50.400	7.183	+
 Rittersdorf			50.000	6.500
 Taufkirchen		Upper Bavaria	48.150	12.450
 Templiner Vorstadt			52.385	13.045
@@ -6824,7 +6397,6 @@ Altefähr			54.330	13.126
 Demen			53.630	11.766
 Halsenbach			50.172	7.557
 Monzelfeld			49.892	7.073
-Alt - Lehndorf			52.269	10.480
 Bühren			52.806	8.219
 Bütthard			49.599	9.880
 Birresborn			50.183	6.633
@@ -6872,7 +6444,7 @@ Geismar			51.232	10.165
 Groß Miltzow			53.536	13.594
 Hüpede			52.244	9.734
 Malching			48.312	13.187
-Hof		Rheinland-Pfalz	50.667	8.017
+Hof		Rheinland-Pfalz	50.667	8.017	+
 Tarnow		Mecklenburg-Vorpommern	53.779	12.018	PL
 Brücken		Rheinland-Pfalz	49.633	7.117
 Kirchhaslach			48.150	10.310
@@ -6911,12 +6483,12 @@ Merzalben			49.245	7.731
 Peißen			51.743	11.758
 Kohlberg		Bavaria	49.591	12.019
 Görisried			47.707	10.510
-Höttingen			49.063	11.005
+Höttingen			49.063	11.005	+
 Palzem			49.567	6.367
 Thomasburg			53.232	10.658
 Wiek			54.622	13.292
 Wilhelmsdorf		Bavaria	49.564	10.737
-Carlow			53.759	10.938
+Carlow			53.759	10.938	+
 Forchheim		Baden-Wurttemberg	48.167	7.700
 Hornstorf			53.910	11.532
 Klein Rogahn			53.605	11.346
@@ -6935,10 +6507,9 @@ Balzhausen			48.242	10.494
 Burgsalach			49.033	11.098
 Girod			50.450	7.917
 Wenzendorf			53.349	9.772
-Brunn		Mecklenburg-Vorpommern	53.671	13.370
+Brunn		Mecklenburg-Vorpommern	53.671	13.370	+
 Theisseil			49.690	12.227
 Wallmenroth			50.800	7.833
-Rühme - Vorwerksdlg.			52.296	10.523
 Sankt Julian			49.617	7.517
 Dobersdorf			54.319	10.280
 Burow			53.774	13.273
@@ -6948,7 +6519,7 @@ Unterleinleiter			49.823	11.189
 Kirchseelte			52.950	8.683
 Neu Zauche			51.928	14.088
 Dingolshausen			49.907	10.390
-Rheden			52.058	9.787
+Rheden			52.058	9.787	+
 Dorfhain			50.933	13.567
 Gadheim			49.846	9.906
 Bahrenborstel			52.570	8.809
@@ -6966,7 +6537,7 @@ Marxen			53.312	10.004
 Oederquart			53.803	9.237
 Sachsenkam			47.805	11.644
 Schwarzenborn			50.910	9.447
-Welle			53.240	9.802
+Welle			53.240	9.802	+
 Dünsen			52.927	8.642
 Edderitz			51.699	11.937
 Erfweiler			49.157	7.812
@@ -6978,7 +6549,7 @@ Berlingerode			51.458	10.238
 Gestratz			47.650	9.983
 Neuenkirchen		Mecklenburg-Vorpommern	53.597	13.369
 Greetsiel			53.500	7.094
-Oberrieden			48.089	10.426
+Oberrieden			48.089	10.426	+
 Döllstädt			51.083	10.817
 Geroldshausen			49.684	9.902
 Gutenberg			51.547	11.972
@@ -6992,7 +6563,6 @@ Wingerode			51.390	10.240
 Pollhagen			52.385	9.188
 Wollbach			50.367	10.233
 Burk			49.133	10.479
-Heimbach		Rheinland-Pfalz	50.450	7.533
 Nebelschütz			51.262	14.158
 Erlbach		Bavaria	48.300	12.783
 Eyendorf			53.204	10.156
@@ -7008,14 +6578,14 @@ Breddorf			53.293	9.081
 Büßleben			50.963	11.111
 Elgersburg			50.706	10.853
 Ilbesheim			49.183	8.054
-Mellingen			50.941	11.396
+Mellingen			50.941	11.396	+
 Ahnsen			52.255	9.101
 Blowatz			53.990	11.534
 Farnstädt			51.433	11.567
 Hochdonn			54.027	9.276
 Longuich			49.808	6.768
 Barnstädt			51.344	11.637
-Linden		Rheinland-Pfalz	49.350	7.650
+Linden			49.350	7.650	+
 Zorge			51.633	10.633
 Granschütz			51.184	12.051
 Ahrbrück			50.482	6.988
@@ -7023,24 +6593,23 @@ Höslwang			47.954	12.329
 Niederbergkirchen			48.317	12.500
 Oberwiera			50.889	12.544
 Frankenstein			50.901	13.209
-Bonstetten			48.440	10.705
+Bonstetten			48.440	10.705	+
 Hitzhusen			53.924	9.853
 Höchstädt im Fichtelgebirge			50.102	12.087		Hochstadt|Höchstädt
 Perach			48.267	12.767
 Eggersdorf			51.976	11.710
-Rieden		Bavaria	47.950	10.650
+Rieden		Bavaria	47.950	10.650	+
 Sommerkahl			50.070	9.257
 Heere			52.067	10.250
 Neu-Pattern			50.889	6.277
 Jürgenshagen			53.954	11.897
 Kasel			49.762	6.732
-Kirchheim		Thuringia	50.883	11.017
 Uthleben			51.449	10.838
 Wonsees			49.976	11.300
 Schmiedefeld			50.533	11.217
 Spabrücken			49.900	7.717
 Gangloffsömmern			51.189	10.943
-Gattendorf			50.322	11.998
+Gattendorf			50.322	11.998	+
 Sippersfeld			49.550	7.933
 Güster			53.539	10.676
 Räckelwitz			51.257	14.224
@@ -7058,7 +6627,7 @@ Prosselsheim			49.863	10.127
 Gersten			52.573	7.495
 Ramsthal			50.140	10.068
 Waldkirchen		Saxony	50.597	12.380
-Bucha			50.882	11.509
+Bucha			50.882	11.509	+
 Jeinsen			52.217	9.793
 Oldendorf		Schleswig-Holstein	53.953	9.459
 Bockenau			49.833	7.683
@@ -7072,7 +6641,7 @@ Erpolzheim			49.489	8.225
 Ilberstedt			51.800	11.667
 Lindau		Saxony-Anhalt	52.038	12.108
 Albrechts			50.619	10.642
-Brand			49.960	11.911
+Brand			49.960	11.911	+
 Pahlen			54.268	9.296
 Völkershausen			50.800	10.050
 Hüttenrode			51.769	10.904
@@ -7083,7 +6652,7 @@ Schlehdorf			47.658	11.315
 Göhl			54.284	10.941
 Mastershausen			50.067	7.350
 Schülp bei Rendsburg			54.259	9.631		Schulp|Schülp
-Thundorf in Unterfranken			50.201	10.319		Thundorf
+Thundorf in Unterfranken			50.201	10.319	+	Thundorf
 Crostwitz			51.238	14.243
 Reinhardshausen			51.112	9.075
 Rübeland			51.756	10.847
@@ -7105,20 +6674,19 @@ Sörgenloch			49.883	8.201
 Tüttendorf			54.391	9.995
 Polle			51.899	9.404
 Baudenbach			49.625	10.536
-Berg im Gau			48.633	11.250		Berg
+Berg im Gau			48.633	11.250	+	Berg
 Talheim		Baden-Wurttemberg	48.017	8.667
 Domsühl			53.487	11.771
 Jävenitz			52.524	11.499
-Lüderitz			52.509	11.743
+Lüderitz			52.509	11.743	+
 Mehringen			51.727	11.513
 Mehlbach			49.517	7.717
-Dierkow-West			54.106	12.150
 Domersleben			52.092	11.438
 Hohenbocka			51.431	14.010
 Kayhude			53.756	10.132
 Holler			50.417	7.833
 Stößen			51.114	11.924
-Sölden			47.933	7.817
+Sölden			47.933	7.817	+
 Abbesbüttel			52.352	10.556
 Markt Einersheim			49.687	10.292
 Flacht			50.345	8.050
@@ -7132,12 +6700,11 @@ Gusenburg			49.633	6.900
 Ober-Flörsheim			49.683	8.155
 Olsbrücken			49.539	7.659
 Retgendorf			53.729	11.504
-Moorfleet			53.502	10.080
 Lieser			49.917	7.017
 Steinkirchen		Bavaria	48.383	12.083
 Tuchenbach			49.528	10.860
 Waldkirchen			50.766	13.108
-Lichtenberg		Bavaria	50.383	11.676
+Lichtenberg		Bavaria	50.383	11.676	+
 Nordleda			53.768	8.821
 Biebelried			49.767	10.083
 Nauroth			50.699	7.875
@@ -7148,8 +6715,7 @@ Longkamp			49.890	7.118
 Markt Nordheim			49.591	10.356
 Speinshart			49.790	11.819
 Ströbeck			51.914	10.944
-Hürup			54.750	9.533
-Wolkramshausen			51.422	10.738
+Hürup			54.750	9.533	+
 Alt Meteln			53.747	11.341
 Bleialf			50.233	6.283
 Fellerdilln			50.794	8.203
@@ -7188,7 +6754,7 @@ Uhyst			51.365	14.506
 Alfeld		Bavaria	49.433	11.550
 Altkirchen			50.933	12.350
 Mühl Rosin			53.764	12.214
-Egg			48.087	10.285
+Egg			48.087	10.285	+
 Ellzee			48.340	10.319
 Geisleden			51.350	10.200
 Nützen			53.863	9.921
@@ -7207,7 +6773,7 @@ Eimen			51.883	9.783
 Groß Munzel			52.366	9.478
 Lasbek			53.733	10.367
 Molschleben			51.000	10.783
-Neukirchen-Balbini			49.291	12.436		Neukirchen
+Neukirchen-Balbini			49.291	12.436	+	Neukirchen
 Uelversheim			49.810	8.289
 Ebersbach			51.099	13.114
 Sievershütten			53.842	10.112
@@ -7242,7 +6808,6 @@ Kührstedt			53.577	8.801
 Kallstadt			49.491	8.176
 Neunkhausen			50.707	7.903
 Prebitz			49.833	11.683
-Dankmarshausen			50.925	10.016
 Genderkingen			48.700	10.883
 Michelau		Bavaria	49.906	10.431
 Ederheim			48.808	10.466
@@ -7260,33 +6825,32 @@ Wetterzeube			51.000	12.017
 Felm			54.410	10.061
 Insingen			49.300	10.167
 Schmiechen			48.217	10.967
-Born			54.385	12.531
+Born			54.385	12.531	+
 Büchel			50.173	7.083
 Faid			50.145	7.120
 Groß Ippener			52.959	8.619
 Oberpöring			48.702	12.825
 Burgschwalbach			50.283	8.083
 Neuberend			54.550	9.528
-Stockheim		Regierungsbezirk Unterfranken	50.460	10.273
+Stockheim		Bavaria	50.460	10.273
 Betzendorf			53.138	10.313
 Lauter		Bavaria	49.973	10.788
 Schlagsdorf			53.734	10.826
 Aletshausen			48.199	10.389
 Lenhausen			51.200	7.968
 Meerdorf			52.346	10.317
-Neukirchen			54.217	10.555
+Neukirchen			54.217	10.555	+
 Kehrig			50.283	7.217
 Krumpa			51.297	11.844
 Wendtorf			54.412	10.290
-Wiesen			50.117	9.367
+Wiesen			50.117	9.367	+
 Altenkirchen		Mecklenburg-Vorpommern	54.636	13.343
 Luhden			52.225	9.093
-Mariental			52.276	10.984
+Mariental			52.276	10.984	+
 Bundenthal			49.095	7.808
 Rethen			52.377	10.479
 Schleid			50.700	9.967
 Wallhausen		Baden-Wurttemberg	47.748	9.134
-Dippach			50.920	10.042
 Badem			50.000	6.617
 Glött			48.500	10.483
 Hörden			51.668	10.284
@@ -7299,7 +6863,6 @@ Dersekow			54.046	13.292
 Gilten			52.707	9.576
 Messingen			52.466	7.459
 Theuma			50.470	12.222
-Frauenwald			50.584	10.858
 Raben Steinfeld			53.601	11.505
 Berkach			49.900	8.483
 Leitzkau			52.058	11.952
@@ -7313,17 +6876,16 @@ Riol			49.793	6.792
 Schwarzenbach			49.839	12.380
 Bastorf			54.125	11.697
 Buchholz		Schleswig-Holstein	53.988	9.224
-Hellingen			50.250	10.683
 Kröppelshagen-Fahrendorf			53.490	10.317		Kroppelshagen|Kröppelshagen
 Waxweiler			50.093	6.363
-Dohren		Lower Saxony	52.650	7.583
+Dohren			52.650	7.583
 Zarrendorf			54.237	13.101
 Groß Santersleben			52.191	11.455
 Reil			50.017	7.117
 Wipfeld			49.917	10.167
 Haselau			53.662	9.620
 Ippesheim			49.602	10.226
-Lochau			51.397	12.053
+Lochau			51.397	12.053	+
 Timmaspe			54.140	9.894
 Wallwitz			51.580	11.929
 Wester-Ohrstedt			54.508	9.186
@@ -7334,11 +6896,9 @@ Geitelde			52.210	10.469
 Uftrungen			51.499	10.981
 Hammoor			53.714	10.322
 Agathenburg			53.561	9.532
-Kleiner Grasbrook			53.531	9.994
-Stadtrandsiedlung Malchow			52.583	13.478
 Walkertshofen			48.226	10.588
 Wernersberg			49.191	7.928
-Dalheim			51.150	6.183
+Dalheim			51.150	6.183	+
 Kinderbeuern			50.009	7.024
 Mettendorf			49.948	6.330
 Nauwalde			51.418	13.410
@@ -7349,7 +6909,7 @@ Irchenrieth			49.623	12.225
 Altenfeld			50.565	10.962
 Börnichen			50.750	13.141
 Ebenweiler			47.900	9.517
-Habach			47.733	11.283
+Habach			47.733	11.283	+
 Kühndorf			50.609	10.489
 Langeln			51.912	10.794
 Timmenrode			51.771	11.006
@@ -7406,8 +6966,7 @@ Tolk			54.580	9.638
 Bechtsrieth			49.645	12.210
 Groß Laasch			53.346	11.549
 Löberitz			51.654	12.147
-Neuharlingersiel			53.700	7.703
-Wirdum			53.477	7.206
+Wirdum			53.477	7.206	+
 Alt Wallmoden			52.019	10.303
 Essel			52.691	9.641
 Jameln			53.042	11.075
@@ -7434,7 +6993,7 @@ Groß Rodensleben			52.121	11.384
 Heyersum			52.157	9.813
 Körperich			49.924	6.260
 Neufraunhofen			48.400	12.217
-Roden			49.896	9.626
+Roden			49.896	9.626	+
 Beutelsbach			48.550	13.117
 Polleben			51.580	11.599
 Rhodt unter Rietburg			49.270	8.108
@@ -7512,12 +7071,12 @@ Süplingen			52.288	11.325
 Bärenstein		Saxony	50.801	13.798
 Groß Quenstedt			51.933	11.117
 Trollenhagen			53.607	13.291
-Aura im Sinngrund			50.178	9.575		Aura
+Aura im Sinngrund			50.178	9.575	+	Aura
 Heuerßen			52.329	9.277
 Regesbostel			53.381	9.649
 Burgwerben			51.223	11.984
 Martinsheim			49.623	10.149
-Rohr		Thuringia	50.576	10.497
+Rohr		Thuringia	50.576	10.497	+
 Struvenhütten			53.865	10.056
 Todendorf			53.695	10.348
 Wattmannshagen			53.779	12.413
@@ -7534,7 +7093,6 @@ Briedel			50.017	7.150
 Fürsteneck			48.717	13.467
 Mittelneufnach			48.176	10.598
 Stadum			54.733	9.050
-Voigtstedt			51.392	11.309
 Müschenbach			50.683	7.783
 Apfeldorf			47.900	10.933
 Groß Rheide			54.442	9.435
@@ -7574,7 +7132,6 @@ Reußen			51.501	12.130
 Bolsterlang			47.467	10.233
 Dägeling			53.878	9.532
 Flessau			52.760	11.672
-Industriegebiet			47.676	9.149
 Obersinn			50.209	9.615
 Seehof			53.692	11.433
 Heretsried			48.460	10.736
@@ -7582,7 +7139,7 @@ Pelm			50.232	6.691
 Breddin			52.886	12.224
 Brumby			51.896	11.718
 Grabowhöfe			53.569	12.595
-Grafhorst			52.445	10.945
+Grafhorst			52.445	10.945	+
 Hepstedt			53.259	9.082
 Rechtenbach			49.983	9.508
 Weinsheim		Rheinland-Pfalz	50.233	6.467
@@ -7592,10 +7149,9 @@ Täferrot			48.850	9.838
 Dettighofen			47.623	8.485
 Dreikirchen			50.433	7.950
 Ernstroda			50.865	10.621
-Gries			49.417	7.400
+Gries			49.417	7.400	+
 Stammham		Bavaria	48.250	12.883
-Veltheim			52.219	10.683
-Kaltenwestheim			50.610	10.117
+Veltheim			52.219	10.683	+
 Kirchwald			50.367	7.150
 Kleinwenden			51.416	10.659
 Mesekenhagen			54.148	13.318
@@ -7605,9 +7161,9 @@ Ringleben			51.367	11.217
 Sehlde			52.039	10.266
 Seyda			51.882	12.908
 Golmbach			51.900	9.550
-Neudorf-Bornstein			54.433	9.950		Neudorf
+Neudorf-Bornstein			54.433	9.950	+	Neudorf
 Sievern			53.649	8.602
-Breitenbach		Thuringia	50.689	10.491
+Breitenbach		Thuringia	50.689	10.491	+
 Breitscheidt			50.750	7.650
 Gückingen			50.391	8.007
 Halbemond			53.567	7.290
@@ -7629,7 +7185,6 @@ Masburg			50.241	7.117
 Mohrkirch			54.674	9.711
 Trappstadt			50.319	10.570
 Windelsbach			49.400	10.300
-Hauptbahnhof			52.250	10.550
 Sindelsdorf			47.725	11.333
 Dollerup			54.778	9.680
 Mixdorf			52.200	14.400
@@ -7677,11 +7232,10 @@ Tating			54.326	8.708
 Echem			53.337	10.536
 Großbartloff			51.250	10.217
 Hollingstedt			54.459	9.337
-Kannawurf			51.267	11.133
 Kapsweyer			49.044	8.022
 Preetz		Mecklenburg-Vorpommern	54.350	12.989
 Trausnitz			49.521	12.262
-Wald		Bavaria	47.972	10.301
+Wald		Bavaria	47.972	10.301	+
 Zangberg			48.275	12.423
 Adenstedt			51.999	9.935
 Gerach			50.033	10.800
@@ -7701,7 +7255,7 @@ Hendungen			50.395	10.352
 Podelzig			52.472	14.535
 Arenshausen			51.376	9.969
 Christazhofen			47.723	9.965
-Bettingen			49.942	6.402
+Bettingen			49.942	6.402	+
 Rehe			50.633	8.117
 Schönberg		Saxony	50.868	12.491
 Urbach		Thuringia	51.295	10.605
@@ -7721,19 +7275,19 @@ Teuchel			51.888	12.646
 Großholbach			50.450	7.883
 Scherstetten			48.180	10.640
 Brüggen		Lower Saxony	52.042	9.774
-Dalheim		Rheinland-Pfalz	49.827	8.295
+Dalheim		Rheinland-Pfalz	49.827	8.295	+
 Groß Wittensee			54.406	9.768
 Grube			54.230	11.037
 Kirchtimke			53.252	9.152
 Medlingen			48.570	10.316
 Schlaitz			51.659	12.428
 Großbardorf			50.267	10.367
-Ramsin			51.611	12.238
+Ramsin			51.611	12.238	+
 Beedenbostel			52.643	10.259
 Wallendorf			51.360	12.075
 Belleben			51.675	11.634
 Bennungen			51.461	11.118
-Ehrenberg			50.957	12.459
+Ehrenberg			50.957	12.459	+
 Ellgau			48.600	10.867
 Hanstedt Eins			53.046	10.374		Hanstedt
 Alesheim			49.046	10.865
@@ -7756,4 +7310,450 @@ Hoyerhagen			52.827	9.082
 Kleinaga			50.960	12.092
 Norken			50.673	7.898
 Wemb			51.586	6.176
+Wandsbek			53.583	10.083		Hamburg-Wandsbek|Vandsbek
+Hamburg-Nord			53.589	9.984		Arrondissement de Hambourg-Nord|Bezirk Hamburg-Nord|Distretto di Hamburg-Nord|Hamborg-Noord|Hamburgo-Norte|Hamburgum Septentrionale|Khamburg-Nord
+Hamburg-Mitte			53.550	10.017		Arrondissement de Hambourg-Mitte|Bezirk Hamburg-Mitte|Distretto di Hamburg-Mitte|Hamborg-Mitt|Hamburg-Centru|Hamburgo-Centro|Hamburgum Media Urbs|Khamburg-Mite
+Marienthal			53.567	10.083		Hamburg-Marienthal|Marintal'
+Eimsbüttel			53.574	9.957		Ajmsbitel|Ajmsbjuttel'|Bezirk Eimsbuettel|Bezirk Eimsbüttel|Distretto di Eimsbuettel|Distretto di Eimsbüttel|Eimbueddel|Eimbüddel|Eimsbuettel|Hambourg-Eimsbuettel|Hambourg-Eimsbüttel|Hamburg-Eimsbuettel|Hamburg-Eimsbüttel
+Altona			53.550	9.933	+	Altno|Arrondissement dAltona|Bezirk Altona|Distretto di Altona|Districte dAltona|Hamburg-Altona|Hamburgo-Altona
+Neue Neustadt			52.150	11.633		Hieronymusstadt|Magdeburg-Neustadt|Nojshtadt
+Harburg		Hamburg	53.461	9.984
+Neukölln			52.477	13.431		Berlin-Neukoelln|Berlin-Neukölln|Neukoelln|Nojkjol'n
+Kreuzberg			52.500	13.403		Berlin-Kreuzberg|Kreizberg|Krojcberg|Mons Crucis
+Prenzlauer Berg			52.539	13.424		Prenclauehr-Berg|Prenclauer-Berg
+Charlottenburg			52.517	13.283		Berlin-Charlottenburg|Sharlottenburg
+Schöneberg			52.498	13.344		Schoeneberg|Shoeneberg
+Bergedorf			53.485	10.229		Bardoerp|Bardörp|Bezirk Bergedorf|Distretto di Bergedorf|Hambourg-Bergedorf|Hamburg-Bergedorf
+Friedrichshain			52.516	13.455		Berlin-Friedrichshain|Fridrikhskhajn|Verwaltungsbezirk Friedrichshain
+Nippes			50.965	6.953
+Porz am Rhein			50.886	7.058		Koeln-Porz|Köln-Porz|Porc|Porz
+Marzahn			52.545	13.570		Berlin-Marzahn|Marcan
+Rodenkirchen		North Rhine-Westphalia	50.893	6.995
+Mitte			52.520	13.405	+
+Wilmersdorf			52.483	13.317		Vil'mersdorf
+Gesundbrunnen			52.550	13.391
+Rahlstedt			53.602	10.157		Hamburg-Rahlstedt|Ralshtet
+Lichterfelde			52.433	13.308		Gross Lichterfelde|Groß Lichterfelde
+Wedding			52.547	13.356		Berlin-Wedding|Vedding|Veding
+Hellersdorf			52.533	13.609		Berlin-Hellersdorf
+Reinickendorf			52.564	13.336		Berlin-Reinickendorf
+Moabit			52.526	13.339		Berlin-Moabit|Maabit
+Rheinhausen			51.401	6.712
+Bogenhausen			48.152	11.616
+Steglitz			52.456	13.332		Berlin-Steglitz|Shteglic
+Billstedt			53.550	10.133		Bilshtet|Hamburg-Billstedt
+Köpenick			52.446	13.575		Berlin-Koepenick|Berlin-Köpenick|Copenicum|Kjopenik|Kopenik|Verwaltungsbezirk Kopenick|Verwaltungsbezirk Köpenick
+Pankow			52.569	13.402		Pankov
+Tempelhof			52.467	13.400		Berlin-Tempelhof|Tempel'gof|Tempel'khof|Templinum
+Berlin Köpenick			52.443	13.582		Koepenick|Köpenick
+Neu-Hohenschönhausen			52.567	13.513		Berlin-Neu-Hohenschoenhausen|Berlin-Neu-Hohenschönhausen
+Winterhude			53.594	10.011		Hamborg-Winterhuud|Hamburg-Winterhude|Vinterkhude
+Friedrichsfelde			52.506	13.508		Berlin-Friedrichsfelde
+Zehlendorf			52.433	13.250		Celendorf
+Wilhelmsburg			53.493	10.014	+	Hamburg-Wilhelmsburg|Vilkhelmsburg|Willemsborg
+Mariendorf			52.438	13.381		Berlin-Mariendorf
+Lichtenrade			52.398	13.406		Berlin-Lichtenrade|Likhtenrade
+Alt-Hohenschönhausen			52.546	13.501		Berlin-Alt-Hohenschoenhausen|Berlin-Alt-Hohenschönhausen|Wilhelmsberg
+Treptow			52.494	13.445
+Weißensee		State of Berlin	52.556	13.466
+Stuttgart-Ost			48.784	9.210
+Staaken			52.537	13.151
+Langenhorn		Hamburg	53.667	10.017
+Gohlis			51.366	12.367
+Meiderich			51.467	6.767
+Halle-Neustadt			51.479	11.916
+Lankwitz			52.436	13.346
+Ohligs			51.150	7.000
+Britz		State of Berlin	52.443	13.434
+Rudow			52.424	13.485
+Gallus			50.100	8.630
+Mülheim		North Rhine-Westphalia	50.966	7.004
+Lichtenberg		State of Berlin	52.514	13.500	+
+Westend			52.517	13.276	+
+Niendorf			53.618	9.950
+Südstadt		Lower Saxony	52.360	9.751
+Wilhelmstadt			52.524	13.189
+Barmbek-Nord			53.605	10.040
+Buckow		State of Berlin	52.422	13.436
+Märkisches Viertel			52.598	13.358
+Spandau			52.551	13.199
+Biebrich			50.041	8.249
+Falkenhagener Feld			52.552	13.168
+Leuben			51.011	13.820
+Linden		Lower Saxony	52.364	9.712	+
+Hamm		Hamburg	53.555	10.057	+
+Süd			50.925	6.948	+	Neustadt
+Horn			53.554	10.090	+
+Gropiusstadt			52.427	13.461
+Tegel			52.576	13.294
+Lurup			53.593	9.877
+Barmbek-Süd			53.580	10.041
+Pasing			48.141	11.456
+Farmsen-Berne			53.606	10.120
+Ottensen			53.557	9.918
+Eidelstedt			53.607	9.905
+Bonn Hardtberg			50.704	7.054
+Vegesack			53.179	8.622
+Fennpfuhl			52.529	13.473
+Burglesum			53.165	8.689
+Buer			51.577	7.052
+Marienfelde			52.419	13.367
+Neugraben-Fischbek			53.466	9.843
+Langendreer			51.460	7.326
+Niederschönhausen			52.585	13.403
+Hakenfelde			52.559	13.208
+Bahrenfeld			53.574	9.900
+Schnelsen			53.637	9.920
+Mahlsdorf			52.509	13.614
+Altglienicke			52.411	13.536
+Altona-Altstadt			53.550	9.947
+Biesdorf			52.509	13.553
+Düsseldorf-Pempelfort			51.238	6.787
+Karlshorst			52.484	13.532
+Nord			50.949	6.948	+	Neustadt
+Stuttgart Feuerbach			48.809	9.157
+Friedenau			52.471	13.328
+Hörde			51.484	7.500
+Dotzheim			50.074	8.195
+Altstadt Sud			50.933	6.960
+Wersten			51.185	6.812
+Niederrad			50.083	8.629
+Osdorf		Hamburg	53.580	9.858
+Misburg			52.390	9.852
+Stuttgart Mühlhausen			48.842	9.230
+Fischeln			51.304	6.588
+Altona-Nord			53.563	9.943
+Rummelsburg			52.501	13.493
+Babelsberg			52.392	13.106
+Gonsenheim			50.002	8.197
+Blasewitz			51.053	13.798
+Eißendorf			53.452	9.951
+Eppendorf		Hamburg	53.592	9.988
+Wittenau			52.593	13.321
+Nieder-Ingelheim			49.978	8.072
+Poppenbüttel			53.659	10.085
+Oberschöneweide			52.461	13.521
+Neuehrenfeld			50.958	6.936
+Stellingen			53.592	9.929
+Misburg-Nord			52.397	9.860
+Sasel			53.654	10.112
+Hoheluft-Ost			53.584	9.976		Hoheluft
+Neheim			51.450	7.970
+Kalk			50.940	7.006
+Schmargendorf			52.475	13.291
+Eving			51.552	7.481
+Eilbek			53.568	10.047
+Scharnhorst			51.549	7.539
+St. Pauli			53.557	9.964
+Aplerbeck			51.483	7.550
+Lusan			50.844	12.065
+Französisch Buchholz			52.602	13.430
+Querenburg			51.452	7.266
+Loschwitz			51.054	13.814
+Volksdorf			53.650	10.184
+Bockum			51.347	6.616
+Adlershof			52.435	13.548
+Johannisthal			52.447	13.507
+Kröpeliner-Tor-Vorstadt			54.088	12.115
+Bemerode			52.350	9.833
+Charlottenburg-Nord			52.533	13.295
+Kaulsdorf		State of Berlin	52.511	13.580
+Steilshoop			53.610	10.059
+Friedrichshagen			52.451	13.625
+Baumschulenweg			52.466	13.485
+Karow			52.609	13.481
+Heiligensee			52.614	13.245
+Äußere Neustadt			51.069	13.756
+Altstadt Nord			50.939	6.958
+Uerdingen			51.355	6.639
+Arheilgen			49.913	8.657
+Gartenstadt		Rheinland-Pfalz	49.459	8.404
+Harvestehude			53.578	9.989
+Hummelsbüttel			53.648	10.041
+Rotherbaum			53.567	9.981
+Dulsberg			53.584	10.064
+Hausbruch			53.474	9.883
+Dahlem		State of Berlin	52.458	13.287
+Huckarde			51.532	7.415
+Hermsdorf		State of Berlin	52.614	13.306
+Frohnau			52.633	13.290
+Harpen			51.498	7.288
+Haselhorst			52.544	13.237
+Kladow			52.454	13.144
+Hochfeld			51.419	6.755
+Stern			52.383	13.139
+Linden-Nord			52.372	9.707
+Rissen			53.583	9.757
+Petershausen-West			47.674	9.178
+Othmarschen			53.552	9.886
+Unterkrozingen			47.919	7.690
+Bilderstöckchen			50.970	6.930
+Bochum-Werne			51.488	7.312
+Deutz			50.935	6.975
+Alsterdorf			53.611	10.013
+Humboldtkolonie			50.932	6.995
+Ohlsdorf			53.626	10.031	+
+Tiergarten			52.517	13.367
+Oststadt			52.382	9.749
+Prinzenpark			52.265	10.550
+Babelsberg Süd			52.385	13.108
+Travemünde			53.963	10.871
+Blankenese			53.557	9.806
+Döhren		Lower Saxony	52.338	9.763
+Hoheluft-West			53.581	9.967
+Kastel			50.010	8.283
+Fuhlsbüttel			53.635	10.016
+Alt-Treptow			52.489	13.459
+Großauheim			50.103	8.948
+Scharnhorst-Ost			51.550	7.533
+Kessenich			50.712	7.111	+
+Niederschöneweide			52.456	13.516
+Ricklingen			52.346	9.726
+Oppum			51.322	6.615
+Stöcken			52.411	9.659
+Buchheim			50.952	7.021
+Dahlhausen			51.427	7.148
+Döse			53.884	8.674
+Siemensstadt			52.541	13.263
+Kleefeld			52.374	9.791
+Neustadt			53.552	9.986
+Buch		State of Berlin	52.635	13.497
+Endenich			50.724	7.073
+Bierstadt			50.083	8.286
+Halensee			52.498	13.292
+Am Hagenring			52.273	10.542
+Nördliche Innenstadt			52.399	13.058
+Linden-Mitte			52.366	9.701
+Roßlau			51.887	12.242
+Badenstedt			52.358	9.671
+Weststadt			53.635	11.396
+Altstadt			47.661	9.173	+
+Kirchheim bei München			48.177	11.756		Kirchheim
+Höhenberg			50.941	7.027
+Kirchrode			52.360	9.830
+Berghofen			51.467	7.529
+Kranichstein			49.905	8.681
+Wenigenjena			50.932	11.600
+Bohnsdorf			52.394	13.573
+Hombruch			51.473	7.441
+Finkenwerder			53.533	9.863
+Ostheim		North Rhine-Westphalia	50.931	7.044	+
+Nikolassee			52.423	13.185
+Grunewald			52.483	13.266
+St. Georg			53.555	10.012
+Poll			50.913	6.991
+Plänterwald			52.481	13.473
+Babelsberg Nord			52.400	13.101
+Riehl			50.967	6.976
+Waidmannslust			52.607	13.320
+Groß Flottbek			53.565	9.878
+Kleinzschocher			51.316	12.320
+Rath			50.924	7.093	+
+Stetten		Baden-Wurttemberg	47.602	7.665	+
+Rheinau		Baden-Wurttemberg	48.872	8.191
+Wellingsbüttel			53.641	10.080
+Lankow			53.650	11.369
+Mitte		Lower Saxony	52.375	9.738	+
+Davenstedt			52.366	9.672
+Schierstein			50.045	8.198
+Oberricklingen			52.339	9.709
+Ossendorf			50.971	6.906
+Dierkow-Neu			54.106	12.168
+Schüren			51.493	7.544
+Bornstedt			52.416	13.024
+Mengenich			50.978	6.867
+Kirchwerder			53.420	10.202
+Worringen			51.065	6.859
+Wieseck			50.605	8.702
+Wannsee			52.419	13.155
+Linden-Süd			52.358	9.713
+Heumaden			48.747	9.235
+Friedrichstadt		Saxony	51.060	13.708
+Waldstadt II			52.363	13.090
+Rosenthal		State of Berlin	52.600	13.378
+Bergstedt			53.671	10.127
+Rothenburg		Lower Saxony	52.244	10.478
+Groß Borstel			53.614	9.983
+Petritor - Ost			52.268	10.507
+Großzschocher			51.301	12.323
+Reinhausen			49.031	12.113
+Westhagen			52.404	10.739
+Roxel			51.952	7.537
+Alsbach			49.741	8.623
+Breitenfeld			51.404	12.342
+Rothenburgsort			53.535	10.041
+Rahnsdorf			52.441	13.687
+Weinberg			52.257	10.474
+Kelkheim-Mitte			50.136	8.451
+Bayenthal			50.912	6.968
+Benninghofen			51.475	7.518
+Stöckheim		Lower Saxony	52.211	10.522
+Warnemünde			54.177	12.084
+Herrenhausen			52.392	9.697
+Friesdorf			50.696	7.129
+Wilhelmitor - Süd			52.251	10.511
+Paulsstadt			53.633	11.404
+Wetzendorf			49.471	11.041
+Überruhr-Holthausen			51.418	7.085
+Wilhelmsruh			52.587	13.369
+Sternschanze			53.562	9.966
+Ludenberg			51.257	6.865
+Südliche Innenstadt			52.392	13.070
+Kornharpen			51.490	7.265
+Anderten			52.363	9.857
+Heinersdorf			52.572	13.438
+Friedrichstadt		Saxony-Anhalt	51.888	12.669
+Wambel			51.518	7.526
+Hainholz			52.404	9.711
+Garbsen-Mitte			52.427	9.604
+Siegfriedviertel			52.289	10.533
+Calenberger Neustadt			52.371	9.729
+Drewitz			52.362	13.126
+Petershausen-Ost			47.672	9.191
+Sankt Leon			49.267	8.600
+Grünau			52.416	13.580
+Buchforst			50.951	7.006
+Nienstedten			53.556	9.845
+Borsigwalde			52.585	13.308
+Borgfelde			53.555	10.034
+Probstheida			51.306	12.429
+Auf der Horst			52.419	9.602
+Horn		North Rhine-Westphalia	51.872	8.945	+
+Blankenburg		State of Berlin	52.593	13.455
+Rot		Baden-Wurttemberg	49.264	8.634
+Vaihingen-Mitte			48.732	9.112
+Obernbeck			52.202	8.704
+Müggelheim			52.411	13.664
+Gesundbrunnen		Saxony	51.190	14.443
+Hellerau			51.117	13.750
+Limmer			52.375	9.691
+Milse			52.060	8.617
+Laer		North Rhine-Westphalia	51.472	7.274
+Königsbau			47.680	9.185
+Paradies			47.666	9.164
+Konradshöhe			52.585	13.228
+Burg auf Fehmarn			54.433	11.200		Burg
+Linn			51.337	6.642	+
+Petritor - Nord			52.277	10.502
+Wilhelmitor - Nord			52.259	10.498
+HafenCity			53.542	9.993
+Bövinghausen			51.517	7.317
+Hansaviertel			52.519	13.342
+Waldstadt I			52.369	13.099
+Allmannsdorf			47.680	9.204
+Heerstraße			48.735	9.100
+Bennewitz			51.361	12.714
+Lübars			52.616	13.354
+Hammerbrook			53.545	10.030
+Kirchsteigfeld			52.362	13.135
+Lehndorf			52.276	10.479
+Zoo			52.384	9.772
+Neuenfelde			53.518	9.798
+Stadtkern			52.263	10.521
+Herrmannshöhe			52.250	10.500
+Schwarzer Berg			52.290	10.512
+Bad Meinberg			51.896	8.983
+Burgsolms			50.542	8.404
+Wohldorf-Ohlstedt			53.693	10.131
+Altes Hochschulviertel			52.274	10.527
+Schmöckwitz			52.375	13.649
+Wülfel			52.329	9.775
+Veddel			53.520	10.037
+Großreuth bei Schweinau			49.434	11.023		Grossreuth|Großreuth
+Schelfstadt			53.634	11.417
+Feldstadt			53.623	11.407
+Werdervorstadt			53.639	11.428
+Gliesmarode			52.279	10.557
+Piesteritz			51.870	12.598
+Querum -  Wabenkamp			52.295	10.568
+Nordbahnhof			52.279	10.525
+Bad Münster am Stein-Ebernburg			49.812	7.845		Bad Munster|Bad Münster
+Dürrlewang			48.718	9.118
+Ichtershausen			50.876	10.970
+Bürgerpark			52.251	10.528
+Beeckerwerth			51.476	6.701
+Langenberg		Thuringia	50.922	12.057
+Kralenriede			52.307	10.528
+Leinhausen			52.399	9.671
+Rosental			48.726	9.090
+Seebad Heringsdorf			53.954	14.169
+Petritor - West			52.266	10.494
+Gatow			52.483	13.183
+Bad Holzhausen			52.290	8.540
+Pfaffenwald			48.750	9.103
+Pillnitz			51.007	13.876
+Viewegs Garten			52.258	10.538
+Hordel			51.498	7.176
+Bult			52.365	9.772
+Altstadt		Mecklenburg-Vorpommern	53.628	11.416	+
+Menglinghausen			51.473	7.425
+Lauchäcker			48.739	9.071
+Ochsenwerder			53.476	10.101
+Billwerder			53.498	10.139
+Bebelhof			52.243	10.541
+Rüningen			52.221	10.504
+Weißenborn		Saxony	50.740	12.471
+Misburg-Süd			52.381	9.871
+Veltenhof			52.308	10.489
+Lindenberg		Lower Saxony	52.246	10.562
+Oberbiel			50.553	8.428
+Pappelberg			52.285	10.574
+Bergheim		Bavaria	48.320	10.820	+
+Altenbruch			53.823	8.771
+Wartenberg		State of Berlin	52.575	13.516
+Neumühle			53.632	11.371
+Hamburg-Altstadt			53.550	10.000
+Grafenhausen		Baden-Wurttemberg	48.284	7.767
+Waldhausen			52.346	9.763
+Querumer Forst			52.305	10.564
+Beuern			50.627	8.821
+Niederbiel			50.555	8.398
+Höhenrand			48.732	9.125
+Falkenberg		State of Berlin	52.568	13.546	+
+Lewenberg			53.646	11.408
+Diesdorf			52.131	11.565
+Seedorf		Baden-Wurttemberg	48.249	8.490	+
+Albshausen			50.544	8.438
+Gartenstadt		Lower Saxony	52.235	10.506
+Wulsbüttel			53.317	8.667
+Blankenfelde		State of Berlin	52.619	13.391
+Altewiek			52.262	10.530
+Hohetor			52.263	10.513
+Nienhagen			54.149	12.174
+Laufdorf			50.516	8.460
+Neuland			53.470	10.033	+
+Horrenberg			49.280	8.781
+Waldheim		Lower Saxony	52.350	9.781	+
+Berlstedt			51.061	11.243
+Schuntersdlg - West			52.295	10.542
+Billbrook			53.530	10.095
+Zscherben		Saxony-Anhalt	51.336	11.970
+Wipperdorf			51.456	10.644
+Neues Hochschulviertel			52.281	10.543
+Schwalbach		Hesse	50.497	8.469
+Tauscha			51.267	13.800
+Rühme - Lincolnsdlg.			52.307	10.520
+Ölper			52.286	10.499
+Allermöhe			53.488	10.116
+Oetzen			52.959	9.081
+Österfeld		Baden-Wurttemberg	48.737	9.115
+Alt - Lehndorf			52.269	10.480
+Rühme - Vorwerksdlg.			52.296	10.523
+Heimbach		Rheinland-Pfalz	50.450	7.533
+Kirchheim		Thuringia	50.883	11.017
+Dierkow-West			54.106	12.150
+Moorfleet			53.502	10.080
+Wolkramshausen			51.422	10.738
+Dankmarshausen			50.925	10.016
+Dippach			50.920	10.042
+Frauenwald			50.584	10.858
+Hellingen			50.250	10.683
+Kleiner Grasbrook			53.531	9.994
+Stadtrandsiedlung Malchow			52.583	13.478
+Neuharlingersiel			53.700	7.703
+Voigtstedt			51.392	11.309
+Industriegebiet			47.676	9.149
+Kaltenwestheim			50.610	10.117
+Hauptbahnhof			52.250	10.550
+Kannawurf			51.267	11.133
 Zuckerberg			52.241	10.533

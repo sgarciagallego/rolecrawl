@@ -106,7 +106,7 @@
     },
     "commute_distance": {
       "type": "string",
-      "pattern": "^(\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:(miles?|mi)|kms?|kilomet(?:re|er)s?)\\s*)?$",
+      "pattern": "^(\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:([Mm][Ii](?:[Ll][Ee][Ss]?)?)|[Kk][Mm][Ss]?|[Kk][Ii][Ll][Oo][Mm][Ee][Tt](?:[Rr][Ee]|[Ee][Rr])[Ss]?)\\s*)?$",
       "description": "How far from those places an office can be, in a straight line, such as '10 miles' or '20 km'; empty means only in them.",
       "default": ""
     },
