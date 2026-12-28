@@ -25,7 +25,6 @@ from .typing_box import Paths, Words
 TITLE, INTRO = "Set up rolecrawl", "Job hunting made simple"
 SEARCH = "Search for jobs"  # what Enter does on the last page
 CVS = (".docx", ".pdf", ".odt", ".md", ".txt", ".html", ".htm", ".xhtml")  # what cv.read can read
-KEEP = "To keep \u201c{}\u201d, press {{key}} again."
 PICK_ONE = "Select at least one."
 ANOTHER = "another"  # a country that rolecrawl does not know
 
@@ -148,12 +147,10 @@ def towns_page(q: Question, s: Setup, was: Any) -> Page:
 
     def named(typed: str, before: Sequence[str]) -> list[str]:
         names = answers.towns(typed, known)
-        for name in names:
-            why, surely = questions.no_town(s, name)
-            if surely:
-                raise ValueError(why)
-            if (why := why or answers.reach([name])) and name not in before:
-                raise DoubtError(f"{why} {KEEP.format(name)}", names)
+        new = [name for name in dict.fromkeys(names) if name not in before]  # the others were looked at then
+        no_towns = questions.no_towns(s, new)
+        if doubts := {name: why for name in new if (why := no_towns.get(name) or answers.reach([name]))}:
+            raise DoubtError(questions.to_keep(doubts, "press {key} again"), names)
         return names
 
     def read(chosen: list[str]) -> None:

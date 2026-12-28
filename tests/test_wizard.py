@@ -10,6 +10,7 @@ import os
 import random
 import re
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
@@ -17,6 +18,8 @@ from unittest import mock
 from rolecrawl import ai, choose_ai, cv, files, init, llm, questions, saved_files, screen, settings, wizard
 from rolecrawl.pages import INDENT, LONGEST_TAG, Line, Option, Page, Pick
 from rolecrawl.screen import STOP, Pasted
+from rolecrawl.towns import Known
+from tests import support
 from tests.setup_session import CV, Session
 from tests.support import TEST_CONFIG, posix_only
 from tests.window import Window, keys
@@ -317,6 +320,37 @@ class BothWays(OnPages):
                 self.assertIn(f"Not added: {left_out}. Type each one to see why.", page)
                 self.assertEqual(re.findall("\u25a0 (.+)", page), listed)
                 self.assertIn(f"\u25a0 {left_out}", self.page(*start, Pasted(pasted), f"{left_out},,"))
+
+    def test_a_long_list_of_towns_takes_no_time(self) -> None:
+        self.here.return_value = "United States"
+        start = ["CV\n", "\n\n", " \u2193 \n"]
+        for between, many in ((", ", 30), ("\n", 30), (", USA\n", 66)):
+            names = Known("United States").names[:many]
+            pasted = Pasted(between.join(names))
+            with self.subTest(between):
+                with mock.patch.object(questions, "no_town", wraps=questions.no_town) as looked:
+                    self.assertLess(support.seconds(partial(self.page, *start, pasted)), 5)
+                self.assertLess(looked.call_count, many + 1)  # each once, however many come after it
+                self.type(*start, pasted, "\n" * 7)
+                self.assertEqual((self.ended, self.set()["commutable"]), ("", names))
+
+    def test_each_name_that_may_be_no_town_is_asked_about(self) -> None:
+        for typed, said in (
+            ("Corkk; Dubln", "The closest name is Cork. \u201cDubln\u201d is not on the map of Ireland."),
+            ("Corkk; Dubln", "To keep them, press Enter again."),
+            ("Corkk; within 10 miles", "Only the town goes here. The next question asks how far."),
+        ):
+            with self.subTest(typed):
+                start = ["CV\n", "\n\n", " \u2193 \n"]
+                self.assertIn(said, self.page(*start, f"{typed}\n").replace("\n", " "))
+                self.assertIn(said, self.page(*start, Pasted(f"{typed}, Galway,"), f"{typed}\n").replace("\n", " "))
+        for pasted, typed in (("Corkk;  Dubln, Galway,", "Corkk; Dubln"), ("Corkk, Galway,", "Sligo; Corkk")):
+            with self.subTest(pasted):
+                page = self.page(*start, Pasted(pasted), f"{typed}\n").replace("\n", " ")
+                self.assertIn("\u201cCorkk\u201d is not on the map of Ireland.", page)
+        self.assertIn("Only the town goes here.", self.page(*start, "Corkk; within 10 miles\n\n"))
+        self.type(*start, "Corkk; Dubln\n\n", "\n" * 7)
+        self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Corkk", "Dubln"]))
 
     def test_a_town_that_was_kept_once_is_not_asked_about_again(self) -> None:
         page = self.page("CV\n", "\n\n", " \u2193 \n", "Corkk,,Galway,")

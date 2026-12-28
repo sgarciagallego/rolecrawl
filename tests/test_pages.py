@@ -364,9 +364,19 @@ class PastedText(Case):
             (key_for(), "é" * 20_000),
             (titles(), "é" * 20_000),
             (titles(), "".join(f"Job {n}\n" for n in range(3_000))),
+            (titles(), "a," * 200_000),
         ):
             with self.subTest(page.tag, text=text[:5]):
                 self.assertLess(support.seconds(partial(answered, page, [Pasted(text)])), 5)
+
+    def test_a_list_that_is_far_too_long_is_refused_whole(self) -> None:
+        names = [f"Job {n}" for n in range(201)]
+        self.assertEqual(answered(titles(), [Pasted("\n".join(names[:200]) + "\n"), "enter"])[0], names[:200])
+        for between in (", ", "\n", "; "):
+            with self.subTest(between):
+                pasted = Pasted(between.join(names))
+                self.assertIn("This list is too long. Paste a part of it.", after(titles(), [pasted]))
+                self.assertEqual(answered(titles(), [pasted, *"chef", "enter"])[0], ["Chef"])
 
 
 class OneOf(Case):
