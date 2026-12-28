@@ -104,6 +104,12 @@
       "description": "Places you could reach for office days; hybrid and on-site roles must be in one.",
       "default": []
     },
+    "commute_distance": {
+      "type": "string",
+      "pattern": "^(\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:(miles?|mi)|kms?|kilomet(?:re|er)s?)\\s*)?$",
+      "description": "How far from those places an office can be, in a straight line, such as '10 miles' or '20 km'; empty means only in them.",
+      "default": ""
+    },
     "office_days_max": {
       "type": "integer",
       "minimum": 1,

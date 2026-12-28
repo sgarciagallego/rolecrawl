@@ -1,0 +1,276 @@
+"""The lists of towns, and which of them a job's location names."""
+
+from __future__ import annotations
+
+import time
+import unittest
+from collections import Counter
+
+from rolecrawl import files, gate, places, towns
+
+COLUMNS = 7
+CORNERS = {"GB": (49, 61, -9, 2), "US": (18, 72, -180, -66), "AU": (-44, -9, 96, 168), "DE": (47, 56, 5, 16)}
+
+
+def reach(country: str, commutable: list[str], distance: str) -> towns.Reach:
+    found = towns.reach({"country": country, "commutable": commutable, "commute_distance": distance})
+    assert found is not None
+    return found
+
+
+class Lists(unittest.TestCase):
+    def test_each_country_has_one_that_credits_geonames(self) -> None:
+        for name, entry in places.COUNTRIES.items():
+            with self.subTest(name):
+                text = (files.SHIPPED / towns.file(entry["code"])).read_text(encoding="utf-8")
+                self.assertTrue(text.startswith("\n".join(towns.HEAD) + "\n"))
+                self.assertIn("geonames.org", text.lower())
+                self.assertIn("creativecommons.org/licenses/by/4.0", text)
+                self.assertTrue(all(3 < row.count("\t") < COLUMNS for row in text.splitlines() if row[0] != "#"))
+
+    def test_every_town_can_be_placed(self) -> None:
+        for name, entry in places.COUNTRIES.items():
+            with self.subTest(name):
+                found = towns.of(entry["code"])
+                assert found is not None
+                states = set(places.STATE_NAMES.get(name, {}))
+                self.assertEqual({t.state for t in found.towns}, states or {""})
+                south, north, west, east = CORNERS.get(entry["code"], (-90, 90, -180, 180))
+                outside = [t.name for t in found.towns if not (south < t.north < north and west < t.east < east)]
+                self.assertLessEqual({*outside}, {"Dhekelia"})  # a British base in Cyprus
+
+    def test_the_largest_towns_of_a_country_are_all_there(self) -> None:
+        for name, entry in places.COUNTRIES.items():
+            found = towns.of(entry["code"])
+            assert found is not None
+            states = {towns.alike(s) for s in [*places.STATES.get(name, []), *places.PARTS, *places.NO_TOWN]}
+            cities = [p for p in entry["places"] if not places.area(p)[1] and towns.alike(p) not in states]
+            with self.subTest(name):
+                self.assertEqual([p for p in cities if towns.alike(p) not in found.named], [])
+
+    def test_each_code_of_a_state_has_its_own_name(self) -> None:
+        for country, codes in places.STATE_CODES.items():
+            named = places.STATE_NAMES[country]
+            with self.subTest(country):
+                self.assertEqual(sorted(named), sorted(codes))
+                missing = {towns.alike(s) for s in places.STATES[country]} - {towns.alike(s) for s in named.values()}
+                self.assertLessEqual(missing, {"new england"})  # which is several states
+                for code, name in named.items():  # each letter of the code is in the name, in that order
+                    letters = iter(f"{name} Territory".upper())  # YT was the Yukon Territory
+                    self.assertTrue(all(letter in letters for letter in code), (code, name))
+        us = places.STATE_NAMES["United States"]
+        self.assertEqual(
+            [us[c] for c in ("TX", "NJ", "OR", "ME", "MA")], ["Texas", "New Jersey", "Oregon", "Maine", "Massachusetts"]
+        )
+
+
+class Distances(unittest.TestCase):
+    def test_miles_and_kilometres_are_read_as_people_write_them(self) -> None:
+        for said, km in (
+            *(("10 miles", 16.09), ("1 mile", 1.61), ("5mi", 8.05), ("10 Miles", 16.09), (" 20 km ", 20)),
+            *(("7,5 km", 7.5), ("2.5 km", 2.5), ("20 kilometres", 20), ("20 kilometers", 20), ("20kms", 20)),
+        ):
+            with self.subTest(said):
+                self.assertAlmostEqual(towns.km(said), km, 2)
+        for said in ("", "10", "ten miles", "0 km", "-5 km", "10 metres", "10 miles or so", "10 min", "miles"):
+            with self.subTest(said):
+                self.assertEqual(towns.km(said), 0)
+
+    def test_a_distance_is_in_a_straight_line(self) -> None:
+        uk = towns.of("GB")
+        assert uk is not None
+        leeds, york, london = (uk.named[name][0] for name in ("leeds", "york", "london"))
+        self.assertAlmostEqual(towns.apart(leeds, york), 35, delta=2)
+        self.assertAlmostEqual(towns.apart(leeds, london), 273, delta=5)
+        self.assertEqual(towns.apart(leeds, leeds), 0)
+
+    def test_the_ai_is_told_how_far_in_your_own_unit(self) -> None:
+        miles, km = reach("United Kingdom", ["Leeds"], "10 miles"), reach("Germany", ["Köln"], "50 km")
+        self.assertEqual(miles.how_far("Guiseley (Hybrid)", "10 miles"), "Guiseley is 9 miles from Leeds")
+        self.assertEqual(km.how_far("Düsseldorf", "50 km"), "Düsseldorf is 34 km from Köln")
+        self.assertEqual(miles.how_far("Wakefield; Guiseley", "10 miles"), "Wakefield is 8 miles from Leeds")  # nearest
+        for nothing in ("Leeds", "York", "Bradford; Leeds", ""):
+            with self.subTest(nothing):
+                self.assertEqual(miles.how_far(nothing, "10 miles"), "")
+
+
+class Reading(unittest.TestCase):
+    """Most of these are locations of real adverts, or have their form."""
+
+    def check(self, country: str, middle: str, distance: str, within: tuple[str, ...], beyond: tuple[str, ...]) -> None:
+        r = reach(country, [middle], distance)
+        self.assertEqual([loc for loc in within if not r.named(loc)], [], "missed")
+        self.assertEqual([loc for loc in beyond if r.named(loc)], [], "taken")
+
+    def test_a_town_nearby_counts_in_every_form_that_job_boards_have(self) -> None:
+        near = (
+            *("Bradford", "Bradford, UK", "Hybrid - Bradford", "Bradford (Hybrid)", "BRADFORD", "Bradford Office"),
+            *(
+                "London; Bradford",
+                "London / Bradford",
+                "London or Bradford",
+                "London and Bradford",
+                "London, UK, Bradford",
+            ),
+            *("UK - Bradford", "GB-Bradford-City Park", "['London', 'Bradford']", "Bradford, West Yorkshire, England"),
+        )
+        far = ("York", "Hull, UK", "Manchester", "London", "Remote", "United Kingdom", "Leedstown", "")
+        self.check("United Kingdom", "Leeds", "10 miles", near, far)
+
+    def test_a_longer_name_is_another_place(self) -> None:
+        self.check("United Kingdom", "Leeds", "10 miles", (), ("Bradford on Avon", "Bradford-on-Avon, UK"))
+        self.check("United States", "Boston", "25 miles", ("Cambridge, MA",), ("Brighton Beach, NY",))
+
+    def test_a_state_or_a_country_says_which_town_it_is(self) -> None:
+        self.check(
+            "United Kingdom", "Peterborough", "50 miles", ("Boston", "Boston, UK"), ("Boston, MA", "US-MA-Boston")
+        )
+        near = ("Medford, MA", "Medford, Massachusetts", "US-MA-Medford", "US - Medford, MA, United States", "Medford")
+        far = (
+            "Medford, OR",
+            "Medford, Oregon",
+            "US-OR-Medford",
+            "Medford Office, OR",
+            "Bellevue, Washington, United States",
+        )
+        self.check("United States", "Boston", "25 miles", near, far)
+        self.check("United States", "New York", "50 miles", ("Newark, New Jersey", "Newark, NJ"), ("Newark, DE",))
+        self.check("Australia", "Perth", "50 km", ("Fremantle WA", "Fremantle, Western Australia"), ("Fremantle, NSW",))
+
+    def test_the_job_board_says_which_town_it_is_when_the_location_does_not(self) -> None:
+        for country, middle, loc, based, within in (
+            ("United Kingdom", "Peterborough", "Boston", "United States", False),
+            ("United Kingdom", "Peterborough", "Boston", "Boston, Massachusetts, United States", False),
+            ("United Kingdom", "Peterborough", "Boston", "United Kingdom", True),
+            (
+                "United Kingdom",
+                "Peterborough",
+                "Boston",
+                "London, England, United Kingdom; New York, United States",
+                True,
+            ),
+            ("United Kingdom", "Peterborough", "Boston", "Engineering", True),  # Lever has the department there
+            ("United Kingdom", "Peterborough", "Boston, UK", "United States", True),  # its own words come first
+            ("United Kingdom", "Peterborough", "York", "Boston, UK", False),  # an office is not where the job is
+            ("United Kingdom", "Derby", "Melbourne", "United Kingdom", True),
+            ("United Kingdom", "Derby", "Melbourne", "Australia", False),
+            ("United States", "Boston", "Medford", "Medford, Oregon, United States", False),
+            ("United States", "Boston", "Medford", "United States", True),
+            ("United States", "New York", "Florida", "United States", False),
+            ("Switzerland", "Martigny", "Fully remote", "Switzerland", False),
+        ):
+            with self.subTest(near=middle, loc=loc, based=based):
+                self.assertEqual(bool(reach(country, [middle], "50 miles").named(loc, based)), within)
+
+    def test_a_state_that_is_a_town_too_can_be_either(self) -> None:
+        near = ("Boston, New York", "New York, Boston", "Seattle, Washington; Boston", "New York City, NY, Boston, MA")
+        self.check("United States", "Boston", "25 miles", near, ("Buffalo, New York", "New York, New York"))
+        self.check("United States", "Buffalo", "10 miles", ("Buffalo, New York", "Buffalo, NY"), ("New York",))
+
+    def test_the_name_of_a_state_or_a_region_is_not_a_village(self) -> None:
+        far = ("Florida", "Florida, United States", "Jacksonville - Florida - United States")
+        self.check("United States", "New York", "60 miles", ("Florida, NY",), far)
+        self.check("Netherlands", "Venlo", "50 km", (), ("Remote, North America", "Remote in Latin America"))
+
+    def test_a_name_that_means_a_far_larger_place_needs_its_own_country_or_area(self) -> None:
+        near = ("Melbourne, UK", "Melbourne, Derbyshire", "Melbourne, England")
+        self.check("United Kingdom", "Derby", "10 miles", near, ("Melbourne", "Melbourne, Australia", "Melbourne, VIC"))
+        self.check("United States", "Columbus", "40 miles", ("London, OH",), ("London", "London, UK", "London, KY"))
+
+    def test_a_name_that_is_a_word_too_needs_its_state_or_country_straight_after_it(self) -> None:
+        words = ("Fully remote", "Fully remote, Switzerland", "Remote (fully)", "Fully")
+        self.check("Switzerland", "Martigny", "20 km", ("Fully, Switzerland", "Fully, CH"), words)
+        words = ("US - Central", "Central", "Central Los Angeles", "Downtown Seattle, WA")
+        self.check("United States", "Baton Rouge", "20 miles", ("Central, LA", "Central, Louisiana"), words)
+
+    def test_every_name_that_a_location_uses_as_a_word_is_known_as_one(self) -> None:
+        for entry in places.COUNTRIES.values():
+            found = towns.of(entry["code"])
+            assert found is not None
+            as_words = {key for key in found.named if not gate.NOT_A_PLACE.sub(" ", key).strip()}
+            with self.subTest(entry["code"]):
+                self.assertLessEqual(as_words, towns.WORDS)
+
+    def test_you_can_live_in_a_town_whose_name_is_a_word(self) -> None:
+        for country, name in (
+            ("Switzerland", "Fully"),
+            ("United States", "Home, WA"),
+            ("United States", "Central, LA"),
+        ):
+            with self.subTest(name):
+                r = reach(country, [name], "20 km")
+                self.assertEqual(r.unknown, [])
+                self.assertGreater(len(r.towns), 1)
+
+    def test_other_names_and_spellings_are_the_same_town(self) -> None:
+        near = ("Cologne", "Köln", "Koeln", "KÖLN", "Düsseldorf", "Dusseldorf", "Duesseldorf", "Leverkusen, DE")
+        self.check("Germany", "Cologne", "50 km", near, ("Berlin", "München"))
+        self.check(
+            "United States", "Minneapolis", "20 miles", ("St. Paul, MN", "Saint Paul, Minnesota"), ("St. Louis, MO",)
+        )
+        self.check("United Kingdom", "Cambridge", "50 miles", ("King's Lynn", "Kings Lynn", "King\u2019s Lynn"), ())
+
+    def test_a_smaller_town_has_the_short_name_that_people_write(self) -> None:
+        self.check("Germany", "Bonn", "20 km", ("Hennef", "Hennef (Sieg)", "Hennef, Deutschland"), ())
+        self.check("United Kingdom", "Hastings", "10 miles", ("Bexhill", "Bexhill-on-Sea", "Bexhill on Sea, UK"), ())
+
+    def test_or_is_a_word_and_oregon_only_in_capitals(self) -> None:
+        self.check(
+            "United States", "Portland, OR", "25 miles", ("Beaverton, OR", "Seattle or Beaverton"), ("Portland, ME",)
+        )
+
+    def test_a_very_long_location_takes_no_time(self) -> None:
+        r = reach("United Kingdom", ["Leeds"], "10 miles")
+        for word in ("Bradford ", "UK, ", "Newport, ", "St. ", "a-"):
+            start = time.perf_counter()
+            r.named(word * 50_000)
+            with self.subTest(word):
+                self.assertLess(time.perf_counter() - start, 1)
+
+
+class Middle(unittest.TestCase):
+    """The town that each name in `commutable` means."""
+
+    def middles(self, country: str, *names: str) -> tuple[list[tuple[str, str]], list[str]]:
+        r = reach(country, [*names], "1 mile")
+        return sorted({(m.name, m.state or m.area) for _, m in r.towns.values()}), r.unknown
+
+    def test_it_is_the_largest_unless_its_area_or_state_is_given(self) -> None:
+        for name, area in (
+            *(("Newport", ""), ("Newport, Wales", ""), ("Newport (Isle of Wight)", "Isle of Wight")),
+            *(("Newport, Isle of Wight", "Isle of Wight"), ("Newport, UK", "")),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.middles("United Kingdom", name), ([("Newport", area)], []))
+        for name, state in (
+            ("Portland", "OR"),
+            ("Portland, OR", "OR"),
+            ("Portland, Maine", "ME"),
+            ("Portland ME", "ME"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.middles("United States", name), ([("Portland", state)], []))
+
+    def test_words_around_a_name_leave_it_the_same_town(self) -> None:
+        for name in ("Leeds, West Yorkshire", "Central Leeds", "leeds", "Leeds UK"):
+            with self.subTest(name):
+                self.assertEqual(self.middles("United Kingdom", name), ([("Leeds", "")], []))
+        self.assertEqual(self.middles("United Kingdom", "Leeds or York")[0], [("Leeds", ""), ("York", "")])
+
+    def test_a_name_on_no_map_is_reported_and_the_others_still_count(self) -> None:
+        found, unknown = self.middles("United Kingdom", "Leeds", "Little Snoring", "York or Little Snoring")
+        self.assertEqual((found, unknown), ([("Leeds", ""), ("York", "")], ["Little Snoring"]))
+
+    def test_nothing_is_added_without_a_distance_or_a_map(self) -> None:
+        cfg = {"country": "United Kingdom", "commutable": ["Leeds"]}
+        for more in ({}, {"commute_distance": ""}, {"commute_distance": "10 miles", "country": "Norway"}):
+            with self.subTest(more):
+                self.assertIsNone(towns.reach(cfg | more))
+
+    def test_most_names_are_used_once_so_a_town_can_be_picked_by_name(self) -> None:
+        for entry in places.COUNTRIES.values():
+            found = towns.of(entry["code"])
+            assert found is not None
+            same = Counter((towns.alike(t.name), t.state, t.area) for t in found.towns)
+            with self.subTest(entry["code"]):
+                self.assertLess(sum(n - 1 for n in same.values()), len(found.towns) / 50)

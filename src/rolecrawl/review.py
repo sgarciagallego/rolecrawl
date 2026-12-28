@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import ai, files, llm, places, settings
+from . import ai, files, llm, places, settings, towns
 from .listings import Job
 from .saved_files import today
 from .settings import OLD_EMPLOYMENT, hours_taken
@@ -94,13 +94,14 @@ def where_they_work(cfg: Config, country: str) -> str:
     """The eligibility rule for location, from work_setup: 'remote and open to someone living in the UK', and so on."""
     setup = cfg["work_setup"]
     ways = [f"remote and open to someone living in {country}"] if "remote" in setup else []
-    near = ", ".join(cfg["commutable"])
+    around = f"within {cfg['commute_distance']} of" if towns.reach(cfg) else "near"
+    near = f"{around} {', '.join(cfg['commutable'])}"
     if "hybrid" in setup:
         days = cfg["office_days_max"]
         most = "" if days >= 5 else f" asking at most {days} office day{'s' if days > 1 else ''} a week"
-        ways.append(f"hybrid{most}, with the office in or near {near}")
+        ways.append(f"hybrid{most}, with the office in or {near}")
     if "on-site" in setup:
-        ways.append(f"on-site in or near {near}")
+        ways.append(f"on-site in or {near}")
     return " or ".join(ways)
 
 
@@ -125,8 +126,8 @@ def employment_terms(cfg: Config) -> str:
     return f"{terms}; {own}" if own else terms
 
 
-def advert_block(job: Job) -> str:
-    """The advert as the AI sees it: the board's fields, any doubt the gate raised about the place, then the text.
+def advert_block(job: Job, how_far: str = "") -> str:
+    """The advert as the AI sees it: the board's fields, what the gate found out about the place, then the text.
 
     It's built with `files.as_data`, as research's is, so the advert can't close its own block.
     """
@@ -140,6 +141,8 @@ def advert_block(job: Job) -> str:
     ]
     if job.get("based"):
         fields.append(f"Employer's place, from the job board (not a hiring rule): {job['based']}")
+    if how_far:
+        fields.append(f"Distance, measured in a straight line: {how_far}")
     if job.get("where_doubt"):
         fields.append(f"Doubt about the location: {job['where_doubt']}")
     return files.as_data("advert", "\n".join(fields) + f"\n\n{job['text'][:14000]}")
@@ -273,8 +276,10 @@ def review_one(job: Job, cfg: Config, evidence: str, kept: Kept | None = None) -
     context = f"<evidence>\n{evidence}\n</evidence>"
     # A role you add is tracked whatever the verdict, so its note needs every field, where a run's is not written
     whole_note = f" {cfg['first_name']} chose this advert, so fill every field, also if you exclude it."
+    around = towns.reach(cfg)
+    how_far = around.how_far(job["loc"], cfg["commute_distance"], job.get("based", "")) if around else ""
     prompt = (
-        f"{advert_block(job)}\n\n{files.DATA.format('advert')} Return the JSON verdict."
+        f"{advert_block(job, how_far)}\n\n{files.DATA.format('advert')} Return the JSON verdict."
         f"{whole_note if job.get('by_hand') else ''}"
     )
     by, effort, form = llm.chosen(cfg, "review"), cfg.get("review_effort"), schema(home)

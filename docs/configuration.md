@@ -125,6 +125,7 @@ Leave your nationality out of `right_to_work`. While it is set, a draft warns yo
 | `home` | empty | Your town or area, such as `"Lyon"`, for hybrid and on-site work |
 | `work_setup` | `["remote"]` | What you would take: any of `"remote"`, `"hybrid"` and `"on-site"` |
 | `commutable` | none | Places you could reach for office days, such as `["Lyon", "Grenoble"]`. Hybrid and on-site jobs must name one |
+| `commute_distance` | empty | How far from those places an office can be, such as `"10 miles"` or `"20 km"`. [How it is measured](#your-country-and-your-towns) |
 | `office_days_max` | `5` | The most office days a week for a hybrid job, 1 to 5. One that asks for more is dropped |
 | `currency` | your country's own | The currency for pay, such as `GBP` or `EUR` |
 | `salary_floor` | `0` (no floor) | The lowest yearly pay you would take. An advert that states less is dropped |
@@ -140,6 +141,9 @@ Leave your nationality out of `right_to_work`. While it is set, a draft warns yo
 - **Check `country` first.** Setup offers the country of your computer's time zone, and with the wrong one, jobs you could take are dropped.
 - **If yours is missing,** [add it](customising.md#reference-lists). For work across a border, see [Look in a second country](what-it-looks-for.md#a-second-country).
 - **A country in `commutable`** puts every office in it within reach.
+- **`commute_distance`** adds the towns that near a place in `commutable`. It is a straight line from town to town, not the time a journey takes.
+- **It adds towns in your own `country` alone.** Name those across a border yourself.
+- **Two towns have the same name?** The largest is meant. For another, add its area or state: `"Newport (Isle of Wight)"` or `"Portland, ME"`.
 - **A town has several names?** One is enough for those that rolecrawl knows, such as Bengaluru and Bangalore. Add a suburb yourself.
 
 ### Pay

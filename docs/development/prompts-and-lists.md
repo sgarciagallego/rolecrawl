@@ -115,6 +115,18 @@ A run and the watcher must never work with it, as a run would then pay for revie
 
 What the code cannot do without is in `NEEDED` and `IN_EACH` in `files.py`. Add to them only what the list has had from its first version, as a copy can be older. A line that is read only of the country in someone's settings stays out of `IN_EACH`. `places.own_line` names it when it is missing.
 
+### The lists of towns
+
+`data/towns/` has one file for each country in `places.toml`, for `commute_distance`. They are not TOML, as nobody edits them: each line is a town, with tabs between its parts. A copy of one in your settings folder is not read.
+
+To make them again, or to give a new country its own:
+
+1. Download `cities500.zip`, `admin1CodesASCII.txt` and `admin2Codes.txt` from [GeoNames](https://download.geonames.org/export/dump/) into one folder.
+2. Run `python3 scripts/build_towns.py FOLDER`.
+3. Run `python3 -m unittest tests.test_towns`. It checks each file, and reads the locations of real adverts with them.
+
+A town whose name is also a word in many locations, such as Fully in "Fully remote", goes in `WORDS` in `towns.py`. A test finds the ones that the filter knows as words.
+
 <a id="check-the-shipped-files"></a>
 
 ## Check the shipped files
@@ -127,7 +139,7 @@ python3 scripts/run_tests.py
 
 They check that every TOML file parses, and that each country points at a real currency and region. They also check that each currency pattern is a valid regular expression, and that every prompt fills in completely. The tests ignore your copies in `~/.config` and check the shipped files.
 
-A prompt that parses can still change what the AI decides. After changing `review.md`, run the golden cases too: real adverts with known verdicts, in `tests/golden.json`. They're judged against the test user's evidence in `tests/evidence.md`, never your own. One of them is also judged with each value of `hours`, with a line about its hours added (`GoldenHours`). They cover web jobs only, so they cannot show how a change treats another field. They call Claude, the AI they were judged with, and use your Claude plan. They take about a minute:
+A prompt that parses can still change what the AI decides. After changing `review.md`, run the golden cases too: real adverts with known verdicts, in `tests/golden.json`. They're judged against the test user's evidence in `tests/evidence.md`, never your own. One of them is also judged with each value of `hours`, with a line about its hours added (`GoldenHours`). `GoldenDistance` judges the same one with an office near and far. They cover web jobs only, so they cannot show how a change treats another field. They call Claude, the AI they were judged with, and use your Claude plan. They take about a minute:
 
 ```sh
 ROLECRAWL_REVIEW=1 python3 -m unittest

@@ -15,7 +15,7 @@ from functools import lru_cache
 from itertools import islice
 from typing import Any
 
-from . import figures, places
+from . import figures, places, towns
 from .listings import Job, key
 from .settings import (
     FULL_TIME,
@@ -231,6 +231,7 @@ class Rules:
         self.employment, self.hours = set(employment_taken(c)), hours_taken(c)
         self.hours_set = bool(c["hours"])  # else employment_types says them
         self.commutable = towns_matcher(c["commutable"])
+        self.around = towns.reach(c)  # the towns that commute_distance adds
         self.office_days_max = c["office_days_max"]
         ok = c.get("locations_ok") or places.locations_ok(home)
         # A list of your own says exactly what counts, so nothing is read more loosely around it. The built-in
@@ -269,6 +270,10 @@ class Rules:
         self.off_stack = re.compile(r"(?<![\w.])(" + "|".join(map(re.escape, off)) + r")(?![\w#])") if off else NEVER
         self.must_mention = words_regex(c["advert_must_mention"])
         self.boosts = each_regex(c["boost_keywords"])
+
+    def could_get_to(self, loc: str, based: str = "") -> bool:
+        """Whether a location names a place in `commutable`, or a town within `commute_distance` of one."""
+        return bool(self.commutable.search(loc) or (self.around and self.around.named(loc, based)))
 
     def blocked_by_you(self, words: str) -> tuple[str, ...]:
         """The entries of your own locations_blocked that these words name. The built-in list is not yours to change."""
@@ -528,13 +533,13 @@ def may_be_remote(loc: str, plainly_remote: bool, r: Rules) -> bool:
     return in_your_country(loc, r) or unknown_place(loc, r) or (bool(loc.strip()) and not names_a_place(loc))
 
 
-def in_reach(loc: str, r: Rules) -> bool:
+def in_reach(loc: str, r: Rules, based: str = "") -> bool:
     """Whether an office or hybrid role is in a place you could get to, and a way you'd work.
 
     A location that says neither hybrid nor on-site passes if you'd take either; the review reads
     the advert for the details.
     """
-    if not ({"hybrid", "on-site"} & r.work_setup) or not r.commutable.search(loc):
+    if not ({"hybrid", "on-site"} & r.work_setup) or not r.could_get_to(loc, based):
         return False
     return takes_office(office_way(loc), r)
 
@@ -571,7 +576,7 @@ def location_reason(j: Job, r: Rules) -> str | None:
     A place within reach needs few enough office days; anywhere else must pass as remote,
     if you'd work remotely at all.
     """
-    if in_reach(j["loc"], r):
+    if in_reach(j["loc"], r, j.get("based", "")):
         days = office_days(j["text"])
         if days and days > r.office_days_max and "on-site" not in r.work_setup:
             return "too many office days"
@@ -763,7 +768,7 @@ def place_broken(rule: str, j: Job, r: Rules) -> list[Broken]:
     found, way = [], office_way(loc)
     if not takes_office(way, r):
         found.append(Broken(rule, "work_setup", (way,) if way else ()))
-    if not r.commutable.search(loc):
+    if not r.could_get_to(loc, j.get("based", "")):
         found.append(Broken(rule, "commutable", (loc[:LOC_SHOWN],)))
     limited = r.office_days_max < 5 and "on-site" not in r.work_setup and way != "on-site"
     if limited and (days := office_days(j["text"]) or 0) > r.office_days_max:

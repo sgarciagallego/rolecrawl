@@ -129,6 +129,7 @@ Rules only, no AI, so it's cheap and repeatable. An advert is dropped for the fi
 1. **Title:** it must contain one of your `job_titles` and none of `title_exclude`. A job title of two or three words is found in any order, with up to one other word between them. So "iOS developer" finds "Software Developer, iOS" too. A title that matches `core_titles` only gets the narrower `core_title_exclude`, so "Frontend Platform Engineer" survives "platform".
 2. **Within reach:** this applies if you'd take hybrid or on-site work (`work_setup`).
    - A location that names one of your `commutable` places skips the remote rules that follow. A town's other names count, such as Bangalore for Bengaluru, when `same_town` in `data/places.toml` lists them.
+   - With `commute_distance`, a location that names a town within it counts as well, by the lists in `data/towns/`. `towns.py` reads those names more closely than yours, as nobody chose them. A state or country in the location says which town it is, or else where the job board puts the employer.
    - A location marked "Hybrid" or "On-site" must be a kind you picked. One marked "Hybrid or on-site" passes with either.
    - A hybrid advert that asks for more office days a week than `office_days_max` is dropped as **too many office days**.
    - If you left remote out, every other role is dropped as **not in reach**.
@@ -397,7 +398,8 @@ rolecrawl/                 a clone of the repository
     prompts/          what the AI is asked, one Markdown file each (see docs/customising.md)
     data/             companies.json (the starting list of company job boards, the same for
                       everyone), and places.toml, tools.toml, gap-labels.toml, market-pay.toml,
-                      models.toml and hosts.toml (see docs/customising.md); demo/ is the made-up
+                      models.toml and hosts.toml (see docs/customising.md); towns/ has the towns of
+                      each country (see docs/development/prompts-and-lists.md); demo/ is the made-up
                       person, the adverts and the saved answers of ./rolecrawl demo
     templates/        files copied out for you: Evidence.md, a master CV and the tracker's CSS
     systemd/          the run's service, the board watcher's service and the failure alert;
@@ -444,6 +446,7 @@ rolecrawl/                 a clone of the repository
     reformat.py       init's offer to give older roles the format of today
     faithful.py       whether what the AI wrote again says what the older notes say
     places.py         countries, regions and currencies, from data/places.toml
+    towns.py          the towns around those you name, from data/towns/, and which one a location means
     sites.py          which addresses rolecrawl may read, and the sites that it never does
     files.py          the editable files: your copies, prompts, and writing config.toml
     liveness.py       the closed-role check

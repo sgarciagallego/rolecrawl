@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from . import ai, files, names, places, sites, ui
+from . import ai, files, names, places, sites, towns, ui
 
 REQUIRED = object()  # marks a setting with no default
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -48,7 +48,8 @@ PLACEHOLDER = re.compile(r"^\s*\[.*\]\s*$")  # "[Your strongest skill]" left in 
 
 @dataclass(frozen=True)
 class Setting:
-    kind: str  # text, number, yes/no, words, list, choice, path, times, days, rules, places, money, colour, size
+    # text, number, yes/no, words, list, choice, path, times, days, rules, places, money, colour, size, distance
+    kind: str
     default: Any
     help: str
     choices: tuple[str, ...] = ()
@@ -83,6 +84,12 @@ SETTINGS: dict[str, Setting] = {
         not_empty=True,
     ),
     "commutable": S("words", [], "places you could reach for office days; hybrid and on-site roles must be in one"),
+    "commute_distance": S(
+        "distance",
+        "",
+        "how far from those places an office can be, in a straight line, such as '10 miles' or '20 km'; empty means only "
+        "in them",
+    ),
     "office_days_max": S("number", 5, "for hybrid roles, the most office days a week you'd do, 1 to 5"),
     "currency": S("text", "", "currency for pay; empty means your country's own"),
     "salary_floor": S("number", 0, "the lowest yearly pay you'd take, in your currency; 0 for no floor"),
@@ -515,6 +522,13 @@ def _check_size(key: str, value: Any, s: Setting) -> list[str]:
     return []
 
 
+def _check_distance(key: str, value: Any, s: Setting) -> list[str]:
+    """A distance with no unit, or that is none. Empty is right: it adds no town."""
+    if value == "" or (isinstance(value, str) and towns.km(value)):
+        return []
+    return _bad(key, s, f"{value!r} should be a distance in quotes, such as '10 miles' or '20 km'")
+
+
 def _check_colour(key: str, value: Any, s: Setting) -> list[str]:
     """A colour that is not written as the web writes it, or empty."""
     if isinstance(value, str) and (not value or COLOUR.fullmatch(value)):
@@ -657,6 +671,7 @@ _CHECKS: dict[str, Callable[[str, Any, Setting], list[str]]] = {
     "number": _check_number,
     "choice": _check_choice,
     "size": _check_size,
+    "distance": _check_distance,
     "colour": _check_colour,
     "list": _check_list,
     "words": _check_list,
@@ -825,7 +840,21 @@ def corrections(c: dict[str, Any], quote: bool = True) -> list[str]:
         for i, p in enumerate(c.get("watchlist") or [], 1)
         if sites.never_read(str(p["careers_url"]))
     ]
-    return out
+    return out + nothing_around(c, quote)
+
+
+def nothing_around(c: dict[str, Any], quote: bool = True) -> list[str]:
+    """What `commute_distance` cannot be measured from: a name on no map, or any in a country that has none."""
+    if not c.get("commute_distance") or not c.get("commutable"):
+        return []
+    if not (reach := towns.reach(c)):
+        what = f"commute_distance: not used, as rolecrawl has no map of {c['country']}. Remove it, and name each town "
+        return [what + "that you could get to in commutable"]
+    if not (unknown := [name for name in reach.unknown if not places.area(name)[0]]):
+        return []
+    which = ui.joined([repr(name) for name in unknown]) if quote else "an entry"
+    what = f"commutable: {which} is not on rolecrawl's map of your country, so commute_distance adds nothing around it. Check "
+    return [what + "the spelling, or name the towns around it too"]
 
 
 # How a job board's field, or an entry of yours, names each kind in employment_types, once plain() has read it.
@@ -1240,6 +1269,7 @@ def _schema_of(key: str, s: Setting) -> dict[str, Any]:
         "number": {"type": "integer", "minimum": 0},
         "choice": {"enum": list(s.choices)},
         "size": {"enum": list(SIZES)},
+        "distance": {"type": "string", "pattern": f"^({towns.DISTANCE.pattern})?$"},
         "colour": {"type": "string", "pattern": f"^({COLOUR.pattern})?$"},
         "list": {"type": "array", "items": {"enum": list(s.choices)} if s.choices else text},
         "words": {"type": "array", "items": text},

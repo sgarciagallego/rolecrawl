@@ -157,6 +157,7 @@ modules = [
     "screen",
     "sites",
     "systems",
+    "towns",
     "typefaces",
     "typing_box",
     "ui",

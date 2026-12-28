@@ -130,4 +130,4 @@ No test starts an AI or reaches the network. `ROLECRAWL_NO_AI` is set for every 
 2. Add the AI to `ai_provider` in [Settings](../configuration.md#how-the-ai-reviews), and its keys to [Environment variables](../commands.md#environment-variables).
 3. Give it a part in [The AIs, one by one](../ais.md), with the same lines as the others. Give it a row in [the table that compares them](../choosing-an-ai.md#choose-in-a-minute) too.
 4. Add its limits to the [threat model](threat-model.md).
-5. Run the golden cases with it. Until every one comes out right three times in a row, those of `GoldenHours` included, both pages say "no" under "Checked". The result counts for that model alone. Then set `checked` in its row.
+5. Run the golden cases with it. Until every one comes out right three times in a row, those of `GoldenHours` and `GoldenDistance` included, both pages say "no" under "Checked". The result counts for that model alone. Then set `checked` in its row.

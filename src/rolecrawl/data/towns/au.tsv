@@ -1,0 +1,3835 @@
+# Towns with 1,000 people or more, the largest first. Made by scripts/build_towns.py from GeoNames
+# (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+# Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
+# with that name, and other names.
+Sydney	NSW		-33.868	151.207		Sanctus Dionysius|Sedniejos|Sek-na|Sidnef|Sidnei|Sidnej|Sidneja|Sidnejo|Sidnejus|Sidney|Sidneý|Sidni|Sidnéy|Sidnėjus|Sit-ni|Sit-nì|Sydneium|Sydney City|Sídney|Sîdney|Sėdniejos
+Melbourne	VIC		-37.814	144.963		Greater Melbourne|Mel'burn|Melben|Melborns|Melbourne City|Melbournum|Melburn|Melburna|Melburnas|Melburno|Melpurn|Melvourni
+Brisbane	QLD		-27.468	153.028		Bresbens|Brisbane City|Brisbano|Brisbehn|Brisben|Brisbena|Brisbenas|Brisbin|Brismpein|Brizbejn|Brysben|Brėsbens|Pu-li-su-pan
+Perth	WA		-31.952	115.861
+Adelaide	SA		-34.929	138.599		Adalet|Adehlaida|Adelaida|Adelaidae|Adelaidis|Adelajda|Adelajdo|Adelaïda|Adelejd|Adelàida|Edelaid|Tarndanya|Tarndarnya
+Gold Coast	QLD		-28.000	153.431		City of Gold Coast|Costa Dorada|Gold|Gold Koust
+Newcastle	NSW		-32.930	151.780		Avstralyn N'jukasl|N'jukasl|Niukasel|Niukaslas|Njukasl|Njukasul|Novkastelo|Nyukasl
+Sunshine Coast	QLD		-26.657	153.080		Poberezh'e Solnechnogo berega|Sokhili Oftob
+Canberra	ACT		-35.283	149.128		Camberra|Canberrah|Kamberra|Kambra|Kampera|Kanapera|Kanbera|Kanbero|Kanberr|Kanberra|Kanberrae|Kanberre|Kanbérra|Kham-phi-la|Khâm-phì-là|Kānapera
+Central Coast	NSW		-33.430	151.371		Costa Central|Sentral Koast
+Logan City	QLD		-27.639	153.109		Citta di Logan|Città di Logan|Logan
+Geelong	VIC		-38.147	144.361		Dzhelong|Dzhilong|Dzilong|Dzilongas|Džilongas|Jelongo|Zhelon|Ĵelongo
+Wollongong	NSW		-34.424	150.893		City of Greater Wollongong|Uulongong|Vollonggong|Vulangang|Vullongon|Vullongong|Vulongong|Vulongongas|Vulongongo
+Hobart	TAS		-42.879	147.329		Chompart|Gobart|Hobart Town|Hobarta|Hobartas|Hobarto|Hobat|Hobārta|Khobart|Khoubart
+Townsville	QLD		-19.266	146.806		Taunsvil|Taunsvil'|Taunsvilis|Taunsvill
+Cairns	QLD		-16.924	145.766		Cuirn|Cùirn|Kehrns|Kens|Kenz|Kerns|Kernsa|Kernsas|Kērnsa
+Toowoomba	QLD		-27.561	151.954		Tuuomba|Tuvumba
+Darwin	NT		-12.461	130.842		Daarwin|Darvin|Darvina|Darvinas|Darvino|Dārvina|Ntargouin|Palmerston|Port Darwin
+City of Port Phillip	VIC		-37.834	144.938		Port Fillip
+Ballarat	VIC		-37.566	143.850		Balarat|Balarata|Balaratas|Ballaarat
+Mandurah	WA		-32.527	115.722		Mandujura|Mandura|Mandzhera
+Bendigo	VIC		-36.758	144.280		Bentinko
+Caloundra	QLD		-26.803	153.122		Kalaundra|Kalundra
+Launceston	TAS		-41.439	147.135		Launcestown|Launseston|Lonseston|Patersonia
+Maitland	NSW		-32.733	151.557
+Tuggeranong	ACT		-35.416	149.070		Taggeranong|Tuggeranong keruelet|Tuggeranong kerület
+Mackay	QLD		-21.153	149.166		Makaj|Makay|Makej|Makkaj
+Rockhampton	QLD		-23.380	150.506		Rakgemptan|Rockhampton City|Rokchampton|Rokgempton|Rokhemptona|Rokhemptonas|Rokkhempton
+Coffs Harbour	NSW		-30.296	153.114		Kofs Charmpor|Kofs Harbor|Kofs Harboras|Kofs Kharbor|Kofs-Garbor|Kofs-Kharbar|Kofs-Kharbor|Kofsharbora|Kofshārbora
+Blue Mountains	NSW		-33.713	150.331
+Bunbury	WA		-33.327	115.641		Banberi|Banberis|Bunberi
+Bundaberg	QLD		-24.866	152.348		Bandaberg|Bandaberga|Bundaburg
+Adelaide Hills	SA		-34.911	138.707
+Point Cook	VIC		-37.915	144.751
+Craigieburn	VIC		-37.600	144.950
+Melbourne City Centre	VIC		-37.815	144.967		Melbourne CBD|Melbourne central business district
+Tarneit	VIC		-37.836	144.660
+Pakenham	VIC		-38.070	145.474
+Hervey Bay	QLD		-25.288	152.769		Kharvi Bej|Kharvi-Bej
+Port Macquarie	NSW		-31.431	152.909		Port Macqarie|Port Makkuori|Port Makvori|Porth Macquarie
+Reservoir	VIC		-37.717	145.000
+Berwick	VIC		-38.033	145.350
+Werribee	VIC		-37.900	144.667
+Blacktown	NSW		-33.767	150.917
+Gladstone	QLD		-23.849	151.258
+Tamworth	NSW		-31.090	150.929
+Dubbo	NSW		-32.243	148.605
+Glen Waverley	VIC		-37.878	145.165
+Orange	NSW		-33.284	149.100
+Castle Hill	NSW		-33.733	151.000
+Wodonga	VIC		-36.122	146.888
+Sunbury	VIC		-37.577	144.726
+Geraldton	WA		-28.779	114.615
+Baldivis	WA		-32.329	115.830
+St Albans	VIC		-37.745	144.800
+Frankston	VIC		-38.145	145.123
+Auburn	NSW		-33.850	151.033
+Hoppers Crossing	VIC		-37.883	144.700
+Baulkham Hills	NSW		-33.759	150.993
+Truganina	VIC		-37.817	144.750
+Bathurst	NSW		-33.417	149.581
+Mount Waverley	VIC		-37.877	145.129
+Saint Albans	VIC	Brimbank	-37.733	144.800
+Albany	WA		-35.027	117.884
+Bankstown	NSW		-33.917	151.033
+Mildura	VIC		-34.186	142.163
+Canning Vale	WA		-32.058	115.918
+Frankston East	VIC		-38.133	145.133
+Preston	VIC		-37.750	145.017
+Palmerston	NT		-12.486	130.983
+Rowville	VIC		-37.933	145.233
+Epping	VIC		-37.650	145.033
+Southport	QLD		-27.967	153.398
+Warrnambool	VIC		-38.382	142.488
+Shepparton	VIC		-36.380	145.399
+Liverpool	NSW		-33.919	150.926
+Surfers Paradise	QLD		-28.003	153.430
+Doncaster East	VIC		-37.788	145.149
+Noble Park	VIC		-37.967	145.167
+Narre Warren South	VIC		-38.044	145.292
+Kwinana	WA		-32.230	115.781
+Maroubra	NSW		-33.950	151.233
+Parramatta	NSW		-33.818	151.003
+Bentleigh East	VIC		-37.919	145.053
+Dandenong	VIC		-37.983	145.200
+Keysborough	VIC		-37.991	145.174
+Wangaratta	VIC		-36.358	146.321
+Hurstville	NSW		-33.968	151.101
+Merrylands	NSW		-33.833	150.983
+Kalgoorlie	WA		-30.746	121.474
+Randwick	NSW		-33.914	151.249
+Buderim	QLD		-26.684	153.057
+Mill Park	VIC		-37.667	145.067
+Richmond	VIC		-37.818	145.002
+Bundoora	VIC		-37.698	145.060
+Mosman	NSW		-33.839	151.240
+Narre Warren	VIC		-38.033	145.300
+Kellyville	NSW		-33.710	150.951
+Maryborough	QLD		-25.541	152.705
+Ferntree Gully	VIC		-37.885	145.295
+Busselton	WA		-33.652	115.346
+Doreen	VIC		-37.600	145.150
+Traralgon	VIC		-38.195	146.542
+Quakers Hill	NSW		-33.733	150.883
+Coburg	VIC		-37.750	144.967
+Croydon	VIC		-37.800	145.283
+Ryde	NSW		-33.819	151.106
+Caboolture	QLD		-27.085	152.951
+Devonport	TAS		-41.177	146.352
+Marrickville	NSW		-33.907	151.155
+Glen Iris	VIC		-37.867	145.067
+Hampton Park	VIC		-38.033	145.250
+Alice Springs	NT		-23.697	133.884
+Strathfield	NSW		-33.881	151.080
+Mornington	VIC		-38.218	145.039
+Sydney Central Business District	NSW		-33.865	151.208
+Mount Gambier	SA		-37.832	140.779
+Northcote	VIC		-37.767	145.000
+South Yarra	VIC		-37.838	144.991
+Chatswood	NSW		-33.800	151.183
+Doncaster	VIC		-37.788	145.124
+South Morang	VIC		-37.650	145.100
+Upper Coomera	QLD		-27.877	153.286
+Brunswick	VIC		-37.767	144.967
+Bacchus Marsh	VIC		-37.673	144.438
+Cranbourne North	VIC		-38.078	145.299
+Cranbourne East	VIC		-38.115	145.298
+Ellenbrook	WA		-31.767	115.969
+Goulburn	NSW		-34.752	149.721
+Kew	VIC		-37.806	145.031
+Caroline Springs	VIC		-37.741	144.736
+Campsie	NSW		-33.913	151.103
+Endeavour Hills	VIC		-37.977	145.259
+Wollert	VIC		-37.583	145.033
+Greenacre	NSW		-33.900	151.056
+Dianella	WA		-31.888	115.872
+Carlingford	NSW		-33.783	151.049
+Roxburgh Park	VIC		-37.626	144.926
+Morphett Vale	SA		-35.133	138.517
+Cheltenham	VIC		-37.969	145.048
+Glenroy	VIC		-37.700	144.933
+Ashfield	NSW		-33.888	151.123
+Thornlie	WA		-32.060	115.955
+Boronia	VIC		-37.867	145.283
+Greystanes	NSW		-33.823	150.946
+Epping	NSW		-33.773	151.082
+Mernda	VIC		-37.601	145.096
+Brighton	VIC		-37.906	145.003
+Lalor	VIC		-37.667	145.017
+Cessnock	NSW		-32.832	151.356
+Robina	QLD		-28.071	153.393
+Mooroolbark	VIC		-37.782	145.317
+Glenmore Park	NSW		-33.791	150.669
+Southbank	VIC		-37.823	144.964
+Forest Lake	QLD		-27.626	152.969
+Dandenong North	VIC		-37.966	145.208
+Morley	WA		-31.888	115.910
+Hornsby	NSW		-33.702	151.099
+Gympie	QLD		-26.190	152.665
+Hawthorn	VIC		-37.820	145.036
+Malvern East	VIC		-37.874	145.043
+Springvale	VIC		-37.949	145.153
+Langwarrin	VIC		-38.167	145.167
+Carrum Downs	VIC		-38.100	145.172
+Camberwell	VIC		-37.842	145.069
+Cabramatta	NSW		-33.897	150.934
+Mount Barker	SA		-35.067	138.867
+Armidale	NSW		-30.501	151.666
+Balwyn North	VIC		-37.791	145.094
+Cranbourne	VIC		-38.113	145.283
+Greenvale	VIC		-37.633	144.867
+North Lakes	QLD		-27.224	153.021
+Essendon	VIC		-37.750	144.911
+Morayfield	QLD		-27.109	152.949
+Glenferrie	VIC		-37.833	145.050
+Hawthorn South	VIC		-37.833	145.037
+Gosnells	WA		-32.081	116.005
+Dee Why	NSW		-33.751	151.289
+Greensborough	VIC		-37.705	145.103
+Kirwan	QLD		-19.303	146.725
+Narangba	QLD		-27.203	152.959
+Whyalla	SA		-33.033	137.565
+Wantirna South	VIC		-37.883	145.217
+Wheelers Hill	VIC		-37.900	145.183
+Griffith	NSW		-34.289	146.051
+Wyndham Vale	VIC		-37.891	144.624
+Burnie	TAS		-41.056	145.904
+Thomastown	VIC		-37.683	145.017
+Kallangur	QLD		-27.252	152.992
+Punchbowl	NSW		-33.929	151.051
+Gawler	SA		-34.603	138.749
+Cranbourne West	VIC		-38.096	145.267
+Mulgrave	VIC		-37.928	145.177
+St Clair	NSW		-33.797	150.785
+Warragul	VIC		-38.159	145.931
+Mount Martha	VIC		-38.267	145.017
+Adelaide city centre	SA		-34.929	138.603
+Lidcombe	NSW		-33.864	151.040
+Bexley	NSW		-33.950	151.117
+Deception Bay	QLD		-27.194	153.026
+Saint Kilda	VIC		-37.868	144.981
+Willetton	WA		-32.053	115.888
+Grafton	NSW		-29.681	152.934
+Seven Hills	NSW		-33.783	150.933
+Ringwood	VIC		-37.817	145.233
+Wollongong city centre	NSW		-34.428	150.893
+Redbank Plains	QLD		-27.646	152.860
+Thornbury	VIC		-37.758	145.006
+Clayton	VIC		-37.917	145.117
+Byford	WA		-32.221	116.009
+Eltham	VIC		-37.733	145.150
+Frankston South	VIC		-38.166	145.136
+Mount Eliza	VIC		-38.183	145.083
+Cherrybrook	NSW		-33.722	151.046
+Sunshine West	VIC		-37.791	144.816
+Torquay	VIC		-38.331	144.326
+Officer	VIC		-38.059	145.409
+Altona Meadows	VIC		-37.884	144.784
+Ballajura	WA		-31.841	115.895
+Highton	VIC		-38.171	144.311
+Saint Ives	NSW		-33.730	151.160
+Maroochydore	QLD		-26.660	153.100
+Labrador	QLD		-27.944	153.398
+Mount Isa	QLD		-20.725	139.497
+Burwood	NSW		-33.883	151.100
+Pascoe Vale	VIC		-37.733	144.933
+Deer Park	VIC		-37.767	144.767
+Capalaba	QLD		-27.543	153.203
+Fairfield	NSW		-33.867	150.950
+Bentleigh	VIC		-37.918	145.035
+Carnegie	VIC		-37.894	145.055
+Yagoona	NSW		-33.905	151.020
+Sunnybank Hills	QLD		-27.610	153.054
+Westmead	NSW		-33.804	150.988
+Eastwood	NSW		-33.792	151.081
+Cronulla	NSW		-34.063	151.150
+Bairnsdale	VIC		-37.823	147.610
+Wahroonga	NSW		-33.718	151.116
+Port Melbourne	VIC		-37.840	144.942
+Scarborough	WA		-31.896	115.764
+Earlwood	NSW		-33.921	151.125
+Batemans Bay	NSW		-35.707	150.175		Batemans
+Broken Hill	NSW		-31.965	141.451
+Lilydale	VIC		-37.750	145.350
+Hillside	VIC		-37.690	144.742
+Seaford	VIC		-38.100	145.133
+Engadine	NSW		-34.066	151.013
+Footscray	VIC		-37.800	144.900
+Karratha	WA		-20.738	116.846
+Horsham	VIC		-36.711	142.200
+Templestowe	VIC		-37.754	145.149
+Calamvale	QLD		-27.623	153.048
+Lakemba	NSW		-33.920	151.076
+Caulfield North	VIC		-37.874	145.025
+Parafield Gardens	SA		-34.783	138.611
+Helensvale	QLD		-27.918	153.333
+Mitcham	VIC		-37.817	145.200
+Brighton East	VIC		-37.902	145.017
+Nerang	QLD		-27.989	153.336
+Granville	NSW		-33.841	151.007
+Bracken Ridge	QLD		-27.317	153.031
+Mount Druitt	NSW		-33.767	150.817
+Pacific Pines	QLD		-27.940	153.314
+Paralowie	SA		-34.757	138.608
+Kogarah	NSW		-33.968	151.136
+Umina Beach	NSW		-33.523	151.313
+The Gap	QLD		-27.442	152.939
+Taree	NSW		-31.911	152.454
+Moonee Ponds	VIC		-37.767	144.917
+Manly	NSW		-33.798	151.288
+West Pennant Hills	NSW		-33.746	151.048
+Carlton	VIC		-37.800	144.967
+Alexandra Hills	QLD		-27.532	153.229
+Glenwood	NSW		-33.733	150.933
+Muswellbrook	NSW		-32.261	150.890
+Australind	WA		-33.279	115.715
+Mascot	NSW		-33.926	151.193
+Duncraig	WA		-31.833	115.776
+Coorparoo	QLD		-27.493	153.058
+Lara	VIC		-38.024	144.406
+Banora Point	NSW		-28.213	153.536
+Surry Hills	NSW		-33.884	151.213
+Casula	NSW		-33.952	150.899
+Cranebrook	NSW		-33.706	150.709
+Yarraville	VIC		-37.817	144.900
+Albany Creek	QLD		-27.354	152.968
+Docklands	VIC		-37.815	144.951
+Rockdale	NSW		-33.950	151.133
+Taylors Hill	VIC		-37.710	144.755
+Carindale	QLD		-27.506	153.102
+Landsdale	WA		-31.808	115.866
+North Melbourne	VIC		-37.798	144.945
+Warwick	QLD		-28.219	152.034
+Eight Mile Plains	QLD		-27.583	153.100
+Kingsford	NSW		-33.924	151.227
+Coogee	NSW		-33.920	151.255
+Prestons	NSW		-33.942	150.872
+Rockingham	WA		-32.277	115.730
+Port Hedland	WA		-20.312	118.611
+Corio	VIC		-38.083	144.383
+Palm Beach	QLD		-28.117	153.466
+Ascot Vale	VIC		-37.780	144.923
+Taylors Lakes	VIC		-37.699	144.786
+Elwood	VIC		-37.882	144.982
+Burwood	VIC		-37.850	145.119
+Miranda	NSW		-34.039	151.100
+Springfield Lakes	QLD		-27.668	152.925
+Keilor East	VIC		-37.733	144.865
+Rochedale South	QLD		-27.595	153.123
+Echuca	VIC		-36.141	144.752
+Kensington	NSW		-33.920	151.222
+Wallan	VIC		-37.416	144.979
+Wendouree	VIC		-37.531	143.828
+Ingleburn	NSW		-34.000	150.867
+Emerald	QLD		-23.523	148.158
+Kambah	ACT		-35.386	149.058
+Meadow Heights	VIC		-37.651	144.919
+Grovedale	VIC		-38.200	144.350
+Inala	QLD		-27.597	152.974
+Hawthorn East	VIC		-37.825	145.046
+Rooty Hill	NSW		-33.767	150.833
+Newtown	NSW		-33.898	151.178
+Como	WA		-31.991	115.863
+Varsity Lakes	QLD		-28.089	153.412
+Brunswick West	VIC		-37.765	144.944
+Victoria Point	QLD		-27.583	153.312
+Broome	WA		-17.955	122.239
+Redland Bay	QLD		-27.611	153.300
+Prospect	SA		-34.882	138.593
+Cleveland	QLD		-27.527	153.265
+Murray Bridge	SA		-35.120	139.273
+Blackburn	VIC		-37.819	145.153
+Bossley Park	NSW		-33.862	150.884
+Thornlands	QLD		-27.558	153.265
+Halls Head	WA		-32.543	115.697
+Runcorn	QLD		-27.598	153.077
+Williamstown	VIC		-37.863	144.899
+Rosebud	VIC		-38.355	144.907
+Leichhardt	NSW		-33.883	151.156
+Box Hill	VIC		-37.819	145.125
+Concord	NSW		-33.847	151.104
+Sale	VIC		-38.111	147.068	MA
+West Wodonga	VIC		-36.123	146.852
+Fawkner	VIC		-37.717	144.967
+Wantirna	VIC		-37.850	145.217
+Bayswater	WA		-31.917	115.918
+Toongabbie	NSW		-33.783	150.950
+Birkdale	QLD		-27.483	153.217
+Ormeau	QLD		-27.768	153.243
+Ocean Grove	VIC		-38.258	144.519
+Burleigh Waters	QLD		-28.100	153.425
+Templestowe Lower	VIC		-37.767	145.117
+Revesby	NSW		-33.950	151.017
+Rockingham city centre	WA		-32.284	115.735
+Beaumaris	VIC		-37.985	145.034
+Marsden	QLD		-27.673	153.097
+Clarkson	WA		-31.683	115.725
+Port Pirie	SA		-33.192	138.017
+Esperance	WA		-33.859	121.892
+Balga	WA		-31.855	115.840
+Port Lincoln	SA		-34.726	135.874
+Burpengary	QLD		-27.157	152.958
+Belmont	VIC		-38.175	144.343
+Macquarie Fields	NSW		-33.992	150.893
+Perth city centre	WA		-31.953	115.852
+Forster	NSW		-32.181	152.517
+Newport	VIC		-37.844	144.885
+Surrey Hills	VIC		-37.817	145.100
+Morwell	VIC		-38.235	146.395
+Pyrmont	NSW		-33.870	151.194
+Dulwich Hill	NSW		-33.904	151.139
+Hampton	VIC		-37.950	145.000
+Balwyn	VIC		-37.809	145.079
+Butler	WA		-31.643	115.704
+Mudgeeraba	QLD		-28.083	153.367
+Armadale	WA		-32.146	116.009
+North Parramatta	NSW		-33.794	151.001
+Clayton South	VIC		-37.933	145.117
+Doonside	NSW		-33.767	150.867
+Goonellabah	NSW		-28.817	153.317
+Penrith	NSW		-33.750	150.700
+Brunswick East	VIC		-37.773	144.972
+Frenchs Forest	NSW		-33.748	151.223
+West Ryde	NSW		-33.805	151.074
+Port Kennedy	WA		-32.373	115.751
+Padstow	NSW		-33.957	151.032
+Mawson Lakes	SA		-34.816	138.608
+Marsfield	NSW		-33.778	151.106
+Kingsley	WA		-31.810	115.801
+Maylands	WA		-31.931	115.895
+Eagleby	QLD		-27.683	153.217
+Mentone	VIC		-37.983	145.067
+Campbelltown	NSW		-34.067	150.817
+Forrestfield	WA		-31.983	116.007
+Coomera	QLD		-27.843	153.339
+Redfern	NSW		-33.893	151.204
+Albion Park	NSW		-34.571	150.776
+Jimboomba	QLD		-27.831	153.027
+Altona North	VIC		-37.835	144.847
+Southern River	WA		-32.107	115.959
+Toorak	VIC		-37.842	145.014
+Port Augusta	SA		-32.496	137.773
+Fitzroy North	VIC		-37.789	144.979
+Nollamara	WA		-31.880	115.845
+Springvale South	VIC		-37.967	145.150
+Chester Hill	NSW		-33.879	150.999
+Dalby	QLD		-27.182	151.262
+Ashgrove	QLD		-27.446	152.992
+Yokine	WA		-31.901	115.853
+Paddington	NSW		-33.884	151.232
+Penshurst	NSW		-33.967	151.083
+Wynnum	QLD		-27.445	153.158
+Donvale	VIC		-37.789	145.175
+Zetland	NSW		-33.907	151.209
+Raymond Terrace	NSW		-32.760	151.750
+Belmore	NSW		-33.919	151.089
+South Perth	WA		-31.983	115.867
+Woodridge	QLD		-27.633	153.100
+Maribyrnong	VIC		-37.772	144.884
+St Kilda East	VIC		-37.866	145.000
+Broadmeadows	VIC		-37.680	144.919
+Hallett Cove	SA		-35.079	138.515
+Diamond Creek	VIC		-37.667	145.150
+Green Valley	NSW		-33.903	150.867
+Minto	NSW		-34.033	150.850
+Maddington	WA		-32.050	115.983
+Nunawading	VIC		-37.820	145.173
+Kingsgrove	NSW		-33.939	151.099
+Leopold	VIC		-38.190	144.468
+Avondale Heights	VIC		-37.762	144.863
+Panania	NSW		-33.954	150.997
+Lane Cove	NSW		-33.816	151.167
+Wallsend	NSW		-32.901	151.664
+Box Hill North	VIC		-37.803	145.127
+Figtree	NSW		-28.456	152.892
+Lavington	NSW		-36.040	146.940
+Caulfield South	VIC		-37.896	145.026
+Newman	WA		-23.356	119.736
+Parkdale	VIC		-37.992	145.081
+New Farm	QLD		-27.468	153.048
+Prahran	VIC		-37.851	144.993
+Ivanhoe	VIC		-37.769	145.043
+Potts Point	NSW		-33.867	151.226
+Wanneroo	WA		-31.750	115.800
+Darlinghurst	NSW		-33.879	151.219
+Moranbah	QLD		-22.002	148.047
+Crestmead	QLD		-27.688	153.084
+Wembley	WA		-31.933	115.818
+Elanora	QLD		-28.136	153.449
+Riverwood	NSW		-33.947	151.050
+Inverell	NSW		-29.774	151.112
+Wellington Point	QLD		-27.483	153.250
+Sunshine North	VIC		-37.770	144.828
+Gracemere	QLD		-23.438	150.457
+Caringbah South	NSW		-34.057	151.121
+Wynnum West	QLD		-27.458	153.153
+Highett	VIC		-37.950	145.050
+Waikiki	WA		-32.316	115.755
+Aspley	QLD		-27.367	153.017
+Mermaid Waters	QLD		-28.049	153.431
+High Wycombe	WA		-31.944	116.003
+Indooroopilly	QLD		-27.503	152.975
+Woonona	NSW		-34.349	150.914
+Carrara	QLD		-28.022	153.366
+Vermont South	VIC		-37.857	145.183
+Bateau Bay	NSW		-33.383	151.467
+Ashmore	QLD		-27.989	153.376
+Smithfield	NSW		-33.850	150.933
+Drouin	VIC		-38.137	145.858
+Caringbah	NSW		-34.035	151.125
+Nundah	QLD		-27.403	153.062
+Kingswood Park	NSW		-33.767	150.714
+Oxenford	QLD		-27.890	153.313
+Rutherford	NSW		-32.717	151.533
+Pymble	NSW		-33.744	151.142
+Somerville	VIC		-38.217	145.167
+Bondi Beach	NSW		-33.891	151.279
+West Footscray	VIC		-37.797	144.877
+Sandy Bay	TAS		-42.894	147.324
+Charlestown	NSW		-32.968	151.693
+Manly West	QLD		-27.474	153.166
+Drummoyne	NSW		-33.852	151.155
+Kilsyth	VIC		-37.800	145.317
+South Penrith	NSW		-33.773	150.695
+Turramurra	NSW		-33.733	151.128
+East Perth	WA		-31.959	115.871
+Gladesville	NSW		-33.833	151.133
+Mount Gravatt East	QLD		-27.541	153.082
+The Ponds	NSW		-33.702	150.911
+Bayswater	VIC		-37.850	145.267
+Mount Annan	NSW		-34.053	150.760
+Toongabbie West	NSW		-33.783	150.933
+Winston Hills	NSW		-33.776	150.981
+East Maitland	NSW		-32.750	151.583
+Secret Harbour	WA		-32.406	115.759
+South Melbourne	VIC		-37.833	144.967
+Roselands	NSW		-33.933	151.073
+Glebe	NSW		-33.879	151.184
+Condell Park	NSW		-33.925	151.011
+Shailer Park	QLD		-27.650	153.178
+Swan Hill	VIC		-35.338	143.554
+Altona	VIC		-37.870	144.830
+Nambour	QLD		-26.626	152.959
+Mudgee	NSW		-32.594	149.587
+Fairfield West	NSW		-33.867	150.917
+Rhodes	NSW		-33.827	151.088
+Happy Valley	SA		-35.083	138.533
+Bowen	QLD		-20.014	148.248
+Figtree	NSW	Wollongong	-34.436	150.858
+Melton South	VIC		-37.708	144.575
+Hallam	VIC		-38.017	145.267
+Lane Cove North	NSW		-33.805	151.166
+Camperdown	NSW		-33.890	151.176
+Mount Lawley	WA		-31.934	115.872
+Wentworthville	NSW		-33.807	150.968
+Hamilton Hill	WA		-32.085	115.779
+Woodcroft	SA		-35.102	138.563
+Terrigal	NSW		-33.448	151.447
+Hinchinbrook	NSW		-33.919	150.863
+Bulleen	VIC		-37.767	145.083
+Warner	QLD		-27.312	152.950
+Hillarys	WA		-31.807	115.740
+Clyde	VIC		-38.133	145.333
+Annerley	QLD		-27.512	153.032
+Tewantin	QLD		-26.391	153.034
+Hope Island	QLD		-27.870	153.352
+Mountain Creek	QLD		-26.703	153.101
+Kempsey	NSW		-31.079	152.831
+Cremorne	NSW		-33.827	151.226
+South Hedland	WA		-20.407	118.601
+Northmead	NSW		-33.784	150.999
+Tarragindi	QLD		-27.527	153.046
+Vermont	VIC		-37.836	145.194
+Burleigh Heads	QLD		-28.100	153.450		Burleigh
+Ngunnawal	ACT		-35.173	149.111
+Nedlands	WA		-31.982	115.807
+Craigmore	SA		-34.701	138.710
+Regents Park	QLD		-27.677	153.042
+Blackburn South	VIC		-37.840	145.155
+Canley Heights	NSW		-33.883	150.924
+Camp Hill	QLD		-27.494	153.076
+Sandringham	VIC		-37.952	145.011
+Rivervale	WA		-31.955	115.913
+Elsternwick	VIC		-37.886	145.002
+Leeming	WA		-32.075	115.866
+Mona Vale	NSW		-33.678	151.303
+Casino	NSW		-28.858	153.047
+Bassendean	WA		-31.909	115.944
+Warnbro	WA		-32.340	115.747
+North Ryde	NSW		-33.797	151.124
+Balcatta	WA		-31.875	115.828
+Aberfoyle Park	SA		-35.077	138.592
+Brookfield	VIC		-37.701	144.560
+Forest Hill	VIC		-37.833	145.183
+Toowong	QLD		-27.483	152.983
+Bowral	NSW		-34.477	150.420
+Ringwood East	VIC		-37.817	145.250
+Urangan	QLD		-25.292	152.905
+Brassall	QLD		-27.598	152.748
+Botany	NSW		-33.946	151.196
+Kurunjang	VIC		-37.676	144.597
+Parkinson	QLD		-27.643	153.030
+Burwood East	VIC		-37.850	145.150
+Woy Woy	NSW		-33.484	151.325
+Sutherland	NSW		-34.031	151.055
+Edmonton	QLD		-17.019	145.744	CA
+Glenorchy	TAS		-42.833	147.276
+Carlton	NSW		-33.971	151.121
+Bellevue Hill	NSW		-33.879	151.251
+Harrington Park	NSW		-34.024	150.735
+Sydenham	VIC		-37.700	144.767
+Kelmscott	WA		-32.124	116.026
+Dapto	NSW		-34.504	150.794
+Merewether	NSW		-32.948	151.743
+Ermington	NSW		-33.815	151.055
+Croydon	NSW		-33.883	151.117
+Arncliffe	NSW		-33.936	151.148
+Kingston	QLD		-27.667	153.117	JM
+Colac	VIC		-38.339	143.585
+Dingley Village	VIC		-37.983	145.134		Dingley
+Marangaroo	WA		-31.827	115.838
+Murrumba Downs	QLD		-27.267	153.011
+Wishart	QLD		-27.554	153.101
+Killara	NSW		-33.766	151.162
+Peakhurst	NSW		-33.963	151.052
+Goodna	QLD		-27.610	152.899
+Fitzroy	VIC		-37.798	144.978
+Sylvania	NSW		-34.012	151.097
+Kellyville Ridge	NSW		-33.702	150.918
+Slacks Creek	QLD		-27.650	153.150
+Hamilton	VIC		-37.744	142.022	CA
+Aldinga Beach	SA		-35.278	138.458
+Clayfield	QLD		-27.419	153.058
+Mortdale	NSW		-33.969	151.072
+Balmain	NSW		-33.855	151.183
+Oatley	NSW		-33.980	151.072
+Kelso	QLD		-19.389	146.719
+Coombabah	QLD		-27.911	153.371
+Kingaroy	QLD		-26.540	151.837
+Neutral Bay	NSW		-33.838	151.218
+Sans Souci	NSW		-33.990	151.133
+Seaton	SA		-34.900	138.517
+Menai	NSW		-34.017	151.017
+Morningside	QLD		-27.462	153.075
+Sippy Downs	QLD		-26.718	153.055
+Canley Vale	NSW		-33.887	150.948
+Young	NSW		-34.313	148.301
+Kingston	TAS		-42.976	147.304	JM
+Moorooka	QLD		-27.534	153.025
+Chermside	QLD		-27.385	153.031
+Bray Park	QLD		-27.292	152.968
+Wiley Park	NSW		-33.924	151.067
+Beverly Hills	NSW		-33.948	151.080
+Kangaroo Flat	VIC		-36.800	144.250
+Arundel	QLD		-27.938	153.363
+Seville Grove	WA		-32.136	115.989
+Golden Grove	SA		-34.783	138.733
+New Lambton	NSW		-32.928	151.708
+Cowra	NSW		-33.836	148.697
+Norman Gardens	QLD		-23.330	150.527
+West Hoxton	NSW		-33.934	150.832
+Little Mountain	QLD		-26.784	153.092
+Aveley	WA		-31.781	115.990
+Pascoe Vale South	VIC		-37.740	144.946
+Heathmont	VIC		-37.833	145.250
+Malvern	VIC		-37.863	145.028
+Wyoming	NSW		-33.404	151.363
+Mount Pritchard	NSW		-33.903	150.905
+Rose Bay	NSW		-33.869	151.271
+Roseville	NSW		-33.783	151.183
+Success	WA		-32.143	115.850
+Macleod	VIC		-37.723	145.073
+Bondi	NSW		-33.894	151.264
+Sebastopol	VIC		-37.585	143.840
+Keilor Downs	VIC		-37.723	144.808
+Spearwood	WA		-32.105	115.778
+Chapel Hill	QLD		-27.503	152.950
+East Victoria Park	WA		-31.989	115.904
+Oakleigh South	VIC		-37.924	145.091
+Parkes	NSW		-33.137	148.176
+Newtown	VIC		-38.154	144.335
+Noosaville	QLD		-26.400	153.067
+Moree	NSW		-29.463	149.842
+Matraville	NSW		-33.963	151.232
+Leumeah	NSW		-34.050	150.833
+Murrumbeena	VIC		-37.900	145.067
+Gunnedah	NSW		-30.981	150.258
+Edensor Park	NSW		-33.880	150.878
+Salisbury North	SA		-34.748	138.628
+Kensington	VIC		-37.792	144.931
+Fortitude Valley	QLD		-27.457	153.032
+Subiaco	WA		-31.948	115.827
+Kippa-Ring	QLD		-27.226	153.083
+Redlynch	QLD		-16.925	145.696
+Cairnlea	VIC		-37.759	144.788
+Bondi Junction	NSW		-33.893	151.247
+Stirling	WA		-31.883	115.810
+Flagstaff Hill	SA		-35.049	138.583
+Moorebank	NSW		-33.944	150.957
+Greenfields	WA		-32.524	115.763
+Lindfield	NSW		-33.783	151.167
+Doveton	VIC		-37.993	145.239
+Raceview	QLD		-27.635	152.775
+Nowra	NSW		-34.884	150.600
+Haymarket	NSW		-33.879	151.205
+Chirnside Park	VIC		-37.739	145.314
+Ringwood North	VIC		-37.800	145.233
+Sunshine	VIC		-37.783	144.833
+Chadstone	VIC		-37.888	145.095
+Glenfield	NSW		-33.967	150.900
+Mooloolaba	QLD		-26.682	153.119
+Newtown	QLD		-27.556	151.933
+Wavell Heights	QLD		-27.394	153.047
+Mount Evelyn	VIC		-37.783	145.383
+Brisbane central business district	QLD		-27.471	153.027
+Hastings	VIC		-38.300	145.183
+Rye	VIC		-38.385	144.812
+Carseldine	QLD		-27.348	153.023
+Pimpama	QLD		-27.817	153.300
+Artarmon	NSW		-33.817	151.183
+Maidstone	VIC		-37.780	144.874
+Moe	VIC		-38.178	146.261
+Portland	VIC		-38.346	141.603	US
+Armadale	VIC		-37.855	145.021
+Brighton	QLD		-27.296	153.057
+Hunters Hill	NSW		-33.834	151.146
+Strathpine	QLD		-27.304	152.990
+Coolum Beach	QLD		-26.528	153.088		Coolum
+Braybrook	VIC		-37.787	144.855
+Greenwood	WA		-31.827	115.802
+Benalla	VIC		-36.551	145.984
+Joondalup	WA		-31.744	115.768
+Medowie	NSW		-32.742	151.868
+Beecroft	NSW		-33.750	151.065
+Kings Langley	NSW		-33.750	150.935
+Lurnea	NSW		-33.935	150.897
+West End	QLD		-27.479	153.010
+Annandale	NSW		-33.883	151.167
+Montmorency	VIC		-37.717	145.117
+Tapping	WA		-31.719	115.796
+Jerrabomberra	NSW		-35.384	149.202
+Bardon	QLD		-27.461	152.979
+Bass Hill	NSW		-33.899	150.995
+Five Dock	NSW		-33.867	151.129
+Mayfield	NSW		-32.898	151.736
+Plumpton	NSW		-33.752	150.837
+Vaucluse	NSW		-33.855	151.278
+Greenslopes	QLD		-27.508	153.050
+Boondall	QLD		-27.353	153.061
+Banksia Grove	WA		-31.696	115.805
+Collingwood	VIC		-37.803	144.989
+Upper Mount Gravatt	QLD		-27.561	153.085
+Springwood	QLD		-27.612	153.129
+Kirrawee	NSW		-34.038	151.069
+Kedron	QLD		-27.403	153.030
+Woodvale	WA		-31.789	115.797
+Andergrove	QLD		-21.083	149.183
+Stanhope Gardens	NSW		-33.722	150.926
+Macquarie Park	NSW		-33.781	151.128
+Newport	NSW		-33.656	151.314
+Karrinyup	WA		-31.872	115.777
+Currumbin Waters	QLD		-28.154	153.473
+Tweed Heads	NSW		-28.177	153.545		Tweed
+Benowa	QLD		-28.008	153.386
+Alfredton	VIC		-37.567	143.817
+Georges Hall	NSW		-33.909	150.989
+Athelstone	SA		-34.870	138.700
+Chipping Norton	NSW		-33.918	150.959
+Berala	NSW		-33.872	151.034
+Runaway Bay	QLD		-27.914	153.398
+Beaumont Hills	NSW		-33.700	150.941
+Atwell	WA		-32.143	115.865
+North Bondi	NSW		-33.888	151.281
+Ballina	NSW		-28.864	153.565
+Beechboro	WA		-31.865	115.937
+Harrisdale	WA		-32.111	115.936
+Piara Waters	WA		-32.133	115.916
+Biggera Waters	QLD		-27.932	153.400
+Wattle Grove	NSW		-33.954	150.944
+Zillmere	QLD		-27.356	153.045
+Wellard	WA		-32.267	115.833
+Ayr	QLD		-19.574	147.407
+Kelso	NSW		-33.417	149.600
+Melton West	VIC		-37.679	144.569
+Salisbury East	SA		-34.791	138.655
+Kenmore	QLD		-27.508	152.939
+Greenwith	SA		-34.766	138.714
+Everton Park	QLD		-27.407	152.988
+Broadbeach	QLD		-28.028	153.433
+Bradbury	NSW		-34.085	150.815
+Gisborne	VIC		-37.489	144.594
+Belrose	NSW		-33.740	151.210
+Dalyellup	WA		-33.408	115.615
+Bonnyrigg	NSW		-33.894	150.889
+Golden Square	VIC		-36.773	144.253
+Magill	SA		-34.909	138.675
+Ingle Farm	SA		-34.833	138.633
+Girrawheen	WA		-31.841	115.840
+South Brisbane	QLD		-27.480	153.020
+Parkwood	QLD		-27.955	153.363
+Bayswater North	VIC		-37.826	145.282
+Frenchville	QLD		-23.348	150.544
+Leeton	NSW		-34.551	146.405
+Sunnybank	QLD		-27.580	153.061
+Fremantle	WA		-32.056	115.746
+Rosanna	VIC		-37.739	145.067
+Scarborough	QLD		-27.201	153.109
+Mount Louisa	QLD		-19.274	146.751
+Mansfield	QLD		-27.539	153.099
+Mareeba	QLD		-16.991	145.423
+Freshwater	NSW		-33.779	151.286
+Yanchep	WA		-31.547	115.632
+Mosman Park	WA		-32.005	115.764
+Ferny Hills	QLD		-27.396	152.937
+Rozelle	NSW		-33.861	151.171
+Kardinya	WA		-32.066	115.815
+Cable Beach	WA		-17.961	122.213
+Huntingdale	WA		-32.083	115.966
+Douglas	QLD		-19.324	146.752
+Homebush West	NSW		-33.863	151.067
+Brighton-Le-Sands	NSW		-33.960	151.151
+North Perth	WA		-31.927	115.853
+Kearneys Spring	QLD		-27.605	151.941
+Ararat	VIC		-37.285	142.927
+Petrie	QLD		-27.267	152.983
+Victoria Park	WA		-31.976	115.905
+Lynbrook	VIC		-38.056	145.256
+Forbes	NSW		-33.384	148.008
+Oakleigh	VIC		-37.898	145.088
+Quinns Rocks	WA		-31.674	115.704
+Moss Vale	NSW		-34.554	150.371
+Harristown	QLD		-27.583	151.933
+Annandale	QLD		-19.315	146.791
+Kangaroo Point	QLD		-27.477	153.037
+Emu Plains	NSW		-33.750	150.667
+Thornleigh	NSW		-33.732	151.079
+Thurgoona	NSW		-36.036	146.996
+Mitchelton	QLD		-27.417	152.967
+Springwood	NSW		-33.700	150.550
+Chelsea	VIC		-38.050	145.117
+Oxley	QLD		-27.550	152.983
+Algester	QLD		-27.613	153.032
+Wollstonecraft	NSW		-33.833	151.190
+Ormond	VIC		-37.904	145.039
+Wakerley	QLD		-27.483	153.156
+Bentley	WA		-32.002	115.925
+Howrah	TAS		-42.887	147.406	IN
+Paddington	QLD		-27.459	152.995
+Mooroopna	VIC		-36.400	145.350
+Box Hill South	VIC		-37.832	145.121
+Delahey	VIC		-37.720	144.777
+Colyton	NSW		-33.783	150.797
+Darley	VIC		-37.658	144.443
+Bridgeman Downs	QLD		-27.355	152.994
+Mango Hill	QLD		-27.243	153.024
+Katoomba	NSW		-33.720	150.307
+Gladstone Park	VIC		-37.687	144.887
+Coolangatta	QLD		-28.169	153.535
+Strathmore	VIC		-37.736	144.921
+Hope Valley	SA		-34.833	138.700
+Norlane	VIC		-38.101	144.354
+Gorokan	NSW		-33.258	151.510
+Tweed Heads South	NSW		-28.195	153.540
+Clontarf	QLD		-27.253	153.078
+Derrimut	VIC		-37.792	144.770
+Berkeley Vale	NSW		-33.350	151.433
+Forestville	NSW		-33.767	151.208
+Karabar	NSW		-35.376	149.233
+Beenleigh	QLD		-27.711	153.203
+Bargara	QLD		-24.815	152.463
+Eaton	WA		-33.317	115.705
+Doubleview	WA		-31.896	115.782
+Taringa	QLD		-27.491	152.979
+Lesmurdie	WA		-32.002	116.048
+Rangeville	QLD		-27.583	151.980
+Salisbury	SA		-34.767	138.633
+Campbelltown	SA		-34.883	138.667
+Kings Park	VIC		-37.734	144.778
+Clyde North	VIC		-38.117	145.333
+Mount Sheridan	QLD		-16.986	145.732
+Horsley	NSW		-34.488	150.778
+Skye	VIC		-38.105	145.216
+Abbotsford	VIC		-37.800	145.000
+Mirrabooka	WA		-31.860	115.866
+Alexandria	NSW		-33.900	151.200	EG
+West Busselton	WA		-33.658	115.323
+South Bunbury	WA		-33.349	115.634
+Bella Vista	NSW		-33.741	150.955
+North Sydney	NSW		-33.839	151.207
+Tingalpa	QLD		-27.474	153.127
+Narrabeen	NSW		-33.713	151.297
+Charters Towers	QLD		-20.077	146.264
+Petersham	NSW		-33.895	151.155
+Kuraby	QLD		-27.607	153.094
+Claremont	WA		-31.980	115.782
+Mordialloc	VIC		-38.000	145.083
+Innaloo	WA		-31.893	115.795
+Melton	VIC		-37.683	144.585
+Holland Park	QLD		-27.517	153.067
+Aintree	VIC		-37.723	144.668
+Andrews Farm	SA		-34.676	138.662
+Ashburton	VIC		-37.867	145.083
+Padbury	WA		-31.806	115.769
+Canterbury	VIC		-37.825	145.085
+Cloverdale	WA		-31.963	115.944
+Highfields	QLD		-27.463	151.954
+North Rocks	NSW		-33.772	151.017
+Kosciuszko National Park	NSW		-36.264	148.482
+Bentley Park	QLD		-17.004	145.738
+Thornton	NSW		-32.783	151.633
+Kingscliff	NSW		-28.260	153.578
+Rouse Hill	NSW		-33.682	150.915
+Meadow Springs	WA		-32.497	115.753
+Narrabri	NSW		-30.325	149.783
+Kilmore	VIC		-37.296	144.953
+Erskineville	NSW		-33.903	151.186
+Noranda	WA		-31.873	115.899
+Alexander Heights	WA		-31.828	115.865
+Narara	NSW		-33.396	151.335
+Broadbeach Waters	QLD		-28.035	153.425
+Maryborough	VIC		-37.046	143.739
+Cameron Park	NSW		-32.907	151.605
+Eatons Hill	QLD		-27.339	152.960
+Chippendale	NSW		-33.887	151.197
+North Adelaide	SA		-34.907	138.591
+Deniliquin	NSW		-35.532	144.954
+Patterson Lakes	VIC		-38.069	145.143
+Mandurah city centre	WA		-32.526	115.734
+Boronia Heights	QLD		-27.689	153.020
+Balgowlah	NSW		-33.795	151.257
+Kelvin Grove	QLD		-27.448	153.013
+Rosemeadow	NSW		-34.104	150.793
+Flemington	VIC		-37.786	144.920
+Swan View	WA		-31.883	116.050
+Collaroy	NSW		-33.732	151.301
+Irymple	VIC		-34.235	142.171
+Floreat	WA		-31.939	115.792
+Wagga Wagga	NSW		-35.126	147.354		Wagga
+Ocean Reef	WA		-31.759	115.736
+Marayong	NSW		-33.748	150.893
+Tamborine Mountain	QLD		-27.970	153.199
+Croydon North	VIC		-37.767	145.291
+Bli Bli	QLD		-26.617	153.037
+Rostrevor	SA		-34.894	138.692
+Knoxfield	VIC		-37.890	145.250
+Lilyfield	NSW		-33.875	151.165
+Lalor Park	NSW		-33.761	150.931
+Yarrawonga	VIC		-36.019	146.000
+Claremont	TAS		-42.783	147.250
+Blackburn North	VIC		-37.809	145.152
+Bull Creek	WA		-32.056	115.862
+Stanmore	NSW		-33.894	151.164
+Wynn Vale	SA		-34.799	138.687
+Narre Warren North	VIC		-37.983	145.317
+Atherton	QLD		-17.269	145.475
+Margaret River	WA		-33.955	115.076		Margaret
+Gordon	NSW		-33.755	151.151
+Greenbank	QLD		-27.717	152.983
+Hughesdale	VIC		-37.900	145.083
+Coburg North	VIC		-37.729	144.961
+Berkeley	NSW		-34.483	150.850
+Harrison	ACT		-35.199	149.156
+Cromer	NSW		-33.731	151.268
+Fairfield Heights	NSW		-33.864	150.939
+Castlemaine	VIC		-37.067	144.217
+Warners Bay	NSW		-32.973	151.653
+Maryland	NSW		-32.879	151.661
+Dural	NSW		-33.683	151.017
+Gymea	NSW		-34.036	151.085
+Airport West	VIC		-37.725	144.881
+Gordon	ACT		-35.457	149.085
+Clarinda	VIC		-37.941	145.102
+Acacia Ridge	QLD		-27.583	153.033
+Durack	QLD		-27.589	152.986
+Torquay	QLD		-25.285	152.879
+Mermaid Beach	QLD		-28.044	153.435
+Ultimo	NSW		-33.877	151.197
+Collie	WA		-33.362	116.156
+Noble Park North	VIC		-37.950	145.193
+Beckenham	WA		-32.025	115.960
+Healesville	VIC		-37.654	145.517
+Heidelberg	VIC		-37.750	145.067
+Mount Hawthorn	WA		-31.920	115.835
+Bruce	ACT		-35.244	149.091
+Chinchilla	QLD		-26.738	150.630
+Wanniassa	ACT		-35.398	149.091
+Margate	QLD		-27.248	153.098
+Cairns North	QLD		-16.904	145.757
+Ambarvale	NSW		-34.089	150.797
+Mindarie	WA		-31.689	115.707
+Yangebup	WA		-32.121	115.816
+Beacon Hill	NSW		-33.753	151.259
+Bonnyrigg Heights	NSW		-33.891	150.870
+Loganlea	QLD		-27.675	153.135
+Beeliar	WA		-32.133	115.806
+Blaxland	NSW		-33.750	150.600
+Summer Hill	NSW		-33.891	151.138
+Aspendale	VIC		-38.029	145.103
+Fairy Meadow	NSW		-34.393	150.893
+Camira	QLD		-27.635	152.921
+Woollahra	NSW		-33.888	151.237
+Windsor	VIC		-37.853	144.992
+Beaconsfield	VIC		-38.050	145.367
+Warriewood	NSW		-33.689	151.295
+Clifton Springs	VIC		-38.157	144.555
+Spring Hill	QLD		-27.461	153.023
+East Fremantle	WA		-32.038	115.768
+Illawong	NSW		-34.000	151.033
+Canterbury	NSW		-33.912	151.119
+Pennant Hills	NSW		-33.738	151.072
+Riverstone	NSW		-33.683	150.867
+Cornubia	QLD		-27.667	153.217
+Kalamunda	WA		-31.974	116.058
+Miami	QLD		-28.072	153.442	US
+Narellan Vale	NSW		-34.050	150.744
+Pooraka	SA		-34.825	138.626
+Ashwood	VIC		-37.867	145.106
+Pendle Hill	NSW		-33.804	150.955
+Sorrento	WA		-31.825	115.752
+Hamilton	QLD		-27.439	153.063	CA
+Cabramatta West	NSW		-33.893	150.912
+Cottesloe	WA		-31.994	115.758
+Safety Bay	WA		-32.305	115.742
+McDowall	QLD		-27.383	152.992
+Roma	QLD		-26.567	148.788
+Killarney Vale	NSW		-33.363	151.458
+Rothwell	QLD		-27.214	153.047
+Kyabram	VIC		-36.313	145.050
+Mooroobool	QLD		-16.935	145.731
+Murwillumbah	NSW		-28.327	153.393
+Kaleen	ACT		-35.218	149.105
+Belmont	NSW		-33.027	151.660
+Parkville	VIC		-37.783	144.950
+Phillip Island	VIC		-38.483	145.231
+Dunlop	ACT		-35.194	149.020
+Blakeview	SA		-34.676	138.710
+Noosa Heads	QLD		-26.394	153.090		Noosa
+Yeppoon	QLD		-23.127	150.744
+Collingwood Park	QLD		-27.613	152.860
+Sanctuary Point	NSW		-35.104	150.627
+Bongaree	QLD		-27.084	153.159
+Merrimac	QLD		-28.051	153.373
+Gatton	QLD		-27.559	152.276
+Carramar	WA		-31.690	115.772
+Urraween	QLD		-25.295	152.822
+Seaforth	NSW		-33.801	151.240
+Windsor	QLD		-27.436	153.029
+Oakhurst	NSW		-33.739	150.838
+Mount Colah	NSW		-33.683	151.117
+Kooringal	NSW		-35.141	147.377
+Darch	WA		-31.813	115.846
+Tugun	QLD		-28.150	153.500
+Bathurst city centre	NSW		-33.418	149.576
+Gordonvale	QLD		-17.100	145.780
+Wentworth Point	NSW		-33.831	151.074
+Middle Ridge	QLD		-27.607	151.967
+Cecil Hills	NSW		-33.889	150.851
+Yamba	NSW		-29.438	153.359
+Nicholls	ACT		-35.187	149.096
+Kyneton	VIC		-37.244	144.451
+Blackmans Bay	TAS		-43.003	147.317
+Peregian Springs	QLD		-26.488	153.076
+Eastlakes	NSW		-33.932	151.212
+Tuart Hill	WA		-31.898	115.835
+McKinnon	VIC		-37.911	145.038
+Berserker	QLD		-23.358	150.520
+Bonbeach	VIC		-38.065	145.123
+Cammeray	NSW		-33.821	151.216
+Howard Springs	NT		-12.496	131.044
+Allambie Heights	NSW		-33.767	151.250
+Cairns City	QLD		-16.921	145.774
+Kiama	NSW		-34.668	150.852
+Albion Park Rail	NSW		-34.566	150.792
+Belmont	WA		-31.944	115.925
+Homebush	NSW		-33.867	151.083
+Geelong West	VIC		-38.139	144.348
+Currambine	WA		-31.733	115.748
+Viewbank	VIC		-37.740	145.093
+Dallas	VIC		-37.671	144.935	US
+Whyalla Norrie	SA		-33.029	137.539
+Kewdale	WA		-31.979	115.952
+Botanic Ridge	VIC		-38.144	145.268
+Palmyra	WA		-32.045	115.786
+Kinross	WA		-31.719	115.738
+Keperra	QLD		-27.414	152.947
+Tullamarine	VIC		-37.701	144.881
+Mount Cotton	QLD		-27.633	153.233
+Carina Heights	QLD		-27.507	153.091
+Gymea Bay	NSW		-34.052	151.088
+Eltham North	VIC		-37.700	145.150
+Beerwah	QLD		-26.859	152.961
+Springfield	QLD		-27.654	152.917
+Griffin	QLD		-27.271	153.039
+Stafford Heights	QLD		-27.394	153.011
+Paradise	SA		-34.874	138.669
+Macgregor	ACT		-35.210	149.011
+Pottsville	NSW		-28.387	153.559
+Bonner	ACT		-35.162	149.139
+Applecross	WA		-32.017	115.833
+Arana Hills	QLD		-27.398	152.958
+Cooloongup	WA		-32.295	115.780
+Cambridge Park	NSW		-33.748	150.722
+Bellbird Park	QLD		-27.637	152.887
+South Tamworth	NSW		-31.110	150.923
+Belconnen	ACT		-35.238	149.066
+Kew East	VIC		-37.798	145.054
+Cootamundra	NSW		-34.641	148.028
+Wolli Creek	NSW		-33.931	151.152
+Bulimba	QLD		-27.450	153.058
+Kialla	VIC		-36.447	145.414
+Williams Landing	VIC		-37.862	144.744
+Clifton Hill	VIC		-37.792	144.995
+Whyalla Stuart	SA		-33.025	137.525
+Newborough	VIC		-38.172	146.293
+Montrose	VIC		-37.817	145.350
+Reedy Creek	QLD		-28.112	153.396
+Goondiwindi	QLD		-28.547	150.305
+Modbury Heights	SA		-34.810	138.685
+Rydalmere	NSW		-33.815	151.038
+Lysterfield	VIC		-37.933	145.300
+Currimundi	QLD		-26.769	153.122
+Daisy Hill	QLD		-27.630	153.158
+Flinders	NSW		-34.583	150.855
+Cooma	NSW		-36.235	149.124
+Bronte	NSW		-33.902	151.266
+St Helens Park	NSW		-34.105	150.814
+Jindabyne	NSW		-36.417	148.623
+Mount Pleasant	WA		-32.040	115.850
+Merrylands West	NSW		-33.833	150.969
+Heathridge	WA		-31.762	115.759
+Nambucca Heads	NSW		-30.643	153.009		Nambucca
+Queens Park	WA		-32.003	115.946
+Northam	WA		-31.649	116.674
+Kariong	NSW		-33.440	151.295
+Sheidow Park	SA		-35.079	138.527
+Upwey	VIC		-37.900	145.333
+Bomaderry	NSW		-34.850	150.611
+Narraweena	NSW		-33.755	151.277
+South Mackay	QLD		-21.163	149.178
+Paradise Point	QLD		-27.887	153.393
+Newnham	TAS		-41.390	147.114
+Haberfield	NSW		-33.883	151.144
+Taigum	QLD		-27.343	153.044
+Para Hills	SA		-34.812	138.658
+Ulladulla	NSW		-35.359	150.472
+Bald Hills	QLD		-27.321	153.009
+Yass	NSW		-34.840	148.910
+Fairfield	VIC		-37.780	145.018
+Willoughby	NSW		-33.805	151.199
+City Beach	WA		-31.934	115.762
+Highland Park	QLD		-28.014	153.333
+Yeppoon city centre	QLD		-23.130	150.736
+Davoren Park	SA		-34.691	138.669
+Highbury	SA		-34.853	138.697
+Aspendale Gardens	VIC		-38.023	145.118
+Oak Flats	NSW		-34.562	150.822
+Roleystone	WA		-32.115	116.071
+Corrimal	NSW		-34.379	150.904
+Stafford	QLD		-27.410	153.011
+Woodcroft	NSW		-33.756	150.881
+Bicton	WA		-32.028	115.783
+Green Point	NSW		-33.444	151.368
+Glenhaven	NSW		-33.700	151.000
+Long Jetty	NSW		-33.359	151.488
+Burpengary East	QLD		-27.144	153.000
+Erskine Park	NSW		-33.813	150.798
+Chermside West	QLD		-27.384	153.016
+Concord West	NSW		-33.848	151.086
+Wamberal	NSW		-33.416	151.446
+Warilla	NSW		-34.552	150.858
+Bundamba	QLD		-27.609	152.811
+Beaudesert	QLD		-27.987	152.997
+Yeronga	QLD		-27.516	153.016
+Strathalbyn	SA		-35.260	138.892
+Oakleigh East	VIC		-37.900	145.117
+St Leonards	NSW		-33.823	151.198
+Carine	WA		-31.852	115.783
+Waterford West	QLD		-27.691	153.133
+West Mackay	QLD		-21.155	149.162
+South Wentworthville	NSW		-33.819	150.963
+Byron Bay	NSW		-28.650	153.612
+Franklin	ACT		-35.199	149.143
+Molendinar	QLD		-27.974	153.361
+Sinnamon Park	QLD		-27.544	152.949
+Bligh Park	NSW		-33.640	150.802
+Woolloongabba	QLD		-27.489	153.037
+Lennox Head	NSW		-28.791	153.592
+Blue Haven	NSW		-33.211	151.504
+Riverside	TAS		-41.421	147.051	US
+Carlisle	WA		-31.979	115.918
+Queanbeyan	NSW		-35.355	149.232
+Belfield	NSW		-33.904	151.085
+Wilson	WA		-32.021	115.912
+Underwood	QLD		-27.609	153.111
+Tuncurry	NSW		-32.174	152.499
+Holland Park West	QLD		-27.526	153.060
+Wauchope	NSW		-31.458	152.726
+Tweed Heads West	NSW		-28.187	153.523
+Hamlyn Terrace	NSW		-33.251	151.476
+Burton	SA		-34.733	138.602
+Braddon	ACT		-35.271	149.136
+Glenvale	QLD		-27.568	151.893
+Seymour	VIC		-37.027	145.139
+Loganholme	QLD		-27.684	153.186
+Helensburgh	NSW		-34.178	150.995
+Nuriootpa	SA		-34.468	138.998
+Pelican Waters	QLD		-26.834	153.100
+Toormina	NSW		-30.354	153.088
+Hornsby Heights	NSW		-33.671	151.094
+Salisbury	QLD		-27.551	153.032
+Attadale	WA		-32.025	115.802
+Auchenflower	QLD		-27.474	152.992
+East Melbourne	VIC		-37.817	144.988
+Delacombe	VIC		-37.589	143.815
+Hillvue	NSW		-31.128	150.907
+Caloundra West	QLD		-26.806	153.109
+Ulverstone	TAS		-41.160	146.182
+Aubin Grove	WA		-32.167	115.863
+Northbridge	NSW		-33.813	151.217
+Findon	SA		-34.900	138.533
+Carlton North	VIC		-37.788	144.970
+Belmont North	NSW		-33.021	151.668
+Tumut	NSW		-35.306	148.218
+Glenelg North	SA		-34.968	138.518
+Narrabundah	ACT		-35.336	149.149
+Moama	NSW		-36.104	144.761
+South Grafton	NSW		-29.708	152.926
+Wembley Downs	WA		-31.912	115.774
+Northgate	SA		-34.858	138.629
+Ropes Crossing	NSW		-33.733	150.791
+Cobram	VIC		-35.921	145.641
+Hamlyn Heights	VIC		-38.121	144.328
+Edgeworth	NSW		-32.925	151.616
+Blakehurst	NSW		-33.992	151.109
+Nambucca	NSW		-30.633	152.983
+Oak Park	VIC		-37.718	144.919
+Alkimos	WA		-31.630	115.686
+St Johns Park	NSW		-33.883	150.902
+Norman Park	QLD		-27.479	153.062
+Whittlesea	VIC		-37.512	145.118
+Biloela	QLD		-24.396	150.515
+Cannonvale	QLD		-20.277	148.698
+Midland	WA		-31.889	116.011
+Wetherill Park	NSW		-33.843	150.901
+Nelson Bay	NSW		-32.720	152.144
+Bertram	WA		-32.244	115.846
+Gungahlin	ACT		-35.187	149.136
+Glen Innes	NSW		-29.735	151.738
+Golden Beach	QLD		-26.822	153.120
+Blackwater	QLD		-23.584	148.879
+Manoora	QLD		-16.917	145.737
+Highgate Hill	QLD		-27.489	153.019
+Jannali	NSW		-34.016	151.061
+Picnic Point	NSW		-33.981	150.997
+Villawood	NSW		-33.884	150.980
+Scoresby	VIC		-37.900	145.233
+Westminster	WA		-31.867	115.839
+Manly Vale	NSW		-33.785	151.262
+Trinity Beach	QLD		-16.789	145.697
+Winmalee	NSW		-33.678	150.612
+Fulham Gardens	SA		-34.915	138.513
+Kurri Kurri	NSW		-32.819	151.479
+Albert Park	VIC		-37.841	144.952
+Bulli	NSW		-34.338	150.913
+Klemzig	SA		-34.879	138.636
+Heidelberg Heights	VIC		-37.743	145.057
+Valley View	SA		-34.840	138.661
+New Town	TAS		-42.858	147.309
+Dudley Park	WA		-32.552	115.731
+Burnside Heights	VIC		-37.727	144.752
+Lindisfarne	TAS		-42.848	147.362
+Seaford Rise	SA		-35.193	138.482
+Bushland Beach	QLD		-19.191	146.677
+Centenary Heights	QLD		-27.587	151.962
+Katherine	NT		-14.465	132.263
+East Toowoomba	QLD		-27.571	151.974
+Black Rock	VIC		-37.974	145.016
+Madeley	WA		-31.811	115.828
+East Albury	NSW		-36.081	146.930
+Heathcote	NSW		-34.084	151.013
+Salisbury Downs	SA		-34.768	138.622
+Wentworth Falls	NSW		-33.710	150.375
+Thirroul	NSW		-34.316	150.921
+Alderley	QLD		-27.426	153.001
+Banksia Beach	QLD		-27.040	153.144
+North Albury	NSW		-36.057	146.930
+Whalan	NSW		-33.757	150.804
+Lake Albert	NSW		-35.167	147.383
+Cannington	WA		-32.016	115.936
+Wattle Grove	WA		-32.007	116.000
+Adamstown	NSW		-32.938	151.725
+Niddrie	VIC		-37.737	144.892
+Wilsonton	QLD		-27.543	151.917
+Logan Central	QLD		-27.644	153.107
+Emerald	VIC		-37.932	145.441
+Stawell	VIC		-37.056	142.781
+Parmelia	WA		-32.258	115.822
+Raby	NSW		-34.018	150.818
+Geelong city centre	VIC		-38.150	144.362
+Lenah Valley	TAS		-42.871	147.275
+Parkwood	WA		-32.049	115.918
+Naracoorte	SA		-36.958	140.738
+Waitara	NSW		-33.711	151.103
+Warwick Farm	NSW		-33.913	150.937
+Greenwich	NSW		-33.840	151.183
+North Narrabeen	NSW		-33.709	151.296
+South Windsor	NSW		-33.618	150.804
+Wurtulla	QLD		-26.756	153.128
+Watson	ACT		-35.238	149.153
+Henley Beach	SA		-34.920	138.494
+Barrack Heights	NSW		-34.565	150.857
+Everton Hills	QLD		-27.389	152.971
+Cranbrook	QLD		-19.306	146.753
+Moorabbin	VIC		-37.941	145.058
+Munno Para West	SA		-34.657	138.671
+Bellmere	QLD		-27.084	152.890
+Wynyard	TAS		-40.990	145.726
+Bendigo city centre	VIC		-36.757	144.280
+West Hobart	TAS		-42.877	147.307
+Winthrop	WA		-32.052	115.830
+Norwood	SA		-34.927	138.628
+Burnside	VIC		-37.749	144.753
+Mullaloo	WA		-31.779	115.737
+Clinton	QLD		-23.875	151.218
+Hocking	WA		-31.770	115.818
+Westmeadows	VIC		-37.676	144.887
+Eagle Vale	NSW		-34.037	150.814
+Condon	QLD		-19.330	146.717
+West Perth	WA		-31.949	115.842
+South Lake	WA		-32.111	115.839
+Ascot	QLD		-27.432	153.058
+Naremburn	NSW		-33.817	151.201
+Holsworthy	NSW		-33.983	150.967
+Grange	SA		-34.902	138.490
+Sefton	NSW		-33.888	151.011
+Frankston North	VIC		-38.124	145.148
+Bibra Lake	WA		-32.098	115.819
+Macgregor	QLD		-27.565	153.066
+North Mackay	QLD		-21.120	149.179
+Newington	NSW		-33.835	151.057
+Harris Park	NSW		-33.823	151.008
+East Brisbane	QLD		-27.481	153.044
+Caulfield	VIC		-37.883	145.023
+Keilor	VIC		-37.717	144.833
+Mittagong	NSW		-34.450	150.446
+Flinders View	QLD		-27.650	152.775
+Banyo	QLD		-27.382	153.079
+Craigie	WA		-31.787	115.770
+Woodend	VIC		-37.355	144.529
+Alphington	VIC		-37.783	145.033
+Fairlight	NSW		-33.796	151.273
+Point Vernon	QLD		-25.257	152.817
+Kewarra Beach	QLD		-16.782	145.685
+Mount Warren Park	QLD		-27.731	153.205
+St Andrews	NSW		-34.022	150.830
+Edithvale	VIC		-38.037	145.110
+Ferny Grove	QLD		-27.401	152.935
+Toronto	NSW		-33.014	151.594	CA
+Ormiston	QLD		-27.517	153.250
+Casey	ACT		-35.167	149.095
+Alstonville	NSW		-28.842	153.440
+Hebersham	NSW		-33.746	150.824
+Dromana	VIC		-38.334	144.965
+Kenwick	WA		-32.033	115.967
+Allawah	NSW		-33.973	151.114
+Main Beach	QLD		-27.979	153.427
+Manunda	QLD		-16.917	145.749
+Narwee	NSW		-33.947	151.069
+Amaroo	ACT		-35.170	149.128
+Minchinbury	NSW		-33.787	150.830
+Scone	NSW		-32.050	150.869
+West Lakes	SA		-34.873	138.495
+North Nowra	NSW		-34.858	150.575
+Hillcrest	QLD		-27.669	153.026
+Calwell	ACT		-35.440	149.107
+Oatlands	NSW		-33.796	151.027
+Worongary	QLD		-28.050	153.350
+Coopers Plains	QLD		-27.565	153.041
+Southside	QLD		-26.210	152.647
+Hadfield	VIC		-37.707	144.942
+West Melbourne	VIC		-37.810	144.950
+East Ballina	NSW		-28.857	153.587
+Melville	WA		-32.040	115.801
+Palmwoods	QLD		-26.686	152.961
+Langford	WA		-32.041	115.942
+Fitzgibbon	QLD		-27.340	153.029
+The Range	QLD		-23.392	150.496
+Lawnton	QLD		-27.283	152.983
+South Toowoomba	QLD		-27.571	151.946
+Strathdale	VIC		-36.766	144.315
+Eleebana	NSW		-32.990	151.636
+Riverton	WA		-32.035	115.899
+Lockleys	SA		-34.926	138.528
+Kennington	VIC		-36.771	144.303
+North Ward	QLD		-19.250	146.815
+Ballarat Central	VIC		-37.562	143.851
+Burdell	QLD		-19.251	146.699
+Girraween	NSW		-33.799	150.943
+Sarina	QLD		-21.419	149.217
+Inglewood	WA		-31.917	115.880
+Lugarno	NSW		-33.983	151.042
+Ruse	NSW		-34.070	150.842
+Eaglehawk	VIC		-36.716	144.250
+Shell Cove	NSW		-34.590	150.862
+Heidelberg West	VIC		-37.739	145.040
+Woolgoolga	NSW		-30.111	153.201
+Jamisontown	NSW		-33.768	150.677
+South Granville	NSW		-33.859	151.011
+Cannon Hill	QLD		-27.472	153.095
+Brinsmead	QLD		-16.899	145.716
+Modbury North	SA		-34.828	138.674
+Dawesville	WA		-32.632	115.629
+Bangor	NSW		-34.017	151.033
+Ballarat East	VIC		-37.567	143.867
+Maudsland	QLD		-27.950	153.267
+Albanvale	VIC		-37.746	144.769
+North Haven	SA		-34.788	138.492
+O'Connor	ACT		-35.256	149.112
+Bundaberg North	QLD		-24.849	152.346
+Palmerston	ACT		-35.194	149.119
+Unanderra	NSW		-34.453	150.847
+Balgownie	NSW		-34.395	150.881
+South Coogee	NSW		-33.931	151.256
+Richmond	NSW		-33.600	150.751
+Canberra City	ACT		-35.281	149.129
+Elermore Vale	NSW		-32.916	151.677
+Kanahooka	NSW		-34.492	150.808
+Valentine	NSW		-33.015	151.643
+Telopea	NSW		-33.793	151.039
+Hillsdale	NSW		-33.952	151.228
+Leongatha	VIC		-38.476	145.947
+Tinana	QLD		-25.552	152.666
+Mont Albert North	VIC		-37.800	145.108
+Red Hill	QLD		-20.317	148.500
+Booragoon	WA		-32.039	115.834
+Christies Beach	SA		-35.139	138.472
+Malabar	NSW		-33.962	151.248
+Chelsea Heights	VIC		-38.033	145.133
+Balaclava	VIC		-37.871	144.995
+Red Hill	QLD	Brisbane	-27.452	153.002
+Kilburn	SA		-34.860	138.586
+Mitchell Park	SA		-35.010	138.563
+Oyster Bay	NSW		-34.004	151.076
+Stanthorpe	QLD		-28.654	151.934
+Cooranbong	NSW		-33.076	151.454
+Dundas Valley	NSW		-33.788	151.053
+Warrandyte	VIC		-37.750	145.233
+Bellbowrie	QLD		-27.559	152.883
+New Norfolk	TAS		-42.783	147.059
+Somerton Park	SA		-34.997	138.522
+Watsonia	VIC		-37.717	145.083
+Woree	QLD		-16.950	145.750
+East Cannington	WA		-32.010	115.955
+Bedford	WA		-31.911	115.889
+Wingham	NSW		-31.867	152.370
+Albury	NSW		-36.075	146.924
+Corowa	NSW		-35.997	146.386
+Merriwa	WA		-31.665	115.713
+Abbotsford	NSW		-33.849	151.128
+Moonah	TAS		-42.846	147.302
+Modbury	SA		-34.833	138.683
+Monash	ACT		-35.416	149.091
+Aberglasslyn	NSW		-32.700	151.533
+Red Cliffs	VIC		-34.309	142.190
+Gawler East	SA		-34.599	138.763
+Enfield	SA		-34.853	138.603
+Strathfieldsaye	VIC		-36.807	144.355
+Caboolture South	QLD		-27.094	152.949
+North Tamworth	NSW		-31.079	150.922
+East Tamworth	NSW		-31.085	150.937
+Elizabeth Bay	NSW		-33.872	151.227
+Darling Heights	QLD		-27.597	151.930
+Beaconsfield	QLD		-21.091	149.165
+West Tamworth	NSW		-31.102	150.914
+Inverloch	VIC		-38.627	145.723
+Currans Hill	NSW		-34.043	150.773
+Bennett Springs	WA		-31.859	115.945
+Capel Sound	VIC		-38.367	144.879
+Fairfield East	NSW		-33.869	150.971
+Redwood Park	SA		-34.812	138.707
+Christie Downs	SA		-35.130	138.496
+South Hobart	TAS		-42.895	147.309
+Adamstown Heights	NSW		-32.949	151.710
+Normanhurst	NSW		-33.724	151.096
+West Pymble	NSW		-33.767	151.133
+Coolbellup	WA		-32.081	115.806
+Bannockburn	VIC		-38.049	144.169
+Windsor Gardens	SA		-34.865	138.647
+Jindalee	QLD		-27.534	152.938
+Waurn Ponds	VIC		-38.217	144.283
+Tannum Sands	QLD		-23.947	151.367
+Evatt	ACT		-35.212	149.069
+Glengowrie	SA		-34.987	138.537
+Caversham	WA		-31.883	115.967
+Middleton Grange	NSW		-33.917	150.842
+Iluka	WA		-31.736	115.731
+Berowra Heights	NSW		-33.612	151.138
+Curtin	ACT		-35.325	149.078
+Corlette	NSW		-32.720	152.108
+Woongarrah	NSW		-33.241	151.476
+Ocean Shores	NSW		-28.509	153.538
+Enoggera	QLD		-27.428	152.975
+Glendenning	NSW		-33.748	150.854
+Lake Munmorah	NSW		-33.197	151.582
+Lithgow	NSW		-33.484	150.149
+Glenfield Park	NSW		-35.137	147.333
+Salisbury Heights	SA		-34.763	138.676
+Jordan Springs	NSW		-33.721	150.729
+Bullsbrook	WA		-31.669	116.000
+South Hurstville	NSW		-33.978	151.106
+Warradale	SA		-34.997	138.532
+Lyneham	ACT		-35.240	149.131
+Greenfield Park	NSW		-33.875	150.892
+Singleton	NSW		-32.567	151.166
+Hampton East	VIC		-37.937	145.029
+Boambee East	NSW		-30.347	153.073
+Ainslie	ACT		-35.263	149.144
+Teneriffe	QLD		-27.456	153.047
+Calliope	QLD		-24.007	151.200
+Campbell	ACT		-35.289	149.154
+Fletcher	NSW		-32.872	151.640
+Maffra	VIC		-37.971	146.984
+Seddon	VIC		-37.806	144.891
+Chisholm	ACT		-35.412	149.128
+Edens Landing	QLD		-27.703	153.169
+Kallaroo	WA		-31.791	115.753
+Lisarow	NSW		-33.383	151.367
+Elizabeth Downs	SA		-34.700	138.691
+East Lismore	NSW		-28.826	153.289
+Tahmoor	NSW		-34.222	150.595
+Port Kembla	NSW		-34.482	150.901
+Carey Park	WA		-33.349	115.649
+Laverton	VIC		-37.862	144.770
+Park Avenue	QLD		-23.353	150.519
+Glass House Mountains	QLD		-26.898	152.953
+Bell Park	VIC		-38.108	144.338
+New Auckland	QLD		-23.884	151.236
+West Beach	SA		-34.946	138.509
+Kenthurst	NSW		-33.655	151.005
+Dunsborough	WA		-33.615	115.104
+Tumbi Vmbi	NSW		-33.367	151.450
+Campbellfield	VIC		-37.664	144.960
+Merbein	VIC		-34.168	142.066
+Conder	ACT		-35.459	149.104
+Gregory Hills	NSW		-34.027	150.771
+Forest Lodge	NSW		-33.881	151.180
+Swansea	NSW		-33.088	151.637	GB
+Pemulwuy	NSW		-33.823	150.924
+Robertson	QLD		-27.566	153.057
+Avoca	QLD		-24.878	152.308
+Schofields	NSW		-33.717	150.867
+Worrigee	NSW		-34.900	150.633
+Prospect Vale	TAS		-41.481	147.104
+Seabrook	VIC		-37.881	144.759
+Mont Albert	VIC		-37.818	145.108
+Glen Huntly	VIC		-37.892	145.041
+Guildford West	NSW		-33.849	150.965
+Nairne	SA		-35.035	138.912
+Millicent	SA		-37.594	140.349
+Falcon	WA		-32.582	115.662
+North Richmond	NSW		-33.581	150.719
+Russell Lea	NSW		-33.859	151.141
+Corinda	QLD		-27.544	152.982
+Heritage Park	QLD		-27.683	153.061
+Glenbrook	NSW		-33.767	150.617
+Aitkenvale	QLD		-19.301	146.771
+Regents Park	NSW		-33.883	151.017
+Redcliffe	WA		-31.938	115.946
+Rosebud West	VIC		-38.364	144.877
+West Kempsey	NSW		-31.058	152.828
+Karama	NT		-12.402	130.916
+Hazelbrook	NSW		-33.724	150.458
+Maiden Gully	VIC		-36.754	144.208
+Carnarvon	WA		-24.883	113.657
+Gosford	NSW		-33.424	151.344
+Boulder	WA		-30.782	121.491
+Banks	ACT		-35.472	149.100
+Hamersley	WA		-31.849	115.808
+Griffith	ACT		-35.325	149.137
+Kiama Downs	NSW		-34.633	150.855
+Beaconsfield	WA		-32.067	115.764
+Lakes Entrance	VIC		-37.867	148.002
+Augustine Heights	QLD		-27.660	152.879
+South West Rocks	NSW		-30.886	153.041
+Yamanto	QLD		-27.660	152.739
+Mansfield	VIC		-37.052	146.088
+Croydon Hills	VIC		-37.774	145.266
+Sandhurst	VIC		-38.081	145.208
+Sandgate	QLD		-27.322	153.070
+Junee	NSW		-34.868	147.583
+Cashmere	QLD		-27.298	152.907
+Lambton	NSW		-32.917	151.700
+Newmarket	QLD		-27.435	153.008
+Mount Warrigal	NSW		-34.548	150.838
+South Kalgoorlie	WA		-30.765	121.473
+St James	WA		-32.000	115.910
+Bell Post Hill	VIC		-38.096	144.320
+Leura	NSW		-33.717	150.333
+Ettalong Beach	NSW		-33.511	151.330
+Hawthorne	QLD		-27.467	153.058
+Avenell Heights	QLD		-24.890	152.368
+Wonthaggi	VIC		-38.606	145.594
+Salamander Bay	NSW		-32.723	152.079
+Hammond Park	WA		-32.169	115.850
+St Albans Park	VIC		-38.188	144.392
+Willagee	WA		-32.052	115.805
+White Rock	QLD		-16.974	145.763
+Cowes	VIC		-38.452	145.239
+Flinders Park	SA		-34.910	138.543
+Brooklyn Park	SA		-34.928	138.536
+Lethbridge Park	NSW		-33.737	150.800
+Croydon South	VIC		-37.816	145.278
+The Vines	WA		-31.755	116.002
+Warrawong	NSW		-34.485	150.888
+Doolandella	QLD		-27.613	152.985
+West Wollongong	NSW		-34.425	150.864
+Pinjarra	WA		-32.630	115.874
+Wakeley	NSW		-33.874	150.910
+Picton	NSW		-34.170	150.612
+Newton	SA		-34.882	138.682
+Churchill	VIC		-38.308	146.414
+Northfield	SA		-34.850	138.625
+Claremont Meadows	NSW		-33.776	150.752
+Oran Park	NSW		-34.006	150.740
+Oakey	QLD		-27.433	151.721
+Prospect	NSW		-33.802	150.914
+Newstead	TAS		-41.441	147.162
+Kawungan	QLD		-25.299	152.846
+Collaroy Plateau	NSW		-33.729	151.291
+Warranwood	VIC		-37.773	145.251
+Parkside	SA		-34.945	138.613
+Tanah Merah	QLD		-27.672	153.170
+Metford	NSW		-32.765	151.609
+Joondanna	WA		-31.908	115.842
+Florey	ACT		-35.226	149.050
+West Gladstone	QLD		-23.861	151.245
+Boyne Island	QLD		-23.948	151.353
+Bega	NSW		-36.674	149.842
+Plympton	SA		-34.962	138.555
+Waratah	NSW		-32.907	151.726
+Erina	NSW		-33.432	151.390
+Reynella	SA		-35.094	138.531
+Renmark	SA		-34.177	140.747
+Crows Nest	NSW		-33.825	151.204
+Double Bay	NSW		-33.878	151.244
+Encounter Bay	SA		-35.574	138.601
+Nickol	WA		-20.746	116.795
+Clovelly	NSW		-33.912	151.259
+Hurlstone Park	NSW		-33.910	151.129
+Beveridge	VIC		-37.483	144.983
+Ashtonfield	NSW		-32.773	151.606
+Romsey	VIC		-37.351	144.743
+Temora	NSW		-34.448	147.536
+Hendra	QLD		-27.418	153.070
+Wulguru	QLD		-19.328	146.818
+Bucasia	QLD		-21.035	149.157
+Roxby Downs	SA		-30.563	136.895
+North Strathfield	NSW		-33.857	151.091
+Narromine	NSW		-32.231	148.241
+Ningi	QLD		-27.061	153.079
+Alexandra Headland	QLD		-26.672	153.101
+Safety Beach	VIC		-38.315	145.000
+Berowra	NSW		-33.621	151.151
+Singleton Heights	NSW		-32.542	151.161
+Moggill	QLD		-27.583	152.867
+Chisholm	NSW		-32.759	151.635
+Blair Athol	SA		-34.859	138.597
+Mount Low	QLD		-19.232	146.670
+Geebung	QLD		-27.372	153.047
+Baynton	WA		-20.752	116.801
+Hillbank	SA		-34.736	138.687
+Ingham	QLD		-18.646	146.162
+Leanyer	NT		-12.367	130.900
+Crestwood	NSW		-35.348	149.218
+Gwelup	WA		-31.872	115.795
+Orelia	WA		-32.233	115.822
+Mount Claremont	WA		-31.962	115.783
+South Launceston	TAS		-41.455	147.146
+Toukley	NSW		-33.264	151.538
+Ridgewood	WA		-31.662	115.723
+Coogee	WA		-32.119	115.766
+Holt	ACT		-35.224	149.012
+Tanunda	SA		-34.523	138.960
+Victor Harbor	SA		-35.550	138.622
+Hassall Grove	NSW		-33.733	150.835
+Graceville	QLD		-27.522	152.982
+Kununurra	WA		-15.778	128.742
+Rural View	QLD		-21.064	149.165
+Glen Alpine	NSW		-34.086	150.785
+Shenton Park	WA		-31.956	115.798
+Avoca Beach	NSW		-33.468	151.434
+The Basin	VIC		-37.850	145.317
+Cordeaux Heights	NSW		-34.440	150.837
+Whitsundays	QLD		-20.119	148.913
+North Epping	NSW		-33.759	151.092
+North Ipswich	QLD		-27.603	152.761
+Tatura	VIC		-36.440	145.230
+Drewvale	QLD		-27.648	153.055
+Monterey	NSW		-33.972	151.148
+Camden South	NSW		-34.083	150.695
+Bonogin	QLD		-28.139	153.353
+Humpty Doo	NT		-12.575	131.103
+Elizabeth Vale	SA		-34.749	138.668
+Somerville	WA		-30.770	121.454
+Shelley	WA		-32.030	115.887
+Bundall	QLD		-28.011	153.405
+Newcomb	VIC		-38.166	144.394
+Killarney Heights	NSW		-33.775	151.220
+Crace	ACT		-35.203	149.107
+Broadwater	WA		-33.663	115.284
+Little Bay	NSW		-33.979	151.243
+Murdoch	WA		-32.070	115.838
+Cockatoo	VIC		-37.937	145.494
+Numurkah	VIC		-36.088	145.442
+Rasmussen	QLD		-19.352	146.723
+Narrandera	NSW		-34.748	146.551
+Weir Views	VIC		-37.731	144.576
+Erskine	WA		-32.557	115.707
+Blackheath	NSW		-33.636	150.283
+Elizabeth East	SA		-34.725	138.682
+Port Augusta West	SA		-32.486	137.758
+Meadowbank	NSW		-33.817	151.089
+Edgewater	WA		-31.765	115.782
+Maida Vale	WA		-31.952	116.028
+Old Bar	NSW		-31.969	152.588
+Woody Point	QLD		-27.256	153.104
+Parrearra	QLD		-26.712	153.122
+Camillo	WA		-32.113	116.002
+Mile End	SA		-34.927	138.570
+Trevallyn	TAS		-41.442	147.105
+Kepnock	QLD		-24.876	152.375
+Albion	VIC		-37.780	144.817
+Isabella Plains	ACT		-35.428	149.088
+Bargo	NSW		-34.293	150.578
+Westleigh	NSW		-33.712	151.071
+Hoxton Park	NSW		-33.931	150.854
+Logan Village	QLD		-27.768	153.108
+Plumpton	VIC		-37.687	144.691
+Seaford	SA		-35.190	138.476
+Semaphore Park	SA		-34.851	138.479
+Munster	WA		-32.142	115.798	DE
+San Remo	NSW		-33.215	151.521
+Wyong	NSW		-33.283	151.423
+Korumburra	VIC		-38.432	145.824
+Glenella	QLD		-21.118	149.145
+Bellerive	TAS		-42.876	147.370
+Manjimup	WA		-34.241	116.146
+Idalia	QLD		-19.307	146.814
+Belair	SA		-34.998	138.621
+Kingston	ACT		-35.315	149.147	JM
+Elanora Heights	NSW		-33.702	151.280
+Stretton	QLD		-27.622	153.066
+Busby	NSW		-33.911	150.881
+Darra	QLD		-27.567	152.954
+Epsom	VIC		-36.717	144.317
+Beechworth	VIC		-36.358	146.686
+Karalee	QLD		-27.565	152.824
+Kawana	QLD		-23.339	150.505
+California Gully	VIC		-36.729	144.261
+Bidwill	NSW		-33.730	150.822
+Spring Farm	NSW		-34.069	150.712
+George Town	TAS		-41.106	146.826
+Mount Pleasant	QLD		-21.118	149.160
+Abbotsbury	NSW		-33.870	150.861
+Elderslie	NSW		-34.055	150.714
+Fullarton	SA		-34.951	138.629
+Westlake	QLD		-27.549	152.913
+Larrakeyah	NT		-12.455	130.832
+Narrogin	WA		-32.933	117.178
+Carrum	VIC		-38.083	145.133
+Barden Ridge	NSW		-34.034	151.012
+Edwardstown	SA		-34.980	138.569
+Broadford	VIC		-37.203	145.048
+Forde	ACT		-35.168	149.146
+North Turramurra	NSW		-33.713	151.146
+Deeragun	QLD		-19.247	146.676
+Grange	QLD		-27.423	153.015
+Ettalong	NSW		-33.513	151.338
+Crawley	WA		-31.984	115.816
+Gillen	NT		-23.709	133.866
+East Gosford	NSW		-33.439	151.353
+Ferndale	WA		-32.035	115.922
+Murarrie	QLD		-27.463	153.098
+Stockton	NSW		-32.909	151.784	US
+Hamilton	NSW		-32.922	151.747	CA
+Whitfield	QLD		-16.895	145.733
+Evanston Park	SA		-34.623	138.741
+Mount Coolum	QLD		-26.566	153.091
+Bayview Heights	QLD		-16.962	145.726
+Armstrong Creek	VIC		-38.231	144.374
+Woolloomooloo	NSW		-33.870	151.220
+Berri	SA		-34.281	140.600
+Cobar	NSW		-31.497	145.834
+Earlville	QLD		-16.951	145.733
+Garran	ACT		-35.342	149.108
+Stuart Park	NT		-12.449	130.842
+Ardross	WA		-32.027	115.835
+Koongal	QLD		-23.369	150.549
+Yallambie	VIC		-37.725	145.094
+Darling Point	NSW		-33.871	151.239
+Upper Caboolture	QLD		-27.117	152.883
+Dalkeith	WA		-31.995	115.800
+Ferryden Park	SA		-34.866	138.562
+Mansfield Park	SA		-34.857	138.552
+Rosebery	NT		-12.510	130.988
+Silverwater	NSW		-33.833	151.047
+South Plympton	SA		-34.977	138.556
+North Willoughby	NSW		-33.796	151.201
+Drysdale	VIC		-38.172	144.570
+Flora Hill	VIC		-36.781	144.296
+West Croydon	SA		-34.894	138.559
+Derby	WA		-17.303	123.629	GB
+Tenterfield	NSW		-29.049	152.020
+Lowood	QLD		-27.466	152.576
+Breakfast Point	NSW		-33.843	151.111
+Gordon Park	QLD		-27.419	153.025
+Rosehill	NSW		-33.820	151.024
+Loftus	NSW		-34.045	151.046
+Coromandel Valley	SA		-35.050	138.617
+Upper Kedron	QLD		-27.419	152.918
+Clear Island Waters	QLD		-28.053	153.398
+North Bendigo	VIC		-36.744	144.288
+Bexley North	NSW		-33.938	151.114
+Wellington	NSW		-32.556	148.945	NZ
+Kanwal	NSW		-33.253	151.491
+Blackwood	SA		-35.021	138.614
+Farmborough Heights	NSW		-34.455	150.813
+Bungendore	NSW		-35.254	149.440
+Broadview	SA		-34.876	138.615
+Bridgewater	TAS		-42.737	147.228
+Putney	NSW		-33.826	151.106
+Tallai	QLD		-28.064	153.326
+West Ulverstone	TAS		-41.147	146.127
+Latrobe	TAS		-41.246	146.425
+Werrington	NSW		-33.759	150.753
+North Curl Curl	NSW		-33.764	151.297
+Beachmere	QLD		-27.128	153.052
+West Launceston	TAS		-41.451	147.131
+Bowen Hills	QLD		-27.444	153.037
+St Agnes	SA		-34.831	138.711
+Dysart	QLD		-22.588	148.349
+Wandina	WA		-28.819	114.635
+New Beith	QLD		-27.766	152.942
+Middle Park	VIC		-37.851	144.962
+Queanbeyan East	NSW		-35.346	149.246
+The Entrance	NSW		-33.339	151.498
+Calala	NSW		-31.174	150.981
+East Devonport	TAS		-41.188	146.387
+Largs Bay	SA		-34.826	138.486
+Brighton	TAS		-42.698	147.245	GB
+Manning	WA		-32.016	115.867
+Turner	ACT		-35.269	149.125
+Huntfield Heights	SA		-35.155	138.514
+Branyan	QLD		-24.913	152.273
+Osborne Park	WA		-31.901	115.811
+Pialba	QLD		-25.287	152.844
+Heatley	QLD		-19.290	146.754
+Riverhills	QLD		-27.559	152.911
+Merimbula	NSW		-36.889	149.910
+Hobart city centre	TAS		-42.883	147.326
+Koondoola	WA		-31.841	115.867
+Thirlmere	NSW		-34.205	150.568
+Swanbourne	WA		-31.969	115.767
+Fig Tree Pocket	QLD		-27.528	152.962
+Milperra	NSW		-33.939	150.981
+Caves Beach	NSW		-33.106	151.644
+Loxton	SA		-34.450	140.569
+West End	QLD	Townsville	-19.267	146.794
+Moruya	NSW		-35.913	150.081
+Croydon Park	SA		-34.880	138.568
+Elimbah	QLD		-27.017	152.950
+Constitution Hill	NSW		-33.793	150.976
+Tamborine	QLD		-27.883	153.133
+Bellambi	NSW		-34.367	150.917
+Faulconbridge	NSW		-33.700	150.533
+Westcourt	QLD		-16.930	145.753
+Torrensville	SA		-34.920	138.561
+Unley	SA		-34.950	138.600
+Shoalwater	WA		-32.291	115.711
+Legana	TAS		-41.366	147.046
+Ridgehaven	SA		-34.821	138.705
+Lismore	NSW		-28.814	153.277
+Youngtown	TAS		-41.483	147.171
+Shortland	NSW		-32.879	151.691
+Tregear	NSW		-33.746	150.793
+Castletown	WA		-33.832	121.916
+Ourimbah	NSW		-33.314	151.330
+West Leederville	WA		-31.941	115.831
+Mount Austin	NSW		-35.137	147.353
+Scarness	QLD		-25.284	152.856
+West Moonah	TAS		-42.850	147.282
+North St Marys	NSW		-33.755	150.784
+Leichhardt	QLD		-27.623	152.734
+Como	NSW		-33.999	151.064
+Woolooware	NSW		-34.046	151.143
+Hackham	SA		-35.155	138.525
+Enmore	NSW		-33.901	151.173
+Kingsville	VIC		-37.808	144.879
+Edge Hill	QLD		-16.900	145.750
+Gerringong	NSW		-34.747	150.828
+Aberfeldie	VIC		-37.760	144.897
+Pearcedale	VIC		-38.203	145.235
+Middle Park	QLD		-27.556	152.922
+Peregian Beach	QLD		-26.481	153.096
+Hilton	WA		-32.062	115.780
+Beldon	WA		-31.775	115.763
+Elizabeth Park	SA		-34.710	138.686
+Wooloowin	QLD		-27.422	153.042
+Belgrave	VIC		-37.911	145.354
+Margate	TAS		-43.028	147.263
+Londonderry	NSW		-33.647	150.735
+Kotara	NSW		-32.943	151.696
+Whittington	VIC		-38.181	144.393
+Wandal	QLD		-23.369	150.494
+Kerang	VIC		-35.735	143.920
+Landsborough	QLD		-26.807	152.961
+Lower Plenty	VIC		-37.733	145.117
+Mackay City	QLD		-21.145	149.187
+Sandstone Point	QLD		-27.084	153.132
+Saratoga	NSW		-33.476	151.352
+Kirribilli	NSW		-33.849	151.216
+Wacol	QLD		-27.583	152.933
+Smithton	TAS		-40.846	145.125
+Ballarat North	VIC		-37.541	143.866
+Eaglemont	VIC		-37.764	145.064
+Nightcliff	NT		-12.383	130.852
+Watanobbi	NSW		-33.268	151.422
+Port Pirie South	SA		-33.198	138.014
+Wilston	QLD		-27.432	153.019
+Denistone	NSW		-33.798	151.091
+Suffolk Park	NSW		-28.688	153.610
+Bellingen	NSW		-30.453	152.899
+Coodanup	WA		-32.552	115.754
+Sawtell	NSW		-30.365	153.101
+Launceston city centre	TAS		-41.434	147.138
+Buddina	QLD		-26.696	153.133
+Oaklands Park	SA		-35.007	138.545
+Dernancourt	SA		-34.862	138.677
+Ashmont	NSW		-35.125	147.332
+Balmoral	QLD		-27.453	153.067
+Westbrook	QLD		-27.617	151.867
+Marion	SA		-35.004	138.553
+West Albury	NSW		-36.080	146.892
+Acacia Gardens	NSW		-33.732	150.916
+Seaford Meadows	SA		-35.173	138.488
+Noarlunga Downs	SA		-35.150	138.504
+Trafalgar	VIC		-38.209	146.153
+Somerset	TAS		-41.041	145.831
+Longford	TAS		-41.605	147.119
+Pagewood	NSW		-33.941	151.211
+Dover Heights	NSW		-33.871	151.279
+Lake Heights	NSW		-34.484	150.866
+Blacks Beach	QLD		-21.055	149.190
+Ivanhoe East	VIC		-37.773	145.062
+East Geelong	VIC		-38.156	144.372
+Karana Downs	QLD		-27.549	152.807
+McLaren Vale	SA		-35.219	138.543
+Bonython	ACT		-35.433	149.078
+Cooroy	QLD		-26.418	152.911
+Theodore	ACT		-35.450	149.120
+Pearsall	WA		-31.781	115.818
+Clearview	SA		-34.857	138.613
+East Bunbury	WA		-33.336	115.660
+Penguin	TAS		-41.123	146.073
+North Gosford	NSW		-33.414	151.352
+Bridgewater	SA		-35.014	138.766
+Anna Bay	NSW		-32.781	152.086
+Mowbray	TAS		-41.402	147.151
+Park Orchards	VIC		-37.777	145.215
+Palm Cove	QLD		-16.750	145.667
+Laidley	QLD		-27.633	152.393
+Watsonia North	VIC		-37.700	145.085
+Munno Para	SA		-34.668	138.701
+Horningsea Park	NSW		-33.943	150.845
+Thorneside	QLD		-27.488	153.198
+Marian	QLD		-21.144	148.942
+Tranmere	SA		-34.906	138.662
+Glenelg East	SA		-34.976	138.530
+Maleny	QLD		-26.760	152.849
+Wonga Park	VIC		-37.733	145.267
+Exmouth	WA		-21.931	114.121
+Risdon Park	SA		-33.197	137.994
+Longreach	QLD		-23.442	144.249
+Meridan Plains	QLD		-26.774	153.062
+Leederville	WA		-31.936	115.842
+Barwon Heads	VIC		-38.274	144.489
+Point Clare	NSW		-33.444	151.327
+Warwick	WA		-31.840	115.809
+Bateman	WA		-32.055	115.847
+Old Beach	TAS		-42.778	147.267
+Mount Lofty	QLD		-27.546	151.972
+Eastern Heights	QLD		-27.628	152.778
+Hectorville	SA		-34.892	138.659
+Katanning	WA		-33.688	117.558
+West Bathurst	NSW		-33.409	149.563
+Monbulk	VIC		-37.874	145.426
+Port Douglas	QLD		-16.484	145.467
+Belmont	QLD		-27.499	153.134
+Mardi	NSW		-33.294	151.401
+Koonawarra	NSW		-34.502	150.809
+Silverdale	NSW		-33.915	150.610
+Mullumbimby	NSW		-28.552	153.500
+Oakden	SA		-34.853	138.643
+East Lindfield	NSW		-33.767	151.187
+Glenelg	SA		-34.981	138.515
+Ashcroft	NSW		-33.916	150.900
+Werrington County	NSW		-33.746	150.739
+Golden Bay	WA		-32.425	115.761
+Proserpine	QLD		-20.401	148.580
+Tallebudgera	QLD		-28.150	153.433
+Keiraville	NSW		-34.417	150.867
+Bittern	VIC		-38.333	145.167
+Jan Juc	VIC		-38.345	144.295
+Yarrabilba	QLD		-27.809	153.112
+Warana	QLD		-26.726	153.130
+Cobblebank	VIC		-37.706	144.602
+Ravenswood	TAS		-41.416	147.183
+Pennington	SA		-34.858	138.532
+Oxley Vale	NSW		-31.063	150.901
+Singleton	WA		-32.444	115.757
+Norwood	TAS		-41.459	147.181
+Connolly	WA		-31.749	115.751
+Narellan	NSW		-34.043	150.732
+North Balgowlah	NSW		-33.786	151.248
+Kings Meadows	TAS		-41.470	147.162
+Helena Valley	WA		-31.919	116.040
+Gulfview Heights	SA		-34.795	138.669
+Latham	ACT		-35.217	149.031
+Nanango	QLD		-26.672	152.002
+Buninyong	VIC		-37.650	143.884
+Mundingburra	QLD		-19.299	146.794
+Downer	ACT		-35.245	149.145
+Gilles Plains	SA		-34.850	138.650
+Parramatta Park	QLD		-16.926	145.766
+Carramar	NSW		-33.884	150.962
+Darlington	WA		-31.919	116.081
+Largs North	SA		-34.821	138.492
+Shellharbour	NSW		-34.583	150.867
+Richlands	QLD		-27.596	152.953
+Strathfield South	NSW		-33.893	151.083
+Deagon	QLD		-27.328	153.061
+Wallaroo	SA		-33.939	137.634
+Fairview Park	SA		-34.800	138.729
+East Mackay	QLD		-21.150	149.196
+Charleville	QLD		-26.405	146.243
+Lake Haven	NSW		-33.243	151.504
+Sussex Inlet	NSW		-35.157	150.585
+Nudgee	QLD		-27.369	153.085
+Tempe	NSW		-33.923	151.160	US
+Burraneer	NSW		-34.056	151.138
+Padstow Heights	NSW		-33.967	151.040
+Portarlington	VIC		-38.115	144.656
+Dakabin	QLD		-27.226	152.991
+Durack	NT		-12.473	130.972
+Weston	ACT		-35.336	149.059
+Elizabeth North	SA		-34.707	138.676
+Canadian	VIC		-37.576	143.877
+Woodford	QLD		-26.953	152.777
+Bonnells Bay	NSW		-33.110	151.532
+Aldgate	SA		-35.017	138.733
+Brighton	SA		-35.018	138.524	GB
+Hackham West	SA		-35.143	138.514
+Hammondville	NSW		-33.948	150.952
+Cooks Hill	NSW		-32.932	151.771
+Mount Hutton	NSW		-32.983	151.670
+Kingsbury	VIC		-37.714	145.035
+Parklea	NSW		-33.724	150.918
+Logan Reserve	QLD		-27.721	153.106
+Brookfield	QLD		-27.500	152.900
+Walkley Heights	SA		-34.837	138.644
+Condobolin	NSW		-33.089	147.151
+Prairiewood	NSW		-33.863	150.905
+Shalvey	NSW		-33.727	150.805
+Brompton	SA		-34.894	138.578
+Leppington	NSW		-33.970	150.797
+Maddingley	VIC		-37.685	144.432
+Bilgola Plateau	NSW		-33.648	151.312
+Glenorie	NSW		-33.602	151.009
+Geraldton city centre	WA		-28.778	114.615
+Silkstone	QLD		-27.621	152.788
+Kareela	NSW		-34.013	151.083
+Doonan	QLD		-26.440	152.992
+Long Gully	VIC		-36.743	144.258
+Buff Point	NSW		-33.223	151.531
+Spencer Park	WA		-35.005	117.900
+Blackett	NSW		-33.738	150.818
+Clermont	QLD		-22.824	147.636
+Lynwood	WA		-32.040	115.929
+Kings Park	NSW		-33.743	150.908
+Lockridge	WA		-31.882	115.950
+Redhead	NSW		-33.012	151.711
+Jane Brook	WA		-31.864	116.050
+Sunrise Beach	QLD		-26.416	153.103
+Eden Hill	WA		-31.889	115.947
+Hermit Park	QLD		-19.287	146.800
+Turvey Park	NSW		-35.128	147.363
+Lutwyche	QLD		-27.423	153.034
+Rokeby	TAS		-42.899	147.449
+Riverview	NSW		-33.825	151.162
+Wannanup	WA		-32.599	115.645
+Herne Hill	VIC		-38.134	144.324
+Hurstbridge	VIC		-37.642	145.194
+Quirindi	NSW		-31.508	150.679
+McKail	WA		-34.985	117.830
+Blayney	NSW		-33.532	149.254
+Windale	NSW		-32.993	151.682
+Coonabarabran	NSW		-31.277	149.279
+Nhulunbuy	NT		-12.182	136.778
+Old Reynella	SA		-35.104	138.534
+Asquith	NSW		-33.687	151.116
+Banksia	NSW		-33.946	151.143
+Lake Cathie	NSW		-31.552	152.855
+Churchlands	WA		-31.921	115.793
+Marcoola	QLD		-26.584	153.095
+Hillcrest	SA		-34.863	138.643
+Woodville South	SA		-34.882	138.535
+Tolland	NSW		-35.145	147.352
+East Corrimal	NSW		-34.376	150.911
+Evans Head	NSW		-29.118	153.431
+Kidman Park	SA		-34.912	138.527
+Tom Price	WA		-22.694	117.793
+Mount Clear	VIC		-37.600	143.883
+Attwood	VIC		-37.670	144.887
+Rockville	QLD		-27.536	151.938
+Rapid Creek	NT		-12.380	130.859
+Budgewoi	NSW		-33.234	151.554
+Pottsville Beach	NSW		-28.389	153.566
+Mount Gravatt	QLD		-27.533	153.083
+Willaston	SA		-34.586	138.741
+North Beach	WA		-31.863	115.756
+Eli Waters	QLD		-25.279	152.809
+Brahma Lodge	SA		-34.776	138.653
+Falls Creek	VIC		-36.865	147.278
+Lathlain	WA		-31.968	115.906
+Ashbury	NSW		-33.898	151.120
+Myrtleford	VIC		-36.561	146.724
+Paynesville	VIC		-37.919	147.719
+Port Fairy	VIC		-38.385	142.237
+Aroona	QLD		-26.782	153.117
+Blackbutt	NSW		-34.572	150.838
+Burns Beach	WA		-31.721	115.721
+Harvey	WA		-33.079	115.915
+Stratton	WA		-31.868	116.041
+West Wyalong	NSW		-33.924	147.205
+Bilambil Heights	NSW		-28.216	153.484
+Tyabb	VIC		-38.250	145.183
+Queenscliff	NSW		-33.783	151.285
+Kings Beach	QLD		-26.802	153.143
+Gray	NT		-12.490	130.982
+Flynn	ACT		-35.206	149.044
+Emu Heights	NSW		-33.735	150.649
+Balgowlah Heights	NSW		-33.807	151.262
+Miller	NSW		-33.921	150.885
+Rossmoyne	WA		-32.040	115.868
+South Guildford	WA		-31.912	115.968
+Ascot Park	SA		-34.992	138.558
+Richmond	SA		-34.942	138.563	US
+Camperdown	VIC		-38.234	143.150
+Giralang	ACT		-35.211	149.096
+Katherine East	NT		-14.466	132.286
+Brabham	WA		-31.827	115.974
+Colonel Light Gardens	SA		-34.986	138.597
+Oberon	NSW		-33.704	149.859
+Rosewater	SA		-34.852	138.522
+Camden	NSW		-34.054	150.696
+Geographe	WA		-33.640	115.384
+Leda	WA		-32.268	115.799
+Gateshead	NSW		-32.982	151.692
+Werrington Downs	NSW		-33.742	150.728
+Plympton Park	SA		-34.981	138.549
+Holden Hill	SA		-34.852	138.672
+Macquarie Hills	NSW		-32.951	151.645
+Woombye	QLD		-26.661	152.969
+Clare	SA		-33.833	138.611
+Bundaberg South	QLD		-24.873	152.360
+North Fremantle	WA		-32.033	115.750
+Briar Hill	VIC		-37.706	145.121
+North Lambton	NSW		-32.906	151.706
+South Gladstone	QLD		-23.862	151.268
+Surrey Downs	SA		-34.800	138.712
+Banksia Park	SA		-34.810	138.736
+Woodroffe	NT		-12.502	130.980
+Fernvale	QLD		-27.455	152.653
+Dean Park	NSW		-33.735	150.860
+Bellara	QLD		-27.064	153.150
+Clifton Beach	QLD		-16.763	145.672
+Chifley	NSW		-33.967	151.242
+Clovelly Park	SA		-35.000	138.571
+Slade Point	QLD		-21.075	149.225
+Walkerston	QLD		-21.161	149.058
+Gooseberry Hill	WA		-31.954	116.049
+Meadowbrook	QLD		-27.664	153.145
+Saint Peters	NSW		-33.917	151.183
+Pittsworth	QLD		-27.716	151.634
+Speers Point	NSW		-32.964	151.626
+Gwandalan	NSW		-33.135	151.583
+Svensson Heights	QLD		-24.886	152.332
+Birchgrove	NSW		-33.852	151.182
+Morphettville	SA		-34.989	138.540
+Rochedale	QLD		-27.567	153.133
+Tea Tree Gully	SA		-34.817	138.733
+Coolaroo	VIC		-37.657	144.935
+Glenroy	NSW		-36.050	146.911
+New Lambton Heights	NSW		-32.925	151.694
+Westcourt	QLD	Western Downs	-26.800	150.150
+Euroa	VIC		-36.756	145.571
+Morisset	NSW		-33.108	151.487
+Kealba	VIC		-37.737	144.828
+Cooktown	QLD		-15.466	145.250
+Lota	QLD		-27.469	153.186
+Ooralea	QLD		-21.174	149.148
+Bohle Plains	QLD		-19.314	146.692
+Cloncurry	QLD		-20.707	140.513
+Bogangar	NSW		-28.329	153.569
+Creswick	VIC		-37.424	143.895
+Mawson	ACT		-35.363	149.099
+North Plympton	SA		-34.958	138.553
+Hawthorndene	SA		-35.022	138.630
+White Hills	VIC		-36.729	144.305
+Murrumbateman	NSW		-34.972	149.030
+Vincentia	NSW		-35.068	150.675
+Para Hills West	SA		-34.805	138.643
+East Hills	NSW		-33.961	150.988
+Wamuran	QLD		-27.039	152.865
+Mickleham	VIC		-37.537	144.902
+Bunyip	VIC		-38.098	145.716
+Galston	NSW		-33.653	151.047
+Brookvale	NSW		-33.761	151.274
+North Booval	QLD		-27.604	152.795
+Sylvania Waters	NSW		-34.019	151.109
+Embleton	WA		-31.904	115.909
+St George	QLD		-27.948	148.610
+Farrer	ACT		-35.377	149.105
+Lake Illawarra	NSW		-34.547	150.856
+St Peters	SA		-34.905	138.623
+Eden	NSW		-37.067	149.900
+Heckenberg	NSW		-33.908	150.890
+Sadleir	NSW		-33.917	150.891
+Gillieston Heights	NSW		-32.762	151.529
+Kurrajong	NSW		-33.555	150.670
+Lewisham	NSW		-33.897	151.149
+St Ives Chase	NSW		-33.704	151.165
+Rivett	ACT		-35.347	149.038
+Robinvale	VIC		-34.584	142.772
+Queanbeyan West	NSW		-35.355	149.204
+Allenstown	QLD		-23.394	150.504
+Ardeer	VIC		-37.776	144.801
+Beresfield	NSW		-32.800	151.650
+Mount Tarcoola	WA		-28.799	114.625
+Jesmond	NSW		-32.903	151.691
+Junortoun	VIC		-36.771	144.363
+Tanilba Bay	NSW		-32.747	151.997
+Waverton	NSW		-33.839	151.200
+Crib Point	VIC		-38.350	145.200
+Gilgandra	NSW		-31.712	148.663
+Ormeau Hills	QLD		-27.797	153.257
+Bay View	NSW		-33.660	151.299
+Birrong	NSW		-33.893	151.021
+Mount Helen	VIC		-37.625	143.879
+Pullenvale	QLD		-27.523	152.887
+Terry Hills	NSW		-33.683	151.233
+St Kilda West	VIC		-37.860	144.971
+Old Toongabbie	NSW		-33.788	150.969
+Red Hill	ACT		-35.326	149.119
+Camden Park	SA		-34.969	138.540
+Tennant Creek	NT		-19.650	134.191
+Wilton	NSW		-34.241	150.698
+Koo-Wee-Rup	VIC		-38.199	145.491
+Oxley Park	NSW		-33.771	150.795
+Phillip	ACT		-35.350	149.092
+Brown Hill	VIC		-37.547	143.916
+Urunga	NSW		-30.497	153.014
+Alfords Point	NSW		-33.987	151.025
+Grays Point	NSW		-34.059	151.086
+Mount Nasura	WA		-32.138	116.025
+Gwynneville	NSW		-34.417	150.887
+Towradgi	NSW		-34.387	150.903
+Woodville West	SA		-34.886	138.531
+Mount Helena	WA		-31.876	116.210
+North Manly	NSW		-33.776	151.269
+Glendale	NSW		-32.932	151.641	US
+Duffy	ACT		-35.335	149.032
+Melba	ACT		-35.210	149.054
+West Lakes Shore	SA		-34.860	138.490
+Notting Hill	VIC		-37.905	145.143
+Trinity Park	QLD		-16.807	145.705
+Jamboree Heights	QLD		-27.556	152.934
+North Geelong	VIC		-38.110	144.351
+South Fremantle	WA		-32.069	115.755
+Bakewell	NT		-12.497	130.993
+Invermay	TAS		-41.420	147.134
+Miners Rest	VIC		-37.481	143.801
+Summerhill	TAS		-41.467	147.128
+Riverview	QLD		-27.600	152.850
+Coconut Grove	NT		-12.396	130.852
+Eimeo	QLD		-21.038	149.176
+Taperoo	SA		-34.804	138.496
+Bulgarra	WA		-20.726	116.857
+South Turramurra	NSW		-33.749	151.113
+Trott Park	SA		-35.076	138.542
+West Ballina	NSW		-28.862	153.533
+Currumbin	QLD		-28.136	153.482
+Braitling	NT		-23.680	133.869
+Queens Park	NSW		-33.899	151.247
+Bonny Hills	NSW		-31.591	152.839
+Samford Valley	QLD		-27.373	152.867
+Thabeban	QLD		-24.900	152.350
+Home Hill	QLD		-19.659	147.412
+Lyons	ACT		-35.341	149.074
+Hove	SA		-35.008	138.521
+Kuranda	QLD		-16.820	145.638
+Lewiston	SA		-34.604	138.591
+Malak	NT		-12.393	130.904
+Tura Beach	NSW		-36.864	149.930
+Shoalhaven Heads	NSW		-34.851	150.745
+Essendon North	VIC		-37.742	144.905
+Austral	NSW		-33.927	150.808
+Airds	NSW		-34.086	150.833
+Pitt Town	NSW		-33.587	150.859
+Yowie Bay	NSW		-34.051	151.102
+Moulden	NT		-12.506	130.973
+Mount Riverview	NSW		-33.731	150.635
+Mundaring	WA		-31.902	116.168
+Wilberforce	NSW		-33.563	150.838
+Rochester	VIC		-36.364	144.701	US
+Page	ACT		-35.239	149.050
+Royal Park	SA		-34.874	138.512
+Gowrie	ACT		-35.412	149.109
+Taroona	TAS		-42.945	147.348
+Wheeler Heights	NSW		-33.731	151.280
+Woodberry	NSW		-32.793	151.677
+Herston	QLD		-27.445	153.019
+Higgins	ACT		-35.232	149.027
+Hawker	ACT		-35.247	149.037
+Seacombe Gardens	SA		-35.023	138.546
+Ipswich	QLD		-27.623	152.761	GB
+Richardson	ACT		-35.428	149.114
+Tiwi	NT		-12.359	130.878
+Barmera	SA		-34.256	140.461
+Glandore	SA		-34.962	138.568
+North Toowoomba	QLD		-27.544	151.961
+South Yunderup	WA		-32.585	115.780
+East Side	NT		-23.692	133.893
+Hunterview	NSW		-32.543	151.177
+Charnwood	ACT		-35.200	149.034
+Deakin	ACT		-35.319	149.103
+Harrington	NSW		-31.883	152.659
+Warrawee	NSW		-33.729	151.121
+Brookdale	WA		-32.167	116.002
+Geilston Bay	TAS		-42.830	147.346
+Lake Wendouree	VIC		-37.550	143.847
+Bundaberg West	QLD		-24.873	152.336
+Kilsyth South	VIC		-37.820	145.316
+Wandin North	VIC		-37.783	145.433
+Yarralumla	ACT		-35.300	149.106
+Pasadena	SA		-35.003	138.589	US
+East Killara	NSW		-33.755	151.182
+Parap	NT		-12.431	130.841
+Walkervale	QLD		-24.883	152.359
+Lakelands	WA		-32.472	115.773
+Ellen Grove	QLD		-27.615	152.944
+Bolwarra Heights	NSW		-32.701	151.585
+Ballan	VIC		-37.600	144.229
+Glen Eden	QLD		-23.897	151.271
+Withers	WA		-33.368	115.630
+Waratah West	NSW		-32.900	151.712
+Woodville	SA		-34.877	138.543
+Glen Iris	WA		-33.337	115.674
+Kapunda	SA		-34.339	138.916
+Goodwood	SA		-34.951	138.592
+Woori Yallock	VIC		-37.781	145.538
+Perth	TAS		-41.572	147.171	AU
+Gaythorne	QLD		-27.417	152.983
+Fairfield	QLD		-27.506	153.025
+South Townsville	QLD		-19.266	146.833
+Two Rocks	WA		-31.500	115.587
+Hughes	ACT		-35.333	149.095
+Chelmer	QLD		-27.513	152.975
+Bordertown	SA		-36.308	140.772
+Hackett	ACT		-35.249	149.164
+Gloucester	NSW		-32.008	151.963	CA
+Saint Helena	VIC		-37.700	145.133
+White Gum Valley	WA		-32.060	115.771
+Para Vista	SA		-34.824	138.664
+Cardiff	NSW		-32.942	151.654	GB
+Blair Athol	NSW		-34.062	150.801
+Castlecrag	NSW		-33.800	151.223
+Eden Hills	SA		-35.021	138.596
+Smithfield Plains	SA		-34.676	138.678
+Yorkeys Knob	QLD		-16.803	145.721
+Chiswick	NSW		-33.850	151.138
+Terranora	NSW		-28.238	153.501
+Fisher	ACT		-35.361	149.057
+North Warrandyte	VIC		-37.729	145.216
+Risdon Vale	TAS		-42.812	147.357
+Windradyne	NSW		-33.405	149.545
+Stirling	SA		-35.002	138.720
+Angle Vale	SA		-34.641	138.646
+Newport	QLD		-27.207	153.101	GB
+Djugun	WA		-17.954	122.228
+Port Noarlunga	SA		-35.148	138.471
+Waroona	WA		-32.843	115.922
+Noraville	NSW		-33.268	151.554
+Redan	VIC		-37.576	143.839
+Yarra Glen	VIC		-37.658	145.374
+Merredin	WA		-31.481	118.274
+Scullin	ACT		-35.235	149.039
+Daw Park	SA		-34.990	138.584
+Sorell	TAS		-42.782	147.563
+Twin Waters	QLD		-26.634	153.081
+Fadden	ACT		-35.405	149.117
+Tenambit	NSW		-32.740	151.613
+St Helena	VIC	Banyule	-37.690	145.123
+Driver	NT		-12.486	130.975
+Middle Swan	WA		-31.850	116.017
+Elizabeth South	SA		-34.732	138.662
+Greenacres	SA		-34.869	138.628
+Wadalba	NSW		-33.272	151.465
+Enfield	NSW		-33.891	151.093
+North Wollongong	NSW		-34.406	150.898
+Weipa	QLD		-12.623	141.879
+Woronora Heights	NSW		-34.036	151.027
+Heatherton	VIC		-37.967	145.100
+Hollywell	QLD		-27.901	153.396
+Myrtle Bank	SA		-34.961	138.634
+Middlemount	QLD		-22.812	148.699
+Rosewood	QLD		-27.634	152.589
+Park Holme	SA		-34.994	138.553
+Araluen	NT		-23.696	133.854
+Pomona	QLD		-26.367	152.856	US
+Greta	NSW		-32.678	151.389
+St. Georges Basin	NSW		-35.090	150.598
+Tootgarook	VIC		-38.378	144.850
+Dover Gardens	SA		-35.024	138.537
+Glossodia	NSW		-33.536	150.774
+Connells Point	NSW		-33.988	151.091
+Thursday Island	QLD		-10.583	142.219		Thursday
+Deloraine	TAS		-41.525	146.657
+Salter Point	WA		-32.024	115.866
+Windaroo	QLD		-27.746	153.193
+Gulliver	QLD		-19.288	146.777
+Forresters Beach	NSW		-33.407	151.476
+Elliminyt	VIC		-38.371	143.580
+Munruben	QLD		-27.746	153.031
+Railway Estate	QLD		-19.276	146.820
+Hewett	SA		-34.579	138.750
+Tea Gardens	NSW		-32.664	152.154
+Cardiff South	NSW		-32.955	151.664
+Culburra Beach	NSW		-34.928	150.758
+Joyner	QLD		-27.276	152.945
+Daylesford	VIC		-37.341	144.143
+Burswood	WA		-31.962	115.896
+Midway Point	TAS		-42.795	147.529
+Dharruk	NSW		-33.748	150.816
+Heathwood	QLD		-27.634	152.988
+Bedfordale	WA		-32.174	116.050
+Bundaberg East	QLD		-24.859	152.380
+Diggers Rest	VIC		-37.626	144.719
+Davidson	NSW		-33.743	151.201
+Bayonet Head	WA		-34.973	117.934
+Leschenault	WA		-33.245	115.725
+Wandi	WA		-32.194	115.876
+Wollongbar	NSW		-28.818	153.397
+Kurralta Park	SA		-34.951	138.567
+Mangerton	NSW		-34.437	150.872
+Wright	ACT		-35.322	149.035
+Dayton	WA		-31.853	115.975
+Yakamia	WA		-35.004	117.878
+Beaconsfield Upper	VIC		-37.994	145.414
+Soldiers Hill	VIC		-37.550	143.859
+Bridgetown	WA		-33.962	116.136
+Bourkelands	NSW		-35.156	147.347
+Cedar Vale	QLD		-27.889	153.029
+Cook	ACT		-35.260	149.066
+Gowanbrae	VIC		-37.708	144.891
+Coonamble	NSW		-30.954	148.389
+Russell Island	QLD		-27.649	153.381
+North Wonthaggi	VIC		-38.578	145.593
+St Marys	SA		-35.004	138.580
+Tolga	QLD		-17.186	145.477
+Brendale	QLD		-27.321	152.984
+Kadina	SA		-33.965	137.716
+Westdale	NSW		-31.091	150.857
+Semaphore	SA		-34.839	138.482
+Woodbine	NSW		-34.046	150.821
+Hahndorf	SA		-35.029	138.808
+Niagara Park	NSW		-33.376	151.349
+Heathcote	VIC		-36.922	144.708
+Hobartville	NSW		-33.604	150.743
+Kearns	NSW		-34.022	150.801
+Mudjimba	QLD		-26.615	153.099
+Glen Forrest	WA		-31.919	116.107
+Bundanoon	NSW		-34.657	150.296
+Gilmore	ACT		-35.420	149.135
+Maclean	NSW		-29.458	153.198
+Waikerie	SA		-34.182	139.986
+Casuarina	NSW		-28.300	153.571
+Uralla	NSW		-30.641	151.501
+Howlong	NSW		-35.982	146.632
+Warrane	TAS		-42.855	147.383
+Korora	NSW		-30.246	153.115
+Yarrawarrah	NSW		-34.054	151.036
+Bedford Park	SA		-35.022	138.568
+Williamstown	SA		-34.672	138.891
+Fannie Bay	NT		-12.423	130.836
+Seventeen Mile Rocks	QLD		-27.551	152.959
+Rosetta	TAS		-42.821	147.253	EG
+Mount Barker	WA		-34.631	117.666
+Old Guildford	NSW		-33.864	150.984
+Mannum	SA		-34.915	139.303
+Blackalls Park	NSW		-32.999	151.580
+Ascot	WA		-31.938	115.923
+McKellar	ACT		-35.218	149.077
+Edgecliff	NSW		-33.880	151.237
+Port Noarlunga South	SA		-35.174	138.469
+Burnett Heads	QLD		-24.765	152.413
+Granville	QLD		-25.545	152.733
+Huonville	TAS		-43.031	147.048
+Trigg	WA		-31.869	115.757
+Moore Park Beach	QLD		-24.711	152.209
+Hurstville Grove	NSW		-33.980	151.090		Hurstville
+Keilor Park	VIC		-37.720	144.854
+Zilzie	QLD		-23.289	150.798
+Copacabana	NSW		-33.487	151.436
+Donnybrook	WA		-33.571	115.824
+Wangi Wangi	NSW		-33.072	151.598
+Gidgegannup	WA		-31.754	116.187
+Lawson	NSW		-33.721	150.430
+Fern Bay	NSW		-32.864	151.813
+Googong	NSW		-35.439	149.213
+Kalkie	QLD		-24.844	152.385
+Berriedale	TAS		-42.817	147.250
+Berry	NSW		-34.775	150.694
+Greenmount	WA		-31.901	116.049
+Seaview Downs	SA		-35.037	138.538
+Lightning Ridge	NSW		-29.427	147.979
+Fulham	SA		-34.927	138.514
+Hill Top	NSW		-34.348	150.495
+Macleay Island	QLD		-27.611	153.360
+Narooma	NSW		-36.218	150.132
+Tocumwal	NSW		-35.812	145.569
+Garbutt	QLD		-19.266	146.782
+Currajong	QLD		-19.276	146.779
+Bungarribee	NSW		-33.777	150.868
+McCrae	VIC		-38.350	144.928
+Macquarie	ACT		-35.251	149.064
+Madora Bay	WA		-32.470	115.753
+Windang	NSW		-34.533	150.867
+Blair Athol	NSW	Narrabri	-30.650	150.200
+Kanimbla	QLD		-16.923	145.722
+Macksville	NSW		-30.708	152.920
+Bright	VIC		-36.730	146.960
+Lane Cove West	NSW		-33.816	151.151
+Stirling North	SA		-32.480	137.838
+Wooroloo	WA		-31.804	116.313
+Denmark	WA		-34.961	117.353
+O’Halloran Hill	SA		-35.067	138.550
+Port Pirie West	SA		-33.178	137.999
+Toorak Gardens	SA		-34.935	138.636
+Wilsonton Heights	QLD		-27.532	151.924
+Burradoo	NSW		-34.503	150.409
+Wondunna	QLD		-25.318	152.859
+Claymore	NSW		-34.046	150.811
+Kalbarri	WA		-27.710	114.165
+Darlington	NSW		-33.891	151.195
+Wickham	WA		-20.675	117.138
+Henley Beach South	SA		-34.926	138.496
+Lauderdale	TAS		-42.914	147.487
+Oakford	WA		-32.201	115.934
+Nullagine	WA		-21.890	120.111
+Appin	NSW		-34.203	150.786
+Booval	QLD		-27.613	152.789
+Gunn	NT		-12.488	130.993
+Manifold Heights	VIC		-38.138	144.334
+Rockbank	VIC		-37.734	144.663
+Yarrabah	QLD		-16.995	145.897
+Pimlico	QLD		-19.282	146.788
+Spotswood	VIC		-37.830	144.885
+Crookwell	NSW		-34.459	149.471
+Eschol Park	NSW		-34.030	150.810
+Alexandra	VIC		-37.191	145.711	ZA
+Moffat Beach	QLD		-26.790	153.140
+Research	VIC		-37.700	145.183
+Chapman	ACT		-35.356	149.037
+Jandakot	WA		-32.102	115.871
+Parkhurst	QLD		-23.300	150.517
+Mount Buller	VIC		-37.146	146.437
+Sinagra	WA		-31.743	115.806
+Sunshine Beach	QLD		-26.406	153.108
+Bellevue Heights	SA		-35.030	138.583
+Molong	NSW		-33.092	148.870
+Gembrook	VIC		-37.953	145.555
+Torrens Park	SA		-34.976	138.610
+Cooloola Cove	QLD		-25.986	152.994
+Eynesbury	VIC		-37.800	144.575
+Whitebridge	NSW		-32.974	151.716
+Lemon Tree Passage	NSW		-32.730	152.039
+Dickson	ACT		-35.251	149.139
+Ashby	WA		-31.733	115.798
+Battery Hill	QLD		-26.779	153.129
+Elizabeth Hills	NSW		-33.899	150.848
+Moana	SA		-35.194	138.476
+Holder	ACT		-35.334	149.046
+Sellicks Beach	SA		-35.339	138.447
+Walcha	NSW		-30.985	151.593
+Bonville	NSW		-30.383	153.060
+Lansvale	NSW		-33.901	150.951
+Menora	WA		-31.919	115.862
+Rushcutters Bay	NSW		-33.875	151.228
+Waramanga	ACT		-35.353	149.062
+Millbank	QLD		-24.875	152.322
+Tatton	NSW		-35.160	147.359
+Minyama	QLD		-26.696	153.124
+McGraths Hill	NSW		-33.616	150.834
+Yarra Junction	VIC		-37.782	145.614
+Agnes Water	QLD		-24.212	151.904
+Boonah	QLD		-27.997	152.681
+Malvern	SA		-34.959	138.613
+Harlaxton	QLD		-27.533	151.967
+Kensington Park	SA		-34.920	138.654
+Manilla	NSW		-30.747	150.720
+Palm Island	QLD		-18.736	146.578
+The Oaks	NSW		-34.080	150.570
+Whyalla Playford	SA		-33.028	137.562
+Two Wells	SA		-34.593	138.514
+Gulgong	NSW		-32.363	149.532
+Millner	NT		-12.392	130.863
+Pearce	WA		-31.667	116.017
+Charmhaven	NSW		-33.227	151.503
+Stratford	VIC		-37.963	147.083
+Beaumont	SA		-34.949	138.662
+Woodside	SA		-34.954	138.879
+Castle Cove	NSW		-33.787	151.209
+Spence	ACT		-35.199	149.064
+North Hobart	TAS		-42.874	147.316
+Pearce	ACT		-35.362	149.083
+Turrella	NSW		-33.930	151.142
+Hannans	WA		-30.719	121.455
+Kin Kora	QLD		-23.877	151.247
+Forestdale	QLD		-27.663	153.004
+Jindalee	WA		-31.649	115.695
+Westbourne Park	SA		-34.972	138.595
+Point Lonsdale	VIC		-38.282	144.611
+Ottoway	SA		-34.848	138.536
+Glenside	SA		-34.943	138.634
+Grenfell	NSW		-33.895	148.164
+Clarence Park	SA		-34.964	138.581
+Park Ridge	QLD		-27.717	153.033
+Halekulani	NSW		-33.219	151.553
+Alfred Cove	WA		-32.033	115.813
+Forest Hill	NSW		-35.148	147.467
+Sutton	NSW		-35.167	149.250	GB
+Weetangera	ACT		-35.250	149.050
+Anglesea	VIC		-38.407	144.186
+Finley	NSW		-35.655	145.571
+York	WA		-31.888	116.768	GB
+Bensville	NSW		-33.498	151.381
+Bringelly	NSW		-33.933	150.733
+Henley Brook	WA		-31.814	115.988
+Onkaparinga Hills	SA		-35.135	138.567
+Leonay	NSW		-33.765	150.648
+Novar Gardens	SA		-34.966	138.533
+Willmot	NSW		-33.725	150.793
+Mollymook Beach	NSW		-35.330	150.472		Mollymook
+Austinmer	NSW		-34.305	150.933
+Gawler South	SA		-34.607	138.744
+South Brighton	SA		-35.028	138.528
+Lancefield	VIC		-37.277	144.736
+Longwarry	VIC		-38.113	145.768
+Tully	QLD		-17.933	145.923
+Beverley Park	NSW		-33.977	151.134
+Mannering Park	NSW		-33.158	151.535
+Cumberland Park	SA		-34.972	138.587
+Mount Nelson	TAS		-42.921	147.321
+East Ryde	NSW		-33.810	151.132
+Elizabeth Grove	SA		-34.735	138.669
+Glendalough	WA		-31.920	115.819
+Summerland Point	NSW		-33.141	151.566
+Waterways	VIC		-38.015	145.131
+Woodville North	SA		-34.866	138.542
+Aberdare	NSW		-32.841	151.382
+Curl Curl	NSW		-33.769	151.289
+Smithfield	SA		-34.683	138.683
+Warrimoo	NSW		-33.717	150.600
+Bellamack	NT		-12.517	130.984
+Gilston	QLD		-28.033	153.300
+Rankin Park	NSW		-32.925	151.680
+Wulagi	NT		-12.383	130.895
+Saint Leonards	VIC		-38.171	144.718
+Woodville Gardens	SA		-34.868	138.548
+Kensington Gardens	SA		-34.926	138.661
+Kahibah	NSW		-32.962	151.713
+Cremorne Point	NSW		-33.840	151.227
+Capel	WA		-33.558	115.563
+Yalyalup	WA		-33.675	115.414
+Murgon	QLD		-26.242	151.940
+Seacliff Park	SA		-35.041	138.531
+Dodges Ferry	TAS		-42.853	147.623
+Muirhead	NT		-12.359	130.894
+Empire Bay	NSW		-33.494	151.363
+Norville	QLD		-24.893	152.341
+Tin Can Bay	QLD		-25.919	153.003
+Wyee	NSW		-33.183	151.488
+Holloways Beach	QLD		-16.842	145.739
+Mount Ommaney	QLD		-27.546	152.932
+Cartwright	NSW		-33.925	150.890
+East Ipswich	QLD		-27.606	152.772
+Kenmore Hills	QLD		-27.504	152.932
+Lutana	TAS		-42.835	147.312
+Warracknabeal	VIC		-36.253	142.393
+Hay	NSW		-34.509	144.843
+Yandina	QLD		-26.562	152.956
+Alice River	QLD		-19.334	146.614
+Chain Valley Bay	NSW		-33.172	151.571
+Birmingham Gardens	NSW		-32.894	151.690
+Burnside	QLD		-26.633	152.941
+Davistown	NSW		-33.486	151.362
+Chifley	ACT		-35.353	149.077
+Kuluin	QLD		-26.658	153.056
+Acton	ACT		-35.278	149.118
+Jewells	NSW		-33.014	151.683
+Holmview	QLD		-27.716	153.170
+Mount Stuart	TAS		-42.872	147.302
+Hemmant	QLD		-27.448	153.132
+Cohuna	VIC		-35.807	144.219
+Craigburn Farm	SA		-35.040	138.605
+South Kempsey	NSW		-31.123	152.833
+New Gisborne	VIC		-37.461	144.599
+Holtze	NT		-12.448	131.006
+Medina	WA		-32.234	115.799
+Rutherglen	VIC		-36.054	146.462
+Waggrakine	WA		-28.719	114.639
+Portland	NSW		-33.357	149.981	US
+Maningrida	NT		-12.048	134.229
+Vasse	WA		-33.693	115.268
+Piccadilly	WA		-30.743	121.464
+Huntly	VIC		-36.665	144.334
+Stoneville	WA		-31.878	116.171
+Launching Place	VIC		-37.781	145.568
+North Coogee	WA		-32.095	115.760
+Plenty	VIC		-37.667	145.117
+Seville	VIC		-37.798	145.488
+Peakhurst Heights	NSW		-33.977	151.056
+Baranduda	VIC		-36.191	146.954
+Aranda	ACT		-35.258	149.080
+Vincent	QLD		-19.283	146.765
+Anula	NT		-12.391	130.890
+Mulwala	NSW		-35.985	146.005
+Park Grove	TAS		-41.055	145.882
+Scottsdale	TAS		-41.158	147.517	US
+Centennial Park	NSW		-33.898	151.234
+Dudley	NSW		-32.994	151.722	GB
+Milton	QLD		-27.470	153.003	CA
+Bardwell Valley	NSW		-33.933	151.137
+Millbridge	WA		-33.306	115.735
+Chambers Flat	QLD		-27.748	153.078
+Belgian Gardens	QLD		-19.245	146.795
+Rossmore	NSW		-33.940	150.773
+Underdale	SA		-34.918	138.547
+Catalina	NSW		-35.730	150.185
+Panorama	SA		-34.991	138.599
+Clarence Gardens	SA		-34.975	138.580
+Moonta Bay	SA		-34.050	137.567
+Sydney Olympic Park	NSW		-33.850	151.068
+Telarah	NSW		-32.729	151.535
+Mornington	TAS		-42.863	147.398
+Abermain	NSW		-32.807	151.428
+Emerald Beach	NSW		-30.164	153.182
+Marden	SA		-34.896	138.638
+Tara	QLD		-27.276	150.457
+Lovely Banks	VIC		-38.067	144.333
+Quarry Hill	VIC		-36.776	144.280
+The Gap	NT		-23.713	133.874
+Willunga	SA		-35.271	138.554
+Serpentine	WA		-32.361	115.977
+Isaacs	ACT		-35.369	149.116
+Waterford	WA		-32.016	115.887
+Canowindra	NSW		-33.562	148.664
+Felixstow	SA		-34.889	138.647
+Emu Park	QLD		-23.257	150.827
+Regency Downs	QLD		-27.534	152.440
+McMahons Point	NSW		-33.845	151.203
+Edmondson Park	NSW		-33.957	150.861
+Kemps Creek	NSW		-33.881	150.788
+Payneham	SA		-34.897	138.641
+Lyons	NT		-12.359	130.889
+Evanston	SA		-34.617	138.734
+Yulara	NT		-25.241	130.989
+Hadspen	TAS		-41.501	147.074
+Liberty Grove	NSW		-33.841	151.084
+Innes Park	QLD		-24.868	152.480
+Rosenthal Heights	QLD		-28.240	152.013
+Kurnell	NSW		-34.011	151.205
+Parkerville	WA		-31.875	116.138
+Eglinton	NSW		-33.377	149.547
+Emerton	NSW		-33.744	150.806
+Marmion	WA		-31.842	115.757
+Vale Park	SA		-34.886	138.627
+Sandy Beach	NSW		-30.147	153.192
+West Wallsend	NSW		-32.900	151.583
+Moura	QLD		-24.572	149.967
+Goolwa	SA		-35.502	138.782
+Burrum Heads	QLD		-25.185	152.613
+Hotham Heights	VIC		-36.993	147.152
+Kirkwood	QLD		-23.903	151.235
+Coniston	NSW		-34.450	150.883
+Gelorup	WA		-33.424	115.641
+Bardwell Park	NSW		-33.935	151.126
+Golden Point	VIC		-37.575	143.869
+Jacana	VIC		-37.688	144.911
+Freeling	SA		-34.454	138.809
+Nyngan	NSW		-31.564	147.194
+Coldstream	VIC		-37.725	145.378
+Denistone East	NSW		-33.796	151.097
+Highgate	WA		-31.940	115.870
+Estella	NSW		-35.073	147.357
+Blairgowrie	VIC		-38.361	144.780
+Eumundi	QLD		-26.477	152.951
+North Brighton	SA		-35.003	138.522
+East Kurrajong	NSW		-33.505	150.794
+Glenelg South	SA		-34.990	138.514
+Terang	VIC		-38.241	142.921
+Sapphire Beach	NSW		-30.226	153.136
+Austins Ferry	TAS		-42.767	147.250
+Jindera	NSW		-35.955	146.889
+Tuross Head	NSW		-36.053	150.133
+Galiwinku	NT		-12.028	135.565
+Balnarring	VIC		-38.367	145.133
+Cheltenham	SA		-34.868	138.523	GB
+Cringila	NSW		-34.471	150.868
+Chuwar	QLD		-27.566	152.778
+Lobethal	SA		-34.905	138.875
+Meringandan West	QLD		-27.416	151.887
+Milsons Point	NSW		-33.846	151.212
+Bonnet Bay	NSW		-34.010	151.053
+Melrose Park	SA		-34.983	138.575
+Pacific Paradise	QLD		-26.618	153.078
+Caravonica	QLD		-16.871	145.681
+Cheltenham	NSW		-33.759	151.072	GB
+Charters Towers City	QLD		-20.078	146.263
+Orbost	VIC		-37.696	148.457
+Sunset	QLD		-20.710	139.508
+Newstead	QLD		-27.453	153.042
+Taranganba	QLD		-23.144	150.751
+Virginia	QLD		-27.383	153.067	ZA
+Crows Nest	QLD		-27.260	152.052
+Bungalow	QLD		-16.939	145.756
+Larapinta	NT		-23.693	133.831
+Kyogle	NSW		-28.623	152.997
+Nhill	VIC		-36.333	141.650
+Birtinya	QLD		-26.743	153.119
+Seven Hills	QLD		-27.483	153.075
+Torrens	ACT		-35.372	149.088
+Battery Point	TAS		-42.890	147.333
+Salisbury Park	SA		-34.762	138.670
+Woronora	NSW		-34.024	151.039
+Pioneer	QLD		-20.720	139.508
+Toogoom	QLD		-25.256	152.690
+Hayborough	SA		-35.531	138.650
+Dayboro	QLD		-27.196	152.823
+Callala Bay	NSW		-34.997	150.723
+Coolamon	NSW		-34.816	147.196
+North Avoca	NSW		-33.456	151.435
+Risdon Park South	SA		-33.211	137.995
+Marrara	NT		-12.400	130.893
+Mount Pleasant	VIC		-37.583	143.867
+Laverton	WA		-28.625	122.399
+Berkshire Park	NSW		-33.673	150.775
+Mirboo North	VIC		-38.401	146.161
+Brookwater	QLD		-27.661	152.897
+Usher	WA		-33.380	115.629
+Stirling	ACT		-35.350	149.049
+Travancore	VIC		-37.781	144.935
+Llanarth	NSW		-33.397	149.551
+Baxter	VIC		-38.200	145.150
+Walgett	NSW		-30.025	148.116
+North Brighton	VIC		-37.907	145.005
+Wagaman	NT		-12.381	130.885
+Black Hill	VIC		-37.550	143.867
+Magnetic Island	QLD		-19.155	146.849
+Ravenswood	WA		-32.582	115.832
+Coober Pedy	SA		-29.014	134.755
+Hawthorn	SA		-34.974	138.607
+Lismore Heights	NSW		-28.801	153.300
+Kalinga	QLD		-27.410	153.051
+Sadadeen	NT		-23.704	133.900
+Alawa	NT		-12.380	130.873
+Kootingal	NSW		-31.059	151.054
+Montrose	TAS		-42.829	147.247
+Athol Park	SA		-34.856	138.543
+Ceduna	SA		-32.127	133.673
+Nowra Hill	NSW		-34.928	150.572
+Camden Haven	NSW		-31.645	152.795
+Marino	SA		-35.045	138.512	RU
+Virginia	NT		-12.519	131.028	ZA
+Millswood	SA		-34.955	138.589
+Mossman	QLD		-16.463	145.371
+East Launceston	TAS		-41.438	147.151
+Gumdale	QLD		-27.492	153.153
+Tingira Heights	NSW		-32.997	151.670
+Willow Vale	QLD		-27.845	153.263
+Lower Mitcham	SA		-34.977	138.605
+Dicky Beach	QLD		-26.784	153.138
+Wee Waa	NSW		-30.227	149.440
+Yarram	VIC		-38.565	146.676
+Townview	QLD		-20.733	139.505
+Karawara	WA		-32.009	115.881
+Nailsworth	SA		-34.884	138.606
+Princes Hill	VIC		-37.782	144.967
+Gowrie Junction	QLD		-27.483	151.883		Gowrie
+Mackenzie	QLD		-27.544	153.121
+Lammermoor	QLD		-23.161	150.761
+Port Elliot	SA		-35.530	138.679
+Bowenfels	NSW		-33.483	150.134
+Littlehampton	SA		-35.042	138.864
+Longueville	NSW		-33.833	151.165
+Eumemmerring	VIC		-37.998	145.248
+Bolton Point	NSW		-33.002	151.610
+Angaston	SA		-34.501	139.046
+Telina	QLD		-23.888	151.254
+Cundletown	NSW		-31.894	152.521
+One Mile	QLD		-27.629	152.738
+The Rocks	NSW		-33.859	151.208
+Maitland city centre	NSW		-32.733	151.553
+Tarrawanna	NSW		-34.382	150.888
+Lower Chittering	WA		-31.583	116.117
+Carnes Hill	NSW		-33.938	150.849
+Spalding	WA		-28.735	114.637
+St Helens	TAS		-41.320	148.239	GB
+Pegs Creek	WA		-20.738	116.833
+Johnston	NT		-12.488	131.012
+North Boambee Valley	NSW		-30.313	153.069
+Tecoma	VIC		-37.903	145.345
+Brunswick Heads	NSW		-28.540	153.546		Brunswick
+Kogarah Bay	NSW		-33.980	151.121
+Balaklava	SA		-34.145	138.411
+Cooroibah	QLD		-26.363	152.986
+Cobbitty	NSW		-34.016	150.679
+Miles	QLD		-26.658	150.188
+Bourke	NSW		-30.090	145.936
+Gayndah	QLD		-25.625	151.611
+Lamington	WA		-30.734	121.462
+Orana	WA		-34.996	117.859
+Heddon Greta	NSW		-32.802	151.513
+Brentwood	WA		-32.043	115.852
+East Bendigo	VIC		-36.742	144.319
+Glen Osmond	SA		-34.960	138.649
+Koroit	VIC		-38.292	142.367
+Sturt	SA		-35.023	138.555
+Aberdeen	NSW		-32.166	150.890	GB
+Acton Park	TAS		-42.879	147.485
+Dundowran Beach	QLD		-25.269	152.762
+Freshwater	QLD		-16.883	145.717
+Shorewell Park	TAS		-41.070	145.877
+Springdale Heights	NSW		-36.031	146.948
+Cedar Grove	QLD		-27.867	152.983
+Jubilee Pocket	QLD		-20.288	148.729
+Bellbird	NSW		-32.860	151.319
+Nakara	NT		-12.371	130.877
+Dutton Park	QLD		-27.497	153.028
+Crafers West	SA		-34.991	138.682
+Glenunga	SA		-34.950	138.638
+Malanda	QLD		-17.352	145.595
+Banjup	WA		-32.142	115.887
+Wyongah	NSW		-33.275	151.489
+Cambridge Gardens	NSW		-33.738	150.721
+Bellfield	VIC		-37.753	145.038
+Greenway	ACT		-35.418	149.067
+Windsor	NSW		-33.613	150.814	CA
+Guyra	NSW		-30.217	151.668
+Warburton	VIC		-37.754	145.690
+Buxton	NSW		-34.260	150.533
+Chigwell	TAS		-42.809	147.245
+Guildford	WA		-31.900	115.967
+Calista	WA		-32.241	115.798
+Moonee Beach	NSW		-30.206	153.153
+Mornington	QLD		-20.734	139.496
+Chittaway Bay	NSW		-33.328	151.430
+Bangalow	NSW		-28.686	153.522
+Denham Court	NSW		-33.983	150.846
+Dungog	NSW		-32.404	151.752
+North Wahroonga	NSW		-33.705	151.123
+Deebing Heights	QLD		-27.667	152.749
+Saint Leonards	TAS		-41.457	147.200
+Goolwa Beach	SA		-35.517	138.767
+Macedon	VIC		-37.420	144.562
+South Bowenfels	NSW		-33.517	150.117
+Linden Park	SA		-34.943	138.647
+Iluka	NSW		-29.401	153.351
+Glenning Valley	NSW		-33.354	151.426
+Lyndoch	SA		-34.601	138.891
+Wondai	QLD		-26.318	151.872
+Fraser	ACT		-35.192	149.045
+Moil	NT		-12.389	130.881
+Freemans Reach	NSW		-33.558	150.796
+Branxton	NSW		-32.655	151.351
+Shoal Bay	NSW		-32.722	152.175
+Gol Gol	NSW		-34.179	142.221
+Kingston Beach	TAS		-42.980	147.319
+Desert Springs	NT		-23.716	133.888
+Soldiers Hill	QLD		-20.705	139.490
+Coppabella	QLD		-21.947	148.300
+Heyfield	VIC		-37.981	146.786
+Clarence Town	NSW		-32.584	151.778
+Reynella East	SA		-35.092	138.557
+Wallerawang	NSW		-33.411	150.065
+Wandana Heights	VIC		-38.176	144.304
+Westbury	TAS		-41.529	146.839
+Woorim	QLD		-27.069	153.204
+South Kingsville	VIC		-37.830	144.871
+Oakville	NSW		-33.616	150.880	CA
+Colebee	NSW		-33.728	150.847
+Ascot	VIC		-36.700	144.333
+Mount Morgan	QLD		-23.645	150.389
+Barton	ACT		-35.305	149.141
+Wadeye	NT		-14.238	129.522
+Warabrook	NSW		-32.889	151.715
+Grasmere	NSW		-34.054	150.666
+Dalmeny	NSW		-36.166	150.129
+The Gemfields	QLD		-23.530	147.797
+Kingscote	SA		-35.656	137.639
+Myaree	WA		-32.040	115.818
+Cabarita	NSW		-33.847	151.116
+Bilinga	QLD		-28.167	153.517
+Mount Richon	WA		-32.173	116.021
+Phillip	NSW		-31.133	150.850
+Mayfield West	NSW		-32.892	151.727
+Crafers	SA		-34.989	138.716
+Winchelsea	VIC		-38.245	143.983
+Wattleglen	VIC		-37.667	145.183
+Glynde	SA		-34.896	138.653
+McCracken	SA		-35.536	138.631
+Port Sorell	TAS		-41.167	146.553
+Osborne	SA		-34.798	138.498
+Black Forest	SA		-34.960	138.577
+Curra	QLD		-26.067	152.583
+Largs	NSW		-32.700	151.600
+Georgetown	NSW		-32.908	151.731	GY
+Yeerongpilly	QLD		-27.531	153.009
+Kilcoy	QLD		-26.943	152.565
+Seacliff	SA		-35.035	138.523
+Seaholme	VIC		-37.864	144.845
+Woodford	NSW		-33.733	150.483
+Nagambie	VIC		-36.785	145.154
+Tongala	VIC		-36.255	144.956
+Balmain East	NSW		-33.857	151.193
+Garden Suburb	NSW		-32.944	151.681
+Orchard Hills	NSW		-33.782	150.711
+Newington	VIC		-37.558	143.825
+Glenalta	SA		-35.008	138.626
+Carrington	NSW		-32.915	151.764
+Gladstone Central	QLD		-23.843	151.249
+Bahrs Scrub	QLD		-27.733	153.167
+Bunya	QLD		-27.369	152.943
+Gleneagle	QLD		-27.933	152.983
+Samson	WA		-32.070	115.798
+Queenstown	SA		-34.861	138.510	ZA
+Currumbin Valley	QLD		-28.208	153.394
+Wanguri	NT		-12.371	130.888
+Bundeena	NSW		-34.084	151.150
+Blackwall	NSW		-33.503	151.328
+Somers	VIC		-38.381	145.159
+Whyalla Jenkins	SA		-33.022	137.513
+Busselton city centre	WA		-33.651	115.349
+Mulgoa	NSW		-33.838	150.650
+The Hill	NSW		-32.931	151.778
+East Innisfail	QLD		-17.533	146.035
+Gailes	QLD		-27.611	152.913
+Hazelwood Park	SA		-34.939	138.659
+Point Frederick	NSW		-33.440	151.343
+Malua Bay	NSW		-35.794	150.228
+South Nowra	NSW		-34.903	150.598
+Dennington	VIC		-38.355	142.434
+Shorncliffe	QLD		-27.328	153.082
+Jacobs Well	QLD		-27.780	153.362
+Allenby Gardens	SA		-34.898	138.554
+Floraville	NSW		-33.011	151.665
+Healy	QLD		-20.746	139.500
+Rathmines	NSW		-33.038	151.584
+Sandford	TAS		-42.933	147.500
+Evanston Gardens	SA		-34.623	138.722
+Mitcham	SA		-34.979	138.622
+Brooklyn	VIC		-37.816	144.841	US
+Nathalia	VIC		-36.058	145.204
+Rosslea	QLD		-19.299	146.798
+Forrest	ACT		-35.315	149.129
+Blacksmiths	NSW		-33.072	151.655
+Churchill	QLD		-27.642	152.750
+Huntingdale	VIC		-37.908	145.108
+Kingsthorpe	QLD		-27.476	151.814
+Withcott	QLD		-27.554	152.024
+Horsley Park	NSW		-33.843	150.849
+South Lismore	NSW		-28.816	153.256
+Moora	WA		-30.640	116.004
+Islington	NSW		-32.914	151.747	GB
+Marleston	SA		-34.948	138.560
+O'Sullivan Beach	SA		-35.119	138.473
+Denman	NSW		-32.388	150.689
+Redbank	QLD		-27.600	152.867
+Mount Crosby	QLD		-27.539	152.806
+Rangeway	WA		-28.787	114.631
+Oakdale	NSW		-34.079	150.513
+Barooga	NSW		-35.906	145.696
+East Branxton	NSW		-32.654	151.366
+Katherine South	NT		-14.468	132.258
+Virginia	SA		-34.666	138.560	ZA
+Batehaven	NSW		-35.738	150.198
+Queenstown	TAS		-42.081	145.556	ZA
+Robertson	NSW		-34.587	150.591
+Kiara	WA		-31.882	115.939
+Mitchell	NSW		-33.427	149.557
+Cowaramup	WA		-33.850	115.104
+Tumbarumba	NSW		-35.778	148.012
+Coombs	ACT		-35.316	149.039
+Hillman	WA		-32.283	115.764
+Millars Well	WA		-20.742	116.817
+Alberton	SA		-34.859	138.521	ZA
+Upper Burnie	TAS		-41.071	145.900
+Yea	VIC		-37.211	145.428
+Wayville	SA		-34.945	138.591
+Werribee South	VIC		-37.947	144.717
+Jingili	NT		-12.389	130.873
+Marks Point	NSW		-33.056	151.650
+Miandetta	TAS		-41.196	146.353
+Chidlow	WA		-31.861	116.272
+Fitzroy Crossing	WA		-18.197	125.567		Fitzroy
+West Rockhampton	QLD		-23.379	150.482
+Wattle Park	SA		-34.925	138.675
+Wyreema	QLD		-27.656	151.855
+Craignish	QLD		-25.283	152.724
+Herbert	NT		-12.534	131.162
+Luddenham	NSW		-33.879	150.689
+Willoughby East	NSW		-33.798	151.205
+Jurien Bay	WA		-30.306	115.038		Jurien
+Olinda	VIC		-37.850	145.367	BR
+Cobden	VIC		-38.329	143.075
+Buccan	QLD		-27.750	153.133
+Yackandandah	VIC		-36.314	146.840
+Merriwa	NSW		-32.139	150.356
+Lower King	WA		-34.958	117.938
+Corindi Beach	NSW		-30.017	153.186
+Kambalda West	WA		-31.202	121.631
+Netley	SA		-34.949	138.550
+Ludmilla	NT		-12.420	130.855
+College Grove	WA		-33.376	115.659
+Foster	VIC		-38.653	146.201
+North Haven	NSW		-31.637	152.814
+Paraburdoo	WA		-23.204	117.670
+Garfield	VIC		-38.090	145.675
+Halls Creek	WA		-18.225	127.666
+Park Ridge South	QLD		-27.727	153.033
+Woodville Park	SA		-34.887	138.546
+Highvale	QLD		-27.372	152.802
+Clunes	VIC		-37.295	143.786
+Casuarina	WA		-32.241	115.870
+Nichols Point	VIC		-34.210	142.211
+Campbells Creek	VIC		-37.087	144.202
+Tooradin	VIC		-38.215	145.383
+Raworth	NSW		-32.733	151.617
+Esk	QLD		-27.239	152.422
+Shearwater	TAS		-41.157	146.532
+Gundagai	NSW		-35.064	148.104
+Invermay Park	VIC		-37.531	143.858
+Keilor Lodge	VIC		-37.700	144.803
+St Clair	SA		-34.871	138.535
+Taren Point	NSW		-34.019	151.118
+Kooralbyn	QLD		-28.080	152.840
+Barnsley	NSW		-32.933	151.583
+Kensington Grove	QLD		-27.533	152.472
+Tumby Bay	SA		-34.377	136.101		Tumby
+Teesdale	VIC		-38.033	144.050
+Mount Kuring-Gai	NSW		-33.642	151.129
+Wongaling Beach	QLD		-17.913	146.096
+Holbrook	NSW		-35.721	147.316
+Clontarf	NSW		-33.806	151.254
+Albert Park	SA		-34.872	138.520
+Tieri	QLD		-23.038	148.345
+Clemton Park	NSW		-33.926	151.104
+Chinderah	NSW		-28.255	153.537
+Springvale	NSW		-35.167	147.331
+Murray	QLD		-19.318	146.795
+Wamboin	NSW		-35.251	149.333
+Renown Park	SA		-34.892	138.577
+Dimboola	VIC		-36.456	142.033
+Granton	TAS		-42.751	147.228
+Cossack	NT		-14.456	132.175
+Bellevue	WA		-31.901	116.028	US
+Sheldon	QLD		-27.584	153.200
+Millgrove	VIC		-37.755	145.653
+Heywood	VIC		-38.133	141.629
+Maldon	VIC		-36.996	144.068
+Tathra	NSW		-36.731	149.983
+Nelly Bay	QLD		-19.158	146.850
+Revesby Heights	NSW		-33.967	151.018
+Tailem Bend	SA		-35.252	139.455
+Balhannah	SA		-34.991	138.826
+Gulmarrad	NSW		-29.487	153.233
+Romaine	TAS		-41.099	145.894
+Coolbinia	WA		-31.915	115.849
+Tamarama	NSW		-33.898	151.271
+Voyager Point	NSW		-33.959	150.974
+Dulwich	SA		-34.937	138.627
+Avondale	NSW		-34.517	150.750
+Birkenhead	SA		-34.837	138.498	GB
+Drayton	QLD		-27.600	151.901
+Tighes Hill	NSW		-32.907	151.751
+Mira Mar	WA		-35.015	117.901
+Nyora	VIC		-38.334	145.672
+Mayfield East	NSW		-32.900	151.750
+Ramsgate Beach	NSW		-33.985	151.146
+Cape Woolamai	VIC		-38.543	145.344
+Crescent Head	NSW		-31.189	152.973
+Broulee	NSW		-35.855	150.174
+Primbee	NSW		-34.504	150.880
+Tranmere	TAS		-42.922	147.417
+Barcaldine	QLD		-23.554	145.285
+Oonoonba	QLD		-19.297	146.821
+Oxley	ACT		-35.410	149.079
+Tallebudgera Valley	QLD		-28.193	153.355
+Fingal Bay	NSW		-32.750	152.171
+Tarro	NSW		-32.800	151.667
+Catherine Field	NSW		-34.004	150.773
+Hyde Park	SA		-34.955	138.601
+Wallacia	NSW		-33.866	150.640
+Kilkenny	SA		-34.879	138.553
+Pine Mountain	QLD		-27.550	152.700
+Boambee	NSW		-30.340	153.068
+Port Willunga	SA		-35.262	138.464
+Boorowa	NSW		-34.437	148.716
+Girraween	NT		-12.525	131.096
+Turners Beach	TAS		-41.161	146.232
+Jilliby	NSW		-33.226	151.417
+Yarragon	VIC		-38.205	146.061
+Rosedale	VIC		-38.155	146.789
+Dolls Point	NSW		-33.993	151.145
+Milton	NSW		-35.316	150.436	CA
+Spreyton	TAS		-41.235	146.351
+Eglinton	WA		-31.587	115.689
+Childers	QLD		-25.237	152.279
+Dora Creek	NSW		-33.081	151.497
+Mount Keira	NSW		-34.397	150.853
+Llandilo	NSW		-33.713	150.746
+Selby	VIC		-37.917	145.383
+Cranbourne South	VIC		-38.135	145.240
+Jamestown	SA		-33.205	138.605
+Peppermint Grove	WA		-31.999	115.768
+Belgrave South	VIC		-37.933	145.333
+Yennora	NSW		-33.862	150.969
+Casterton	VIC		-37.585	141.403
+Coal Point	NSW		-33.042	151.612
+Cardwell	QLD		-18.267	146.028
+Braidwood	NSW		-35.441	149.800
+Bardia	NSW		-33.978	150.863
+Highgate	SA		-34.962	138.622
+Cooran	QLD		-26.337	152.822
+Payneham South	SA		-34.905	138.644
+Millers Point	NSW		-33.860	151.204
+Neerim South	VIC		-38.017	145.954
+Rocklea	QLD		-27.539	153.004
+Jamberoo	NSW		-34.647	150.775
+Thomson	VIC		-38.170	144.379
+Lake Gardens	VIC		-37.546	143.817
+Clapham	SA		-34.990	138.602
+Warialda	NSW		-29.544	150.575
+Newtown	QLD	Ipswich	-27.616	152.777
+Reid	ACT		-35.286	149.139
+Normanville	SA		-35.446	138.321
+Garden Island	WA		-32.243	115.695
+Roseville Chase	NSW		-33.779	151.197
+St Georges	SA		-34.952	138.648
+Bow Bowing	NSW		-34.017	150.840
+Tascott	NSW		-33.450	151.314
+Colo Vale	NSW		-34.401	150.486
+Teralba	NSW		-32.967	151.600
+Apollo Bay	VIC		-38.759	143.672
+Wy Yung	VIC		-37.800	147.583
+Yaroomba	QLD		-26.551	153.097
+Dynnyrne	TAS		-42.905	147.316
+Fennell Bay	NSW		-32.992	151.600
+Ross	NT		-23.744	133.904
+Mapleton	QLD		-26.624	152.868
+Beulah Park	SA		-34.918	138.645
+Devon Meadows	VIC		-38.167	145.300
+Wurrumiyanga	NT		-11.761	130.626
+Plainland	QLD		-27.567	152.417
+Mount Ousley	NSW		-34.402	150.888
+Cremorne	VIC		-37.832	144.994
+Broadmeadow	NSW		-32.924	151.728
+Chiltern	VIC		-36.150	146.608
+Wonthella	WA		-28.767	114.633
+Angle Park	SA		-34.860	138.558
+Caulfield East	VIC		-37.881	145.042
+Melrose Park	NSW		-33.815	151.072
+Rainbow Beach	QLD		-25.904	153.092
+Williamstown North	VIC		-37.855	144.883
+Bowen Mountain	NSW		-33.572	150.626
+Mount Duneed	VIC		-38.241	144.337
+Normanton	QLD		-17.672	141.077
+Badger Creek	VIC		-37.700	145.517
+Kleinton	QLD		-27.433	151.950
+Gaven	QLD		-27.957	153.335
+Nimbin	NSW		-28.595	153.223
+Millmerran	QLD		-27.879	151.271
+Leabrook	SA		-34.930	138.659
+Cambooya	QLD		-27.715	151.860
+Lang Lang	VIC		-38.266	145.562
+Yarrambat	VIC		-37.638	145.135
+Wareemba	NSW		-33.858	151.131
+Jabiru	NT		-12.670	132.836
+Rosemount	QLD		-26.630	153.000
+Walloon	QLD		-27.605	152.664
+Beaufort	VIC		-37.430	143.383
+Bermagui	NSW		-36.419	150.064
+Cygnet	TAS		-43.153	147.073
+Barham	NSW		-35.626	144.129
+South Bathurst	NSW		-33.438	149.572
+King Creek	NSW		-31.492	152.757
+Ripponlea	VIC		-37.878	144.995
+Diddillibah	QLD		-26.642	153.050
+Peterborough	SA		-32.972	138.841	GB
+Werris Creek	NSW		-31.349	150.649		Werris
+Callaghan	NSW		-32.892	151.705
+Grasmere	WA		-35.018	117.756
+Sorrento	VIC		-38.340	144.741
+Martin	WA		-32.075	116.045
+Gooburrum	QLD		-24.823	152.332
+Mundoolun	QLD		-27.899	153.071
+Hilbert	WA		-32.178	115.985
+West Hindmarsh	SA		-34.908	138.564
+Woodpark	NSW		-33.841	150.961
+Hatton Vale	QLD		-27.567	152.467
+Crystal Brook	SA		-33.353	138.210
+North Maclean	QLD		-27.768	153.016
+Mirani	QLD		-21.157	148.862
+Parkside	QLD		-20.738	139.489
+Farrar	NT		-12.480	130.998
+Russell Vale	NSW		-34.355	150.894
+Port Denison	WA		-29.274	114.921
+Basin View	NSW		-35.088	150.555
+Caddens	NSW		-33.774	150.729
+Cumbalum	NSW		-28.823	153.528
+Booral	QLD		-25.360	152.908
+McLaren Flat	SA		-35.217	138.583
+Tivoli	QLD		-27.593	152.768
+Yallourn North	VIC		-38.161	146.364
+Herne Hill	WA		-31.826	116.023
+Sheffield	TAS		-41.399	146.339	GB
+Yenda	NSW		-34.245	146.203
+Ferny Creek	VIC		-37.883	145.333
+River Heads	QLD		-25.416	152.913
+Black River	QLD		-19.225	146.618
+Kinglake	VIC		-37.533	145.340
+Wentworth	NSW		-34.107	141.913
+Bulahdelah	NSW		-32.407	152.212
+Jolimont	VIC		-37.817	144.985
+Allansford	VIC		-38.386	142.594
+Beverley	SA		-34.895	138.546
+Anstead	QLD		-27.538	152.862
+Richmond	TAS		-42.736	147.438	US
+Waverley	TAS		-41.436	147.186
+St Morris	SA		-34.911	138.654
+Chatswood West	NSW		-33.794	151.165
+Kurraba Point	NSW		-33.842	151.223
+Midvale	WA		-31.889	116.033
+Maroochy River	QLD		-26.578	153.019
+Donald	VIC		-36.369	142.981
+South Albury	NSW		-36.087	146.909
+Doomadgee	QLD		-17.944	138.827
+Maylands	SA		-34.911	138.637
+Solomontown	SA		-33.185	138.024
+Sunset Beach	WA		-28.719	114.623
+Dampier Peninsula	WA		-16.932	122.866
+Mount Saint Thomas	NSW		-34.443	150.872
+Beresford	WA		-28.758	114.620
+Woodgate	QLD		-25.108	152.563
+Ravenshoe	QLD		-17.609	145.484
+Palm Beach	NSW		-33.597	151.324
+Streaky Bay	SA		-32.796	134.209
+Hillston	NSW		-33.483	145.535
+Balranald	NSW		-34.636	143.561
+Jensen	QLD		-19.246	146.653
+Lake Cargelligo	NSW		-33.299	146.373
+Longford	VIC		-38.162	147.086
+Mayfield	TAS		-41.388	147.131
+Seacombe Heights	SA		-35.033	138.546
+Gilberton	SA		-34.901	138.613
+Kingston	SA		-34.233	140.350	JM
+Kurwongbah	QLD		-27.233	152.976
+Gagebrook	TAS		-42.748	147.270
+The Entrance North	NSW		-33.336	151.503
+Bridport	TAS		-41.000	147.392
+Bingara	NSW		-29.869	150.572
+Ethelton	SA		-34.849	138.491
+Northbridge	WA		-31.948	115.859
+Burrill Lake	NSW		-35.387	150.450
+Oakdowns	TAS		-42.902	147.456
+Wagin	WA		-33.309	117.343
+Soldiers Point	NSW		-32.711	152.070
+Inverleigh	VIC		-38.102	144.051
+Smythes Creek	VIC		-37.600	143.783
+Cardiff Heights	NSW		-32.936	151.672
+Tusmore	SA		-34.936	138.648
+Clifton	QLD		-27.934	151.907	US
+Culcairn	NSW		-35.667	147.038
+Kallista	VIC		-37.898	145.382
+Rosslyn Park	SA		-34.922	138.676
+Essendon West	VIC		-37.755	144.883
+Forest Glen	QLD		-26.689	153.005
+Drummond Cove	WA		-28.674	114.613
+Albany city centre	WA		-35.025	117.885
+Hazelwood North	VIC		-38.268	146.483
+Chandler	QLD		-27.514	153.149	US
+Maryville	NSW		-32.911	151.755
+Thebarton	SA		-34.915	138.572
+Old Noarlunga	SA		-35.182	138.501
+West Beach	WA		-33.875	121.890
+Carwoola	NSW		-35.378	149.321
+Firle	SA		-34.905	138.653
+Little Grove	WA		-35.068	117.872
+Beachlands	WA		-28.786	114.602
+Macarthur	ACT		-35.409	149.127
+Unley Park	SA		-34.964	138.608
+Stuart	QLD		-19.347	146.844
+Bilingurr	WA		-17.909	122.229
+Daglish	WA		-31.952	115.809
+Hyde Park	QLD		-19.277	146.797
+Black Mountain	QLD		-26.399	152.876
+Karuah	NSW		-32.654	151.960
+Mount Compass	SA		-35.347	138.620
+Oakhurst	QLD		-25.513	152.636
+Point Piper	NSW		-33.867	151.250
+Frederickton	NSW		-31.037	152.875
+Marong	VIC		-36.733	144.133
+West Lamington	WA		-30.747	121.452
+Cranley	QLD		-27.515	151.923
+Cowandilla	SA		-34.932	138.559
+Dongara	WA		-29.238	114.927
+Netherby	SA		-34.970	138.625
+West Nowra	NSW		-34.886	150.583
+Kilaben Bay	NSW		-33.024	151.592
+Lakelands	NSW		-32.962	151.650
+Metung	VIC		-37.892	147.853
+Morpeth	NSW		-32.733	151.633
+Merewether Heights	NSW		-32.947	151.736
+Penola	SA		-37.375	140.837
+Hampstead Gardens	SA		-34.874	138.629
+Eulomogo	NSW		-32.267	148.683
+Annangrove	NSW		-33.658	150.948
+Bombala	NSW		-36.912	149.237
+Table Top	NSW		-35.967	147.000
+Mount Pleasant	NSW		-33.463	151.357	US
+Rodd Point	NSW		-33.867	151.140
+Blackall	QLD		-24.423	145.463
+Camp Mountain	QLD		-27.400	152.883
+Toodyay	WA		-31.550	116.467
+West Gosford	NSW		-33.426	151.317
+Roebuck	WA		-18.171	122.501
+Augusta	WA		-34.316	115.159
+Barraba	NSW		-30.385	150.609
+Long Beach	NSW		-35.701	150.215	US
+Wallington	VIC		-38.226	144.512
+Collinsville	QLD		-20.552	147.844
+Argenton	NSW		-32.935	151.631
+Macquarie Links	NSW		-33.985	150.870
+Silver Sands	WA		-32.509	115.736
+Lilli Pilli	NSW		-34.068	151.116
+Stanwell Park	NSW		-34.226	150.986
+Yungaburra	QLD		-17.271	145.583
+Sadliers Crossing	QLD		-27.613	152.746
+Little River	VIC		-37.967	144.500
+Arcadia	NSW		-33.617	151.033
+Evandale	SA		-34.906	138.635
+Karnup	WA		-32.419	115.793
+Rose Park	SA		-34.930	138.628
+Buronga	NSW		-34.171	142.173
+Peachester	QLD		-26.846	152.884
+Mount Pleasant	NSW	Wollongong	-34.395	150.867	US
+Warren	NSW		-31.702	147.834	US
+Collinswood	SA		-34.887	138.612
+Forestville	SA		-34.949	138.578
+Utakarra	WA		-28.783	114.650
+Douglas Park	NSW		-34.185	150.714
+Hodgson Vale	QLD		-27.665	151.933
+Jolimont	WA		-31.946	115.809
+Mundubbera	QLD		-25.593	151.302
+Macclesfield	SA		-35.172	138.836
+Berridale	NSW		-36.367	148.828
+Meadows	SA		-35.180	138.762
+Hindmarsh Island	SA		-35.510	138.868		Hindmarsh
+Innisfail Estate	QLD		-17.518	146.045
+Surfside	NSW		-35.695	150.199
+Tarcoola Beach	WA		-28.810	114.622
+Alligator Creek	QLD		-19.392	146.938
+Bagdad	TAS		-42.630	147.223
+Coes Creek	QLD		-26.647	152.949
+Bokarina	QLD		-26.738	153.130
+South Maclean	QLD		-27.792	153.016
+Arcadia vale	NSW		-33.061	151.584
+Junction Hill	NSW		-29.641	152.925
+Valla Beach	NSW		-30.593	153.011		Valla
+Leinster	WA		-27.920	120.697
+Mortlake	VIC		-38.081	142.808
+Yatala	QLD		-27.717	153.217
+Howard	QLD		-25.319	152.560
+Seven Mile Beach	TAS		-42.859	147.505
+Belgrave Heights	VIC		-37.926	145.344
+Girards Hill	NSW		-28.817	153.278
+Berrinba	QLD		-27.659	153.079
+Bluff Point	WA		-28.737	114.623
+Wandong	VIC		-37.372	145.032
+Kurrajong Heights	NSW		-33.528	150.629		Kurrajong
+Waterview Heights	NSW		-29.698	152.839
+Holmesville	NSW		-32.917	151.583
+Lake Macdonald	QLD		-26.385	152.932
+Silvan	VIC		-37.817	145.417
+East Kempsey	NSW		-31.082	152.853
+Keith	SA		-36.099	140.353
+Moolap	VIC		-38.183	144.433
+Kent Town	SA		-34.922	138.620
+Rushworth	VIC		-36.587	145.018
+Airlie Beach	QLD		-20.268	148.715
+Puckapunyal	VIC		-36.995	145.040
+Benaraby	QLD		-24.004	151.334
+Chewton	VIC		-37.081	144.257
+Pokolbin	NSW		-32.800	151.283
+Babinda	QLD		-17.344	145.923
+Booker Bay	NSW		-33.513	151.346
+Kingston South East	SA		-36.831	139.852		Kingston
+Wundowie	WA		-31.762	116.380
+Lorn	NSW		-32.727	151.572
+Mount Macedon	VIC		-37.400	144.584
+Sharon	QLD		-24.876	152.270
+Evandale	TAS		-41.569	147.253
+Manningham	SA		-34.878	138.622
+Quindalup	WA		-33.636	115.149
+Kandos	NSW		-32.858	149.968
+Toogoolawah	QLD		-27.087	152.376
+Hawks Nest	NSW		-32.668	152.178
+Middle Cove	NSW		-33.793	151.212
+Ashfield	WA		-31.917	115.938
+Coraki	NSW		-28.993	153.284
+Coral Cove	QLD		-24.883	152.483
+Bywong	NSW		-35.165	149.329
+San Remo	VIC		-38.525	145.376
+Aurukun	QLD		-13.356	141.727
+Woorree	WA		-28.767	114.658
+Tanawha	QLD		-26.720	153.030
+Shelly Beach	NSW		-33.370	151.485
+Holroyd	NSW		-33.831	150.997
+Milingimbi	NT		-12.102	134.919
+Queenton	QLD		-20.075	146.282
+Woodend	QLD		-27.606	152.753
+Hmas Cerberus	VIC		-38.365	145.200
+Cherbourg	QLD		-26.292	151.952
+Coleambally	NSW		-34.804	145.880
+North Lake	WA		-32.082	115.836
+Karumba	QLD		-17.487	140.843
+Cotswold Hills	QLD		-27.522	151.895
+Brinkin	NT		-12.371	130.868
+Clarendon Vale	TAS		-42.890	147.444
+Mission Beach	QLD		-17.869	146.104
+Lockyer	WA		-35.006	117.859
+Corryong	VIC		-36.197	147.903
+Batlow	NSW		-35.520	148.147
+Leonora	WA		-28.885	121.331
+Willowbank	QLD		-27.682	152.674
+Boggabri	NSW		-30.710	150.041
+Hay Point	QLD		-21.296	149.274
+Geeveston	TAS		-43.163	146.925
+Booragul	NSW		-32.975	151.610
+Carss Park	NSW		-33.987	151.117
+Beaconsfield	TAS		-41.202	146.817
+Canungra	QLD		-28.017	153.165
+Hughenden	QLD		-20.844	144.200
+Blind Bight	VIC		-38.214	145.338
+Cowell	SA		-33.682	136.921
+Dunedoo	NSW		-32.016	149.387
+Wongawallan	QLD		-27.876	153.229
+Kapooka	NSW		-35.157	147.284
+Macmasters Beach	NSW		-33.497	151.422
+Ranelagh	TAS		-43.010	147.038
+Tuggerawong	NSW		-33.280	151.480
+Innisfail	QLD		-17.522	146.031
+Queenscliff	VIC		-38.268	144.662
+Haven	VIC		-36.761	142.194
+Winton	QLD		-22.382	143.042
+Bamaga	QLD		-10.892	142.389
+Renmark West	SA		-34.165	140.710
+Sandringham	NSW		-33.994	151.139
+St George Ranges	WA		-18.982	125.009
+Orangeville	NSW		-34.031	150.602
+Yoogali	NSW		-34.299	146.084
+Cunnamulla	QLD		-28.068	145.684
+Kojonup	WA		-33.831	117.159
+Narrawallee	NSW		-35.312	150.464
+Berrigan	NSW		-35.659	145.811
+Alton Downs	QLD		-23.300	150.350
+Coledale	NSW		-34.291	150.945
+Coolah	NSW		-31.828	149.716
+Daceyville	NSW		-33.929	151.226
+Watermans Bay	WA		-31.849	115.756
+East Bairnsdale	VIC		-37.834	147.655
+Hanwood	NSW		-34.331	146.041
+Lucknow	VIC		-37.817	147.650	IN
+Sun Valley	QLD		-23.875	151.258
+Sunshine Bay	NSW		-35.745	150.208
+Abbey	WA		-33.664	115.256
+Grose Vale	NSW		-33.583	150.674
+Monto	QLD		-24.865	151.122
+Moorak	SA		-37.864	140.743
+Berrimah	NT		-12.435	130.926
+Skennars Head	NSW		-28.829	153.602
+Cambridge	TAS		-42.833	147.450	GB
+Warragamba	NSW		-33.892	150.605
+Maitland	SA		-34.374	137.673	AU
+Trinity Gardens	SA		-34.914	138.641
+Canada Bay	NSW		-33.865	151.114
+Nabiac	NSW		-32.098	152.376
+Mount Dandenong	VIC		-37.833	145.367
+Port Broughton	SA		-33.601	137.936
+Minden	QLD		-27.560	152.545	DE
+Aldavilla	NSW		-31.082	152.768
+Blackstone Heights	TAS		-41.460	147.084
+Elliott Heads	QLD		-24.916	152.490
+Henty	NSW		-35.521	147.034
+Maraylya	NSW		-33.592	150.920
+Wulkuraka	QLD		-27.614	152.722
+Cockburn Central	WA		-32.121	115.848
+Millthorpe	NSW		-33.446	149.185
+Coominya	QLD		-27.390	152.501
+The Rock	NSW		-35.273	147.114
+Valley Heights	NSW		-33.700	150.583
+Binningup	WA		-33.148	115.695
+Montello	TAS		-41.058	145.896
+Millstream	QLD		-17.653	145.414
+Snug	TAS		-43.067	147.255
+Waterloo Corner	SA		-34.717	138.583
+Kalimna	VIC		-37.870	147.967
+Mundijong	WA		-32.292	115.986
+Witta	QLD		-26.700	152.817
+Bullaburra	NSW		-33.729	150.418
+Salisbury Plain	SA		-34.773	138.663
+Smiths Lake	NSW		-32.380	152.503
+Allora	QLD		-28.035	151.981
+Port Adelaide	SA		-34.846	138.503
+Lorne	VIC		-38.540	143.976
+Vineyard	NSW		-33.650	150.853
+Saint Andrews	VIC		-37.602	145.272
+Tennyson Point	NSW		-33.832	151.117
+Strathalbyn	WA		-28.752	114.646
+Glenview	QLD		-26.767	153.017
+Langwarrin South	VIC		-38.189	145.194
+Alyangula	NT		-13.854	136.421
+D’Aguilar	QLD		-26.983	152.800
+Quorn	SA		-32.347	138.042
+Medindie	SA		-34.896	138.605
+Sefton Park	SA		-34.874	138.603
+Mount Lewis	NSW		-33.917	151.048
+Mount Vernon	NSW		-33.860	150.810	US
+Ouyen	VIC		-35.071	142.320
+Kalorama	VIC		-37.817	145.367
+Beauty Point	TAS		-41.162	146.821
+Carbrook	QLD		-27.683	153.250
+Nathan	QLD		-27.559	153.062
+Windsor Downs	NSW		-33.659	150.811
+Mitchell	QLD		-26.485	147.974
+Royston Park	SA		-34.898	138.631
+Stonyfell	SA		-34.934	138.677
+Greenwell Point	NSW		-34.908	150.731
+Haddon	VIC		-37.600	143.717
+Raglan	NSW		-33.417	149.667
+Darling Downs	WA		-32.194	115.992
+Dampier	WA		-20.663	116.713
+Mount Nathan	QLD		-27.964	153.272
+Jarrahdale	WA		-32.336	116.060
+Avoca	VIC		-37.090	143.474
+Bar Beach	NSW		-32.941	151.765
+Eden Park	VIC		-37.483	145.083
+Boyanup	WA		-33.483	115.728
+Erindale	SA		-34.928	138.663
+Marulan	NSW		-34.708	150.010
+Trangie	NSW		-32.031	147.983
+Mission River	QLD		-12.595	141.958
+Darlington Point	NSW		-34.569	145.999
+Timboon	VIC		-38.484	142.980
+Kambalda East	WA		-31.206	121.670
+Onslow	WA		-21.638	115.112
+Bindoon	WA		-31.387	116.097
+Cambewarra Village	NSW		-34.823	150.559		Cambewarra
+Ravenhall	VIC		-37.766	144.751
+Ngukurr	NT		-14.731	134.731
+Nulsen	WA		-33.857	121.875
+Boddington	WA		-32.801	116.475
+Woodbridge	WA		-31.887	115.992
+Brewarrina	NSW		-29.961	146.860
+Ardrossan	SA		-34.422	137.919
+Canton Beach	NSW		-33.274	151.546
+Dorrigo	NSW		-30.341	152.714
+Burra	SA		-33.672	138.928
+Aldershot	QLD		-25.463	152.663
+Castlereagh	NSW		-33.690	150.679
+Yerrinbool	NSW		-34.369	150.538
+Gin Gin	QLD		-24.994	151.958
+Menangle	NSW		-34.127	150.739
+Cleve	SA		-33.700	136.500
+Ashford	SA		-34.949	138.575	GB
+East Carnarvon	WA		-24.864	113.678
+Jackass Flat	VIC		-36.716	144.286
+Pakenham Upper	VIC		-38.017	145.517
+Joslin	SA		-34.900	138.627
+Saint Andrews Beach	VIC		-38.414	144.824
+Bakers Creek	QLD		-21.220	149.147
+Woodrising	NSW		-32.986	151.607
+Gundaroo	NSW		-35.033	149.250
+Wellesley Islands	QLD		-16.632	139.401
+Zuccoli	NT		-12.507	131.007
+Sydenham	NSW		-33.917	151.168
+Gordon	VIC		-37.582	144.109
+Lakewood	NSW		-31.632	152.758	US
+Paringa	SA		-34.176	140.786
+Herdsmans Cove	TAS		-42.751	147.265
+South Murwillumbah	NSW		-28.339	153.400
+Ross Creek	VIC		-37.650	143.750
+Winston	QLD		-20.709	139.497
+Nanum	QLD		-12.645	141.862
+Dinner Plain	VIC		-37.024	147.241
+Kinglake West	VIC		-37.467	145.233
+Middleton	SA		-35.510	138.704
+Tennyson	SA		-34.886	138.486
+Gunbalanya	NT		-12.325	133.051
+Bluewater	QLD		-19.182	146.558
+Barellan Point	QLD		-27.572	152.844
+Eudlo	QLD		-26.730	152.954
+Kersbrook	SA		-34.783	138.851
+Champion Lakes	WA		-32.119	115.986
+Maslin Beach	SA		-35.226	138.480
+Springsure	QLD		-24.115	148.088
+Bakers Hill	WA		-31.747	116.459
+Barney Point	QLD		-23.848	151.266
+Kotara South	NSW		-32.953	151.691
+Ridleyton	SA		-34.893	138.572
+Trentham	VIC		-37.389	144.322
+Kendall	NSW		-31.633	152.704	US
+Wandoan	QLD		-26.123	149.960
+Indented Head	VIC		-38.143	144.713
+Ramsgate	NSW		-33.982	151.140
+Carisbrook	VIC		-37.048	143.817
+Monkland	QLD		-26.212	152.682
+Shepparton East	VIC		-36.402	145.478
+Moonbi	NSW		-31.018	151.071
+Salt Ash	NSW		-32.783	151.917
+Bowraville	NSW		-30.650	152.851
+Craiglie	QLD		-16.538	145.470
+Monash	SA		-34.238	140.561
+Peterhead	SA		-34.831	138.499
+Robe	SA		-37.164	139.760
+Abercrombie	NSW		-33.389	149.546
+Gnangara	WA		-31.776	115.866
+Julatten	QLD		-16.607	145.341
+Ironbark	VIC		-36.755	144.264
+Yarravel	NSW		-31.043	152.762
+Mylor	SA		-35.043	138.759
+Petrie Terrace	QLD		-27.463	153.013
+Williamtown	NSW		-32.806	151.844
+Belmont South	NSW		-33.049	151.657
+Ellalong	NSW		-32.915	151.312
+Razorback	NSW		-34.152	150.653
+Tomakin	NSW		-35.823	150.188
+Wattle Ponds	NSW		-32.520	151.194
+Brunswick	WA		-33.232	115.863
+Nebo	QLD		-21.683	148.683
+Meningie	SA		-35.686	139.340
+Mollymook	NSW		-35.341	150.470
+Rocherlea	TAS		-41.381	147.157
+Menzies	QLD		-20.718	139.497
+Darlington	SA		-35.032	138.555	GB
+Port Hacking	NSW		-34.068	151.126
+West Haven	NSW		-31.636	152.784	US
+Cardup	WA		-32.258	115.985
+Cressy	TAS		-41.686	147.078
+Tinonee	NSW		-31.936	152.414
+Wyee Point	NSW		-33.146	151.508
+Wickham	NSW		-32.919	151.757
+Brandon	QLD		-19.554	147.353	US
+Echunga	SA		-35.104	138.796
+Mulambin	QLD		-23.188	150.789
+One Tree Hill	SA		-34.700	138.767
+Wurruk	VIC		-38.117	147.033
+Kalbar	QLD		-27.942	152.624
+Montville	QLD		-26.683	152.883
+Kangaroo Ground	VIC		-37.689	145.232
+Moorooduc	VIC		-38.217	145.117
+Mallacoota	VIC		-37.559	149.754
+St Huberts Island	NSW		-33.496	151.346
+Franklin	TAS		-43.089	147.009	US
+Everard Park	SA		-34.952	138.575
+Greenock	SA		-34.457	138.927
+Minlaton	SA		-34.771	137.596
+Buttaba	NSW		-33.053	151.579
+Cabarlah	QLD		-27.433	152.000
+Briagolong	VIC		-37.844	147.073
+South Kolan	QLD		-24.932	152.168
+Helidon	QLD		-27.553	152.124
+Bouldercombe	QLD		-23.571	150.470
+Wahgunyah	VIC		-36.012	146.397
+Delaneys Creek	QLD		-27.000	152.796
+Glengarry	VIC		-38.117	146.567
+Wesburn	VIC		-37.767	145.633
+Chatsworth	QLD		-26.144	152.615
+Hope Vale	QLD		-15.296	145.111
+Ninderry	QLD		-26.541	152.975
+Nome	QLD		-19.362	146.947
+Coutts Crossing	NSW		-29.826	152.892
+Somersby	NSW		-33.367	151.283
+Nicholson	VIC		-37.817	147.733
+Yarraman	QLD		-26.842	151.981
+Strathmerton	VIC		-35.925	145.479
+Kew	NSW		-31.636	152.727
+Tallangatta	VIC		-36.218	147.177
+Goodwood	TAS		-42.828	147.293
+Trunding	QLD		-12.634	141.870
+Brockman	WA		-24.881	113.654
+Forrestdale	WA		-32.155	115.934
+Machans Beach	QLD		-16.858	145.745
+Mount Melville	WA		-35.022	117.871
+Nana Glen	NSW		-30.133	153.017
+Lower Beechmont	QLD		-28.048	153.246
+Dimbulah	QLD		-17.148	145.110
+Eagle Point	VIC		-37.900	147.683
+Junction Village	VIC		-38.136	145.297
+Yallingup	WA		-33.646	115.035
+The Junction	NSW		-32.938	151.759
+Tomerong	NSW		-35.052	150.587
+Murrurundi	NSW		-31.764	150.836
+Old Erowal Bay	NSW		-35.085	150.646
+Lockhart	NSW		-35.223	146.718
+Capella	QLD		-23.086	148.022
+Panton Hill	VIC		-37.641	145.240
+Booie	QLD		-26.537	151.942
+Exeter	SA		-34.840	138.489	GB
+Kamerunga	QLD		-16.873	145.701
+Depot Hill	QLD		-23.390	150.521
+Porepunkah	VIC		-36.696	146.910
+Jerilderie	NSW		-35.358	145.730
+Mortlake	NSW		-33.842	151.107
+Viveash	WA		-31.879	115.997
+Newcastle East	NSW		-32.928	151.788
+The Patch	VIC		-37.892	145.402
+Blue Bay	NSW		-33.354	151.500
+Charlton	VIC		-36.264	143.349
+Pemberton	WA		-34.443	116.037
+Rangewood	QLD		-19.311	146.639
+Lawrence	NSW		-29.492	153.097	US
+Smythesdale	VIC		-37.643	143.686
+Semaphore South	SA		-34.850	138.479
+Fern Hill	NSW		-34.383	150.886
+Mount Kembla	NSW		-34.429	150.822
+Wallalong	NSW		-32.696	151.650
+Sassafras	VIC		-37.867	145.350
+Burbank	QLD		-27.556	153.147	US
+Pie Creek	QLD		-26.230	152.608
+Cooee Bay	QLD		-23.144	150.761
+Kyle Bay	NSW		-33.988	151.099
+South Carnarvon	WA		-24.893	113.658
+West Woombye	QLD		-26.666	152.926
+Bucca	QLD		-24.867	152.100
+Avenel	VIC		-36.901	145.234
+East Jindabyne	NSW		-36.396	148.651
+Hillcrest	TAS		-41.063	145.894
+Jandowae	QLD		-26.784	151.112
+Boolaroo	NSW		-32.947	151.628
