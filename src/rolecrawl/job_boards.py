@@ -21,6 +21,8 @@ SLUGS = {
     **dict.fromkeys(("recruitee", "pinpoint", "personio", "hibob", "teamtailor", "breezy"), re.compile(_LABEL)),
     "workday": re.compile(rf"{_LABEL}/wd[0-9]{{1,3}}/[A-Za-z0-9_-]{{1,100}}"),  # tenant/wdN/site
 }
+# What versions up to 5.20.0 saved in companies.json for one of Greenhouse's embed links (see BOARD): no company's board
+NO_COMPANY = ("greenhouse", "embed")
 
 
 def slug_ok(entry: dict[str, Any]) -> bool:
@@ -45,11 +47,12 @@ def whole(mine: list[Any]) -> list[dict[str, Any]]:
 
 
 def load_companies() -> list[dict[str, str]]:
-    """Every board to read: the shipped list, then the ones your runs added, without repeats."""
+    """Every board to read: the shipped list, then the ones your runs added, without repeats or NO_COMPANY."""
     shipped = json.loads(COMPANIES.read_text(encoding="utf-8")) if COMPANIES.exists() else []
     out: dict[tuple[str, str], dict[str, str]] = {}
     for e in shipped + whole(saved_files.load_state("companies.json", [])):
         out.setdefault(board_key(e), e)
+    out.pop(NO_COMPANY, None)
     return list(out.values())
 
 
@@ -89,7 +92,10 @@ def add_companies(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # finds in one.
 BOARD = [
     (r"jobs\.ashbyhq\.com/([^/?#]+)", "ashby"),
-    (r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/([^/?#]+)", "greenhouse"),
+    # Its embed links, which an employer's own page loads (/embed/job_app?for=<company>&token=<job id>), name the company
+    # in the query, or not at all.
+    (r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/embed(?:/[^?#]*)?\?(?:[^#]*&)?for=([^&#]+)", "greenhouse"),
+    (r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/(?!embed(?:[/?#]|$))([^/?#]+)", "greenhouse"),
     (r"jobs(?:\.eu)?\.lever\.co/([^/?#]+)", "lever"),
     # Its short link (apply.workable.com/j/<code>), which is the one its list gives, names no company.
     (r"apply\.workable\.com/(?!j(?:/|$))([^/?#]+)", "workable"),

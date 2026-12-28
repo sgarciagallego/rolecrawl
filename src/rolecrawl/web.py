@@ -395,14 +395,14 @@ def allowed(url: str) -> bool:
 
 
 def at_rest(url: str) -> bool:
-    """Whether the site of an address that `allowed` refuses is left alone.
+    """Whether the site of an address that `allowed` refuses is left alone, or the one that its robots.txt leads to.
 
-    pace.refused_by then names it, or the site at rest that its robots.txt leads to.
+    pace.refused_by then names each that is.
     """
     parts = urllib.parse.urlsplit(url)
-    if there := _robots_led_to.get(f"{parts.scheme}://{parts.netloc}"):
-        pace.left_alone(there)
-    return pace.left_alone(parts.netloc.lower())
+    there = _robots_led_to.get(f"{parts.scheme}://{parts.netloc}")
+    leads_to_one = there is not None and pace.left_alone(there)
+    return pace.left_alone(parts.netloc.lower()) or leads_to_one
 
 
 def wait_turn(url: str) -> bool:

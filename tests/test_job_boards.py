@@ -50,6 +50,18 @@ class CompanyLists(unittest.TestCase):
                 shipped.write_text(json.dumps([beta]), encoding="utf-8")  # as when a later version ships it too
                 self.assertEqual(job_boards.load_companies(), [beta, gamma])
 
+    def test_an_embed_that_an_earlier_version_saved_as_a_company_is_read_past_in_your_file(self) -> None:
+        own_state_folder(self)
+        mine = saved_files.saved("companies.json")
+        no_company = [{"ats": "greenhouse", "slug": "embed"}, {"ats": "greenhouse", "slug": "Embed"}]
+        yours = [{"ats": "greenhouse", "slug": "of-this-test"}, {"ats": "ashby", "slug": "embed"}]
+        held = json.dumps([*no_company, *yours])
+        files.write_text(mine, held)
+        self.assertEqual(job_boards.load_companies()[-2:], yours)
+        self.assertEqual([e for e in job_boards.load_companies() if e["slug"].lower() == "embed"], yours[1:])
+        self.assertEqual(job_boards.never_read(), [])  # nothing for you to correct
+        self.assertEqual(files.read_text(mine), held)
+
     def test_a_mistake_that_you_made_in_your_list_is_a_stop_that_says_where_it_is(self) -> None:
         own_state_folder(self)
         mine, right = saved_files.saved("companies.json"), '{"ats": "ashby", "slug": "acme"}'
@@ -195,6 +207,36 @@ class BoardAddresses(unittest.TestCase):
         for url, (ats, slug) in cases.items():
             with self.subTest(url):
                 self.assertEqual(board_of(url), {"ats": ats, "slug": slug})
+
+    def test_greenhouses_embed_link_names_the_company_that_its_for_gives(self) -> None:
+        for link in (
+            "https://boards.greenhouse.io/embed/job_app?for=acme&token=4000000",
+            "https://boards.greenhouse.io/embed/job_app?token=4000000&for=acme",
+            "https://job-boards.greenhouse.io/embed/job_board?for=acme",
+            "https://job-boards.eu.greenhouse.io/embed/job_app?gh_src=x&for=acme&token=4000000#app",
+            "https://boards.greenhouse.io/embed/job_board/js?for=acme",
+            "HTTPS://Boards.Greenhouse.io/embed/job_app?for=acme",
+        ):
+            with self.subTest(link):
+                self.assertEqual(board_of(link), {"ats": "greenhouse", "slug": "acme"})
+        for slug in ("embedded", "embed-labs", "acme"):  # and a company's own page is known by its path, as before
+            with self.subTest(slug):
+                link = f"https://boards.greenhouse.io/{slug}/jobs/4000000?for=other"
+                self.assertEqual(board_of(link), {"ats": "greenhouse", "slug": slug})
+
+    def test_greenhouses_embed_link_without_a_company_names_no_board(self) -> None:
+        for link in (
+            "https://boards.greenhouse.io/embed/job_app?token=4000000",
+            "https://boards.greenhouse.io/embed/job_app?for=&token=4000000",
+            "https://boards.greenhouse.io/embed/job_app?token=4000000&before=acme",
+            "https://boards.greenhouse.io/embed/job_app?token=4000000#for=acme",
+            "https://job-boards.greenhouse.io/embed/job_board",
+            "https://boards.greenhouse.io/embed?token=4000000",
+            "https://boards.greenhouse.io/embed",
+            "https://boards.greenhouse.io/Embed/",
+        ):
+            with self.subTest(link):
+                self.assertIsNone(board_of(link))
 
     def test_the_providers_own_sites_and_lookalike_hosts_name_no_board(self) -> None:
         for url in (
