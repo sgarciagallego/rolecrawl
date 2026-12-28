@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import suppress
 from datetime import datetime
 from functools import partial
@@ -85,10 +85,14 @@ def old_layout(folder: Path, skip_cloud: bool = False) -> bool:
 
 
 def pending(cfg: Config, skip_cloud: bool = False) -> list[Path]:
-    """The role folders still in the older layout. `skip_cloud` is for the watcher, as in old_layout."""
+    """The role folders still in the older layout, without those left alone (roles.is_utf8).
+
+    `skip_cloud` is for the watcher, as in old_layout.
+    """
     if not cfg["roles_dir"].is_dir():
         return []
-    return [d for d in sorted(cfg["roles_dir"].iterdir()) if d.is_dir() and old_layout(d, skip_cloud)]
+    folders = (d for d in sorted(cfg["roles_dir"].iterdir()) if roles.is_utf8(d) and d.is_dir())
+    return [d for d in folders if old_layout(d, skip_cloud)]
 
 
 def pending_now() -> bool:
@@ -324,6 +328,13 @@ def convert(folder: Path, cfg: Config) -> None:
     (folder / f"{OLD_DOCUMENTS}.md").unlink(missing_ok=True)
 
 
+def notes_with_links(vault: Path) -> Iterator[Path]:
+    """Every note whose links may be changed: none of NOT_NOTES, and none in a folder left alone (roles.is_utf8)."""
+    for note in vault.rglob("*.md"):
+        if not NOT_NOTES & set(note.parts) and all(map(roles.is_utf8, note.relative_to(vault).parents)):
+            yield note
+
+
 def relinked(note: Path, change: Callable[[str], str], write: bool = True) -> bool:
     """Change the links in any note of yours, and say whether it has any to change. One you save meanwhile is read again."""
     with note_lock():
@@ -363,12 +374,7 @@ def relink(cfg: Config) -> int:
     def new_name(m: re.Match[str]) -> str:
         return str(m.group(1)) + (roles.COMPANY if m.group(2) == OLD_RESEARCH else roles.APPLICATION)
 
-    changed = 0
-    for note in Path(cfg["vault"]).rglob("*.md"):
-        if NOT_NOTES & set(note.parts):
-            continue
-        changed += relinked(note, partial(pattern.sub, new_name))
-    return changed
+    return sum(relinked(note, partial(pattern.sub, new_name)) for note in notes_with_links(Path(cfg["vault"])))
 
 
 def apply(cfg: Config) -> tuple[Path | None, int, int]:

@@ -138,12 +138,8 @@ def relink(vault: Path, cfg: Config, renames: dict[str, str], apply: bool) -> in
         role = f"{cfg['roles_folder']}/{renames[m.group(1)]}/{roles.INDEX}"
         return f"[[{role}{m.group(2) or ''}{m.group(3) or '|' + m.group(1)}]]"
 
-    changed = 0
-    for note in vault.rglob("*.md"):
-        if restructure.NOT_NOTES & set(note.parts) or not all(map(roles.is_utf8, note.relative_to(vault).parents)):
-            continue  # a role's folder that needs another name is left alone (roles.is_utf8)
-        changed += restructure.relinked(note, partial(pattern.sub, new_link), write=apply)
-    return changed
+    change = partial(pattern.sub, new_link)
+    return sum(restructure.relinked(note, change, write=apply) for note in restructure.notes_with_links(vault))
 
 
 def main() -> None:
