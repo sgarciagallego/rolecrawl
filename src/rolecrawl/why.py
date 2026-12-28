@@ -463,7 +463,7 @@ class Teller:
             self.not_judged(f, s)
         elif s.drop["rule"] == gate.LISTED_TWICE:
             kept = self.days.kept(s.day, j)
-            other = f": {kept['url']}" if kept else " of its company and title"
+            other = f": {kept['url']}" if kept else " listing"
             f.said = [f"The same job was listed twice {day_words(s.day)}, and the run took the other{other}."]
             f.short = "listed twice, and the run took the other"
             return f

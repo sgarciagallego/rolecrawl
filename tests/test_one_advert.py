@@ -958,6 +958,7 @@ class APageThatHasMoved(unittest.TestCase):
         for others, taken in (
             (("/jobs/designer-20261228",), None),
             (("/jobs/dev-20261228",), None),
+            (("/berlin/web-dev-20261228",), None),
             (("/jobs/designer-20261228", "/jobs/dev-20261228"), ("Job 0", dated)),
         ):
             with self.subTest(others):
@@ -974,6 +975,36 @@ class APageThatHasMoved(unittest.TestCase):
         ):
             with self.subTest(others):
                 self.assertEqual((self.taken(apply, None, *others, there=apply) or ("",))[0], taken)
+
+        for link, other in (
+            (f"{CAREERS}/apply/dev", "/careers"),  # there it is a folder
+            (f"{CAREERS}/apply?id=7", "/careers?id=9"),
+            (f"{CAREERS}/apply?id=7", "/careers"),
+        ):
+            with self.subTest(link, other=other):
+                self.assertEqual(self.taken(link, None, other, there=link), ("Job 0", link))
+        self.assertEqual((self.taken(f"{CAREERS}/apply?id=7", None, "/careers?id=7") or ("",))[0], "Job 1")
+        dated = "https://acme.example/jobs/designer-20261228"
+        found = self.taken(f"{dated}/apply", "/jobs", "/jobs/dev-20261228", dated.replace("//", "//www."))
+        self.assertEqual((found or ("",))[0], "Job 2")
+
+    def test_a_number_beside_which_anything_differs_names_no_job(self) -> None:
+        for given, other in (
+            ("acme-123456?id=2", "/acme-123456?id=5"),
+            ("acme-123456?id=2", "/acme-123456-jobs"),
+            ("jobs/dev/20261228", "/jobs/chef/20261228"),
+            ("london/nurse-20261228", "/berlin/nurse-20261228"),
+            ("company-123456/dev", "/company-123456"),
+        ):
+            with self.subTest(given, other=other):
+                link = f"https://acme.example/{given}"
+                self.assertIn((self.taken(link, None, other, there=link) or ("none",))[0], ("none", "Job 0"))
+
+    def test_a_number_that_the_whole_company_has_never_finds_another_job(self) -> None:
+        gone = "https://acme.example/acme-123456/jobs/7654321"
+        self.assertIsNone(self.taken(gone, "/acme-123456/jobs/7654322", "/jobs/dev", there=gone))
+        renamed = "https://acme.example/jobs/4012345/dev"
+        self.assertEqual((self.taken(renamed, "/jobs/4012345/web-dev", "/jobs/9", there=renamed) or ("",))[0], "Job 0")
 
     def test_a_job_whose_other_address_has_another_number_is_not_at_your_link(self) -> None:
         link = "https://acme.example/jobs/4012345"
@@ -996,6 +1027,7 @@ class APageThatHasMoved(unittest.TestCase):
             ("?lang=de", "?lang=en", True),
             ("?ref=a", "?ref=b", True),
             ("?view=job", "?id=5", True),
+            ("/4012345?step=1", "/4012345?step=2", True),
             ("?4711", "?4712", False),
             ("#/jobs/2", "#/jobs/5", False),
             ("#apply", "#top", True),
@@ -1010,13 +1042,23 @@ class ABrokenAddress(unittest.TestCase):
     """A posting whose address nobody can read costs itself alone."""
 
     def test_a_job_is_read_on_a_page_where_another_has_one(self) -> None:
-        for odd in ("https://[acme", "//[acme.example/2", "https://acme.example]/"):
-            for link in ("https://acme.example/jobs/1", CAREERS):
+        odd_ones = (
+            "https://[acme",
+            "//[acme.example/2",
+            "https://acme.example]/",
+            "https://[acme/jobs/4012345?id=2#/3",
+        )
+        for odd in odd_ones:
+            for link in ("https://acme.example/jobs/1", CAREERS, "https://acme.example/jobs/4012345/apply?id=2"):
                 with self.subTest(odd, link=link):
                     page = ld_json({"title": "Web Developer", "url": odd}, {"title": "Frontend Engineer", "url": link})
                     found, _, _ = read_advert(link, {}, page)
                     assert found.job is not None
                     self.assertEqual((found.job["title"], found.job["url"]), ("Frontend Engineer", link))
+                    page = ld_json(
+                        {"title": "Web Developer", "url": odd}, {"title": "Frontend Engineer"}, {"title": "Chef"}
+                    )
+                    read_advert(link, {}, page)  # beside those with no address, it stops nothing either
 
     def test_one_by_itself_keeps_the_link_you_gave(self) -> None:
         found, _, _ = read_advert(CAREERS, {}, ld_json({"title": "Frontend Engineer", "url": "https://[acme"}))
