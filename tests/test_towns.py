@@ -34,7 +34,7 @@ class Lists(unittest.TestCase):
                 found = towns.of(entry["code"])
                 assert found is not None
                 states = set(places.STATE_NAMES.get(name, {}))
-                self.assertEqual({t.state for t in found.towns}, states or {""})
+                self.assertEqual({t.state for t in found.towns if t.name != "Dhekelia"}, states or {""})
                 south, north, west, east = CORNERS.get(entry["code"], (-90, 90, -180, 180))
                 outside = [t.name for t in found.towns if not (south < t.north < north and west < t.east < east)]
                 self.assertLessEqual({*outside}, {"Dhekelia"})  # a British base in Cyprus
@@ -239,7 +239,21 @@ class WhatReadersFound(unittest.TestCase):
             ("United Kingdom", "Leeds", "10 miles", "BRADFORD - IN OFFICE", ""),
             ("United Kingdom", "Leeds", "10 miles", "Guiseley (Hybrid)", "San Francisco, California, United States"),
             ("United Kingdom", "St Albans", "25 miles", "London Victoria", ""),
-            ("United Kingdom", "Dundee", "25 miles", "Perth, Perth and Kinross, United Kingdom", ""),
+            ("United Kingdom", "Dundee", "20 miles", "Perth, Perth and Kinross, United Kingdom", ""),
+            ("United Kingdom", "Dundee", "25 miles", "Blairgowrie and Rattray", ""),
+            ("United Kingdom", "St Albans", "25 miles", "London, Dublin, Ireland (hybrid)", "United Kingdom"),
+            ("United Kingdom", "St Albans", "25 miles", "London, Dublin, Ireland (hybrid)", ""),
+            ("United Kingdom", "St Albans", "25 miles", "London, Austin, TX", ""),
+            ("United Kingdom", "St Albans", "25 miles", "LONDON VICTORIA", ""),
+            ("United Kingdom", "Leeds", "10 miles", "Bradford, Munich, Germany", ""),
+            ("United Kingdom", "Leeds", "10 miles", "Bradford, Remote, Germany", ""),
+            ("United States", "Atlanta", "40 miles", "Dallas, GA USA", ""),
+            ("United States", "Atlanta", "40 miles", "Dallas, GA Hybrid", "United States"),
+            ("United States", "Atlanta", "40 miles", "Dallas, GA United States", ""),
+            ("United States", "Worcester, MA", "50 miles", "BOSTON, NEW YORK, NY", ""),
+            ("United States", "Newark, NJ", "20 miles", "NEW YORK (HYBRID)", ""),
+            ("United States", "Newark, NJ", "20 miles", "New York (Hybrid)", ""),
+            ("United States", "St. Louis, MO", "20 miles", "Town and Country, MO", ""),
             ("Germany", "Leipzig", "40 km", "Halle", ""),
             ("Germany", "Leipzig", "40 km", "Halle (Saale)", ""),
             ("Germany", "Heidelberg", "25 km", "St. Leon-Rot", ""),
@@ -268,6 +282,8 @@ class WhatReadersFound(unittest.TestCase):
             ("United Kingdom", "Cambridge", "10 miles", "Cambridge, MA", "United States"),
             ("Canada", "Victoria, BC", "10 km", "Melbourne, Victoria", ""),
             ("Switzerland", "Buchs, SG", "10 km", "Buchs AG", ""),
+            ("United States", "Boston", "10 miles", "Medford, OR USA", ""),
+            ("United Kingdom", "Bangor, Wales", "10 miles", "Bangor, Northern Ireland", ""),
             ("Netherlands", "Amsterdam", "25 km", "Haarlem, NY", ""),
             ("United States", "Boston", "10 miles", "Boston, Lincolnshire, UK", "Boston, Lincolnshire, UK"),
             ("United States", "Buffalo", "25 miles", "Hamburg, Hamburg, Germany", "Hamburg, Hamburg, Germany"),
@@ -286,6 +302,11 @@ class WhatReadersFound(unittest.TestCase):
             ("Germany", "Frankfurt (Oder)", 52.35),
             ("Switzerland", "Buchs AG", 47.39),
             ("United States", "Downtown Seattle", 47.61),
+            ("United States", "new york", 40.71),
+            ("United Kingdom", "Leeds city centre", 53.80),
+            ("United Kingdom", "Bangor, Wales", 53.23),
+            ("United Kingdom", "Newcastle, Northern Ireland", 54.22),
+            ("United Kingdom", "Newport Isle of Wight", 50.70),
         ):
             with self.subTest(name):
                 (found,) = reach(country, [name], "1 mile").middles(name)
@@ -294,7 +315,11 @@ class WhatReadersFound(unittest.TestCase):
     def test_a_name_that_is_not_understood_whole_is_reported_and_never_measured_from(self) -> None:
         for country, name in (
             ("United Kingdom", "Wales"),
+            ("United Kingdom", "Wales, UK"),
             ("United Kingdom", "Newport, Shropshire"),
+            ("United Kingdom", "Newport Shropshire"),
+            ("United States", "California, USA"),
+            ("United States", "Bay Area"),
             ("United States", "California"),
             ("United States", "Northern Virginia"),
             ("United States", "SF Bay Area"),
@@ -313,8 +338,9 @@ class WhatReadersFound(unittest.TestCase):
         for name in places.COUNTRIES:
             r = reach(name, [], "1 km")
             assert r.map is not None
-            some = r.map.towns[:300] + r.map.towns[300::20]
-            missed = [t.name for t in some if not any(t in said.towns for said in r.read(t.name))]
+            with_a_word = [t for t in r.map.towns if towns.NEXT_PLACE.search(t.name)]
+            some = r.map.towns[:300] + r.map.towns[300::20] + with_a_word
+            missed = [t.name for t in some if not any(t in s.towns for p in r.parts(t.name) for s in r.read(p))]
             with self.subTest(name):
                 self.assertEqual(missed, [])
 
@@ -330,6 +356,8 @@ class WhatReadersFound(unittest.TestCase):
         start = time.perf_counter()
         r.named("Boston; " * 5_000, "Boston, " * 5_000)
         r.named("Boston, " * 5_000, "Boston; " * 5_000)
+        for loc in ("Ely, " * 5_000, "Ely, Zz, " * 5_000, "Perth and Kinross, " * 5_000):
+            r.named(loc, loc)
         self.assertLess(time.perf_counter() - start, 1)
 
 
@@ -338,7 +366,8 @@ class Middle(unittest.TestCase):
 
     def middles(self, country: str, *names: str) -> tuple[list[tuple[str, str]], list[str]]:
         r = reach(country, [*names], "1 mile")
-        return sorted({(m.name, m.state or m.area) for _, m in r.towns.values()}), r.unknown
+        by_area = country == "United Kingdom"  # whose nations are in no address
+        return sorted({(m.name, m.area if by_area else m.state) for _, m in r.towns.values()}), r.unknown
 
     def test_it_is_the_largest_unless_its_area_or_state_is_given(self) -> None:
         for name, area in (

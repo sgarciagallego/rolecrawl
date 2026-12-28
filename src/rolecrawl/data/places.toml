@@ -130,6 +130,12 @@ VS = "Valais"
 ZG = "Zug"
 ZH = "Zurich"
 
+[state_names."United Kingdom"]  # by GeoNames's codes, as the UK has several towns called Bangor. Only the lists of towns use them
+ENG = "England"
+NIR = "Northern Ireland"
+SCT = "Scotland"
+WLS = "Wales"
+
 [state_names."United States"]
 AL = "Alabama"
 AK = "Alaska"

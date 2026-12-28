@@ -107,9 +107,10 @@ def rows(
         short = [towns.as_read(n) for n in other_names(p) if key.startswith(f"{towns.as_read(n)} ")]
         abroad = any(set(same.get(name, {})) - {p.code} for name in (key, *short))
         area = ""
-        if (key, state) in said or (larger and not state):
-            area = district if state or p.code == "GB" or (key, region) in said else region
-        said |= {(key, state), (key, area)}
+        told_by = "" if p.code == "GB" else state  # an address in the UK has the county, and seldom England or Wales
+        if (key, told_by) in said or (larger and not told_by):
+            area = district if state or (key, region) in said else region
+        said |= {(key, told_by), (key, area)}
         others = "|".join(other_names(p)) if alone[key] == 1 else ""
         yield "\t".join((p.name, state, area, p.north, p.east, larger or "+" * abroad, others)).rstrip("\t")
 

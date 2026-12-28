@@ -102,7 +102,8 @@ def file(code: str) -> str:
 class Map:
     """The towns of one country, each by every name it has. The largest comes first."""
 
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, by_state: bool = False) -> None:
+        self.by_state = by_state  # whether every address has the state after the town
         self.towns: list[Town] = []
         self.named: dict[str, list[Town]] = defaultdict(list)
         also: list[tuple[Town, str]] = []
@@ -126,8 +127,9 @@ class Map:
         for town, key in also:  # a town's own name comes before what others call another
             if town not in self.named[key]:
                 self.named[key].append(town)
-        both = sorted({t.area for t in self.towns if re.search(r"\sand\s", t.area)}, key=len, reverse=True)
-        self.with_and = re.compile("|".join(map(re.escape, both)) or r"(?!)", re.I)  # "Perth and Kinross", as one area
+        both = {name for t in self.towns for name in (t.name, t.area) if re.search(r"\s(?:and|or)\s", name)}
+        names = "|".join(map(re.escape, sorted(both, key=len, reverse=True)))
+        self.with_and = re.compile(rf"\b(?:{names})\b" if names else r"(?!)", re.I)  # each is one place
         self.longest: dict[str, int] = defaultdict(lambda: 1)  # how many words a name has at most, by its first
         for key in self.named:
             word, more = key.partition(" ")[0], key.count(" ") + 1
@@ -139,18 +141,22 @@ class Map:
         "" when nothing tells it from a larger one.
         """
         same = self.named[as_read(town.name)]
-        if town.state:
-            return f"{town.name}, {town.state}" if next(t for t in same if t.state == town.state) is town else ""
+        first = next(t for t in same if t.state == town.state)
+        if self.by_state:
+            return f"{town.name}, {town.state}" if first is town else ""
         if same[0] is town:
             return town.name
-        return f"{town.name} ({town.area})" if town.area and all(t is town or t.area != town.area for t in same) else ""
+        if town.area:
+            return f"{town.name} ({town.area})" if all(t is town or t.area != town.area for t in same) else ""
+        return f"{town.name} {town.state}" if town.state and first is town else ""  # as the Swiss write it: "Buchs AG"
 
 
 @lru_cache(maxsize=2)
 def of(code: str) -> Map | None:
     """The map of a country by its code, or None for a country that you added to places.toml yourself."""
     path = files.SHIPPED / file(code)
-    return Map(path.read_text(encoding="utf-8")) if path.is_file() else None
+    by_state = {c["code"] for name, c in places.COUNTRIES.items() if name in places.STATE_CODES}
+    return Map(path.read_text(encoding="utf-8"), code in by_state) if path.is_file() else None
 
 
 # ---------- what a location names ----------
@@ -182,13 +188,18 @@ WORDS = frozenset(
         "west",
     ]
 )
-# What can stand before a town in `commutable` and leave it the same town: "Greater Manchester", "City of London".
-BEFORE = WORDS | {"greater", "city", "of", "the", "in", "near", "around", "north", "south", "east", "inner", "outer"}
-A_TOWN_TOO = (*places.TOWN_TOO, "Victoria")  # the names of states and countries that are also places in others
+# What can stand beside a town in `commutable` and leave it the same town: "Greater Manchester", "City of London".
+AROUND = WORDS | {"greater", "city", "of", "the", "in", "near", "around", "north", "south", "east", "inner", "outer"}
+AROUND |= {"office", "town"}
+STATES_TOO = frozenset(map(alike, places.TOWN_TOO))  # New York is a state and a city
+A_TOWN_TOO = STATES_TOO | {"victoria"}  # and Victoria a state and a place in others
+LONGEST_ADDRESS = 6  # names after a town that can still be of its address
 READ = listings.MAX_FACT  # letters of a location: all that is kept of one, as it is a stranger's text
 # What follows a state's code in an address. "BRADFORD - IN OFFICE" and "(ON-SITE)" have a word there.
 AFTER_CODE = re.compile(r"\s*(?:$|[,;:()\[\]/|'\"]|\d{4})|\s[-\u2013]\s|-[A-Z][a-z]")
+WORDS_TOO = ("IN", "ON", "OR", "CO")  # codes that are words before another: "Bradford, ON SITE"
 WHOLE = re.compile(r"U\.?S\.?A?\.?|U\.?K\.?|GB|UAE")  # a code that means a country wherever it stands
+COUNTRY_NEXT = re.compile(rf"\s+(?:{WHOLE.pattern}|{'|'.join(map(re.escape, places.COUNTRIES))})\b")  # "Dallas, GA USA"
 AREAS = max(name.count(" ") + 1 for name in places.every_place())  # the most words that the name of one has
 
 
@@ -234,10 +245,7 @@ class Reach:
 
     def middles(self, name: str) -> list[Town]:
         """The towns that an entry of `commutable` means: one, or several as in "Leeds or York"."""
-        whole = self.find(name)
-        if whole and whole.area and self.in_its_area(whole, self.read(name), 0):  # "Newport (Telford and Wrekin)"
-            return [whole]
-        return [t for part in NEXT_PLACE.split(name) if (t := self.find(part))]
+        return [t for part in self.parts(name) if (t := self.find(part))]
 
     def find(self, name: str) -> Town | None:
         """The town that a name in `commutable` means, or None: the one in the area after it, or else the largest.
@@ -250,19 +258,22 @@ class Reach:
                 fits = [t for t in one.towns if self.where(t, said, at) is not None]
                 if exact := [t for t in fits if self.in_its_area(t, said, at)]:
                     return exact[0]
-                more = any(not (after.is_area or after.joined or after.towns == one.towns) for after in said[at + 1 :])
-                return None if not fits or (more and len(fits) > 1) else fits[0]
-            if not one.is_area and alike(one.words) not in BEFORE:
+                known = [after.is_area or after.towns == one.towns or alike(after.words) in AROUND for after in said]
+                end = next((n for n in range(at + 1, len(said)) if not said[n].joined), len(said))
+                # "Bay Area" is no town called Bay, and "Newport, Shropshire" is one of several.
+                whole = all(known[at + 1 : end]) and (all(known[end:]) or len(fits) == 1)
+                return fits[0] if fits and whole else None
+            if not one.is_area and alike(one.words) not in AROUND:
                 return None
         return None
 
     def meant(self, said: list[Said], at: int) -> bool:
-        """Whether you would mean this town: Wales is the country, and "Downtown Seattle" is Seattle."""
-        one = said[at]
-        if one.is_area and one.words not in A_TOWN_TOO:
-            return any(after.is_area for after in said[at + 1 : at + 2])
+        """Whether you would mean this town: Wales is the country, also in "Wales, UK", and "Downtown Seattle" is Seattle."""
+        one, after = said[at], said[at + 1 : at + 2]
+        if one.is_area and alike(one.words) not in A_TOWN_TOO:
+            return any(alike(other.words) in self.states for other in after)
         a_word = alike(one.words) in WORDS
-        return not (a_word and any(other.towns and not other.is_area for other in said[at + 1 : at + 2]))
+        return not (a_word and any(other.towns and not other.is_area for other in after))
 
     def like(self, name: str) -> list[str]:
         """How to write each town of the name that an entry starts with, when there are several."""
@@ -290,13 +301,14 @@ class Reach:
         return self.read_before[loc, based]
 
     def parts(self, text: str) -> list[str]:
-        """Each place in a location by itself. An area such as "Perth and Kinross" is not two."""
-        kept = (
-            self.map.with_and.sub(lambda m: re.sub(r"\band\b", "\u00a7", m[0], flags=re.I), text[:READ])
-            if self.map
-            else ""
-        )
-        return NEXT_PLACE.split(kept)
+        """Each place in a location by itself. "Town and Country, MO" is one, and so is the area "Perth and Kinross"."""
+        text, start, out = text[:READ], 0, []
+        whole = [m.span() for m in self.map.with_and.finditer(text)] if self.map else []
+        for between in NEXT_PLACE.finditer(text):
+            if not any(a <= between.start() < b for a, b in whole):
+                out.append(text[start : between.start()])
+                start = between.end()
+        return [*out, text[start:]]
 
     def how_far(self, loc: str, distance: str, based: str = "") -> str:
         """How far the nearest of those is, in the unit of `distance`: "Guiseley is 8 miles from Leeds"."""
@@ -320,20 +332,23 @@ class Reach:
             for many in range(min(longest, len(words) - at), 0, -1):
                 text = " ".join(w[0] for w in words[at : at + many])
                 towns = tuple(self.map.named.get(alike(text), ()))
-                if towns or self.is_area(text, part[words[at + many - 1].end() :]):
+                start, end = words[at].start(), words[at + many - 1].end()
+                if (is_area := self.is_area(text, part, start, end)) or towns:
                     break
             joined = at > 0 and not part[words[at - 1].end() : words[at].start()].strip()
-            is_area = self.is_area(text, part[words[at + many - 1].end() :])
             said.append(Said(text, towns, is_area, joined))
             at += many
         return said
 
-    def is_area(self, text: str, after: str) -> bool:
-        """Whether these words are a country or a state. A state's code is one only where an address has it."""
+    def is_area(self, text: str, part: str, start: int, end: int) -> bool:
+        """Whether these words of a location are a country or a state. A state's code is one only where an address has it."""
         if len(text) > 3 or WHOLE.fullmatch(text):
             return bool(area(text))
         own = text.isupper() and alike(text) in self.states
-        return (own or bool(area(text))) and bool(AFTER_CODE.match(after))
+        if not own and not area(text):
+            return False
+        after_a_town = own and text not in WORDS_TOO and part[:start].rstrip().endswith(",")  # "Dallas, GA Hybrid"
+        return after_a_town or bool(AFTER_CODE.match(part, end) or COUNTRY_NEXT.match(part, end))
 
     def fits(self, town: Town, said: list[Said], at: int, told: Told) -> bool:
         """Whether a name in a job's location can be this town: by what stands around it, or else by the job board.
@@ -354,7 +369,7 @@ class Reach:
         by_board = self.by_board(town, said[at], told)
         if by_board is not None and not a_word:
             return by_board
-        a_state_too = said[at].is_area and said[at].words not in (places.TOWN_TOO if at else A_TOWN_TOO)
+        a_state_too = said[at].is_area and alike(said[at].words) not in (STATES_TOO if at else A_TOWN_TOO)
         return not (town.larger or a_state_too or a_word)
 
     def by_board(self, town: Town, name: Said, told: Told) -> bool | None:
@@ -381,22 +396,32 @@ class Reach:
 
     def in_its_area(self, town: Town, said: list[Said], at: int) -> bool:
         """Whether the area that tells this town from others of its name stands after it: "Newport (Isle of Wight)"."""
-        after = " ".join(alike(one.words) for one in said[at + 1 :] if alike(one.words) != "and")
-        return bool(town.area) and after.startswith(as_read(town.area).replace(" and ", " "))
+        if not town.area:
+            return False
+        wanted = as_read(town.area)
+        after = " ".join(alike(one.words) for one in said[at + 1 : at + 2 + wanted.count(" ")])
+        return after.replace(" and ", " ").startswith(wanted.replace(" and ", " "))
 
     def where(self, town: Town, said: list[Said], at: int, told: Told | None = None) -> list[Said] | None:
         """The countries and states around a name that say where it is, or None when they put it elsewhere.
 
         The one after it counts, or else those before it: "US-MA-Boston".
         """
-        after = at + 1
-        while after < len(said) and not said[after].is_area and self.passed_over(said, after, town):
+        after, end, sure = at + 1, min(len(said), at + 1 + LONGEST_ADDRESS), True
+        while after < end and not said[after].is_area:
+            # The end of a longer name, "office", or the town's own name again: "Brighton Beach, NY", "Hamburg, Hamburg".
+            same = said[after].joined or town in said[after].towns
+            if said[after].towns and not same:
+                break  # another town, so what stands after it says nothing of this one
+            sure = sure and same  # a name on no list is its region, or a town abroad: "London, Dublin, Ireland"
             after += 1
         around = [said[after]] if after < len(said) and self.says_where(said, after, town) else []
         if not around and all(one.is_area for one in said[:at]):
             around = [one for i, one in enumerate(said[:at]) if self.says_where(said, i, town)]
         if all(self.holds(one.words, town) for one in around):
             return around
+        if not sure:
+            return []
         # Regions of other countries have codes too: MD is Madrid's in "Getafe, MD, Spain", and NH Haarlem's.
         a_code = all(len(one.words) <= 3 and not WHOLE.fullmatch(one.words) for one in around)
         at_home = any(self.country in area(one.words) for one in said[after + 1 :]) or bool(
@@ -405,14 +430,6 @@ class Reach:
         own = any(alike(one.words) in self.states for one in around)
         return [] if a_code and at_home and not own else None
 
-    def passed_over(self, said: list[Said], at: int, town: Town) -> bool:
-        """Whether a name after a town is no other place, so that the country after it is still the town's.
-
-        It is the end of a longer name or "office", as in "Brighton Beach, NY", or a region that no list has, or one with
-        the town's own name: "Boston, Lincolnshire, UK" and "Hamburg, Hamburg, Germany".
-        """
-        return said[at].joined or not said[at].towns or town in said[at].towns
-
     def says_where(self, said: list[Said], at: int, town: Town) -> bool:
         """Whether a name says where the town before it is.
 
@@ -420,7 +437,7 @@ class Reach:
         "Boston, New York, NY" is two: the state after New York is where that town is.
         """
         one = said[at]
-        if not one.is_area or one.words not in A_TOWN_TOO:
+        if not one.is_area or alike(one.words) not in A_TOWN_TOO:
             return one.is_area
         state = next((self.states.get(alike(after.words)) for after in said[at + 1 : at + 2]), None)
         its_own = bool(state) and any(t.state == state for t in one.towns)
