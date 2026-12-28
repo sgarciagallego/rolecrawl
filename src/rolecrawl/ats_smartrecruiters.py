@@ -31,7 +31,8 @@ def read(s: str) -> list[Job]:
             raise sources.SourceDownError(str(e), sources.read_with_details(list(found.values()), one), e.why) from e
         before = len(found)
         found |= {repr(j): j for j in d["content"]}
-        if len(found) == before or len(found) >= int(d.get("totalFound") or 0):
+        total = str(d.get("totalFound"))  # a string in its documentation, and a number in the example there
+        if len(found) == before or not total.isdecimal() or len(found) >= int(total):
             break
     return sources.read_with_details(list(found.values()), one)
 

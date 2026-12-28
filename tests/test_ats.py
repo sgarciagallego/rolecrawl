@@ -405,6 +405,11 @@ class SmartRecruitersPages(unittest.TestCase):
         self.assertEqual(self.read({0: self.page(range(100), 100)}), (["0", "50"], [0]))
         self.assertEqual(self.read({0: {"content": self.page(range(100), 0)["content"]}}), (["0", "50"], [0]))
 
+    def test_a_total_that_is_no_number_ends_the_reading_and_costs_no_advert(self) -> None:
+        for total in ("1,250", "250+", [250], None, 250.0, -1):
+            with self.subTest(total):
+                self.assertEqual(self.read({0: self.page(range(100), total)}), (["0", "50"], [0]))
+
     def test_a_page_that_adds_nothing_is_the_last_one(self) -> None:
         first = self.page(range(100), 250)
         for case, second in (("no posting", self.page(range(0), 250)), ("the first page again", first)):
