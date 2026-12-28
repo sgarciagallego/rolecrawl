@@ -563,7 +563,7 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
 
 
 def _any_there(folder: Path, notes: Iterable[str]) -> bool:
-    return any((folder / f"{note}.md").exists() for note in notes)
+    return any(files.is_there(folder / f"{note}.md") for note in notes)
 
 
 def _made(path: Path, text: str) -> bool:

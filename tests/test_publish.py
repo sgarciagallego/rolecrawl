@@ -58,6 +58,7 @@ from .support import (
     CFG,
     NOTHING_SET_UP,
     ai_allowed,
+    drive_that_goes,
     fixture_vault,
     listing,
     nothing_slow_under_the_lock,
@@ -740,6 +741,29 @@ class NotesWithNoIndex(unittest.TestCase):
                 self.assertIn("already has a role with its folder's name", logged.output[-1])
                 self.assertEqual(len(logged.output), 1)  # and none that the card starts anywhere
                 self.assertEqual(saved_files.load_state(cards.CARDS, {}), before)  # where the card was is still known
+
+    def test_a_drive_that_drops_out_in_the_first_write_hides_no_error_and_what_was_known_is_put_back(self) -> None:
+        real, name = vault_files.write_note, self.folder.name
+        for stopped_at in (roles.AD, roles.PREPARATION):
+            for stop in (OSError(errno.ESTALE, "Stale file handle"), KeyboardInterrupt()):
+                with self.subTest(stopped_at, stop=type(stop).__name__), drive_that_goes(self.cfg["tracker_dir"]) as go:
+                    self.start_again()
+                    cards.keep(name, cards.Card(names.APPLIED, 1.0, "rest", link="https://example.com/1", undated=True))
+                    before = saved_files.load_state(cards.CARDS, {})
+
+                    def write(path: Path, *args: Any, at: str = stopped_at, stop: Any = stop, go: Any = go) -> None:
+                        if path.stem == at:
+                            go()
+                            raise stop
+                        real(path, *args)
+
+                    with (
+                        mock.patch.object(vault_files, "write_note", side_effect=write),
+                        self.assertRaises(type(stop)) as raised,
+                    ):
+                        publish.publish(reviewed(), self.cfg)
+                    self.assertIs(raised.exception, stop)
+                    self.assertEqual(saved_files.load_state(cards.CARDS, {}), before)
 
     def test_a_folder_with_an_index_is_refused_and_nothing_is_written_in_it(self) -> None:
         self.start_again(roles.COMPANY)

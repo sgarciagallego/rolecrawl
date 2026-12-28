@@ -598,6 +598,14 @@ def placeholder(st: os.stat_result) -> bool:
     return False
 
 
+def is_there(path: Path) -> bool:
+    """Whether a file or folder is there. False on a drive that has gone, where Path.exists raises before Python 3.14."""
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
 def in_cloud(path: Path) -> bool:
     """Whether `path` is only in the cloud, by its stat alone. False for a file that has gone, or whose attributes cannot be read."""
     try:

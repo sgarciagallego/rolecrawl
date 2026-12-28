@@ -470,6 +470,23 @@ class TheDayYouApplied(Board):
                 self.wait(6)
                 self.assertEqual(self.back_to_applied(index), "")
 
+    def test_nor_does_one_like_it_after_a_restart_when_its_last_move_could_not_be_saved(self) -> None:
+        index = self.ready("Applied")
+        with self.cannot_be_saved():
+            self.drag(index, "Ready to apply")
+            self.wait(10)
+        aside = index.parent.rename(self.root / "aside")
+        full = OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(vault_files, "write_note", side_effect=full), self.assertRaises(OSError):
+            self.ready()
+        index.parent.rmdir()
+        aside.rename(index.parent)  # the sync tool brings it back
+        for in_memory in (cards._held, cards._lost):
+            in_memory.clear()
+        self.watcher = self.start()
+        self.wait(6)
+        self.assertEqual(self.back_to_applied(index), "")
+
     def test_one_that_lost_its_index_and_was_never_in_applied_is_dated(self) -> None:
         index = self.ready()
         index.unlink()

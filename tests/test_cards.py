@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import shutil
 import tempfile
 import time
@@ -9,6 +10,7 @@ import unittest
 from concurrent.futures import wait
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from rolecrawl import cards, draft, files, names, saved_files, watch
@@ -138,6 +140,46 @@ class WhatIsKnownOfACard(unittest.TestCase):
                 known = cards.known("Bolt")
                 assert known is not None
                 self.assertEqual(known.status, "Adding")
+
+    def test_all_that_was_known_is_put_back_when_the_last_change_could_not_be_saved_either(self) -> None:
+        def full(is_so: bool = True) -> Any:
+            no_room = OSError(28, "No space left on device")
+            return mock.patch.object(saved_files, "update_state", side_effect=no_room if is_so else save)
+
+        def answer_held(name: str) -> None:
+            cards.answered(name, {"research": NEW})
+
+        save, note = saved_files.update_state, f'---\nadvert: "{LINK}"\napplied:\n---\n'
+        for what, before, meanwhile in (
+            ("an answer in memory", lambda _: None, answer_held),
+            ("an answer in the file", answer_held, lambda _: None),
+            ("an answer that the notes have", answer_held, cards.ended),
+        ):
+            for refused in itertools.product((False, True), repeat=2):  # what the new role says, and what is put back
+                with self.subTest(what, refused=refused):
+                    name = f"Acme, {what} {refused}"
+                    cards.told(name, "Ready to apply", note)
+                    before(name)
+                    with full():
+                        meanwhile(name)
+                        cards.told(name, "Applied", note)  # a change that is known in memory alone
+
+                    def all_known(name: str = name) -> tuple[Any, ...]:
+                        undated = cards.was_there_undated(name, note, lambda: False)
+                        return cards.known(name), cards.again(name), undated
+
+                    known, put_back = all_known(), cards.as_known(name)
+                    in_file = saved_files.load_state(cards.CARDS, {})[name]
+                    self.assertEqual((known[0], known[2]), (None, True))
+                    with full(refused[0]):
+                        cards.added(name)
+                    with full(refused[1]):
+                        put_back()
+                    self.assertEqual(all_known(), known)
+                    if not refused[1]:  # so a watcher that starts again knows as much as it would have
+                        now = saved_files.load_state(cards.CARDS, {})[name]
+                        self.assertEqual({**in_file, "again": 0}, {**now, "again": 0})
+                        self.assertEqual(now.get("again"), known[1][1] and {"answer": known[1][1]})
 
     def test_a_date_or_a_time_in_a_property_of_yours_changes_no_fingerprint(self) -> None:
         note = "---\nstatus: Shortlisted\nmine: {}\n---\n\nText\n"

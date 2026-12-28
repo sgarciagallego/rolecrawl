@@ -1217,6 +1217,26 @@ def only_in_cloud(cloud: set[Path]) -> Iterator[list[Path]]:
         yield read
 
 
+@contextlib.contextmanager
+def drive_that_goes(vault: Path, code: int = errno.ESTALE) -> Iterator[Callable[[], None]]:
+    """A vault on a drive, and what makes it drop out: then Path.exists raises, as it does before Python 3.14."""
+    gone = threading.Event()
+
+    def answers(real: Callable[..., Any]) -> Callable[..., Any]:
+        def asked(self: Path, *args: Any, **kwargs: Any) -> Any:
+            if gone.is_set() and self.is_relative_to(vault):
+                raise OSError(code, os.strerror(code), str(self))
+            return real(self, *args, **kwargs)
+
+        return asked
+
+    with (
+        mock.patch.object(Path, "exists", answers(Path.exists)),
+        mock.patch.object(Path, "read_bytes", answers(Path.read_bytes)),
+    ):
+        yield gone.set
+
+
 def seconds(work: Callable[[], object]) -> float:
     """The processor time `work` takes, stopped at once when it is far too long."""
 
