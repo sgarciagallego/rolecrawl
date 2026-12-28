@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 from pathlib import Path
 
 from . import binned, cards, draft, files, names, roles, ui, yaml_text
@@ -17,10 +18,7 @@ def restore(cfg: Config, name: str) -> Path:
     folder = (exact or hits)[0]
     target = Path(cfg["roles_dir"]) / folder.name
     if target.exists():
-        raise SystemExit(
-            f"Your tracker's Roles folder already has {folder.name}, so the archived one cannot be restored over it. "
-            "Rename or remove one of the two folders, then restore again."
-        )
+        raise _taken(target)
     index = folder / f"{roles.INDEX}.md"
     text = files.note_text(index)
     was = yaml_text.frontmatter(text, "status")
@@ -29,18 +27,68 @@ def restore(cfg: Config, name: str) -> Path:
     except OSError as e:
         raise SystemExit(binned.not_marked(cfg, folder, e, "the role was not restored")) from e
     cards.restored(folder.name, text)
-    # The status first: back on the board as Not applying, it would be archived again within seconds.
-    if not draft.set_status(index, names.SHORTLISTED, only_from=was):
+    try:
+        # The status first: back on the board as Not applying, it would be archived again within seconds.
+        ours = draft.set_status(index, names.SHORTLISTED, only_from=was)
+        if ours:
+            _move_back(folder, target)
+    except BaseException:  # Ctrl+C too
+        _put_back(index, was, target)
+        raise
+    if not ours:
         raise SystemExit(f"{folder.name} changed while it was being restored. Run the command again.")
+    return target
+
+
+def _taken(target: Path) -> SystemExit:
+    """The stop for a role whose name another one has on the board."""
+    return SystemExit(
+        f"Your tracker's Roles folder already has {target.name}, so the archived one cannot be restored over it. "
+        "Rename or remove one of the two folders, then restore again."
+    )
+
+
+def _has_moved(folder: Path, target: Path) -> bool:
+    return target.exists() and not folder.exists()
+
+
+def _move_back(folder: Path, target: Path) -> None:
+    """Move a role's folder from Archive to the board, or stop with what to do about it."""
     try:
         roles.move(folder, target)
     except roles.BusyError:
-        draft.set_status(index, was, only_from=names.SHORTLISTED)  # it stays archived, so it keeps the status it had
         raise SystemExit(
             f"{folder.name} could not be moved back: a file in it is open in another program. "
             f"Close it and run {files.program()} restore again."
         ) from None
-    return target
+    except OSError as e:
+        if _has_moved(folder, target):  # a network drive can make a move and then refuse it (rename(2), Bugs)
+            return
+        if target.exists():  # a sync tool made it meanwhile
+            raise _taken(target) from e
+        if files.disk_full(e) or e.errno in (errno.EIO, errno.EBUSY):  # cli.py says what to do about these
+            raise
+        raise SystemExit(
+            f"{folder.name} could not be moved from {ui.short(folder.parent)} to {ui.short(target.parent)}: "
+            f"{e.strerror or e}. Check that both folders are there and on the same drive, and that you can write to "
+            f"them and to {folder.name}. Then run {files.program()} restore again."
+        ) from e
+
+
+def _put_back(index: Path, was: str, target: Path) -> None:
+    """Give a role that a stop left in Archive the status it had, unless you have changed it since.
+
+    When that fails, say which status to set by hand. It never raises, so you still hear what stopped the restore.
+    """
+    try:
+        if not _has_moved(index.parent, target):
+            draft.set_status(index, was, only_from=names.SHORTLISTED)
+    except (OSError, SystemExit, KeyboardInterrupt) as e:
+        why = f" ({e.strerror})" if isinstance(e, OSError) and e.strerror else ""
+        ui.warn(
+            f"The status that {index.parent.name} had in Archive could not be put back{why}. "
+            f'Set it to "{was}" yourself, in {ui.short(index)}.'
+        )
 
 
 def main() -> None:
