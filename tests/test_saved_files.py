@@ -40,6 +40,25 @@ class SavedFiles(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(f"| `{name}` |", page)
 
+    def test_a_text_that_utf8_cannot_hold_is_saved_and_read_back_as_it_was(self) -> None:
+        own_state_folder(self)
+        # What Linux gives for a name that is not UTF-8, half an emoji typed as an escape, and either beside a backslash
+        for text in ("Caf\udce9, Chef", "\ud800 Chef", "\\\udce9", "\\udce9", "é \udce9 🎉"):
+            for private in (False, True):
+                with self.subTest(ascii(text), private=private):
+                    saved_files.save_state("status.json", {text: [text]}, private)
+                    self.assertEqual(saved_files.load_state("status.json", {}), {text: [text]})
+
+    def test_any_other_text_is_written_as_it_reads(self) -> None:
+        own_state_folder(self)
+        for private in (False, True):
+            with self.subTest(private=private):
+                saved_files.save_state("companies.json", {"Café Zoë": ["🎉 naïve", "C:\\jobs", 1]}, private)
+                self.assertEqual(
+                    saved_files.saved("companies.json").read_bytes(),
+                    '{\n "Café Zoë": [\n  "🎉 naïve",\n  "C:\\\\jobs",\n  1\n ]\n}'.encode(),
+                )
+
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 

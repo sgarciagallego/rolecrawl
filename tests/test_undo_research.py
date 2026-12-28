@@ -983,6 +983,34 @@ class ResearchedAgain(Board):
         self.wait(MINUTE)
         self.assertEqual(self.note(index, roles.COMPANY), before)
 
+    def test_what_you_typed_stays_through_new_research_once_a_role_that_lost_its_index_is_added_again(self) -> None:
+        self.web.return_value = posting("We build maps for schools now.")
+        for how in ("in depth", "again"):
+            with self.subTest(how):
+                index = self.role("Shortlisted", f"Acme, {how}", documents=False, typed=False)
+                yours = {}
+                for note in (roles.AD, roles.COMPANY, roles.APPLICATION, roles.PREPARATION):
+                    path = index.parent / f"{note}.md"
+                    if not path.exists():
+                        continue  # the layout from before decision 0067 has no Preparation
+                    top, body = roles.sections(path.read_text(encoding="utf-8"))
+                    body = {h: f"{text}\n\nI typed this under {h}." for h, text in body.items()}
+                    files.write_text(path, roles.with_sections(f"{top}\nI typed this in {note}.", body))
+                    yours[path] = [f"I typed this in {note}.", *(f"I typed this under {h}." for h in body)]
+                index.unlink()
+                # It gets the Index of today, whatever layout its notes have
+                with mock.patch.object(self, "EARLIER", False), self.assertLogs("rolecrawl.publish", "WARNING"):
+                    self.role("Shortlisted", index.parent.name, documents=False, deep=how == "in depth", typed=False)
+                self.dated(index, -600)
+                if how == "again":
+                    self.moved_back(index, "To add")
+                    self.assertIn("New mission", self.note(index, roles.COMPANY))
+                else:
+                    self.assertIn("Deep Mission", self.note(index, roles.COMPANY))
+                for path, typed in yours.items():
+                    text = path.read_text(encoding="utf-8")
+                    self.assertEqual([line for line in typed if line not in text], [], path.stem)
+
     def test_with_no_way_to_save_that_claude_is_asked_it_is_not(self) -> None:
         index = self.role("Shortlisted", documents=False)
         with mock.patch.object(cards, "ask", return_value=False):

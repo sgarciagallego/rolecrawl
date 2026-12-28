@@ -289,6 +289,22 @@ def added(role: str) -> None:
         _lost[role] = False
 
 
+def lost_its_index(role: str) -> None:
+    """A role whose Index is gone is about to get another. Any date you applied on went with the old one.
+
+    So that its card never left Applied undated is no longer said, and was_there_undated() asks the bin. When that cannot
+    be saved, it counts as one that did. What added() said of a role whose first write was cut off stays: only one that
+    had an Index has `applied`, from the watcher, or `wrote`.
+    """
+
+    def change(kept: dict[str, Any]) -> dict[str, Any]:
+        had_one = not {"applied", "wrote"}.isdisjoint(kept)
+        return _without(kept, "undated") if had_one and kept.get("undated") is not True else kept
+
+    if not _change(role, change) and change(kept := _entry(role)) != kept:
+        _lost[role] = True
+
+
 def met(role: str, text: str) -> None:
     """Drop what is kept under this name if it is about another advert than this Index note.
 
@@ -491,6 +507,7 @@ def carry(was: str, role: str) -> None:
 
     When that cannot be saved, it is called again at each look. An answer held for the new name by then is the later one.
     """
+    _stop_if_not_utf8(role)
     entry, past = _entry(was), _lost.get(was)
     if role in _held:
         entry = _without(entry, "again") | _answer(_held[role])
@@ -615,8 +632,17 @@ def _entry(role: str) -> dict[str, Any]:
     return _without(entry, "again") | _answer(_held[role]) if role in _held else entry
 
 
+def _stop_if_not_utf8(role: str) -> None:
+    """Raise UnicodeEncodeError for the name of a folder that is not UTF-8, as Linux allows.
+
+    No note can hold that name, in a link or in the Log. So its card is left alone: the watcher skips it, and says so.
+    """
+    role.encode("utf-8")
+
+
 def _change(role: str, change: Callable[[dict[str, Any]], dict[str, Any]]) -> bool:
     """Change one role's entry, with what is held in memory for it. Says whether that was saved."""
+    _stop_if_not_utf8(role)
     waits = role in _held
     held = _held.get(role)
 
@@ -658,7 +684,7 @@ def _save(change: Callable[[dict[str, dict[str, Any]]], dict[str, dict[str, Any]
             before = _table()
             try:
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
-            except ValueError:  # damaged: started again, so nothing is known of any card
+            except saved_files.DamagedError:  # started again, so nothing is known of any card
                 saved_files.saved(CARDS).unlink(missing_ok=True)
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
     except (OSError, saved_files.StateBusyError) as e:

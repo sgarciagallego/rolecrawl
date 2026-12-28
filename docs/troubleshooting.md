@@ -237,6 +237,7 @@ You moved a card into **To add**, and an alert says that its advert may have clo
 | You moved a card back, and its CV and letter are still there | See [When a card moves back and nothing goes](undo.md#when-a-card-moves-back-and-nothing-goes) |
 | "….html changed after you moved the card back", in the Log | rolecrawl kept your changes. [Have the draft taken away](undo.md#when-a-card-moves-back-and-nothing-goes) if you do not want it |
 | "… was moved or archived while …" | Bring the role back with `rolecrawl restore "<Company>"`, and run the command again |
+| A role is back in Shortlisted, and the log says that it "had notes but no Index" | Put its old `Index` back from your sync tool's history, or move the card and type your notes again |
 | A card in Applied has no date | Type it in `applied`. [When the date stays empty](board-reference.md#when-the-date-stays-empty) says why |
 | A role's `Application` note lists none of its documents | Run `rolecrawl check "<Company>"`. If you set `documents_dir`, the role's folder there needs its name from the vault |
 | A Shortlisted card shows neither "Add motivation" nor what you typed | [Get the newer tracker views](upgrading.md#get-the-newer-tracker-views) |
