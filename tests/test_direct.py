@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import unittest
 from collections.abc import Mapping
 from typing import Any
@@ -323,7 +324,7 @@ class DirectPostings(unittest.TestCase):
 class TheSameRoleAtTheEmployer(unittest.TestCase):
     """Which of an employer's own postings a feed's advert gives way to. With any doubt, it gives way to none."""
 
-    def found(self, title: Any, *there: Any) -> Any:
+    def found(self, title: Any, *there: Any, loc: str = "") -> Any:
         """The number of the posting, among those with these titles in this order, that stands in for the feed's."""
         from unittest import mock
 
@@ -331,7 +332,8 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
 
         postings = [listing(title=t, url=f"https://jobs.ashbyhq.com/acme/{n}") for n, t in enumerate(there)]
         with mock.patch.object(direct, "board", return_value=postings):
-            match, entry = direct.find_direct(listing(src="remotive", title=title, url="https://remotive.com/1"))
+            feed = listing(src="remotive", title=title, url="https://remotive.com/1", loc=loc)
+            match, entry = direct.find_direct(feed)
         self.assertTrue(entry or not match)
         return match and postings.index(match)
 
@@ -391,11 +393,93 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
     def test_none_is_taken_when_two_titles_could_be_meant(self) -> None:
         self.assertIsNone(self.found("Data Engineer", "Data Engineer, Platform", "Data Engineer, Payments"))
         self.assertIsNone(self.found("Data Engineer, Platform", "Data Engineer", "Engineer, Platform"))
-        # One title in two places is no doubt about the role, and one of another level is not meant
-        self.assertEqual(
-            self.found("Data Engineer", "Data Engineer, Platform (Leeds)", "Data Engineer, Platform (York)"), 0
-        )
+        # One title that is there twice is no doubt about the role, and one of another level is not meant
+        self.assertEqual(self.found("Data Engineer", "Data Engineer, Platform", "Data Engineer, Platform"), 0)
         self.assertEqual(self.found("Data Engineer", "Lead Data Engineer", "Data Engineer, Platform"), 1)
+
+    def test_a_title_with_the_sign_of_another_language_is_another_role(self) -> None:
+        titles = ["C++ Engineer", "C# Engineer", "C Engineer"]
+        for order in itertools.permutations(titles):
+            for title in titles:
+                with self.subTest(title, there=order):
+                    self.assertEqual(self.found(title, *order), order.index(title))
+                    self.assertIsNone(self.found(title, *(t for t in order if t != title)))
+        self.assertEqual(self.found("C#/.NET Developer", "C++ Developer", "C# / .NET Developer (Remote)"), 1)
+        self.assertEqual(self.found("C++ Engineer", "C# Engineer, Tools", "C++ Engineer, Tools"), 1)
+        self.assertIsNone(self.found("Engineer", "C++ Engineer", "C# Engineer"))
+
+    def test_of_titles_that_differ_in_brackets_the_one_with_the_words_of_the_feed_s_is_taken(self) -> None:
+        for title, there, n in (
+            ("Data Engineer (Payments)", ["Data Engineer (Platform)", "Data Engineer (Payments)"], 1),
+            ("Data Engineer (payments)", ["Data Engineer (Platform)", "Data Engineer (Payments, Remote)"], 1),
+            ("Data Engineer, Payments", ["Data Engineer (Platform)", "Data Engineer (Payments)"], 1),
+            ("Data Engineer (Payments) (m/f/d)", ["Data Engineer (Platform)", "Data Engineer (Payments)"], 1),
+            ("Data Engineer", ["Data Engineer (Platform)", "Data Engineer"], 1),
+            ("Data Engineer (Leeds)", ["Data Engineer (York)", "Data Engineer (Leeds)"], 1),
+            ("Engineer (C#)", ["Engineer (C++)", "Engineer (C#)"], 1),
+        ):
+            for order in (there, there[::-1]):
+                with self.subTest(title, there=order):
+                    self.assertEqual(self.found(title, *order), order.index(there[n]))
+
+    def test_the_same_words_in_brackets_settle_nothing_when_the_rest_of_the_titles_differs(self) -> None:
+        bare, payments, remote = "Data Engineer", "Data Engineer (Payments)", "Data Engineer (Remote)"
+        for title, there, wanted in (
+            ("Data Engineer, Payments", [bare, payments], payments),
+            ("Data Engineer, Payments (Remote)", [remote, payments], None),  # it has the words of both
+            ("Data Engineer, Payments (Remote)", [remote, "Data Engineer (Platform)"], remote),
+            ("Data Engineer, Payments", [bare, "Data Engineer (Platform)"], None),  # and here of none
+            ("Data Engineer (Remote)", [f"{bare}, Web (Remote)", f"{bare}, Web (Payments)"], f"{bare}, Web (Remote)"),
+        ):
+            for order in (there, there[::-1]):
+                with self.subTest(title, there=order):
+                    self.assertEqual(self.found(title, *order), order.index(wanted) if wanted else None)
+
+    def test_a_sign_in_brackets_tells_two_roles_apart_as_one_outside_them_does(self) -> None:
+        for title, *there in (
+            ("Engineer (C++)", "Engineer (C#)"),
+            ("Engineer (C++)", "Engineer (C#)", "Engineer (C#)"),
+            ("Engineer (C++, Remote)", "Engineer (C, Remote)"),
+            ("C++ Engineer", "Engineer (C#)"),
+            ("Engineer (F#)", "Engineer, Tools (C#)"),
+            ("Engineer (C++)", "Engineer", "Engineer (C#)"),
+        ):
+            with self.subTest(title, there=there):
+                self.assertIsNone(self.found(title, *there))
+        for title, *there in (
+            ("Engineer (C++)", "Engineer (C++)", "Engineer (C#)"),
+            ("Engineer (C++)", "Engineer (C/C++)"),  # one of the two is the same
+            ("Engineer (C++)", "Engineer"),  # one that names none can be the role, as before
+            ("Engineer", "Engineer (C#)"),
+            ("Engineer (Remote)", "Engineer, Tools (C#)"),
+        ):
+            with self.subTest(title, there=there):
+                self.assertEqual(self.found(title, *there), 0)
+
+    def test_two_titles_that_differ_after_sixty_letters_are_two_roles(self) -> None:
+        long = "Senior Staff Software Engineer, Machine Learning Infrastructure"
+        ads, search = f"{long}, Ads", f"{long}, Search"
+        for order in ([ads, search], [search, ads]):
+            with self.subTest(order):
+                self.assertEqual(self.found(search, *order), order.index(search))
+                self.assertIsNone(self.found(long, *order))
+        self.assertIsNone(self.found(search, ads))
+        self.assertEqual(self.found(f"{search} (Remote)", ads, search), 1)
+
+    def test_the_place_of_the_feed_s_advert_says_which_of_two_places_in_brackets_is_meant(self) -> None:
+        there = ["Data Engineer (York)", "Data Engineer (Leeds)"]
+        self.assertEqual(self.found("Data Engineer", *there, loc="Leeds, United Kingdom"), 1)
+        self.assertIsNone(self.found("Data Engineer", *there, loc="Leeds or York"))
+        self.assertIsNone(self.found("Data Engineer", *there, loc="United Kingdom"))
+
+    def test_none_is_taken_when_no_title_or_more_than_one_has_the_words_in_the_feed_s_brackets(self) -> None:
+        payments, platform = "Data Engineer (Payments)", "Data Engineer (Platform)"
+        for title in ("Data Engineer", "Data Engineer (Search)", "Data Engineer (Payments, Platform)"):
+            with self.subTest(title):
+                self.assertIsNone(self.found(title, payments, platform))
+                self.assertIsNone(self.found(title, platform, payments))
+        self.assertIsNone(self.found("Data Engineer (Search)", "Data Engineer", platform))
+        self.assertIsNone(self.found("Data Engineer (Tools)", "Data Engineer (Web Tools)", "Data Engineer (App Tools)"))
 
     def test_another_level_is_another_role_even_when_it_is_the_only_one(self) -> None:
         levels = ["Senior", "Junior", "Lead", "Staff", "Principal", "Head", "Graduate", "Grad", "Intern", "Internship"]

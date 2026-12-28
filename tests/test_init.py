@@ -2541,6 +2541,31 @@ class ForScripts(unittest.TestCase):
             init.convert_role_notes(CFG, d, force)
         return apply
 
+    def test_a_role_folder_with_no_index_is_named_and_every_other_role_is_moved(self) -> None:
+        from rolecrawl import init, restructure
+
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp) / "Roles"
+            for name, note in (("Aaa, Chef", "Research"), ("Zed, Chef", "Research"), ("Zed, Chef", "Index")):
+                (board / name).mkdir(parents=True, exist_ok=True)
+                (board / name / f"{note}.md").write_text("---\ncompany: Zed\n---\n", encoding="utf-8")
+            cfg = CFG | {"vault": tmp, "tracker_dir": Path(tmp), "roles_dir": board, "roles_folder": "Roles"}
+            for moved in (1, 0):  # it is named each time, also when nothing else is left to do
+                said = io.StringIO()
+                with (
+                    mock.patch.object(restructure, "BACKUPS", Path(tmp) / "backups"),
+                    mock.patch.object(init, "write_tracker_views") as views,
+                    contextlib.redirect_stderr(said),
+                ):
+                    init.convert_role_notes(cfg, True, force=True)
+                shown = " ".join(said.getvalue().split())
+                self.assertIn("Aaa, Chef as it is", shown)
+                self.assertIn("no Index note to say which role it is. Put the Index back", shown)
+                self.assertNotIn("Zed, Chef", shown)
+                self.assertEqual(views.call_count, moved)
+            self.assertEqual([p.name for p in (board / "Aaa, Chef").iterdir()], ["Research.md"])
+            self.assertTrue((board / "Zed, Chef" / "Company.md").exists())
+
     def test_force_converts_older_notes_without_asking(self) -> None:
         self.assertTrue(self.convert(d=True, force=True).called)
         self.assertTrue(self.convert(d=False, force=True).called)

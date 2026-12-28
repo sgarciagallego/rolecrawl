@@ -140,3 +140,46 @@ body: text
         ):
             with self.subTest(value):
                 self.assertIsNone(read(value))
+
+
+class SettingAProperty(unittest.TestCase):
+    """A property is replaced whole, and every other line of the note stays as it is."""
+
+    def test_a_list_at_the_margin_goes_whole_and_the_properties_can_still_be_read(self) -> None:
+        for value, kept in (
+            ("\n- Rejected", ""),
+            (" \n- Rejected\n- To draft", ""),
+            ("\n\n- Rejected\n\n  - more\n    of it\n-", ""),
+            (" # mine\n- Rejected\n  # deeper", ""),
+            ("\n- Rejected\n# why\n  and more", "\n# why"),
+            ("\n# why\n- Rejected\n# more\n\n- To draft\n# below it", "\n# why\n# more\n# below it"),
+        ):
+            for after in ("\nrole: x\n- not of it", "\ntags:\n- job-role", ""):
+                with self.subTest(value, after=after):
+                    note = f"---\ncompany: Acme\nstatus:{value}{after}\n---\n\nstatus:\n- in the text\n"
+                    now = yaml_text.set_field(note, "status", "Applied")
+                    whole = f'---\ncompany: Acme\nstatus: "Applied"{kept}{after}\n---\n\nstatus:\n- in the text\n'
+                    self.assertEqual(now, whole)
+                    self.assertEqual(yaml_text.read(now, "status"), "Applied")
+
+    def test_every_other_form_is_replaced_as_it_was_before(self) -> None:
+        for value, left in (
+            (" Rejected", ""),
+            ("", ""),
+            (' ""', ""),
+            ("\n  - Rejected\n\n  - To draft", ""),
+            (" Rejected\n  and more\n# why", "\n# why"),
+            ("\n# why", "\n# why"),
+            (" Rejected\n- no list of it", "\n- no list of it"),
+            (" |\n  - Rejected", ""),
+        ):
+            with self.subTest(value):
+                note = f"---\nstatus:{value}\nrole: x\n---\n"
+                now = yaml_text.set_field(note, "status", "Applied")
+                self.assertEqual(now, f'---\nstatus: "Applied"{left}\nrole: x\n---\n')
+
+    def test_a_property_put_back_as_it_was_has_its_list_again_and_no_comment_twice(self) -> None:
+        before = "---\nstatus:\n# why\n- Rejected\n# more\n- To draft\nrole: x\n---\n"
+        now = yaml_text.set_field(before, "status", "Shortlisted")
+        back = "---\nstatus:\n- Rejected\n- To draft\n# why\n# more\nrole: x\n---\n"
+        self.assertEqual(yaml_text.as_in(before, now, "status"), back)

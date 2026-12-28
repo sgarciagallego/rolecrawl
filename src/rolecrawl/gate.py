@@ -17,7 +17,7 @@ from typing import Any
 
 from . import figures, places, towns
 from .job_boards import greenhouse_job, with_numbers
-from .listings import Job, key
+from .listings import Job, key, key_before
 from .settings import (
     FULL_TIME,
     NEVER,
@@ -842,7 +842,8 @@ def gate(
 
     for j in jobs:
         k = key(j)
-        if ((j["url"] in seen or k in seen) and not j.get("edited")) or with_numbers((j["url"], k)) & known:
+        reviewed = not seen.isdisjoint((j["url"], k, key_before(j)))
+        if (reviewed and not j.get("edited")) or with_numbers((j["url"], k)) & known:
             dropped["already seen"] = dropped.get("already seen", 0) + 1
             continue
         if found := first_broken(j, rules):  # a run reads thousands of adverts, so no more of each than this needs

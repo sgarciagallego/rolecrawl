@@ -64,9 +64,9 @@ from .log_lines import setup_logging
 from .pay import pay
 from .publish import (
     declined_twice,
+    folder_of,
     known_roles,
     missed_in_words,
-    note_name,
     nothing_through,
     notify,
     publish,
@@ -900,7 +900,7 @@ def research_new_roles(to_add: list[Job], left_out: list[Job], cfg: Config) -> t
     Those that are closed to you move to `left_out`.
     """
     # Light research first, so each new note is written once with its research in it.
-    new = [j for j in to_add if not (cfg["roles_dir"] / note_name(j) / f"{roles.INDEX}.md").exists()]
+    new = [j for j in to_add if not (folder_of(j, cfg) / f"{roles.INDEX}.md").exists()]
     problems = research.research_jobs(new, cfg)
     for problem in problems:
         log.warning("%s", problem)
