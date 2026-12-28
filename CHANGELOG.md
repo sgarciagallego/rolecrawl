@@ -4,6 +4,15 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.20.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.19.0...v5.20.0) (2026-12-28)
+
+
+### Added
+
+* **gate:** count the towns around yours with the new setting commute_distance ([#586](https://github.com/sgarciagallego/rolecrawl/issues/586)) ([4790b4f](https://github.com/sgarciagallego/rolecrawl/commit/4790b4f4dcca13179c84d60d50b124fd92ab79e0))
+* **gate:** look for part-time work alone with the new setting hours ([#583](https://github.com/sgarciagallego/rolecrawl/issues/583)) ([b4b68b0](https://github.com/sgarciagallego/rolecrawl/commit/b4b68b0835f97a957c8efbf81b98db14f11d94a7))
+* **init:** set up on pages, one question at a time, and search at once ([#588](https://github.com/sgarciagallego/rolecrawl/issues/588)) ([3eba207](https://github.com/sgarciagallego/rolecrawl/commit/3eba207545498a375cd990948b0eff0c227242a9))
+
 ## [5.19.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.18.0...v5.19.0) (2026-12-27)
 
 
