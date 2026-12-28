@@ -325,6 +325,18 @@ class ApplicationKeepsWhatYouTyped(unittest.TestCase):
             "Send the short one.\n- [[People/Sam]]",
         )
 
+    def test_an_older_note_in_the_role_s_own_folder_is_no_document_and_a_file_of_yours_with_its_name_is(self) -> None:
+        names = ["Application Documents.md", "CV.pdf", "Research.md"]
+        with tempfile.TemporaryDirectory() as tmp:
+            for apps_dir, listed in ((None, ["CV.pdf"]), (Path(tmp) / "Applications", names)):
+                with self.subTest(documents_dir=apps_dir):
+                    cfg = CFG | {"roles_dir": Path(tmp) / "Roles", "apps_dir": apps_dir}
+                    folder = roles.documents_folder(cfg, "Acme, Dev")
+                    folder.mkdir(parents=True)
+                    for name in (*names, f"{roles.INDEX}.md"):
+                        (folder / name).write_text("x", encoding="utf-8")
+                    self.assertEqual([p.name for p in roles.document_files(cfg, "Acme, Dev")], listed)
+
     def documents(self, existing: str, **settings: Any) -> str:
         """The Documents section of Acme's note, which had `existing` there, with one document, CV.pdf."""
         with tempfile.TemporaryDirectory() as tmp:

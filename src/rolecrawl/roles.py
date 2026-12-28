@@ -37,6 +37,8 @@ from .settings_file import Config, config_path
 
 INDEX, AD, COMPANY, APPLICATION, PREPARATION = "Index", "Ad", "Company", "Application", "Preparation"
 NOTES = (INDEX, AD, COMPANY, APPLICATION, PREPARATION)
+# What only the layout before version 4 had: restructure.py moves them
+OLD_NOTES = ("Research", "Application Documents")
 # From here to EARLIER: the layout of roles from before decision 0067. New ones have that of layout.py.
 # Index.md's sections, in order. The pipeline never writes below the last one.
 SUMMARY, FIT, BEFORE, DETAILS, MY_NOTES = "Summary", "Fit", "Before you apply", "Details", "My notes"
@@ -843,11 +845,14 @@ def drafted_names(applicant: str, company: str) -> set[str]:
 
 
 def document_files(cfg: Config, name: str) -> list[Path]:
-    """The role's documents: every file in its documents folder that isn't one of its notes or hidden."""
+    """The role's documents: every file in its documents folder that isn't one of its notes or hidden.
+
+    A note of the older layout that is still in the role's own folder is no document either, as it goes next.
+    """
     folder = documents_folder(cfg, name)
     if not folder.is_dir():
         return []
-    notes = {f"{n}.md" for n in NOTES}
+    notes = {f"{n}.md" for n in (*NOTES, *(OLD_NOTES if folder == Path(cfg["roles_dir"]) / name else ()))}
     return sorted(p for p in folder.iterdir() if p.is_file() and not p.name.startswith(".") and p.name not in notes)
 
 

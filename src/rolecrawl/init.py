@@ -461,6 +461,13 @@ def stop_for_cloud_notes(cfg: dict[str, Any], also: list[Path] | None = None) ->
 
 def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     """Offer to bring role folders in an older layout up to date, and rewrite the tracker to match."""
+    for folder in restructure.without_index(cfg):
+        ui.warn(
+            f"Left {ui.short(folder)} as it is",
+            f"it has notes in an older layout, and no {roles.INDEX} note to say which role it is. Put the {roles.INDEX} "
+            f"back from your sync tool's history or a backup, then run {files.program()} init again. If you do not need "
+            "the role any more, delete the folder",
+        )
     todo = restructure.pending(cfg)
     if not todo:
         return
