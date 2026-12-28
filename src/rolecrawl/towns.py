@@ -10,11 +10,12 @@ is not Bradford, and "Boston, MA" is not the Boston in England.
 
 from __future__ import annotations
 
+import difflib
 import math
 import re
 import unicodedata
 from collections import defaultdict
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any, NamedTuple
 
 from . import files, listings, places
@@ -99,6 +100,10 @@ def file(code: str) -> str:
     return f"data/towns/{code.lower()}.tsv"
 
 
+ODD = re.compile(r"[\d/,]")  # what no name that a person would type has
+PARTED = re.compile(r", | \(| (?=[A-Z]{2}$)")  # what is between a town and the state or area after it
+
+
 class Map:
     """The towns of one country, each by every name it has. The largest comes first."""
 
@@ -147,6 +152,11 @@ class Map:
         if town.area:
             return f"{town.name} ({town.area})" if all(t is town or t.area != town.area for t in same) else ""
         return f"{town.name} {town.state}" if town.state and first is town else ""  # as the Swiss write it: "Buchs AG"
+
+    @cached_property
+    def listed(self) -> list[str]:
+        """Every town that can be told from the others, as `called` has it, the largest first."""
+        return [name for town in self.towns if not ODD.search(town.name) and (name := self.called(town))]
 
 
 @lru_cache(maxsize=2)
@@ -524,3 +534,46 @@ def forget() -> None:
     """Work everything out again, for a watcher whose places.toml has changed."""
     for kept in (area, is_whole, is_in, _reach):
         kept.cache_clear()
+
+
+# ---------- the towns that setup asks for ----------
+
+
+class Known:
+    """The towns of one country, for a question that asks for some of them. With no map of it, every name is taken."""
+
+    def __init__(self, country: str) -> None:
+        self.country = country
+        code = str(places.COUNTRIES.get(country, {}).get("code") or "")
+        self.map = of(code)
+        self.reach = Reach(country, code, [], 0)
+
+    @property
+    def one_city(self) -> bool:
+        """Whether the country is a single city, so that there is no town or distance to ask for."""
+        return self.country == "Singapore"
+
+    @property
+    def names(self) -> list[str]:
+        return self.map.listed if self.map else []
+
+    def name(self, typed: str) -> str:
+        """The town as it is listed, by any of its names, or "" when it is on no map."""
+        said = self.reach.read(typed)
+        town = self.reach.find(typed) if self.map else None
+        whole = bool(town) and all(one.towns or one.is_area for one in said[:1])  # no other word stands before it
+        return (self.map.called(town) or typed) if self.map and town and whole else ""
+
+    def joins(self, typed: str) -> bool:
+        """Whether a comma after this belongs to the name, as in "Portland, OR"."""
+        start = alike(typed) + ","
+        return any(alike(name).startswith(start) for name in self.names)
+
+    def closest(self, typed: str) -> str:
+        """The town whose name is most like this one, or "" when none is."""
+        its: dict[str, str] = {}
+        for name in self.names:
+            if name[:1].casefold() == typed[:1].casefold():
+                its.setdefault(alike(PARTED.split(name)[0]), name)
+        close = difflib.get_close_matches(alike(typed), its, 1, 0.75)
+        return its[close[0]] if close else ""

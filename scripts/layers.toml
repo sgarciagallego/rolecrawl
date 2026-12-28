@@ -19,6 +19,7 @@ modules = [
     "pages",
     "parts",
     "questions",
+    "wizard",
 ]
 
 [[layer]]

@@ -157,6 +157,8 @@ For a command, add it to `DEPRECATED` in `cli.py`, with what to type instead and
 
 ## Questions
 
+Setup asks each question in two ways: on [a page](#a-page-of-setup), or as a plain line. This part is about the plain line, which every command can use.
+
 Ask with `asking.ask`, which asks again for an answer it cannot read, and with `ui.confirm` for yes or no. A question looks like this:
 
 ```text
@@ -182,7 +184,7 @@ Ask with `asking.ask`, which asks again for an answer it cannot read, and with `
 
 ### A page of setup
 
-A page is one question that is drawn again in its place at each key ([decision 0090](decisions/0090-setup-in-pages.md)). `pages.py` has the three kinds, and nothing uses them yet: `init` asks line by line until setup moves to them.
+A page is one question that is drawn again in its place at each key ([decision 0090](decisions/0090-setup-in-pages.md)). `pages.py` has the three kinds, and `wizard.py` has the page of each question:
 
 | Kind | Takes |
 |---|---|
@@ -192,7 +194,8 @@ A page is one question that is drawn again in its place at each key ([decision 0
 
 All three type into the same `Box`, in `typing_box.py`. It holds the text, and what Tab completes: words from a list, or paths.
 
-- **Every question on a page can also be asked with `asking.ask`.** A screen reader gets that one, so a page is never the only way to answer. `screen.usable()` says whether pages can be used. They cannot on Windows, with `ACCESSIBLE` or `TERM=dumb`, or where the terminal cannot show their signs.
+- **Every question on a page can also be asked with `asking.ask`.** A screen reader gets that one, so a page is never the only way to answer. `screen.usable()` says whether pages can be used. They cannot on Windows, with `ACCESSIBLE` or `TERM=dumb`, or where the terminal cannot show their signs. `--plain` turns them off as well. `BothWays` in `tests/test_wizard.py` gives the same answers both ways, and compares the settings.
+- **Its words follow Microsoft's guidance** on [wizards](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards) and [interface text](https://learn.microsoft.com/en-us/windows/win32/uxguide/text-ui). The label is one question, or one instruction such as "Add the towns to search". A hint stays only where nobody could answer without it. An option has a note only when its name says too little. `faults` in `tests/test_wizard.py` checks what a script can.
 - **A page has a `read`, as `asking.ask` does.** It returns the answer as the settings hold it, or raises `ValueError` with what to do instead. A `Tick` gives it the list of what is ticked, and the other two give it text.
 - **`named` of a `Tick` checks each answer that is typed there.** It raises `DoubtError` for what may be a slip, and the same answer given again is then taken.
 - **The foot names the keys that do something now,** apart from the arrows on a list.
@@ -208,8 +211,8 @@ All three type into the same `Box`, in `typing_box.py`. It holds the text, and w
 
 A second `./rolecrawl init` keeps what is set, as `npm init` (it is "strictly additive", [npm](https://docs.npmjs.com/cli/v11/commands/npm-init/)) and [`aws configure`](https://docs.aws.amazon.com/cli/latest/reference/configure/) (Enter keeps the current value) do:
 
-1. **Missing:** it asks only for what the file lacks and nothing can stand in for, such as the kinds of job.
-2. **The page to check:** the answers of the first setup, a numbered line each. Enter accepts them, and a number changes its line.
+1. **Missing:** it asks only for what the file lacks and nothing can stand in for, such as the contract types.
+2. **The answers:** those of the first setup, as a list. On a page, you choose the one to change, and the first row saves or leaves all as it is. In plain lines, Enter accepts them, and a number changes its line.
 3. **Saved:** only when something changed. The file is backed up, then updated in place. An answer fills in its setting's line, commented out or not, however many lines the value takes. A setting the file has no line for goes into its own group, with the comment a new file gives it (`settings.place`). Nothing is ever added twice or tacked on at the end.
 
 With `--defaults` it lists every setting in place of the page, and fills in what is missing with its default.
@@ -224,7 +227,7 @@ A setting that only the user can answer goes in one of these places, and a test 
 
 | Place | For |
 |---|---|
-| The six, `questions.SIX` | What no advert can be found or rated without. Adding a seventh needs a design note |
+| The eight steps, `questions.EIGHT`, with a page for each question in `wizard.QUESTIONS` | What no advert can be found or rated without. Adding one needs a design note |
 | `--only jobs`, in `parts.PARTS` | What drops an advert, which is easier to say after seeing a list |
 | `--only skills`, in `parts.PARTS` | How to weigh the evidence, which is easier to say after seeing ratings |
 | `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Settings](../configuration.md) describes it |

@@ -23,7 +23,7 @@ The AI that searches the web never gets your name or your evidence, as a web pag
 > [!IMPORTANT]
 > Leave anything about yourself out of an advert that you paste. The AI that searches the web gets all of it when you ask for a draft.
 
-If you sync your vault, such as with iCloud Drive, OneDrive or Obsidian Sync, your notes go there too.
+If you sync your vault, such as with iCloud Drive, OneDrive or Obsidian Sync, your notes, evidence, CVs and letters go there too.
 
 <a id="what-the-ais-maker-does-with-it"></a>
 
@@ -59,7 +59,7 @@ To remove everything, see [Uninstall](operations.md#uninstall).
 
 - **Read what the AI writes before you rely on it.** An advert is a stranger's text, though it is passed on marked as data.
 - **Let nobody else read your keys.** They are in `config.toml`, in the file `env` beside it, and in your `secrets_file`.
-- **Keep your vault to yourself,** for the names in it.
+- **Keep your vault to yourself,** for your CVs and the names in it.
 - **Keep the documents server behind your VPN,** never on the public internet, if you [run one](server-extras.md#keep-your-documents-on-the-server).
 - **Update when a release fixes a security problem,** as only the latest one gets fixes ([Upgrade](upgrading.md)).
 

@@ -464,10 +464,11 @@ class WhatACvSays(unittest.TestCase):
             "Data Engineer at Bolt",
             "- Trained a Junior Developer",
             "I worked as a Project Manager for two years at a large hospital in the north of the country.",
+            "Staff Engineer - Bolt",
             "Lecturer",
             "Baker",
         ]
-        self.assertEqual(cv.titles(lines), ["Data Engineer", "Nurse", "Lecturer"])
+        self.assertEqual(cv.titles(lines), ["Data Engineer", "Staff Nurse", "Lecturer"])
         self.assertEqual(cv.titles(["Enfermera de cuidados intensivos"]), [])
 
     def test_the_town_is_one_it_knows_or_one_beside_its_postcode(self) -> None:

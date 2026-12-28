@@ -12,7 +12,7 @@ Choose a theme, your colour, your font, a logo and the paper, for your CV and yo
 ## Before you begin
 
 - **`config.toml`, your settings,** is in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows. [Open it](your-files.md#open-your-settings) in a text editor.
-- **`Master CV.html`, your whole CV,** is in `Career` in your home folder. [Fill it in](evidence-and-master-cv.md#your-master-cv) first, or you see an invented person's CV here.
+- **`Master CV.html`, your whole CV,** is in `Job search` in your vault. [Fill it in](evidence-and-master-cv.md#your-master-cv) first, or you see an invented person's CV here.
 
 Each setting on this page is in `config.toml` already. Take the `#` from the start of its line, and change it.
 

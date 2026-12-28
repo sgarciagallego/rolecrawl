@@ -91,7 +91,7 @@ Reword what you like, and leave these as they are:
 A mistake in a placeholder stops the run with a message, so the AI never gets a broken prompt.
 
 > [!WARNING]
-> Write nothing about yourself in `research.md` or `research-web.md`, as they go to an AI that can open any web page. Put it in [`Evidence.md`](evidence-and-master-cv.md), in `Career`.
+> Write nothing about yourself in `research.md` or `research-web.md`, as they go to an AI that can open any web page. Put it in [`Evidence.md`](evidence-and-master-cv.md), in `Job search`.
 
 An example that you add to `draft-letter.md` should be about an invented person, and [Prompts and lists](development/prompts-and-lists.md) has more on each prompt.
 

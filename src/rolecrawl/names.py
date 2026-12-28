@@ -332,7 +332,7 @@ NAMES = (
 # Every other option of every command, which the board has no way to do: each is in no row above.
 COMMAND_LINE_ONLY = {
     "demo": ("--folder",),
-    "init": ("--defaults", "--force", "--from", "--only"),
+    "init": ("--defaults", "--force", "--from", "--only", "--plain"),
     "run": ("--discover", "--dry-run", "--from", "--limit", "--no-discover", "--no-review"),
     "schedule": ("--off", "--show"),
     "discover": ("--dry-run",),
@@ -356,6 +356,7 @@ SHORT: dict[str, str] = {
     "--output": "-o",
     "--folder": "-F",
     "--defaults": "-y",
+    "--plain": "-P",
     "--from": "-i",
     "--only": "-O",
     "--limit": "-l",

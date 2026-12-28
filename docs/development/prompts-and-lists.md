@@ -127,6 +127,12 @@ To make them again, or to give a new country its own:
 
 A town whose name is also a word in many locations, such as Fully in "Fully remote", goes in `WORDS` in `towns.py`. A test finds the ones that the filter knows as words.
 
+### The list of job titles
+
+`data/job-titles.txt` has one title a line. On a page of setup, Tab completes what is typed with the first one that starts that way, so the order matters. Any other title can still be typed.
+
+To add a title, put it above the longer ones that start with the same letters. The titles of the coding index that O*NET or ESCO has too are taken ([Sources](../data-sources.md#job-titles)), when they have four words at most. In that index, a title such as "Engineer, software" is also given in its natural order, which is the one to use. Those whose last word ends many titles come first, and a short title comes before a long one.
+
 <a id="check-the-shipped-files"></a>
 
 ## Check the shipped files

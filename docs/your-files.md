@@ -9,21 +9,22 @@ Every file that is yours to write or change, where it is, and how to open it. ro
 
 ## Where they are
 
-Unless you chose other places, all of them are in your home folder. So someone with an account of their own on the same computer has their own.
+Unless you chose other places, all of them are in your home folder. So someone else with an account on the same computer has their own.
 
 ```text
-Career/
-├── Evidence.md            what you have done, which every rating and letter rests on
-├── Master CV.html         all you might put on a CV
-└── fonts/                 fonts of your own, if you use any
 Notes/                     your vault: the folder that you open in Obsidian
 └── Job search/
     ├── Tracker.base       the board
-    └── Roles/             a folder for each job, with its notes, CV and letter
+    ├── Roles/             a folder for each job, with its notes, CV and letter
+    ├── Evidence.md        what you have done, which every rating and letter rests on
+    ├── Master CV.html     all you might put on a CV
+    └── fonts/             fonts of your own, if you use any
 .config/rolecrawl/         your settings. On Windows: %APPDATA%\rolecrawl\
 ├── config.toml            every setting
 └── env                    the key of your AI, if it needs one
 ```
+
+A setup from before version 5.20.0 has `Evidence.md`, `Master CV.html` and `fonts` in `Career`, in your home folder. They can stay there.
 
 `rolecrawl status` prints where your settings and the board are. For the evidence and the master CV, look at `evidence_file` and `master_cv` in `config.toml`.
 

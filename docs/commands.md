@@ -27,6 +27,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 | `rolecrawl init --only skills` | Asks for your strengths, the skills you lack, the tools you could pick up, and what is outside your field |
 | `rolecrawl init --only ai` | Asks which AI does the work, and tries its key at once |
 | `rolecrawl init --from <your CV>` | Starts `Evidence.md` from your CV, word for word |
+| `rolecrawl init --plain` | Asks in plain lines, one after the other, which suits a screen reader |
 | `rolecrawl init --defaults` | Sets up without a question, for a machine with no terminal |
 | `rolecrawl init --defaults --force` | The same, and changes notes from an older version without asking |
 | `rolecrawl run` | Finds new adverts now, reviews them and adds the good ones to your board |
@@ -51,13 +52,25 @@ What it makes goes into a new folder, `~/rolecrawl-demo`, or `/documents/rolecra
 
 ### init in detail
 
-The first setup asks six questions, and a seventh when Claude Code is not the only AI that is ready. `back` goes to the question before.
+The first setup asks [these questions](install.md#what-setup-asks), one to a page, and then looks for jobs. It needs your CV.
 
-Then you see every answer on one page, where typing a line's number changes it, and nothing is written until you accept that page. If setup ends early, the next `rolecrawl init` goes on where it was. Once you are set up, it shows the same page with your answers.
+Nothing is written before the last answer. If setup ends early, the next `rolecrawl init` goes on where it was.
+
+Once you are set up, it lists your answers. Choose the one to change, and then "Save the changes".
 
 With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The first names the words it sees most in titles, and the second the gaps that ruled out most adverts.
 
 A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
+
+<a id="more-on-init---plain"></a>
+
+### init --plain in detail
+
+Each question is a line of its own, and nothing on the screen is drawn again. Enter takes the answer in brackets, and `back` goes to the question before. For several from a list, type their numbers, as in `1, 4`.
+
+Then you see every answer, where typing a line's number changes it. Nothing is written until you accept them, and it asks before it searches.
+
+Setup asks this way without the option too: on Windows, with the variable [`ACCESSIBLE`](#what-a-command-prints-and-asks), and in a terminal that cannot show the pages.
 
 <a id="more-on-init---from"></a>
 
@@ -278,6 +291,7 @@ Every option can also be typed as one letter, except those that start with `--no
 | `--output` | `-o` | `export` |
 | `--folder` | `-F` | `demo` |
 | `--defaults` | `-y` | `init` |
+| `--plain` | `-P` | `init` |
 | `--from` | `-i` | `init`, `run` |
 | `--only` | `-O` | `init` |
 | `--limit` | `-l` | `run` |
@@ -441,6 +455,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 |---|---|
 | `NO_COLOR`, `FORCE_COLOR` | Turns colour off, or keeps it on in a pipe or a file. `TERM=dumb` turns it off too |
 | `ROLECRAWL_NO_COLOR` | Any value: no colour from rolecrawl, whatever other tools do |
+| `ACCESSIBLE` | Any value but `0`, `false` or `no`: `init` asks as with `--plain`. `TERM=dumb` does the same |
 | `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET` | Any value: the same as `--no-input` and `--quiet` |
 | `ROLECRAWL_DEBUG` | Any value: a crash shows its details on screen, and no crash report is written |
 | `COLUMNS` | The width for messages in a pipe or a file, up to 88 |

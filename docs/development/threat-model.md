@@ -19,7 +19,8 @@ It describes the current code. Each mitigation names the function or file that d
 | Notes in the vault that start work | Partly | You write them, but so can any device or sync server with access to the vault |
 | The CV file you give `init` | Partly | You chose it, but it can be damaged, renamed, or made by a program nobody knows |
 | Obsidian's own list of vaults, `obsidian.json` | Partly | Another program writes it. `init` reads the folders named in it, to offer them, and never writes it (`questions.vaults`) |
-| `config.toml`, your evidence, your master CV | Yes | Only you edit them, in your own folders |
+| Your evidence and master CV | Partly | You write them. A new setup puts them in the vault, where any device or sync server with access to it can change them too |
+| `config.toml` | Yes | Only you edit it, in your own folder |
 | The shipped code, prompts and data | Yes | Each change passes review and CI before it merges |
 
 <a id="assets"></a>
@@ -28,7 +29,7 @@ It describes the current code. Each mitigation names the function or file that d
 
 | Asset | Where | Harm if lost or leaked |
 |---|---|---|
-| Your evidence and master CV | `evidence_file`, `master_cv` | Your work history, contact details and address |
+| Your evidence and master CV | `evidence_file`, `master_cv`. A new setup puts them in the vault, so they go wherever that is synced | Your work history, contact details and address |
 | Drafted CVs and cover letters | The role's folder, or `documents_dir`, with earlier ones in `.bin` and `Earlier documents` | The same, tailored to an employer |
 | The PDFs of `preview` | `~/.cache/rolecrawl/preview/` | Your whole master CV, with no value from `secrets_file` (`preview.chosen`) |
 | Your settings | `config.toml` | Salary floor, places, values and the rules you set |
@@ -73,7 +74,7 @@ Open: a page the AI read can shape a draft ([Known gaps](#known-gaps)).
 | OpenRouter passes a question on to another company. It is asked for only those that do not train on it | `KINDS` in `ai_responses.py` (`data_collection`) |
 | A model on your own computer is never one that its program passes on to its maker's servers | `KINDS` in `ai_responses.py` (`away`), checked in `ai_responses.ask` before anything is sent |
 | Logs and alerts never quote your letter, CV, evidence or settings. A log can hold a file's path, which can hold your name. An alert can hold the name of a role, a card or a setting | `names.short`, `names.Plain`, `read_back.Fault`, `run.log_without_reasons`, `watch.failed`, the summary of a `ConfigError` |
-| A key typed in `init` never shows on the screen. It goes into the key file alone, which is made readable only by you first. No message, log, state file or setting has it | `ui.ask_hidden`, `choose_ai.keep_key`, `files.save_key`; tests look for a fake key in what is printed and saved |
+| A key typed in `init` never shows on the screen. It goes into the key file alone, which is made readable only by you first. No message, log, state file or setting has it | `ui.ask_hidden`, `wizard.key_page`, `choose_ai.keep_key`, `files.save_key`; tests look for a fake key in what is printed and saved |
 | The key file is read as data, never by a shell. Only the names in `files.ENV_NAMES` are taken, and its warnings name the file and line numbers, never a value. A key file or `secrets_file` other users can read gives a warning on Linux and macOS | `files.load_env`, `files.shared_warning`, `render.secrets`; tests plant a fake key and look for it in every warning |
 | What `doctor --report` prints is made to be posted in public. Each line is one of rolecrawl's own sentences, and anything of yours stands apart from it, for your screen alone. A setting is named and its value left out | `doctor.Check` (`text`), `doctor.show`, `doctor.in_which`; a test fills a home with made-up details and looks for each |
 | Of what `claude auth status` says, only whether you are signed in is read. Your address and organisation, which it says too, are passed over | `ai_claude_code.signed_in` |

@@ -18,7 +18,7 @@ Every setting is in one file, `config.toml`. Setup writes it from your answers, 
 
 `config.toml` is in `~/.config/rolecrawl/` on Linux and macOS, and in `%APPDATA%\rolecrawl\` on Windows. An update of rolecrawl never touches it.
 
-- **To go over your answers again,** run `rolecrawl init`. It shows them on one page, and you change the line you want.
+- **To go over your answers again,** run `rolecrawl init`. It lists them, and you choose the one to change.
 - **For pay, and what to leave out,** run `rolecrawl init --only jobs`.
 - **For how to weigh your skills,** run `rolecrawl init --only skills`.
 - **For another AI,** run `rolecrawl init --only ai`.

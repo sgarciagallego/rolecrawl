@@ -175,24 +175,28 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 
 ## What setup asks
 
-`rolecrawl init` asks six questions, and for your AI or your name when it cannot tell. Enter takes the answer in brackets, and `back` returns to the question before.
+`rolecrawl init` asks one question at a time. Enter goes on, and Esc goes back.
 
 | It asks for | What to give |
 |---|---|
-| Your CV | Drag the file onto the window, and press Enter. Word reads best, and a PDF needs [poppler](#optional-extras) |
-| Where you live | Your country |
+| Your CV | Drag the file onto the window. Word reads best, and a PDF needs [poppler](#optional-extras) |
+| Your country | Where you live |
+| Job titles | Two or three: tick those from your CV, and type others |
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |
-| Kinds of job | Permanent, a contract, and so on |
-| Job titles | Two or three, in few words. If none is a software job, it asks for your field too |
-| Where your matches go | Enter takes your Obsidian vault if you have one, never the demo's, and otherwise a new folder, `Notes` |
+| Contract types | Permanent, fixed-term, and so on |
+| Your hours | Full-time, part-time, or either |
+| Your AI | The one to rate jobs, unless only Claude Code is ready |
+| A folder | Your Obsidian vault, or a new folder, `Notes` |
 
-It shows all your answers before it saves them.
+**Setup needs a CV,** as every job is rated against it. If you have none, give it a text file with your jobs, skills and education.
+
+On Windows, or with `rolecrawl init --plain` for a screen reader, it [asks in plain lines](commands.md#more-on-init---plain).
 
 ### After the questions
 
-1. At "Look for jobs now?", [check `Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career`, before you say yes. The AI then rates ten adverts, which a key pays for.
-2. At "Run it on a schedule", say yes to have it run every day and watch your board, as `rolecrawl schedule` does.
-3. [Open the board](../README.md#quick-start), step 6 of the quick start.
+1. A search starts, which takes several minutes and downloads about 350 MB. The AI then rates ten adverts, which a key pays for.
+2. [Open the board, and correct your evidence](../README.md#quick-start), steps 5 and 6 of the quick start.
+3. To search every day and watch your board, run `rolecrawl schedule`.
 
 <a id="other-ways-to-install"></a>
 

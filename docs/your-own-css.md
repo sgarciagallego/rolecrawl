@@ -9,7 +9,7 @@ For when no [theme](your-cv.md) will do, and you know CSS. A `<style>` block in 
 
 ## Write your own CSS
 
-1. Keep a copy of your master CV, `Master CV.html` in `Career` in your home folder.
+1. Keep a copy of your master CV, `Master CV.html` in `Job search` in your vault.
 2. Open the file in a [text editor that shows code](your-files.md#open-a-file), and add a block like this above `</head>`. For US Letter, write `size: letter`:
 
    ```html

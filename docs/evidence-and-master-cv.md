@@ -9,11 +9,11 @@ Fill in two files once, and every rating, CV and letter is made from them. Your 
 
 ## Before you begin
 
-`rolecrawl init` makes both files, in `Career` in your home folder. If setup has not looked for jobs yet, start that search afterwards. It has the AI rate ten adverts, which a key pays for: `rolecrawl run --no-discover --limit 10`.
+`rolecrawl init` makes both files, in `Job search` in your vault, beside the board. A setup from before version 5.20.0 has them in `Career` in your home folder.
 
 | File | What it is | When to fill it in |
 |---|---|---|
-| `Evidence.md` | What you have done, in plain text. Setup writes it from your CV | Before the first search |
+| `Evidence.md` | What you have done, in plain text. Setup writes it from your CV | Soon after setup |
 | `Master CV.html` | Your whole CV, as a web page. It starts as an empty template, whatever CV you gave | Before the first draft |
 
 On Windows, Notepad opens both. [Visual Studio Code](https://code.visualstudio.com) is free, and does on any system. On a Mac, TextEdit hides the marks in the second.
@@ -27,13 +27,15 @@ Your home folder is `C:\Users\<your name>` on Windows, and has your name on Linu
 
 ## Fill in your evidence
 
-1. Open `Evidence.md` in your text editor. It has the words of your CV, without your contact details.
+1. Open `Evidence.md` in Obsidian, or in your text editor. It has the words of your CV, without your contact details.
 2. Correct what is wrong, and add the work that your CV leaves out.
 3. Give each result its number, and say where the number comes from.
 4. At the end is a heading, "Known gaps". Below it, list what adverts ask for and you have never used at work.
-5. Save it, and run `rolecrawl doctor`, in a second terminal while setup waits. It names the file if the AI cannot use it yet.
+5. Save it, and run `rolecrawl doctor`. It names the file if the AI cannot use it yet.
 
-If you gave setup no CV, the file is a form with [square brackets] to replace. To start it from a CV after all, run `rolecrawl init --from <your CV>`. It takes a Word, OpenDocument, PDF, HTML or text file.
+The next run rates its adverts against what you wrote. Those already rated stay as they are.
+
+After `rolecrawl init --defaults`, the file is a form with [square brackets] to replace. To start it from your CV, run `rolecrawl init --from <your CV>`. It takes a Word, OpenDocument, PDF, HTML or text file.
 
 ### What good evidence looks like
 

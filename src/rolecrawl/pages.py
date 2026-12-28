@@ -63,6 +63,8 @@ class Page:
     step: str = ""  # such as "Step 2 of 8"
     enter: str = "Next"
     back: bool = True  # whether a question comes before it
+    wait: Callable[[Any], str] = lambda _: ""  # what to say while `read` takes its time with an answer, or ""
+    busy: str = field(default="", init=False)  # what is said now
 
     def ask(self, screen: Screen) -> Any:
         """The answer, as `read` returns it. BackError holds what was answered so far, for when they return."""
@@ -85,9 +87,25 @@ class Page:
                 if isinstance(key, Pasted):
                     self.paste(key)
                 elif self.press(key):
-                    return self.read(self.answer())
+                    return self.taken(screen)
             except ValueError as e:
                 error = str(e)
+
+    def taken(self, screen: Screen) -> Any:
+        """What `read` makes of the answer. The page says what goes on while that takes its time, and Ctrl+C stops it."""
+        answer = self.answer()
+        self.busy = self.wait(answer)
+        if not self.busy:
+            return self.read(answer)
+        try:
+            screen.draw(self.fitted(screen, "")[0])
+            with screen.working():
+                return self.read(answer)
+        except KeyboardInterrupt:
+            screen.leave(self.head(screen, "left"))
+            raise
+        finally:
+            self.busy = ""
 
     def fitted(self, screen: Screen, error: str) -> tuple[list[str], tuple[int, int] | None]:
         """The page and its cursor, with as many options as leave it shorter than the window. In a very low one, a part."""
@@ -123,6 +141,8 @@ class Page:
     def foot(self, screen: Screen) -> list[str]:
         """Which step it is, and what the keys do now, with a dot between them."""
         paint, lines, used = screen.look.paint, [""], 0
+        if self.busy:
+            return ["", *(paint(line, GREY) for line in indented(self.busy, screen))]
         for key, does in [(self.step, ""), *self.keys()]:
             size = len(f"{key} {does}".strip())
             if not size:
@@ -350,6 +370,7 @@ class Tick(Page):
     )
     joins: Callable[[str], bool] = lambda _: False  # whether a comma after this belongs to it, as in "Portland, OR"
     other: str = ""  # what the box is called
+    another: str = ""  # and what it is called once something is listed above it, when that differs
     example: str = ""
     ends: Words = field(default_factory=Words)
 
@@ -394,22 +415,27 @@ class Tick(Page):
             if self.typed.menu:
                 lines += suggestions(self.typed, screen, INDENT, len(lines) + 1)
             elif self.typed.text:  # the next box, at the first letter, which shows that another can be typed
-                lines.append(self.row(screen, False, False, self.empty(screen, room)))
+                lines.append(self.row(screen, False, False, self.empty(screen, room, more=True)))
         elif (rest := count - start - window) > 0:
             lines += [paint(line, GREY) for line in indented(f"↓ {rest} more", screen)]
         return Body(lines, at, column)
 
-    def empty(self, screen: Screen, room: int) -> str:
+    def named_as(self, room: int, more: bool = False) -> str:
+        """What the box is called. `more` for the next one, which shows while this one is typed in."""
+        name = self.another if self.another and (more or self.options) else self.other
+        return clip(name, room) + " " * bool(name)
+
+    def empty(self, screen: Screen, room: int, more: bool = False) -> str:
         """What an empty box shows: its name, and an example that is not listed already."""
-        name = clip(self.other, room) + " " * bool(self.other)
-        example = "" if self.example in [o.value for o in self.options] else clip(self.example, room - cells(name))
+        name = self.named_as(room, more)
+        here = {alike(self.typed.text), *self.listed}
+        example = "" if alike(self.example) in here else clip(self.example, room - cells(name))
         return name + (screen.look.paint(example, EXAMPLE) if example else "")
 
     def box_row(self, screen: Screen, room: int) -> tuple[str, int]:
         """The row with the box, and the column of its cursor after the mark."""
         if not self.typed.text:
-            name = clip(self.other, room) + " " * bool(self.other)
-            return self.row(screen, self.typing, False, self.empty(screen, room)), cells(name)
+            return self.row(screen, self.typing, False, self.empty(screen, room)), cells(self.named_as(room))
         text, grey, column = self.typed.in_a_row(room)
         end = screen.look.paint(grey, EXAMPLE) if grey else ""
         return self.row(screen, self.typing, True, text + end), column

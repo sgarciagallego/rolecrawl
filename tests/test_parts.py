@@ -128,7 +128,7 @@ class Parts(unittest.TestCase):
     def test_a_stopped_part_goes_on_and_writes_nothing_until_then(self) -> None:
         before = self.path.read_bytes()
         said = self.ask("jobs", {FLOOR: ["55k"]}, stop_at=TITLE_WORDS)
-        self.assertIn(f"run {files.program()} init --only jobs to go on", said)
+        self.assertIn(f"To continue where you stopped, run {files.program()} init --only jobs.", said)
         self.assertEqual(self.path.read_bytes(), before)
         self.ask("jobs", {})
         self.assertNotIn(FLOOR, self.asked)
@@ -139,8 +139,8 @@ class Parts(unittest.TestCase):
             mock.patch.object(choose_ai, "ready", return_value=["claude-code"]),
             mock.patch.object(choose_ai, "get_ready", return_value=True),
         ):
-            self.ask("ai", {"Which AI should do the work?": ["gemini"]})
-        self.assertEqual(self.asked, ["Which AI should do the work?"])
+            self.ask("ai", {choose_ai.WHICH: ["gemini"]})
+        self.assertEqual(self.asked, [choose_ai.WHICH])
         self.assertEqual(self.changed()["ai_provider"], "gemini")
 
     def test_with_no_settings_yet_it_says_to_run_init_first(self) -> None:

@@ -1,4 +1,4 @@
-"""Tests for questions.py and asking.py: the six questions, the page to check, and a setup that is stopped."""
+"""Tests for questions.py and asking.py: the questions line by line, the page to check, and a setup that is stopped."""
 
 from __future__ import annotations
 
@@ -8,143 +8,80 @@ import io
 import json
 import tempfile
 import unittest
-from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 from unittest import mock
 
-from rolecrawl import asking, choose_ai, cv, demo, files, init, parts, places, questions, saved_files, settings, ui
+from rolecrawl import asking, choose_ai, cv, demo, files, parts, places, questions, saved_files, settings, ui
 
-from .support import TEST_CONFIG, in_the_container, own_home, posix_only
+from .setup_session import CTRL_C, Session
+from .support import TEST_CONFIG, in_the_container, posix_only
 
-CV = "Marta Ruiz\nStaff Nurse, Hospital La Costa, Valencia, 2019 to now\n" + "Cared for two patients each shift.\n" * 5
 CHECK = "Is this right?"
-TITLES = "Which job titles do you want?"
-COUNTRY = "Which country do you live in?"
-WAYS = "Which would you take?"
-TOWNS = "Which towns could you get to for work?"
-KINDS = "Which kinds of job would you take?"
-FIELD = "What's your field?"
-DAYS = "At most, how many office days a week for a hybrid role?"
+TITLES, COUNTRY, WAYS, TOWNS = questions.JOBS, questions.HOME, questions.WORK, questions.TOWNS
+DAYS, SAVE = questions.DAYS, questions.SAVE
 
 
-class Session(unittest.TestCase):
-    """Setup at a terminal, in folders of its own."""
-
-    # What Enter gives at a question with no default, so that a test answers only what it is about.
-    NEEDED: ClassVar[dict[str, str]] = {FIELD: "data engineering"}
-
-    def setUp(self) -> None:
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.path = self.root / "settings" / "config.toml"
-        self.enterContext(
-            mock.patch.dict(saved_files.SAVED_IN, {questions.STOPPED_FILE: self.root, "cv.json": self.root})
-        )
-        self.enterContext(mock.patch("rolecrawl.settings_file.config_path", return_value=self.path))
-        self.enterContext(own_home(self.root / "home"))  # the page to check looks at the evidence file
-        # Never the name on the account that runs the tests, the country its clock is set to, or its own vaults.
-        self.account = self.enterContext(mock.patch.object(questions, "account_name", return_value="Sam Lee"))
-        self.here = self.enterContext(mock.patch("rolecrawl.places.here", return_value="Ireland"))
-        self.vaults = self.enterContext(mock.patch.object(questions, "vaults", return_value=[]))
-        self.ready = self.enterContext(mock.patch.object(choose_ai, "ready", return_value=["claude-code"]))
-        self.enterContext(mock.patch.object(choose_ai, "not_ready", return_value=("", "")))
-        self.cv = self.root / "cv.txt"
-        self.cv.write_text(CV, encoding="utf-8")
-
-    def answer(self, typed: dict[str, list[str]], stop_at: str = "", part: str = "") -> str:
-        """What setup said, answered from `typed` and then by Enter. `asked` has each question with its default."""
-        self.asked: list[tuple[str, str]] = []
-        self.hints: dict[str, str] = {}
-        times: Counter[str] = Counter()
-        waiting = {q: list(a) for q, a in typed.items()}
-
-        def ask(question: str, default: str = "", _note: str = "", hint: str = "") -> str:
-            self.asked.append((question, default))
-            self.hints[question] = hint
-            times[question] += 1
-            if times[question] > 20:
-                raise AssertionError(f"asked again and again: {question}")
-            if question == stop_at:
-                raise KeyboardInterrupt
-            return (
-                (waiting[question].pop(0) if waiting.get(question) else "") or default or self.NEEDED.get(question, "")
-            )
-
-        said = io.StringIO()
-        with (
-            mock.patch("rolecrawl.ui.ask", side_effect=ask),
-            mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
-            contextlib.redirect_stderr(said),
-        ):
-            try:
-                if part:
-                    init.ask_part(part)
-                else:
-                    self.given = init.your_settings(False)[2]
-            except KeyboardInterrupt:
-                said.write("stopped")
-        return " ".join(said.getvalue().split())
-
-    def set(self) -> dict[str, Any]:
-        return files.read_toml(self.path)
-
-    def questions(self) -> list[str]:
-        return [q for q, _ in self.asked]
+def can_save() -> contextlib.AbstractContextManager[Any]:
+    """Every folder can be saved in, as this computer has no /vault."""
+    return mock.patch("os.access", return_value=True)
 
 
-class SixQuestions(Session):
-    ANSWERS: ClassVar[dict[str, list[str]]] = {TITLES: ["data engineer"]}
-
-    def test_with_a_cv_enter_answers_all_but_what_nothing_gives_a_reason_for(self) -> None:
-        said = self.answer({"Where is your CV?": [str(self.cv)], "What's your field?": ["nursing"]})
+class LineByLine(Session):
+    def test_enter_answers_all_but_where_the_cv_is(self) -> None:
+        said = self.answer({questions.WHERE_CV: [str(self.cv)]})
         self.assertEqual(
             self.asked,
             [
-                ("Where is your CV?", ""),
+                (questions.WHERE_CV, ""),
                 (COUNTRY, "Ireland"),
+                (TITLES, "Staff Nurse"),
                 (WAYS, "1"),
-                (KINDS, "1"),
-                (TITLES, "Nurse"),
-                ("What's your field?", ""),
-                ("Where should your matches go?", "1"),
+                (questions.CONTRACTS, "1"),
+                (questions.HOURS, "1"),
+                (SAVE, "1"),
                 (CHECK, "yes"),
             ],
         )
         now = self.set()
         self.assertEqual(settings.problems(now), [])
-        self.assertEqual((now["applicant_name"], now["first_name"], now["field"]), ("Marta Ruiz", "Marta", "nursing"))
+        self.assertEqual(
+            (now["applicant_name"], now["first_name"], now["field"]), ("Marta Ruiz", "Marta", "Staff Nurse")
+        )
         self.assertEqual((now["country"], now["locale"]), ("Ireland", "en-IE"))
-        self.assertEqual((now["search_terms"], now["candidate"]), (["Nurse"], "a Nurse in Ireland"))
+        self.assertEqual((now["search_terms"], now["candidate"]), (["Staff Nurse"], "a Staff Nurse in Ireland"))
         self.assertEqual((now["strengths"], now["salary_floor"], now["max_calls_per_day"]), ([], 0, 400))
         self.assertIn("Your name: Marta Ruiz, from your CV", said)
         self.assertEqual(self.given and self.given.path, self.cv)
 
     def test_a_question_with_no_reason_for_a_default_has_none_and_enter_is_refused(self) -> None:
         self.account.return_value = self.here.return_value = ""
-        typed = {"What's your full name?": ["", "Jo Lee"], COUNTRY: ["", "Spain"], TITLES: ["", "data engineer"]}
+        del self.needed[TITLES]
+        typed = {questions.YOUR_NAME: ["", "Jo Lee"], COUNTRY: ["", "Spain"], TITLES: ["", "data engineer"]}
         said = self.answer(typed)
         for question in typed:
             self.assertEqual([d for q, d in self.asked if q == question], ["", ""])
-        self.assertEqual(said.count("This one needs an answer."), 2)
+        for why in ("A name is needed for the CV and cover letters.", "This one needs an answer."):
+            self.assertIn(why, said)
         self.assertEqual((self.set()["applicant_name"], self.set()["country"]), ("Jo Lee", "Spain"))
 
     def test_office_work_asks_for_towns_and_the_first_is_where_you_live(self) -> None:
-        self.answer(self.ANSWERS | {WAYS: ["1, 2"], TOWNS: ["Cork, Mallow"]})
+        self.answer({WAYS: ["1, 2"], TOWNS: ["Cork, Mallow"]})
         now = self.set()
         self.assertEqual((now["work_setup"], now["commutable"]), (["remote", "hybrid"], ["Cork", "Mallow"]))
-        self.assertEqual((now["home"], now["office_days_max"]), ("Cork", 2))
-        self.assertNotIn(DAYS, self.questions())
+        self.assertEqual((now["home"], now["office_days_max"]), ("Cork", 5))
+        self.assertIn((DAYS, "5"), self.asked)
 
     def test_remote_work_alone_asks_for_no_town(self) -> None:
-        self.answer(self.ANSWERS)
+        self.answer({})
         self.assertNotIn(TOWNS, self.questions())
 
     def test_a_country_that_you_added_without_a_locale_or_a_currency_is_no_crash(self) -> None:
         kenya: dict[str, Any] = {"code": "KE", "short": "Kenya", "region": "Europe", "places": ["Nairobi"], "eu": False}
         with mock.patch.dict(places.COUNTRIES, Kenya=kenya):
             with self.assertRaisesRegex(SystemExit, r"no line for currency in \[countries\.Kenya\]"):
-                self.answer(self.ANSWERS | {COUNTRY: ["Kenya"]})
+                self.answer({COUNTRY: ["Kenya"]})
             kenya["currency"] = "EUR"
             have = {"country": "Kenya", "job_titles": ["data engineer"], "applicant_name": "Jo Lee"}
             self.assertEqual(questions.worked_out(have)["locale"], "en-GB")
@@ -158,42 +95,54 @@ class SixQuestions(Session):
                 parts.ask_currency(setup)
             self.assertEqual(setup.have["currency"], "EUR")
 
-    def test_part_time_needs_a_kind_of_contract_beside_it(self) -> None:
-        said = self.answer(self.ANSWERS | {KINDS: ["4", "1, 4"]})
-        self.assertIn("Pick the kind of contract too", said)
-        self.assertEqual(self.set()["employment_types"], ["permanent", "part-time"])
+    def test_a_cv_is_needed(self) -> None:
+        said = self.answer({questions.WHERE_CV: ["none", str(self.cv)]})
+        self.assertIn("A CV is needed to rate jobs.", said)
+        self.assertEqual(self.questions().count(questions.WHERE_CV), 2)
 
-    def test_part_time_is_no_kind_of_job_once_hours_says_it(self) -> None:
-        for hours, rows, now in (("", 5, "1, 4"), ("either", 4, "1")):
-            setup = questions.Setup(have={"hours": hours, "employment_types": ["permanent", "part-time"]})
-            with (
-                self.subTest(hours),
-                mock.patch.object(asking, "explain") as explain,
-                mock.patch.object(
-                    asking, "ask", side_effect=lambda _label, now, read, **_k: read(now + ", internship")
-                ) as ask,
-            ):
-                questions.ask_kinds(setup)
-                self.assertEqual(len(explain.call_args.kwargs["rows"]), rows)
-                self.assertEqual(ask.call_args.args[1], now)
-                self.assertEqual("part-time" in setup.have["employment_types"], not hours)
-                self.assertIn("internship", setup.have["employment_types"])
+    def test_the_distance_is_picked_by_its_number_or_typed(self) -> None:
+        for typed, taken in (("1", "10 km"), ("", "20 km"), ("35km", "35km"), ("9", "20 km")):
+            with self.subTest(typed):
+                said = self.answer({WAYS: ["2"], TOWNS: ["Cork"], questions.FAR: [typed]})
+                self.assertEqual(self.set()["commute_distance"], taken)
+                self.assertEqual("Type a number from 1 to 5, or a distance such as 30 km." in said, typed == "9")
+            self.path.unlink()
 
-    def test_part_time_typed_there_is_answered_with_where_it_is_said(self) -> None:
-        for typed in ("permanent, part-time", "part time", "1, parttime"):
-            with self.subTest(typed), self.assertRaisesRegex(ValueError, "The hours setting in config.toml says that"):
-                questions.kinds(typed, ("permanent", "contract"))
+    def test_a_town_on_no_map_is_kept_when_it_is_typed_again(self) -> None:
+        said = self.answer({WAYS: ["2"], TOWNS: ["Corkk", "Corkk"]})
+        self.assertIn("\u201cCorkk\u201d is not on the map of Ireland. The closest name is Cork.", said)
+        self.assertEqual(self.set()["commutable"], ["Corkk"])
 
-    def test_the_field_is_asked_unless_a_title_says_software(self) -> None:
-        self.answer({TITLES: ["ios developer"]})
-        self.assertNotIn("What's your field?", self.questions())
-        self.assertEqual(
-            (self.set()["field"], self.set()["candidate"]), ("software engineering", "an ios developer in Ireland")
-        )
+    def test_part_time_among_the_contract_types_is_answered_with_where_it_is_asked(self) -> None:
+        said = self.answer({questions.CONTRACTS: ["1, part-time", "1, 4"], questions.HOURS: ["both"]})
+        self.assertIn("The next question asks for the hours.", said)
+        now = self.set()
+        self.assertEqual((now["employment_types"], now["hours"]), (["permanent", "internship"], "either"))
+
+    def test_part_time_of_an_older_setup_becomes_an_answer_about_hours(self) -> None:
+        for older, starts in (([], "full-time"), (["permanent", "part-time"], "either")):
+            setup = questions.Setup(have={"employment_types": older}, before={"employment_types": older})
+            with self.subTest(older):
+                self.assertEqual(questions.hours(setup), starts)
+                questions.take_contracts(setup, ["contract"])
+                self.assertEqual(questions.hours(setup), starts)
+                questions.take_hours(setup, "part-time")
+                self.assertEqual(setup.have, {"employment_types": ["contract"], "hours": "part-time"})
+
+    def test_the_field_follows_from_the_titles_and_is_no_question(self) -> None:
+        for title, field, candidate in (
+            ("ios developer", "software engineering", "an ios developer in Ireland"),
+            ("midwife", "midwife", "a midwife in Ireland"),
+        ):
+            with self.subTest(title):
+                self.answer({TITLES: [title]})
+                self.assertNotIn(questions.YOUR_FIELD, self.questions())
+                self.assertEqual((self.set()["field"], self.set()["candidate"]), (field, candidate))
+            self.path.unlink()
 
     def test_your_obsidian_vaults_are_offered_by_number(self) -> None:
         self.vaults.return_value = [self.root / "Main", self.root / "Old"]
-        said = self.answer(self.ANSWERS | {"Where should your matches go?": ["9", "2"]})
+        said = self.answer({SAVE: ["9", "2"]})
         self.assertIn("9 is not on the list. Type a number from 1 to 3, or a folder.", said)
         self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Old")
 
@@ -201,25 +150,23 @@ class SixQuestions(Session):
         made, mine = self.root / "rolecrawl-demo", self.root / "Mine"
         made.mkdir()
         (made / demo.START).write_text(demo.shipped(demo.START), encoding="utf-8")
-        said = self.answer(
-            self.ANSWERS | {"Where should your matches go?": [str(made), str(made / "In it"), str(mine)]}
-        )
+        said = self.answer({SAVE: [str(made), str(made / "In it"), str(mine)]})
         self.assertEqual(said.count("The demo is there, which you delete once you have seen it."), 2)
         self.assertEqual(Path(self.set()["vault"]).expanduser(), mine)
 
     def test_the_new_folder_is_refused_when_a_demo_was_made_there(self) -> None:
         with mock.patch.object(demo, "is_in", side_effect=lambda folder: folder.name == "Notes"):
-            said = self.answer(self.ANSWERS | {"Where should your matches go?": ["1", str(self.root / "Mine")]})
+            said = self.answer({SAVE: ["1", str(self.root / "Mine")]})
         self.assertIn("The demo is there", said)
         self.assertEqual(Path(self.set()["vault"]).expanduser(), self.root / "Mine")
 
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_only_a_folder_of_the_server_is_taken_as_the_vault(self) -> None:
         elsewhere = str(self.root / "Notes")
-        where = "Where should your matches go?"
-        with in_the_container("/vault"):
-            said = self.answer(self.ANSWERS | {where: [elsewhere, "/vault/Work"]})
-        self.assertIn("1. Your vault: /vault", said)
+        where = SAVE
+        with in_the_container("/vault"), can_save():
+            said = self.answer({where: [elsewhere, "/vault/Work"]})
+        self.assertIn("Your vault: /vault", said)
         self.assertIn(f"Notes in {elsewhere} would be lost with the container. Your vault is /vault", said)
         self.assertEqual(self.set()["vault"], "/vault/Work")
         self.assertIn("Put it in the profile folder beside compose.yaml, then type its name here.", said)
@@ -227,30 +174,29 @@ class SixQuestions(Session):
 
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_with_no_vault_yet_it_says_how_to_give_it_one(self) -> None:
-        where = "Where should your matches go?"
+        where = SAVE
         with in_the_container():
-            said = self.answer(self.ANSWERS | {where: ["/vault"]}, stop_at=CHECK)
+            said = self.answer({where: ["/vault", CTRL_C]})
         self.assertIn("No folder of the server's is at /vault yet. Press Ctrl+C, which keeps your answers.", said)
         self.assertIn(f"as VAULT_DIR in .env, and run {files.IN_IMAGE} init again.", said)
 
     def test_in_the_container_the_name_of_the_cv_is_enough(self) -> None:
         with (
             in_the_container("/profile", "/vault"),
+            can_save(),
             mock.patch.object(cv, "place", side_effect=lambda typed: str(self.root / typed)) as place,
         ):
-            self.answer(self.ANSWERS | {"Where is your CV?": [self.cv.name]})
+            self.answer({questions.WHERE_CV: [self.cv.name]})
         place.assert_called_with(self.cv.name)
         self.assertEqual(self.set()["applicant_name"], "Marta Ruiz")
 
     def test_a_cv_that_cannot_be_read_is_asked_for_again(self) -> None:
-        said = self.answer(
-            {"Where is your CV?": [str(self.root / "gone.docx"), str(self.cv)], "What's your field?": ["x"]}
-        )
-        self.assertEqual([q for q in self.questions() if "CV" in q], ["Where is your CV?"] * 2)
+        said = self.answer({questions.WHERE_CV: [str(self.root / "gone.docx"), str(self.cv)]})
+        self.assertEqual([q for q in self.questions() if "CV" in q], [questions.WHERE_CV] * 2)
         self.assertIn(str(self.root / "gone.docx"), said)
         self.assertEqual(self.set()["applicant_name"], "Marta Ruiz")
 
-    def test_a_seventh_question_asks_which_ai_unless_claude_code_is_the_only_one_ready(self) -> None:
+    def test_which_ai_is_asked_unless_claude_code_is_the_only_one_ready(self) -> None:
         for ready, asked in (
             (["claude-code"], False),
             ([], True),
@@ -259,37 +205,37 @@ class SixQuestions(Session):
         ):
             self.ready.return_value = ready
             with self.subTest(ready=ready), mock.patch.object(choose_ai, "get_ready", return_value=True):
-                said = self.answer(self.ANSWERS | {"Which AI should do the work?": ["gemini"]})
-                self.assertEqual("Which AI should do the work?" in self.questions(), asked)
-                self.assertIn(f"{7 if asked else 6} questions, then a page", said)
+                said = self.answer({choose_ai.WHICH: ["gemini"]})
+                self.assertEqual(choose_ai.WHICH in self.questions(), asked)
+                self.assertIn(f"{8 if asked else 7} questions, then a page", said)
                 self.assertEqual(self.set()["ai_provider"], "gemini" if asked else "claude-code")
             self.path.unlink()
 
 
 class GoingBack(Session):
     def test_back_returns_to_the_question_before_with_its_answer(self) -> None:
-        self.answer({COUNTRY: ["Spain", "Canada"], WAYS: ["back"], TITLES: ["data engineer"]})
+        self.answer({COUNTRY: ["Spain", "Canada"], TITLES: ["back", "data engineer"]})
         self.assertEqual(
-            [a for a in self.asked if a[0] in (COUNTRY, WAYS)],
-            [(COUNTRY, "Ireland"), (WAYS, "1"), (COUNTRY, "Spain"), (WAYS, "1")],
+            [a for a in self.asked if a[0] in (COUNTRY, TITLES)],
+            [(COUNTRY, "Ireland"), (TITLES, ""), (COUNTRY, "Spain"), (TITLES, "")],
         )
         self.assertEqual(self.set()["country"], "Canada")
 
     def test_back_at_the_country_returns_to_a_name_you_typed(self) -> None:
         self.account.return_value = ""
-        name = "What's your full name?"
+        name = questions.YOUR_NAME
         self.answer({name: ["Jo Le", "Jo Lee"], COUNTRY: ["back"], TITLES: ["data engineer"]})
         self.assertEqual(
             self.asked[:5],
-            [("Where is your CV?", ""), (name, ""), (COUNTRY, "Ireland"), (name, "Jo Le"), (COUNTRY, "Ireland")],
+            [(questions.WHERE_CV, ""), (name, ""), (COUNTRY, "Ireland"), (name, "Jo Le"), (COUNTRY, "Ireland")],
         )
         self.assertEqual(self.set()["applicant_name"], "Jo Lee")
 
     def test_back_at_a_name_you_typed_returns_to_the_cv(self) -> None:
         self.account.return_value = ""
-        name = "What's your full name?"
+        name = questions.YOUR_NAME
         self.answer({name: ["Jo Le", "back", "Jo Lee"], COUNTRY: ["back"], TITLES: ["data engineer"]})
-        asked = ["Where is your CV?", name, COUNTRY, name, "Where is your CV?", name, COUNTRY]
+        asked = [questions.WHERE_CV, name, COUNTRY, name, questions.WHERE_CV, name, COUNTRY]
         self.assertEqual(self.questions()[:7], asked)
 
     def test_a_job_title_in_square_brackets_is_asked_for_again(self) -> None:
@@ -298,18 +244,22 @@ class GoingBack(Session):
         self.assertEqual(self.set()["job_titles"], ["nurse"])
 
     def test_back_at_the_first_question_says_that_it_is_the_first(self) -> None:
-        said = self.answer({"Where is your CV?": ["back"], TITLES: ["data engineer"]})
+        said = self.answer({questions.WHERE_CV: ["back"], TITLES: ["data engineer"]})
         self.assertIn("This is the first question.", said)
 
     def test_back_on_the_page_to_check_returns_to_the_last_question(self) -> None:
-        self.answer(
-            {TITLES: ["data engineer"], CHECK: ["back"], "Where should your matches go?": ["", str(self.root / "N")]}
-        )
+        self.answer({TITLES: ["data engineer"], CHECK: ["back"], SAVE: ["", str(self.root / "N")]})
         self.assertEqual(Path(self.set()["vault"]), self.root / "N")
 
     def test_back_while_a_line_is_changed_leaves_it_as_it_was(self) -> None:
         self.answer(
-            {TITLES: ["data engineer"], CHECK: ["4"], WAYS: ["2", "2"], TOWNS: ["Cork", "back", "back"], DAYS: ["back"]}
+            {
+                TITLES: ["data engineer"],
+                CHECK: ["6"],
+                WAYS: ["2", "2"],
+                TOWNS: ["Cork", "back", "back"],
+                questions.FAR: ["", "back"],
+            }
         )
         self.assertEqual(self.set()["commutable"], ["Cork"])
 
@@ -317,13 +267,13 @@ class GoingBack(Session):
 class PageToCheck(Session):
     def test_a_number_changes_its_line_and_what_follows_from_it(self) -> None:
         said = self.answer({TITLES: ["data engineer"], CHECK: ["12", "3", "yes"], COUNTRY: ["", "United States"]})
-        self.assertIn("Type a number from 1 to 9 to change that line", said)
+        self.assertIn("Type a number from 1 to 10 to change that line", said)
         now = self.set()
         self.assertEqual((now["country"], now["locale"]), ("United States", "en-US"))
         self.assertEqual(now["candidate"], "a data engineer in the United States")
 
     def test_office_days_are_asked_when_that_line_is_changed(self) -> None:
-        self.answer({TITLES: ["data engineer"], WAYS: ["2"], TOWNS: ["Cork"], CHECK: ["4"], DAYS: ["3"]})
+        self.answer({TITLES: ["data engineer"], WAYS: ["2"], TOWNS: ["Cork"], CHECK: ["6"], DAYS: ["", "3"]})
         self.assertEqual(self.set()["office_days_max"], 3)
 
     def test_nothing_is_written_before_the_page_is_accepted(self) -> None:
@@ -352,8 +302,8 @@ class SetUpAlready(Session):
     def test_enter_keeps_the_vault_in_use_even_when_it_is_the_demo(self) -> None:
         now = self.set()["vault"]
         with mock.patch.object(demo, "is_in", return_value=True):
-            said = self.answer({CHECK: ["8", "yes"]})
-        self.assertIn(("Where should your matches go?", now), self.asked)
+            said = self.answer({CHECK: ["10", "yes"]})
+        self.assertIn((SAVE, now), self.asked)
         self.assertNotIn("The demo is there", said)
         self.assertEqual(self.set()["vault"], now)
 
@@ -380,7 +330,7 @@ class SetUpAlready(Session):
             self.assertIn("1. Your CV: none yet 2.", self.answer({}))
 
     def test_a_name_that_config_toml_cannot_hold_never_ends_the_page_where_it_is_corrected(self) -> None:
-        self.answer({CHECK: ["2", "2"], "What's your full name?": ["[my name]", "Alex Example"]})
+        self.answer({CHECK: ["2", "2"], questions.YOUR_NAME: ["[my name]", "Alex Example"]})
         self.assertEqual(self.set()["applicant_name"], "Alex Example")
 
     def refused(self, *paths: Path) -> Callable[..., str]:
@@ -395,7 +345,7 @@ class SetUpAlready(Session):
         return refuse
 
     def test_a_changed_line_leaves_every_other_setting_and_comment(self) -> None:
-        self.answer({CHECK: ["6"], TITLES: ["platform engineer"]})
+        self.answer({CHECK: ["4"], TITLES: ["platform engineer"]})
         self.assertIn("# my comment", self.path.read_text(encoding="utf-8"))
         now = self.set()
         changed = {k for k in now if now[k] != self.old.get(k)}
@@ -407,7 +357,7 @@ class SetUpAlready(Session):
         text = self.path.read_text(encoding="utf-8")
         held = files.set_toml(text, {"job_titles": mine})
         self.path.write_text(held or "", encoding="utf-8")
-        self.answer({CHECK: ["6"]})
+        self.answer({CHECK: ["4"]})
         self.assertEqual(self.set()["job_titles"], mine)
 
     def test_words_of_your_own_never_follow_a_changed_answer(self) -> None:
@@ -421,25 +371,25 @@ class SetUpAlready(Session):
 class StoppedSetup(Session):
     def test_it_goes_on_where_it_was(self) -> None:
         said = self.answer({COUNTRY: ["Spain"], WAYS: ["2"]}, stop_at=TOWNS)
-        self.assertIn(f"Nothing was changed. Your answers are kept: run {files.program()} init to go on.", said)
-        said = self.answer({TOWNS: ["Leeds"], TITLES: ["data engineer"]})
+        self.assertIn(f"Setup cancelled. To continue where you stopped, run {files.program()} init.", said)
+        said = self.answer({TOWNS: ["Valencia"], TITLES: ["data engineer"]})
         self.assertIn("Going on from the setup you stopped", said)
         self.assertEqual(self.asked[0], (WAYS, "2"))  # a question that was half answered is asked again, as it stands
         self.assertEqual((self.set()["country"], self.set()["work_setup"]), ("Spain", ["hybrid"]))
         self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
 
     def test_the_cv_is_read_again_and_asked_for_when_it_has_gone(self) -> None:
-        typed = {"Where is your CV?": [str(self.cv)]}
+        typed = {questions.WHERE_CV: [str(self.cv)]}
         self.answer(typed, stop_at=COUNTRY)
         self.assertNotIn("Cared for", saved_files.saved(questions.STOPPED_FILE).read_text(encoding="utf-8"))
         self.answer({}, stop_at=TITLES)
-        self.assertEqual(self.asked[-1], (TITLES, "Nurse"))
+        self.assertEqual(self.asked[-1], (TITLES, "Staff Nurse"))
         self.cv.unlink()
         self.answer({}, stop_at=TITLES)
-        self.assertEqual(self.asked[0][0], "Where is your CV?")
+        self.assertEqual(self.asked[0][0], questions.WHERE_CV)
 
     def test_one_stopped_before_any_answer_does_not_speak_of_answers(self) -> None:
-        said = self.answer({}, stop_at="Where is your CV?")
+        said = self.answer({}, stop_at=questions.WHERE_CV)
         self.assertIn("Nothing was changed. stopped", said)
         self.assertNotIn("kept", said)
 
@@ -454,7 +404,7 @@ class StoppedSetup(Session):
         for text in (
             "{half",
             "[]",
-            json.dumps({"Which country do you live in?": "Spain"}),
+            json.dumps({COUNTRY: "Spain"}),
             '{"part": "first", "settings": 3}',
         ):
             saved_files.saved(questions.STOPPED_FILE).write_text(text, encoding="utf-8")
@@ -537,8 +487,9 @@ class Reachable(unittest.TestCase):
             "applicant_name country currency salary_floor job_titles field strengths candidate work_setup commutable "
         )
         once += "office_days_max employment_types off_stack_must_haves adjacent_stack outside_field never employment "
-        once += "title_exclude claim_rules watchlist vault ai_provider"
+        once += "title_exclude claim_rules watchlist vault ai_provider hours commute_distance"
         self.assertEqual(set(once.split()) - asked, set())
+        self.assertEqual(set(once.split()) & set(questions.BY_HAND), set())
         self.assertLessEqual(set(questions.BY_HAND), set(settings.SETTINGS))
         page = (files.ROOT / "docs/configuration.md").read_text(encoding="utf-8")
         for name in questions.BY_HAND:

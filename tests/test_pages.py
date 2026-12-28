@@ -540,7 +540,6 @@ class Windows(Case):
                 typed = "n↓{60x30}n↓{40x30}n↓{100x30}n↓{30x30}n"
                 screen = Window(typed, columns=90, folds=False)
                 screen.leave(["rolecrawl", "Set up rolecrawl"])
-                screen.kept = ["rolecrawl", "Set up rolecrawl", ""]
                 self.assertRaises(StopIteration, make().ask, screen)
 
     def test_a_question_is_taken_back_where_lines_are_cut_off(self) -> None:
@@ -548,7 +547,6 @@ class Windows(Case):
         above, finished = ["Set up rolecrawl"], ["x" * 80, "y" * 80]
         for block in (above, finished):
             screen.leave(block)
-            screen.kept += [*block, ""]
         self.assertRaises(StopIteration, titles("Chef").ask, screen)
         screen.take_back(finished)
         self.assertEqual(screen.grid.text()[:3], [*above, "", ""])
@@ -584,15 +582,12 @@ class Windows(Case):
             with self.subTest(sizes):
                 screen = Window(f"{sizes}\n")
                 screen.leave(["rolecrawl", "Set up rolecrawl"])
-                screen.kept = ["rolecrawl", "Set up rolecrawl", ""]
                 page = file(start=f"{self.home}/Documents/CV.docx")
                 finished = page.finished(screen, page.ask(screen))
                 screen.leave(finished)
-                screen.kept += [CODE.sub("", line) for line in finished] + [""]
                 screen.pressed = iter(keys("x"))
                 self.assertRaises(StopIteration, titles("Chef").ask, screen)
                 screen.take_back(finished)
-                screen.kept = screen.kept[:3]
                 screen.pressed = iter(())
                 self.assertRaises(StopIteration, page.ask, screen)
 

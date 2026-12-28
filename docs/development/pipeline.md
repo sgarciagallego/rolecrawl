@@ -408,11 +408,12 @@ rolecrawl/                 a clone of the repository
     demo.py           ./rolecrawl demo: a run of its own, with saved answers in the AI's place
     settings.py       every setting's meaning and default, and the check that runs on load
     init.py, schedule.py   setup, and the schedule from run_days and run_times
-    questions.py      the six questions of init, and the page to check
+    questions.py      the eight steps of a first setup, asked line by line, and the page to check
+    wizard.py         the same questions, each on a page of its own
     parts.py          the questions of init --only jobs and --only skills
     choose_ai.py      the question on which AI does the work, and its key
     asking.py         how one question is asked, refused and gone back from
-    pages.py          one question to a page, for the setup that decision 0090 describes; init does not use it yet
+    pages.py          the kinds of page that a question can have: a line, a list and check boxes
     answers.py        reads and checks each answer to init
     cv.py             reads the CV you have, for init --from
     evidence_file.py  reads your evidence file, or stops and says what it lacks

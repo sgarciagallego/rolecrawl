@@ -19,7 +19,7 @@ from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, 
 from .support import CFG, TEST_CONFIG, ai_allowed, in_the_container, posix_only
 
 ROOT = files.ROOT
-WHICH = "Which AI should do the work?"
+WHICH = choose_ai.WHICH
 KEY = "not-a-real-key-0123"
 CLAUDE_CODE, GEMINI, OPENAI = (ai.PROVIDERS[name] for name in ("claude-code", "gemini", "openai"))
 

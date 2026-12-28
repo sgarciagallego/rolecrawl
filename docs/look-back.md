@@ -59,7 +59,7 @@ It prints a report, and changes nothing. Run it once you have turned some roles 
 
 | It answers | What you can do about it |
 |---|---|
-| How often did you go ahead with what the AI rated well? | Correct [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career` in your home folder |
+| How often did you go ahead with what the AI rated well? | Correct [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Job search` in your vault |
 | Do you turn down most Medium fits? | Set `tracker_min_fit` to High |
 | Do better ratings get more interviews? | Trust them more, or less |
 | Which gaps rule out most adverts? | Learn one, or look at whether a rule is wrong |

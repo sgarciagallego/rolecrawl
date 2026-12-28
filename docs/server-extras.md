@@ -13,10 +13,10 @@ Run each `docker compose` command in the folder that has `compose.yaml`, such as
 
 In this order, no advert is reviewed twice, and two machines never write to your vault at once.
 
-1. On your computer, stop the runs and the watcher, and keep them off: `rolecrawl schedule --off`.
+1. On your computer, stop the runs and the watcher: `rolecrawl schedule --off`.
 2. On the server, do steps 1 and 2 of the [quick start](deployment.md#quick-start), and build the image.
 3. Copy `config.toml` from `~/.config/rolecrawl/` to `config/rolecrawl/`, and change [the settings with a path](deployment.md#settings-on-a-server).
-4. Copy your evidence, master CV and fonts from `Career` to `profile/`.
+4. Copy your evidence, master CV and fonts to `profile/`, unless they are in your vault.
 5. Copy what rolecrawl remembers, without `status.json`, which tells the two computers apart. On Windows, this and `config.toml` are [in other folders](files.md):
 
    | From your computer | To the server |
@@ -67,7 +67,8 @@ Without step 2, only the server itself can open the page. [The bin](undo.md#the-
    docker compose --profile documents up -d
    ```
 
-4. Set `documents_url` to its address, such as `http://your-server:8085`. Each role's `Application` note then links there. `DOCUMENTS_PORT` in `.env` changes the port.
+4. If you use fonts of your own, copy them to `profile/fonts/` too, where that web server looks for them.
+5. Set `documents_url` to its address, such as `http://your-server:8085`. Each role's `Application` note then links there. `DOCUMENTS_PORT` in `.env` changes the port.
 
 ### Change a draft
 

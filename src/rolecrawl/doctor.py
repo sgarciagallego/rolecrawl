@@ -542,15 +542,16 @@ def verdict(groups: list[Group]) -> str:
 A_MOMENT = 5.0  # seconds a watcher that init has just started has to take its lock
 
 
-def at_the_end_of_init(cfg: Config) -> list[str]:
-    """The same checks for `init`, shown, and what it has to say is to be fixed first."""
-    ui.heading("Your setup")
+def at_the_end_of_init(cfg: Config, only_wrong: bool = False) -> list[str]:
+    """The same checks for `init`, shown, and what it has to say is to be fixed first. `only_wrong` shows no others."""
+    if not only_wrong:
+        ui.heading("Your setup")
     ui.hint(TRYING)
     end = time.monotonic() + A_MOMENT
     while not systems.in_image() and schedule.watcher_installed() and not schedule.at_work() and time.monotonic() < end:
         time.sleep(0.1)
     groups = [(title, [c for c in checks if not c.later]) for title, checks in look(cfg, [])]
-    show(groups)
+    show([(title, [c for c in checks if c.mark == WRONG]) for title, checks in groups] if only_wrong else groups)
     return [c.first for _, checks in groups for c in checks if c.first]
 
 

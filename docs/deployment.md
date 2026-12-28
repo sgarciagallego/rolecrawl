@@ -35,8 +35,8 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
    ```
 
 2. Fill in `.env`: your vault's folder, your [time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/New_York`, and [your AI](#the-ai-on-a-server).
-3. To start from your CV, put the file in `profile/`. Setup asks for its name.
-4. Build the image, and answer the questions. In them, your notes are in `/vault`, and your evidence and master CV in `/profile`:
+3. Put your CV in `profile/`. Setup asks for its name.
+4. Build the image, and answer the questions. In them, your vault is `/vault`:
 
    ```sh
    docker compose build
@@ -44,12 +44,9 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
    ```
 
    To download an image in place of building one, set `ROLECRAWL_IMAGE` in `.env`, and run `docker compose pull`.
-5. [Fill in your evidence and master CV](evidence-and-master-cv.md), which are now in `profile/`.
-6. Try it on ten adverts. With a key, that costs money, so set `monthly_budget` first:
+   Your last answer starts a search, and the AI rates ten adverts. With a key, that costs a little money.
 
-   ```sh
-   docker compose run --rm rolecrawl run --no-discover --limit 10
-   ```
+5. [Correct your evidence and fill in your master CV](evidence-and-master-cv.md). They are in `Job search` in your vault, so any of your devices can open them.
 
 ### Start it
 
@@ -80,7 +77,7 @@ To watch it work, run `docker compose logs -f`, whose lines are also kept in `da
 | Beside `compose.yaml` | In the container | Holds |
 |---|---|---|
 | `config/rolecrawl/` | `/config/rolecrawl/` | `config.toml`, and `secrets.toml` if you use one |
-| `profile/` | `/profile/` | Your evidence, master CV and fonts |
+| `profile/` | `/profile/` | The CV that you give setup, and files of yours that are not in the vault |
 | `data/` | `/data/` | Everything rolecrawl saves |
 | `documents/` | `/documents/` | Drafts, if you [keep them there](server-extras.md#keep-your-documents-on-the-server) |
 | `VAULT_DIR` in `.env` | `/vault/` | Your notes |
@@ -109,7 +106,7 @@ sudo chown -R <user ID>:<group ID> config profile data documents
 | Setting | Value |
 |---|---|
 | `vault` | `"/vault"` |
-| `evidence_file`, `master_cv`, `writing_guides`, `prose_check` | Paths under `/profile/`, or under `/vault/` to edit them from any device |
+| `evidence_file`, `master_cv`, `writing_guides`, `prose_check` | Paths under `/vault/`, to edit them from any device, or under `/profile/` |
 | `monthly_budget` | With a key, a number of dollars, such as `20`. 0 means no limit |
 | `secrets_file` | `"/config/rolecrawl/secrets.toml"`, if you use one |
 

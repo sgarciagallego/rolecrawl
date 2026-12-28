@@ -11,7 +11,7 @@ Change the job titles, the pay, the hours, the places and the companies that rol
 
 What you look for is in your settings, `config.toml`, in `~/.config/rolecrawl/`, or `%APPDATA%\rolecrawl\` on Windows ([how to open it](your-files.md#open-your-settings)). Change it in one of two ways:
 
-- **Answer again.** `rolecrawl init` shows your answers on one page, with your titles, field and places. Type the number of the one to change.
+- **Answer again.** `rolecrawl init` lists your answers, with your titles, towns, contract types and hours. Choose the one to change.
 - **Edit the file.** Each setting is there with a comment. If its line starts with a `#`, take that out.
 
 A change counts from the next run. `rolecrawl run` starts one now, and "Kept out by your rules" in its [run note](daily-use.md#the-run-note) names the jobs like yours that a rule dropped. The jobs on your board stay.
@@ -63,7 +63,7 @@ salary_floor = 45000
 
 ## Contract, part-time or internship work
 
-rolecrawl looks for permanent, full-time work until you say otherwise.
+`rolecrawl init` asks which contract types and hours you would take. To set them in `config.toml`:
 
 1. List every kind that you would take: `"permanent"`, `"fixed-term"`, `"contract"` or `"internship"`:
 
@@ -94,6 +94,8 @@ A day rate is shown as the advert gives it, with the most it can come to in a ye
 <a id="remote-work-and-towns-you-can-reach"></a>
 
 ## Remote work, and towns you can reach
+
+`rolecrawl init` asks for all of these, and completes the names of towns. In `config.toml`:
 
 | You want | Set |
 |---|---|
@@ -170,7 +172,7 @@ A job board whose slug is wrong is under Sources in the run note, as giving no a
 | No work of a kind you object to, such as gambling | Set `never = ["gambling", "defence"]`. The AI then leaves it out, whatever the title |
 | Only the jobs that fit your skills best | Set `tracker_min_fit = "High"`. Medium fits then stay off the board |
 | Ratings that go by what you do best | Run `rolecrawl init --only skills`, and name your strengths |
-| What you have never done to count against a job | List it under "Known gaps" in [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Career` |
+| What you have never done to count against a job | List it under "Known gaps" in [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Job search` |
 | A rule of your own for the ratings | Write it in [your own copy of `review.md`](customising.md#change-a-prompt) |
 
 [Looking back](look-back.md#calibration) compares the ratings with what you decided, so you can see which of these you need.
