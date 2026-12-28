@@ -14,7 +14,7 @@ You need a job on the board ([Quick start](../README.md#quick-start)), and these
 
 | What | Where it is, or how to get it |
 |---|---|
-| `Evidence.md`, with what you have done | In `Career` in your home folder. [Fill it in](evidence-and-master-cv.md#your-evidence) if you have not |
+| `Evidence.md`, with what you have done | In `Job search` in your vault. [Fill it in](evidence-and-master-cv.md#your-evidence) if you have not |
 | `Master CV.html`, with your whole CV | Beside it. A draft stops while this is [still the template](evidence-and-master-cv.md#your-master-cv) |
 | Chrome, Chromium or Edge, which prints the PDFs | Windows has Edge. Elsewhere, [install one](install.md) |
 | The watcher, which acts when you move a card | `rolecrawl schedule` starts it |

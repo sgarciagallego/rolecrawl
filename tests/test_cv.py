@@ -254,6 +254,11 @@ class HostileFiles(Files):
         self.assertIn("put it in the profile folder beside compose.yaml, and give its name", said)
         self.assertNotIn("drag", said)
 
+    def test_a_file_in_a_folder_that_cannot_be_opened_is_not_called_missing(self) -> None:
+        locked = PermissionError(13, "Permission denied")
+        with mock.patch.object(Path, "stat", side_effect=locked), self.assertRaises(PermissionError):
+            cv.read(self.folder / "CV.docx")
+
     def test_a_folder_a_missing_file_and_a_book_are_refused(self) -> None:
         self.assertIn("is a folder", self.refused(self.folder))
         self.assertIn("There is no file at", self.refused(self.folder / "gone.docx"))
@@ -464,10 +469,11 @@ class WhatACvSays(unittest.TestCase):
             "Data Engineer at Bolt",
             "- Trained a Junior Developer",
             "I worked as a Project Manager for two years at a large hospital in the north of the country.",
+            "Staff Engineer - Bolt",
             "Lecturer",
             "Baker",
         ]
-        self.assertEqual(cv.titles(lines), ["Data Engineer", "Nurse", "Lecturer"])
+        self.assertEqual(cv.titles(lines), ["Data Engineer", "Staff Nurse", "Lecturer"])
         self.assertEqual(cv.titles(["Enfermera de cuidados intensivos"]), [])
 
     def test_the_town_is_one_it_knows_or_one_beside_its_postcode(self) -> None:

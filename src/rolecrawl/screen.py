@@ -15,7 +15,7 @@ import sys
 import textwrap
 import time
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from types import FrameType
 from typing import Any
 
@@ -151,6 +151,25 @@ class Screen:
             pass
         said, self.waiting = self.waiting, ANSWER.sub("", self.waiting)
         return said
+
+    @contextlib.contextmanager
+    def working(self) -> Iterator[None]:
+        """Let Ctrl+C stop what is going on, which is no page and so asks for no key.
+
+        What is typed meanwhile is dropped: an Enter in it would answer the next page before anybody has read it.
+        """
+        import termios
+
+        now = termios.tcgetattr(self.terminal)
+        now[3] |= termios.ISIG
+        termios.tcsetattr(self.terminal, termios.TCSANOW, now)
+        try:
+            yield
+        finally:
+            now[3] &= ~termios.ISIG
+            with contextlib.suppress(OSError, termios.error):  # the window may be gone
+                termios.tcsetattr(self.terminal, termios.TCSAFLUSH, now)
+            self.waiting = ""
 
     def key(self) -> str:
         """The next key by its name, the character typed, or all that was pasted. "" for a key that means nothing here."""

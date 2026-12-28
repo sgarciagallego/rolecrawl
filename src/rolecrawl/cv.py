@@ -83,6 +83,8 @@ def _reader(path: Path) -> Callable[[Path], Iterable[str]]:
     """What reads this file, by its first bytes, or UnreadableError."""
     if path.suffix.lower() == ".pages":  # a folder on some disks
         raise UnreadableError(PAGES_FILE)
+    with suppress(FileNotFoundError, NotADirectoryError):
+        path.stat()  # as is_file() no longer tells from Python 3.14 on that the folder cannot be opened
     if path.is_dir():
         raise UnreadableError(f"{ui.short(path)} is a folder. Give the file of your CV.")
     if not path.is_file():
@@ -665,8 +667,15 @@ JOBS = (
     "|Pharmacist|Physiotherapist|Plumber|Producer|Programmer|Recruiter|Researcher|Scientist|Specialist|Teacher"
     "|Technician|Tester|Translator|Welder|Writer"
 )
-TITLE = re.compile(rf"((?:[A-Z][\w+#./&-]*\s){{0,3}}(?:{JOBS}))(?:\s(?:I{{1,3}}|IV|V|\d))?")
-RANK = re.compile(r"(?:(?:Senior|Junior|Lead|Principal|Staff|Trainee|Graduate|Deputy|Head|Sr\.?|Jr\.?)\s+)+")
+# More of them that are also surnames or everyday words, so a line with one can still be your name.
+MORE_JOBS = (
+    "Adviser|Advisor|Associate|Attendant|Cleaner|Clerk|Controller|Executive|Fitter|Inspector|Instructor|Officer"
+    "|Operative|Operator|Planner|Practitioner|Supervisor|Worker"
+)
+TITLE = re.compile(rf"((?:[A-Z][\w+#./&-]*\s){{0,3}}(?:{JOBS}|{MORE_JOBS}))(?:\s(?:I{{1,3}}|IV|V|\d))?")
+RANK = re.compile(
+    r"(?:(?:Founding|Senior|Junior|Lead|Principal|Staff(?! Nurse)|Trainee|Graduate|Deputy|Head|Sr\.?|Jr\.?)\s+)+"
+)
 
 
 def name(lines: list[str]) -> str:
@@ -686,7 +695,8 @@ def titles(lines: list[str]) -> list[str]:
     """The job titles you have had, newest first and three at most, without "Senior" and the like.
 
     Only from a short line that is no sentence, where a title stands by itself between commas, bars or dashes. So a
-    CV written another way gives none, and none is ever made up.
+    CV written another way gives none, and none is ever made up. One that adds words to another is left out, as a search
+    for the shorter finds its adverts too.
     """
     found: dict[str, str] = {}
     for line in lines:
@@ -696,7 +706,15 @@ def titles(lines: list[str]) -> list[str]:
         for part in re.split(r"\s*[|,;:(\u2022\u00b7]\s*|\s+[\u2013\u2014-]\s+|\s+at\s+", text):
             if (m := TITLE.fullmatch(part.strip())) and (title := RANK.sub("", m[1])):
                 found.setdefault(title.casefold(), title)
-    return list(found.values())[:3]
+    each = {key: set(key.split()) for key in found}
+    # "Data Engineer" finds a cloud data engineer too. "Engineer" by itself would find every other kind as well.
+    needless = {
+        key
+        for key, words_ in each.items()
+        for other in each.values()
+        if (len(words_) > len(other) > 1 and other < words_) or (len(words_) == 1 and words_ < other)
+    }
+    return [title for key, title in found.items() if key not in needless][:3]
 
 
 _TOWN = r"([A-Z\u00c0-\u00de][\w'\u2019.-]+(?:[ -][A-Z\u00c0-\u00de][\w'\u2019.-]+){0,2})"

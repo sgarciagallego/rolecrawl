@@ -86,6 +86,12 @@ The claim check knows tools by `data/tools.toml`. Its names come from two source
 - The [O*NET 31.1 Database](https://www.onetcenter.org/database.html), CC BY 4.0. Some of its names are shortened.
 - The [Stack Overflow Developer Survey](https://survey.stackoverflow.co/2025/technology).
 
+### Job titles
+
+The titles in `data/job-titles.txt`, which setup completes as you type, come from the [SOC 2020 coding index](https://www.ons.gov.uk/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/soc2020volume2codingrulesandconventions) of the Office for National Statistics. It contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+Only the titles that are also in O*NET 31.1 or in [ESCO](https://esco.ec.europa.eu/en), the European Commission's list of occupations, are taken from it.
+
 ### Towns
 
 The towns in `data/towns/`, with their names and where they are, come from [GeoNames](https://www.geonames.org), CC BY 4.0. Only places of 1,000 people or more are taken, and some names are left out or put in another order.

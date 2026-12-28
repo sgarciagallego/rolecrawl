@@ -6,8 +6,9 @@ was sent to it: a line that is left behind, or one that is drawn over the questi
 
 from __future__ import annotations
 
+import contextlib
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from itertools import pairwise
 
 from rolecrawl.colours import Look
@@ -144,6 +145,10 @@ class Window(Screen):
     def write(self, text: str) -> None:
         self.grid.feed(text)
 
+    @contextlib.contextmanager
+    def working(self) -> Iterator[None]:
+        yield
+
     def draw(self, lines: list[str], at: tuple[int, int] | None = None) -> None:
         super().draw(lines, at)
         self.pages.append(lines)
@@ -158,16 +163,27 @@ class Window(Screen):
             assert cells(line) <= self.width, f"{cells(line)} columns in {self.width}: {line!r}"
         self.whole(plain, at or (len(lines) - 1, min(cells(plain[-1]), self.grid.columns - 1)))
 
+    def leave(self, lines: list[str]) -> None:
+        super().leave(lines)
+        self.kept += [*(CODE.sub("", line).rstrip() for line in lines), ""]
+
+    def take_back(self, lines: list[str]) -> None:
+        super().take_back(lines)
+        self.kept = self.kept[: -len(lines) - 1]
+
     def whole(self, plain: list[str], at: tuple[int, int]) -> None:
         """The window shows this page, once, with the cursor where it should be and nothing left behind."""
         shown, start = self.grid.text(), self.grid.row - at[0]
-        assert self.grid.column == at[1], f"the cursor is in column {self.grid.column}, not {at[1]}"
+        column = min(self.grid.column, self.grid.columns - 1)  # after a line that fills the window, it waits there
+        assert column == min(at[1], self.grid.columns - 1), f"the cursor is in column {column}, not {at[1]}"
         for n, line in enumerate(plain, start):
             if n >= self.grid.top:
                 assert shown[n] == line.rstrip(), f"row {n} shows {shown[n]!r}, not {line!r}"
         assert not any(shown[start + len(plain) :]), f"left under the page: {shown[start + len(plain) :]}"
         if not self.low:
-            assert shown[:start] == self.kept, f"above the page is {shown[:start]}, not {self.kept}"
+            across = self.grid.columns
+            above = [line[n : n + across].rstrip() for line in self.kept for n in range(0, max(1, len(line)), across)]
+            assert shown[:start] == above, f"above the page is {shown[:start]}, not {above}"
 
     def last(self) -> str:
         """The page as it is now, without the spaces that line it up."""

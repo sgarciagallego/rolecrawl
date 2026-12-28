@@ -1,4 +1,4 @@
-"""Which AI does the work: the seventh question of ./rolecrawl init, and all that init --only ai asks (decision 0050).
+"""Which AI does the work: a question of ./rolecrawl init, and all that init --only ai asks (decisions 0050 and 0090).
 
 What it says of each AI comes from its row in ai.PROVIDERS, so a new row is offered here by itself.
 """
@@ -6,8 +6,11 @@ What it says of each AI comes from its row in ai.PROVIDERS, so a new row is offe
 from __future__ import annotations
 
 import os
+import socket
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
+from urllib.parse import urlsplit
 
 from . import ai, answers, asking, files, llm, settings, settings_file, systems, ui
 
@@ -17,8 +20,19 @@ GROUPS: tuple[tuple[str, Callable[[ai.Provider], bool]], ...] = (
     ("With a key, which you pay for by use", lambda row: not row.program_name and not row.own_server),
     ("On your own computer, which has to be a strong one", lambda row: row.own_server),
 )
+WHICH = "Which AI should read your CV and rate jobs?"
+# first_know of ai.py in one short sentence, for a page of setup. Only what changes who can read or keep the CV, or can cost
+# money that nobody expects.
+NOTES = {
+    "Codex": "Codex may spend credits you have bought once your plan runs out.",
+    "DeepSeek": "DeepSeek stores your CV in China, and trains on it unless you opt out.",
+    "Gemini": "People at Google may read your CV unless you turn billing on.",
+    "Mistral": "Mistral trains on your CV unless you opt out.",
+}
+MODEL = "Which of its models should it use?"
 REFUSED = (ai.Fault.SIGNED_OUT, ai.Fault.WAY_IN)
 AGAIN = "init --only ai"
+SERVER = "host.docker.internal"  # the name compose.yaml gives the server, inside the container
 
 
 def title(row: ai.Provider) -> str:
@@ -58,6 +72,59 @@ def not_ready(row: ai.Provider) -> tuple[str, str]:
 def ready() -> list[str]:
     """The AIs that can work at once: one that is signed in, or has its key. One of your own computer is never known to."""
     return [name for name, row in ai.PROVIDERS.items() if not row.own_server and not not_ready(row)[0]]
+
+
+def answers_at(url: str) -> bool:
+    """Whether a server of your own is running at this address. Nothing is sent to it."""
+    at = urlsplit(url)
+    try:
+        with socket.create_connection((at.hostname or "", at.port or 80), timeout=0.3):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
+def server_url(row: ai.Provider) -> str:
+    """The usual address of a server of your own, as this process reaches it."""
+    return row.url.replace("localhost", SERVER) if systems.in_image() else row.url
+
+
+def state(row: ai.Provider) -> str:
+    """ "ready" when an AI can work at once, "here" when it can once you sign in or give its key, or "away"."""
+    if row.program_name:
+        try:
+            return "here" if ai.signed_out(row) else "ready"
+        except ai.Failed as e:
+            return "away" if e.fault is ai.Fault.MISSING else "here"
+    if row.own_server:
+        return "here" if row.url and answers_at(server_url(row)) else "away"
+    return "ready" if has_key(row) else "here"
+
+
+def usable(now: str) -> list[tuple[ai.Provider, str]]:
+    """The AIs that can be used on this computer, each with its state, and the one that does the work `now` in any case.
+
+    A plan's program comes first, then the ones with a key by their name, and then your own servers.
+    """
+    rows = [row for _, belongs in GROUPS for row in sorted(filter(belongs, ai.PROVIDERS.values()), key=title)]
+    with ThreadPoolExecutor() as pool:  # each program takes a moment to say whether somebody is signed in
+        states = list(pool.map(state, rows))
+    return [(row, how) for row, how in zip(rows, states, strict=True) if how != "away" or row.name == now]
+
+
+def label(row: ai.Provider) -> str:
+    """An AI as a page lists it: with the plan it needs, or what a day costs."""
+    if row.program_name:
+        best = " (recommended)" if row.name == "claude-code" else ""
+        return f"{title(row)}, with a {row.label} plan{best}"
+    return f"{title(row)}, about {row.a_day} a day" if row.a_day else title(row)
+
+
+def how_to_sign_in(row: ai.Provider) -> str:
+    """What to do about an AI that is signed out, beside an open page of setup."""
+    if systems.in_image() and row.sign_in_server:  # a container has only the variables that it was started with
+        return f"To fix it, press Ctrl+C, and {ai.sign_in(row)}. Then run {files.program()} init again."
+    return row.sign_in_short.replace(" on the computer with rolecrawl", " in another window") + " Then press Enter."
 
 
 def about(row: ai.Provider, is_ready: bool) -> str:
@@ -114,18 +181,17 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
         raise ValueError(f"Type a number from 1 to {len(rows)}.")
 
     row = asking.ask(
-        "Which AI should do the work?",
+        WHICH,
         str([r.name for r in rows].index(now) + 1) if now else "",
         pick,
-        hint="It rates adverts and writes drafts, so it is sent your evidence. A full day is 100 adverts, 10 companies "
-        "and 2 applications. Not checked yet means that nobody has tried it on rolecrawl's own test adverts. "
-        f"{files.page('choosing-an-ai.md')} compares them.",
+        hint=f"{files.page('choosing-an-ai.md')} compares them.",
         told=lambda _typed, picked: f"{title(picked)}.",
     )
     if know := first_know(row):
         ui.warn(know)
     was = dict(have)
-    use(have, row)
+    for line in use(have, row):
+        ui.say(line, indent="  ")
     if row.own_server:
         ask_server(have, row, row.name == now)
     if not get_ready(have, row, whole) and row.name != now and now in can:
@@ -136,23 +202,18 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
         ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
 
 
-def use(have: dict[str, Any], row: ai.Provider) -> None:
-    """Name this AI in the settings, and take out a model or an address that only another AI has."""
-    have["ai_provider"] = row.name
+def use(have: dict[str, Any], row: ai.Provider) -> list[str]:
+    """Name this AI in the settings, and take out a model or an address that only another AI has. Returns what to say."""
+    have["ai_provider"], out = row.name, []
     if have.get("claude_backend"):
         have["claude_backend"] = ""  # the older name of ai_provider
     for step, (_, model) in ai.STEPS.items():
         if have.get(model) and settings.another_ai(have[model], ai.PROVIDERS[ai.named(have, step)[1]]):
-            ui.say(
-                f"{model} was {have[model]}, which {title(row)} does not have. rolecrawl picks one instead.",
-                indent="  ",
-            )
+            out.append(f"{model} was {have[model]}, which {title(row)} does not have. rolecrawl picks one instead.")
             have[model] = ""
     if have.get("ai_url") and not any(ai.PROVIDERS[ai.named(have, step)[1]].own_server for step in ai.STEPS):
         have["ai_url"] = ""
-
-
-SERVER = "host.docker.internal"  # the name compose.yaml gives the server, inside the container
+    return out
 
 
 def address(typed: str) -> str:
@@ -170,9 +231,8 @@ def ask_server(have: dict[str, Any], row: ai.Provider, same: bool) -> None:
 
     `same` says that it did the work before, so the settings hold its own address and model.
     """
-    now, usual, hint = have.get("ai_url") if same else "", row.url, ""
+    now, usual, hint = have.get("ai_url") if same else "", server_url(row), ""
     if systems.in_image():
-        usual = usual.replace("localhost", SERVER)
         hint = (
             f"In a container, localhost is the container itself. {SERVER} is this server, and the AI on it has to "
             "answer on more than its own localhost."
@@ -180,7 +240,7 @@ def ask_server(have: dict[str, Any], row: ai.Provider, same: bool) -> None:
     have["ai_url"] = asking.ask("At which address does it answer?", now or usual, address, hint=hint)
     if not row.pick:
         now = have.get("review_model") if same else ""
-        have["review_model"] = asking.ask("Which of its models should it use?", now or "", answers.needed)
+        have["review_model"] = asking.ask(MODEL, now or "", answers.needed)
 
 
 def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[str, Any]]) -> bool:
@@ -242,22 +302,33 @@ def ask_key(row: ai.Provider) -> str:
         if not key:
             ui.say(later, indent="  ")
             return ""
-        if key.isascii() and key.isprintable() and " " not in key:
+        if could_be_a_key(key):
             os.environ[row.keys[0]] = key
             return key
         ui.warn("That is no key: it has a space or another sign that none has")
         hint = ""
 
 
+def could_be_a_key(typed: str) -> bool:
+    """Whether this can be a key at all: no maker's has a space or an accent."""
+    return bool(typed) and typed.isascii() and typed.isprintable() and " " not in typed
+
+
 def keep_key(row: ai.Provider, key: str) -> None:
     """Save the key in the key file, and nowhere else."""
-    file = ui.short(files.env_file())
+    if why := save_key(row, key):
+        ui.warn(why, f"put {row.keys[0]}=<key> there yourself")
+    else:
+        ui.ok(f"Saved the key in {ui.short(files.env_file())}", "readable only by you")
+
+
+def save_key(row: ai.Provider, key: str) -> str:
+    """Save the key in the key file. Why that failed, or ""."""
     try:
         files.save_key(row.keys[0], key)
     except OSError as e:
-        ui.warn(f"The key could not be saved in {file}: {e.strerror}", f"put {row.keys[0]}=<key> there yourself")
-    else:
-        ui.ok(f"Saved the key in {file}", "readable only by you")
+        return f"The key could not be saved in {ui.short(files.env_file())}: {e.strerror}"
+    return ""
 
 
 def try_out(raw: dict[str, Any]) -> llm.ClaudeError | None:

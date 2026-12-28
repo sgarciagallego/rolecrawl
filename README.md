@@ -127,13 +127,13 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
    rolecrawl init
    ```
 
-   For your CV, drag the file onto the window. Then it asks where you live, how you want to work and [a few more things](docs/install.md#what-setup-asks).
+   For your CV, which it needs, drag the file onto the window. Then it asks where you live, how you want to work and [a few more things](docs/install.md#what-setup-asks).
 
-5. **Check your evidence,** while setup waits at "Look for jobs now?". It is `Evidence.md`, in `Career` in your home folder. The AI rates every advert against it, so [add what your CV leaves out](docs/evidence-and-master-cv.md).
+   Your last answer starts a search. That takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
 
-   Then answer yes. The search takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
+5. **Open the board.** Install [Obsidian](https://obsidian.md), choose **Open folder as vault**, and pick `Notes` in your home folder, or the folder you chose. Then open `Tracker` in `Job search`, and scroll right to **Shortlisted**. For colour, turn on `job-tracker` in Settings, Appearance, CSS snippets.
 
-6. **Open the board.** Install [Obsidian](https://obsidian.md), choose **Open folder as vault**, and pick `Notes` in your home folder, or the folder you named. Then open `Tracker` in `Job search`, and scroll right to **Shortlisted**. For colour, turn on `job-tracker` in Settings, Appearance, CSS snippets.
+6. **Correct your evidence.** `Evidence.md`, also in `Job search`, has the words of your CV. The AI rates every advert against it, so [add what your CV leaves out](docs/evidence-and-master-cv.md).
 
 `rolecrawl status` says what needs you, and `rolecrawl doctor` what does not work. [Fixing problems](docs/troubleshooting.md) has more.
 

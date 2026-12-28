@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
@@ -29,9 +29,11 @@ from rolecrawl import (
     init,
     llm,
     migrate,
+    publish,
     questions,
     roles,
     saved_files,
+    screen,
     settings,
     settings_file,
     systems,
@@ -119,6 +121,7 @@ class SettingsStep(unittest.TestCase):
 
         def answer(question: str, default: str = "", *_: Any, **__: Any) -> str:
             self.asked.append((question, default))
+            self.assertLess(len(self.asked), 100, f"asked again and again: {question}")
             return (answers or {}).get(question, default)
 
         said = io.StringIO()
@@ -274,7 +277,7 @@ class FromYourCv(unittest.TestCase):
         with mock.patch("rolecrawl.files.program_path", return_value=None):
             said, code = self.run_init("--from", str(self.folder / "CV.pdf"))
         self.assertIn(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file.", str(code))
-        self.assertEqual(said, "rolecrawl setup")
+        self.assertEqual(said, "Set up rolecrawl")
         self.assertEqual(self.evidence.read_text(encoding="utf-8"), "Mine.")
 
     def test_a_place_that_cannot_hold_the_file_is_named(self) -> None:
@@ -284,7 +287,7 @@ class FromYourCv(unittest.TestCase):
         self.evidence = self.folder / "gone/Evidence.md"
         said, code = self.run_init("--from", str(self.cv))
         self.assertRegex(str(code), r"^There is no folder at .*gone\. Correct evidence_file in")
-        self.assertEqual(said, "rolecrawl setup")
+        self.assertEqual(said, "Set up rolecrawl")
 
     def test_a_first_setup_reads_the_cv_before_it_asks_anything(self) -> None:
         self.settings.unlink()
@@ -356,7 +359,7 @@ class EntriesAgainstYourEmployment(SettingsStep):
         full = files.read_toml(self.path)
         old = {k: v for k, v in full.items() if k != "employment_types"} | {"master_cv": __file__, "keep_sent_days": 0}
         said = self.run_setup(old, False)
-        self.assertEqual([q for q, _ in self.asked], ["Which kinds of job would you take?", "Is this right?"])
+        self.assertEqual([q for q, _ in self.asked], [questions.CONTRACTS, "Is this right?"])
         self.assertNotIn("Employment you accept", said)
         self.assertEqual(files.read_toml(self.path), old | {"employment_types": ["permanent"]})
 
@@ -381,7 +384,7 @@ class AnOldSettingsFile(SettingsStep):
     def test_the_searches_are_your_own_titles_and_are_not_asked_for(self) -> None:
         said = self.run_setup(self.OLD, False)
         self.assertNotIn("exit", said)
-        self.assertNotIn("What should job sites be asked for?", [q for q, _ in self.asked])
+        self.assertNotIn(questions.SITES, [q for q, _ in self.asked])
         now = files.read_toml(self.path)
         self.assertEqual(settings.problems(now), [])
         self.assertEqual(now["search_terms"], ["data engineer", "analytics engineer"])
@@ -415,7 +418,7 @@ class AnOldSettingsFile(SettingsStep):
         self.assert_original_kept()
 
     def test_with_only_a_pattern_a_person_is_asked_what_to_search_for(self) -> None:
-        question = "What should job sites be asked for?"
+        question = questions.SITES
         said = self.run_setup(self.OLD | {"title_include": "data[- ]?engineer"}, False, {question: "data engineer"})
         self.assertNotIn("exit", said)
         self.assertIn((question, ""), self.asked)
@@ -837,6 +840,7 @@ class SetupHarness:
         notes = home / "Notes"
         self.cfg = CFG | {
             "evidence_file": str(notes / "Evidence.md"),
+            "tracker_dir": notes,
             "roles_dir": notes / "Roles",
             "runs_dir": notes / "Runs",
             "apps_dir": home / "Documents" / "Applications",
@@ -853,7 +857,7 @@ class SetupHarness:
         self.given: questions.Given | None = None  # the CV given to the first question, or with --from
 
     def run(self, *options: str) -> dict[str, mock.Mock]:
-        from rolecrawl import doctor, init, roles, schedule, ui
+        from rolecrawl import doctor, init, roles, schedule, tracker, ui
 
         t = self.trace
 
@@ -861,8 +865,17 @@ class SetupHarness:
             t.events.append(f"ask {question}")
             return default if d else self.answers.get(question, default)
 
+        def make_board() -> None:
+            files.write_text(tracker.base_path(self.cfg), "views:\n")
+
+        def offer_board(*_: Any) -> None:
+            t.events.append("call offer_board")
+            make_board()
+
         def run_command(command: list[str], **_: Any) -> mock.Mock:
             t.events.append(f"call subprocess.run {' '.join(command)}")
+            if "tracker" in command and not self.tracker.returncode:
+                make_board()
             return mock.Mock(returncode=self.migrated) if "migrate" in command else self.tracker
 
         fakes = {
@@ -872,7 +885,8 @@ class SetupHarness:
             "move_saved_files": (init, t.fake("move_saved_files")),
             "convert_role_notes": (init, t.fake("convert_role_notes")),
             "rename_statuses": (init, t.fake("rename_statuses")),
-            "offer_board": (init, t.fake("offer_board")),
+            "offer_board": (init, mock.Mock(side_effect=offer_board)),
+            "offer_status_values": (init, mock.Mock()),
             "at_the_end_of_init": (doctor, t.fake("doctor", list(self.problems))),
             "yes": (init, mock.Mock(side_effect=yes)),
             "load": (settings, t.fake("settings.load", self.cfg)),
@@ -880,6 +894,7 @@ class SetupHarness:
             "flat_notes": (roles, t.fake("flat_notes", self.flat)),
             "command": (files, mock.Mock(side_effect=lambda *a: (["rolecrawl", *a], {}))),
             "make_dir": (files, t.fake("make_dir")),
+            "write_note": (vault_files, mock.Mock(side_effect=files.write_text)),  # its state folder is not made here
             "temporary_copy": (schedule, mock.Mock(return_value=self.temporary)),
             "retired": (schedule, t.fake("schedule.retired", self.retired)),
             "was_on": (schedule, t.fake("schedule.was_on", self.was_on)),
@@ -979,19 +994,10 @@ class FirstLook(unittest.TestCase):
         self.assertIn("setup goes on", said)
 
 
-class SetupSteps(unittest.TestCase):
-    """What ./rolecrawl init does, step by step, for each kind of setup: pinned before init.main was split."""
+class Steps(unittest.TestCase):
+    """A run of init.main, with each step it takes stood in for."""
 
     maxDiff = None
-
-    @staticmethod
-    def why(make: Any) -> str:
-        """The words this system gives for the OSError that `make` raises."""
-        try:
-            make()
-        except OSError as e:
-            return str(e.strerror)
-        raise AssertionError("expected an OSError")
 
     def setup(self, *options: str, **state: Any) -> SetupHarness:
         tmp = tempfile.mkdtemp()
@@ -1001,6 +1007,19 @@ class SetupSteps(unittest.TestCase):
             setattr(s, k, v)
         s.fakes = s.run(*options)  # type: ignore[attr-defined]
         return s
+
+
+class SetupSteps(Steps):
+    """What ./rolecrawl init does, step by step, for each kind of setup: pinned before init.main was split."""
+
+    @staticmethod
+    def why(make: Any) -> str:
+        """The words this system gives for the OSError that `make` raises."""
+        try:
+            make()
+        except OSError as e:
+            return str(e.strerror)
+        raise AssertionError("expected an OSError")
 
     MAKE = "Make the tracker's folders there again, with no roles?"
 
@@ -1035,9 +1054,8 @@ class SetupSteps(unittest.TestCase):
     def test_setup_given_your_cv_starts_evidence_from_it_in_place_of_the_template(self) -> None:
         source = Path(self.enterContext(tempfile.TemporaryDirectory()), "CV.txt")
         source.write_text("Led 4 people at Acme in Berlin.\n" * 6, encoding="utf-8")
-        with mock.patch.object(vault_files, "write_note", files.write_text):  # its state folder is not made here
-            given = questions.Given(source, cv.read(source))
-            s = self.setup("--defaults", "--from", str(source), given=given)
+        given = questions.Given(source, cv.read(source))
+        s = self.setup("--defaults", "--from", str(source), given=given)
         self.assertIsNone(s.stop)
         self.assertIn("Led 4 people at Acme", (s.home / "Notes/Evidence.md").read_text(encoding="utf-8"))
         self.assertIn(CREATED[1], s.trace.events)
@@ -1050,7 +1068,7 @@ class SetupSteps(unittest.TestCase):
         self.assertEqual(
             s.trace.events,
             [
-                "print rolecrawl setup",
+                "print Set up rolecrawl",
                 *SETTINGS_STEPS,
                 "call schedule.retired",
                 "call flat_notes",
@@ -1077,7 +1095,7 @@ class SetupSteps(unittest.TestCase):
         fakes["load"].assert_called_once_with({"raw": True})
         fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)
         fakes["move_renamed_folders"].assert_called_once_with(True)
-        fakes["your_settings"].assert_called_once_with(True, None)
+        fakes["your_settings"].assert_called_once_with(True, None, False, "")
         fakes["move_saved_files"].assert_called_once_with(True)
         fakes["convert_role_notes"].assert_called_once_with(s.cfg, True, False)  # --defaults, without --force
         fakes["rename_statuses"].assert_called_once_with(s.cfg, True, False)
@@ -1419,6 +1437,13 @@ class SetupSteps(unittest.TestCase):
             ],
         )
 
+    def test_a_part_with_no_terminal_says_what_else_to_do(self) -> None:
+        s = self.setup("--only", "jobs", interactive=False)
+        assert s.stop is not None
+        self.assertRegex(
+            str(s.stop.code), r"nothing was changed\. Run rolecrawl init --only jobs in one, or change .+config\.toml"
+        )
+
     def test_setup_with_no_terminal_and_no_defaults_stops_before_doing_anything(self) -> None:
         s = self.setup(interactive=False)
         assert s.stop is not None
@@ -1503,6 +1528,99 @@ class SetupSteps(unittest.TestCase):
         )
 
 
+class AfterThePages(Steps):
+    """The end of a first setup on pages. Its last page says that it searches, so nothing more is asked."""
+
+    WANTED: ClassVar[list[str]] = [
+        "print Searching for jobs in the United Kingdom (a few minutes, about 350 MB)...",
+        "call subprocess.run rolecrawl run --no-discover --limit 10",
+    ]
+
+    def end(self, *options: str, roles_: int = 1, why: str = "", vault: bool = False, **state: Any) -> SetupHarness:
+        """A first setup on pages, or another. What it said is in `self.said`."""
+        with (
+            mock.patch.object(screen, "usable", return_value=True),
+            mock.patch.object(init, "cannot_rate", return_value=why),
+            mock.patch.object(publish, "tracked_roles", side_effect=lambda _: iter(range(roles_))),
+            mock.patch.object(questions, "vaults", side_effect=lambda: [Path(CFG["vault"])] if vault else []),
+        ):
+            s = self.setup(*options, **state)
+        self.said = [e.removeprefix("print ").strip() for e in s.trace.events if e.startswith("print ")]
+        return s
+
+    def test_it_searches_at_once_and_names_three_things_to_do(self) -> None:
+        s = self.end(vault=True)
+        self.assertIsNone(s.stop)
+        self.assertEqual([e for e in s.trace.events if e in self.WANTED], self.WANTED)
+        self.assertFalse([e for e in s.trace.events if e.startswith("ask ")])
+        self.assertEqual(
+            [line for line in self.said if line],
+            [
+                self.WANTED[0].removeprefix("print "),
+                "ok Your jobs are ready.",
+                "- Open Tracker in Obsidian to see your jobs.",
+                "- Correct what your CV says in ~/Notes/Evidence.md.",
+                "- Run rolecrawl schedule to search every day.",
+            ],
+        )
+        self.assertEqual(s.made(), MADE)  # what went well is made, and not told
+        fakes = s.fakes  # type: ignore[attr-defined]
+        fakes["your_settings"].assert_called_once_with(False, None, True, "")
+        fakes["at_the_end_of_init"].assert_called_once_with(s.cfg, only_wrong=True)
+
+    def test_an_ai_that_cannot_rate_starts_no_download(self) -> None:
+        s = self.end(why="Claude Code is signed out.")
+        said = " ".join(self.said)
+        self.assertIn(
+            "rolecrawl has not searched yet, as no advert can be rated Claude Code is signed out.",
+            " ".join(said.split()),
+        )
+        self.assertIn("- Run rolecrawl run to search for jobs.", said)
+        self.assertNotIn(self.WANTED[1], s.trace.events)
+
+    def test_a_first_search_that_finds_nothing_says_which_answer_to_change(self) -> None:
+        drops = [{"rule": "location"}, {"rule": "not in reach"}, *[{"rule": "title"}] * 9, {"rule": "pay under floor"}]
+        for lines, said in (
+            (drops, "How and where you want to work left out the most. Run"),
+            ([{"rule": "title"}], "The job titles left out the most. Run"),
+            ([], "Run"),
+            (["no rule"], "Run"),
+        ):
+            folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+            text = "".join(json.dumps(line) + "\n" for line in lines)
+            (folder / f"{date.today()}_discards.jsonl").write_text(text, encoding="utf-8")
+            with self.subTest(said), mock.patch.object(saved_files, "LISTINGS", folder):
+                self.assertTrue(init.what_to_widen().startswith(f"{said} {files.program()} init to change an answer"))
+
+    def test_a_search_that_fails_leaves_setup_to_go_on(self) -> None:
+        self.end(tracker=mock.Mock(returncode=1, stderr=""))
+        said = " ".join(self.said)
+        self.assertIn("The first look stopped early", said)
+        self.assertIn("- Run rolecrawl run to search for jobs.", said)
+        self.assertNotIn("Your jobs are ready", said)
+
+    def test_a_copy_that_goes_when_its_program_ends_is_to_be_kept_first(self) -> None:
+        self.end(temporary=Path("/tmp/uvx"))  # noqa: S108, only its name is used
+        steps = [line for line in self.said if line.startswith("- ")]
+        self.assertIn("as this copy is temporary", steps[0])
+        self.assertNotIn("schedule", steps[-1])
+
+    def test_plain_or_a_terminal_that_cannot_show_pages_asks_line_by_line(self) -> None:
+        for options, usable, pages in ((("--plain",), True, False), ((), False, False), ((), True, True)):
+            with self.subTest(options=options, usable=usable), mock.patch.object(screen, "usable", return_value=usable):
+                with mock.patch.object(init, "search_at_once", return_value=True):
+                    s = self.setup(*options)
+                again = "".join(f" {option}" for option in options)  # what to give again when it is stopped
+                s.fakes["your_settings"].assert_called_once_with(False, None, pages, again)  # type: ignore[attr-defined]
+                self.assertEqual("print Set up rolecrawl" in s.trace.events, not pages)
+                self.assertEqual("call first_look" in s.trace.events, not pages)
+
+    def test_an_existing_setup_keeps_what_it_asks_and_says(self) -> None:
+        s = self.end(existed=True)
+        self.assertNotIn(self.WANTED[1], s.trace.events)
+        s.fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)  # type: ignore[attr-defined]
+
+
 class NextSteps(unittest.TestCase):
     """The list at the end of setup, for someone who has done some of it in an earlier setup."""
 
@@ -1521,6 +1639,11 @@ class NextSteps(unittest.TestCase):
             init.next_steps(CFG | none | {"master_cv_path": master} | words)
         return " ".join(said.getvalue().split())
 
+    def test_a_board_that_is_not_there_is_made_before_it_is_opened(self) -> None:
+        self.assertIn(
+            f"Run {files.program()} tracker to make the board. Then open Tracker.base in Obsidian", self.said("")
+        )
+
     def test_only_what_is_not_filled_in_yet_is_asked_for(self) -> None:
         blank, page = files.read_text(files.find("templates/master-cv.html")), "<h1>Alex Example</h1>"
         for unfilled in (None, "", blank):
@@ -1536,7 +1659,7 @@ class NextSteps(unittest.TestCase):
 SETTINGS_STEPS = ["call move_renamed_folders", "call your_settings", "call settings.load", "call move_saved_files"]
 ASKING = [
     "call interactive",
-    "print rolecrawl setup",
+    "print Set up rolecrawl",
 ]
 FOLDERS = [
     "print ",
@@ -1594,6 +1717,7 @@ MADE = [
     "Notes/Evidence.md",
     "Notes/Roles",
     "Notes/Runs",
+    "Notes/Tracker.base",
 ]
 
 

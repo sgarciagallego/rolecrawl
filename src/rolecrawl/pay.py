@@ -99,7 +99,7 @@ def dollar_note(job: Job, rules: Rules) -> str:
     """What to say of a "$" that names no dollar, read as advert_pay reads it. Nothing when yours is no dollar."""
     if rules.currency not in places.OTHER_DOLLARS or not figures.unnamed_dollar(job):
         return ""
-    if in_your_country(job["loc"], rules):
+    if in_your_country(job["loc"], rules, job.get("based", "")):
         home = places.country(rules.cfg)["name"]
         return f'The advert gives only "$", read as {rules.currency} because the role is in {home}.'
     return 'The advert gives only "$", read as US dollars.' if "$" in job["pay"] else ""

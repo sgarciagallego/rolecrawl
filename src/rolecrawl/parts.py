@@ -307,7 +307,7 @@ def go_through(s: Setup) -> None:
     why, steps = PARTS[s.part]
     if why:
         asking.explain(why, "Enter keeps an answer as it is, and back returns to the question before.")
-    s.go_on()
+    s.say_going_on()
     questions.go_through(s, list(steps))
     if len(steps) > 1:
         questions.check(s, steps, "Nothing is written until you say so.", steps[-1])

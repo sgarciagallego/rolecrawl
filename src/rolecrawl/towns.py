@@ -10,11 +10,12 @@ is not Bradford, and "Boston, MA" is not the Boston in England.
 
 from __future__ import annotations
 
+import difflib
 import math
 import re
 import unicodedata
 from collections import defaultdict
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any, NamedTuple
 
 from . import files, listings, places
@@ -99,6 +100,10 @@ def file(code: str) -> str:
     return f"data/towns/{code.lower()}.tsv"
 
 
+ODD = re.compile(r"[\d/,]")  # what no name that a person would type has
+PARTED = re.compile(r", | \(| (?=[A-Z]{2}$)")  # what is between a town and the state or area after it
+
+
 class Map:
     """The towns of one country, each by every name it has. The largest comes first."""
 
@@ -147,6 +152,11 @@ class Map:
         if town.area:
             return f"{town.name} ({town.area})" if all(t is town or t.area != town.area for t in same) else ""
         return f"{town.name} {town.state}" if town.state and first is town else ""  # as the Swiss write it: "Buchs AG"
+
+    @cached_property
+    def listed(self) -> list[str]:
+        """Every town that can be told from the others, as `called` has it, the largest first."""
+        return [name for town in self.towns if not ODD.search(town.name) and (name := self.called(town))]
 
 
 @lru_cache(maxsize=2)
@@ -463,9 +473,12 @@ class Reach:
         if or_two and not yours and not any(is_in(said[at].words, one.words) for one in around):
             return []
         # Regions of other countries have codes too: MD is Madrid's in "Getafe, MD, Spain", and NH Haarlem's.
+        # Where every address has a state, a code that is none of yours is abroad: "Vancouver, BC", for an American too.
         a_code = all(len(one.words) <= 3 and not WHOLE.fullmatch(one.words) for one in around)
-        at_home = any(self.country in area(one.words) for one in said[after + 1 :]) or bool(
-            told and told.homes == {self.country}
+        a_code = a_code and self.country not in places.STATE_CODES
+        said_after = [area(one.words) for one in said[after + 1 :] if one.is_area]
+        at_home = any(self.country in countries for countries in said_after) or bool(
+            not said_after and told and told.homes == {self.country}
         )
         return [] if a_code and at_home and not own else None
 
@@ -513,14 +526,100 @@ def _reach(country: str, code: str, middle: tuple[str, ...], distance: float) ->
 
 def reach(cfg: dict[str, Any]) -> Reach | None:
     """The towns that `commute_distance` adds to `commutable`, or None when it adds none: without it, or with no map."""
-    country, distance = str(cfg.get("country") or "United Kingdom"), km(str(cfg.get("commute_distance") or ""))
+    distance = km(str(cfg.get("commute_distance") or ""))
+    return _around(cfg, distance) if distance else None
+
+
+def themselves(cfg: dict[str, Any]) -> Reach | None:
+    """The towns in `commutable` alone, by any of their names: "Boston, Massachusetts" is "Boston, MA"."""
+    return _around(cfg, 0) if cfg.get("commutable") else None
+
+
+def _around(cfg: dict[str, Any], distance: float) -> Reach | None:
+    country = str(cfg.get("country") or "United Kingdom")
     code = str(places.COUNTRIES.get(country, {}).get("code") or "")
     given = cfg.get("commutable") or []
     middle = (given,) if isinstance(given, str) else tuple(given)
-    return _reach(country, code, middle, distance) if distance and code and of(code) else None
+    return _reach(country, code, middle, distance) if code and of(code) else None
+
+
+def alone(names: list[str]) -> list[str]:
+    """Each name without the state or area that a list of towns gives after it: Boston for "Boston, MA"."""
+    return [n if n.lower().startswith("re:") else PARTED.split(n)[0] for n in names]
 
 
 def forget() -> None:
     """Work everything out again, for a watcher whose places.toml has changed."""
     for kept in (area, is_whole, is_in, _reach):
         kept.cache_clear()
+
+
+# ---------- the towns that setup asks for ----------
+
+
+BOTH = 100  # kilometres: as far as anybody goes to work, so two towns this near can both be meant
+
+
+class Known:
+    """The towns of one country, for a question that asks for some of them. With no map of it, every name is taken."""
+
+    def __init__(self, country: str) -> None:
+        self.country = country
+        code = str(places.COUNTRIES.get(country, {}).get("code") or "")
+        self.map = of(code)
+        self.reach = Reach(country, code, [], 0)
+
+    @property
+    def one_city(self) -> bool:
+        """Whether the country is a single city, so that there is no town or distance to ask for."""
+        return self.country == "Singapore"
+
+    @property
+    def names(self) -> list[str]:
+        return self.map.listed if self.map else []
+
+    def name(self, typed: str) -> str:
+        """The town as it is listed, by any of its names, or "" when it is on no map."""
+        said = self.reach.read(typed)
+        town = self.reach.find(typed) if self.map else None
+        whole = bool(town) and all(one.towns or one.is_area for one in said[:1])  # no other word stands before it
+        return (self.map.called(town) or typed) if self.map and town and whole else ""
+
+    def as_one(self, typed: str) -> str:
+        """An answer with each town that has an "and" or an "or" in its own name put in quotes, as it is one."""
+        if not self.map or not re.search(r"\s(?:and|or)\s", typed, re.I):
+            return typed
+        listed = "|".join(re.escape(name) for name in self.names if " and " in name)
+        ones = f"(?:{listed})(?!\\w)|" if listed else ""
+        quoted = r'"[^"]*"|\u201c[^\u201d]*\u201d'
+        found = re.compile(rf"({quoted})|(?<!['\w])(?:{ones}{self.map.with_and.pattern})", re.I)
+        return found.sub(lambda m: m[0] if m[1] else f'"{m[0]}"', typed)
+
+    def within(self, town: str, state: str) -> str:
+        """The town of this name in the state that is typed after it, as it is listed, or "" when it says no such thing.
+
+        New York is a town too. It says where another one is only when the largest of that name is there, and so far
+        away that nobody would mean both. So Buffalo is one, and "Boston, New York" and "Yonkers, New York" are two.
+        """
+        code = self.reach.states.get(alike(state)) or self.reach.states.get(alike(state.replace(".", "")))
+        there = self.reach.find(f"{town}, {code}") if self.map and code else None
+        if not self.map or not there or there.state != code:
+            return ""
+        too = self.reach.find(state) if len(state) != len(code) else None
+        if too and too is not there and (there is not self.reach.find(town) or apart(there, too) <= BOTH):
+            return ""
+        return self.map.called(there)
+
+    def joins(self, typed: str) -> bool:
+        """Whether a comma after this belongs to the name, as in "Portland, OR"."""
+        start = alike(typed) + ","
+        return any(alike(name).startswith(start) for name in self.names)
+
+    def closest(self, typed: str) -> str:
+        """The town whose name is most like this one, or "" when none is."""
+        its: dict[str, str] = {}
+        for name in self.names:
+            if name[:1].casefold() == typed[:1].casefold():
+                its.setdefault(alike(PARTED.split(name)[0]), name)
+        close = difflib.get_close_matches(alike(typed), its, 1, 0.75)
+        return its[close[0]] if close else ""

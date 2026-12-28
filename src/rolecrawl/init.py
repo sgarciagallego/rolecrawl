@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Set up rolecrawl in a few minutes.
 
-Asks six questions (questions.py), shows a page to check your answers, then:
+Asks its questions, each on a page of its own (wizard.py) or line by line with --plain (questions.py), then:
 
 1. writes ~/.config/rolecrawl/config.toml with your answers, a comment on every setting;
 2. creates your folders, and starts Evidence.md from your CV, or as a template to fill in;
-3. offers a first look at ten adverts, and then to schedule the runs (see schedule.py);
+3. looks for jobs and has ten adverts rated, for which it asks first when it asks line by line;
 4. tries each part, as `doctor` does, and says what puts right the ones that do not work.
 
 Run it again at any time to check the setup and change an answer. On an existing config.toml it asks only for what is
@@ -24,9 +24,9 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,7 @@ from . import (
     doctor,
     draft,
     files,
+    gate,
     headings,
     layout,
     llm,
@@ -53,6 +54,7 @@ from . import (
     roles,
     saved_files,
     schedule,
+    screen,
     settings,
     settings_file,
     systems,
@@ -60,6 +62,7 @@ from . import (
     tracker,
     ui,
     vault_files,
+    wizard,
 )
 from .saved_files import ROOT
 from .settings_file import LEGACY_CONFIG
@@ -203,9 +206,7 @@ def show_settings(raw: dict[str, Any], path: Path) -> None:
             ui.pairs(rows)
     if missing := [name for name in settings.SETTINGS if name not in raw]:
         ui.say()
-        ui.say(
-            f"{len(missing)} more are still unset, so they use their defaults. Any that only you can answer are asked next."
-        )
+        ui.say(f"{len(missing)} more are still unset, so they use their defaults.")
 
 
 def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[str, Any], bool]:
@@ -245,12 +246,18 @@ def point_schema(path: Path) -> None:
         ui.ok(f"Updated the schema line in {ui.short(path)}", "so your editor checks it against this version")
 
 
-def your_settings(d: bool, given: questions.Given | None = None) -> tuple[dict[str, Any], bool, questions.Given | None]:
-    """Your checked settings, written when anything changed, whether they existed before, and the CV you gave."""
+def your_settings(
+    d: bool, given: questions.Given | None = None, pages: bool = False, options: str = ""
+) -> tuple[dict[str, Any], bool, questions.Given | None]:
+    """Your checked settings, written when anything changed, whether they existed before, and the CV you gave.
+
+    With `pages`, each question has a page of its own (wizard.py). Otherwise it is asked line by line. `options` are
+    those of init to give again when setup ends early.
+    """
     path = settings_file.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
     legacy = not path.exists() and LEGACY_CONFIG.exists() and "ROLECRAWL_CONFIG" not in os.environ
     if not path.exists() and not legacy:
-        return first_settings(path, d, given)
+        return first_settings(path, d, given, pages, options)
     if legacy:
         ui.say()
         ui.say(
@@ -268,18 +275,20 @@ def your_settings(d: bool, given: questions.Given | None = None) -> tuple[dict[s
         if d:
             show_settings(held, path)
     raw, changes, whole = existing_config(held, d)
-    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=systems.hint)
+    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=systems.hint, options=options)
     if setup:
         with setup.keeping():
-            setup.go_on()
-            questions.fill_gaps(setup)
+            fill_gaps(setup, pages)
         changes = changed(raw, setup.have)
     if problems := settings.problems(raw | changes):
         stop_for_problems(problems, path, raw | changes, changes, legacy or whole)
     if setup:
         with setup.keeping():
-            questions.again(setup)
-        changes = changed(raw, questions.followed(raw | changes, setup.have))
+            wizard.again(setup) if pages else questions.again(setup)
+        wizard.say_what_is_left(setup)
+        # The old answers, with only what they lacked: a setup that goes on has new ones in `changes` as well.
+        old = raw | {name: value for name, value in changes.items() if not raw.get(name)}
+        changes = changed(raw, questions.followed(old, setup.have))
     changes |= offer_overlaps(raw | changes, d)
     changes |= offer_sent_days(raw | changes, d)
     raw |= changes
@@ -302,28 +311,37 @@ def your_settings(d: bool, given: questions.Given | None = None) -> tuple[dict[s
 
 
 def first_settings(
-    path: Path, d: bool, given: questions.Given | None
+    path: Path, d: bool, given: questions.Given | None, pages: bool = False, options: str = ""
 ) -> tuple[dict[str, Any], bool, questions.Given | None]:
-    """The first config.toml: from the six questions, or about a made-up person with --defaults."""
+    """The first config.toml: from the questions, or about a made-up person with --defaults."""
     # Tried before the first question, in the nearest folder there is, so nobody answers them all for nothing.
     tempfile.TemporaryFile(dir=next(p for p in path.parents if p.is_dir())).close()
     if d:
         raw = questions.defaults()
         write(path, raw, {}, whole=True)
     else:
-        setup = questions.Setup(have={}, how_to_install=systems.hint, cv=given)
+        setup = questions.Setup(have={}, how_to_install=systems.hint, cv=given, options=options)
         with setup.keeping():
-            questions.first_setup(setup)
+            wizard.first(setup) if pages else questions.first_setup(setup)
             raw = questions.new(setup.have)
             if problems := settings.problems(raw):
                 sys.exit("Those answers need changing first:\n" + "\n".join(f"  - {p}" for p in problems))
             write(path, raw, {}, whole=True)
         given = setup.cv
+        wizard.say_what_is_left(setup)
+    if pages:
+        return raw, False, given
     ui.say()
     ui.ok(f"Wrote {ui.short(path)}")
     say_example(raw)
     settings_file.say_one_day(raw, chosen=True)
     return raw, False, given
+
+
+def fill_gaps(setup: questions.Setup, pages: bool) -> None:
+    """Ask for what the settings lack, on pages or line by line, going on from a setup that was stopped."""
+    setup.say_going_on()
+    wizard.fill_gaps(setup) if pages else questions.fill_gaps(setup)
 
 
 def changed(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
@@ -531,15 +549,39 @@ def main() -> None:
     if args.only:
         ask_part(args.only)
         return
-    ui.say(ui.paint("rolecrawl setup", ui.BOLD))
+    pages = not d and not args.plain and screen.usable()
+    if not pages:
+        ui.say(ui.paint(wizard.TITLE, ui.BOLD))
     # Read first, so nobody answers questions before a stop
     given = read_cv(args.source) if args.source is not None else None
     if given and settings_file.config_path().exists():
         take_cv(settings_file.config(), given)
         return
     move_renamed_folders(d or args.force)  # first: your config.toml may be in one of them
-    raw, existed, given = your_settings(d, given)
-    cfg = settings.load(raw)
+    raw, existed, given = your_settings(d, given, pages, " --plain" if args.plain else "")
+    first = pages and not existed
+    with ui.hushed() if first else nullcontext():  # what went well needs no line there
+        cfg, problems, carried_on = put_in_place(args, raw, existed, given)
+    if first:
+        looked = search_at_once(cfg, problems)
+        problems += doctor.at_the_end_of_init(cfg, only_wrong=True)
+        first_steps(cfg, looked)
+    else:
+        looked = not d and not existed and not problems and first_look(cfg)
+        ui.say()
+        offer_schedule(cfg, d, carried_on)
+        problems += doctor.at_the_end_of_init(cfg)
+        next_steps(cfg, looked)
+    if problems:
+        sys.exit("Fix these first: " + ", ".join(problems) + ".")
+
+
+def put_in_place(
+    args: argparse.Namespace, raw: dict[str, Any], existed: bool, given: questions.Given | None
+) -> tuple[dict[str, Any], list[str], str | None]:
+    """Make the folders and notes that the settings name, and move older ones. The settings in use, what could not be
+    made, and what carry_on_old_schedule says."""
+    d, cfg = args.defaults, settings.load(raw)
     move_saved_files(d or args.force)
     anew = stop_for_vault_away(cfg, d or args.force)
     carried_on = carry_on_old_schedule(cfg)  # so the question at the end isn't asked again
@@ -564,14 +606,7 @@ def main() -> None:
     move_earlier_drafts(cfg, d, args.force)
     offer_note_changes(cfg, d, args.force)
     offer_one_format(cfg, d or args.force)
-
-    looked = not d and not existed and not problems and first_look(cfg)
-    ui.say()
-    offer_schedule(cfg, d, carried_on)
-    problems += doctor.at_the_end_of_init(cfg)
-    next_steps(cfg, looked)
-    if problems:
-        sys.exit("Fix these first: " + ", ".join(problems) + ".")
+    return cfg, problems, carried_on
 
 
 def options() -> argparse.Namespace:
@@ -584,6 +619,7 @@ def options() -> argparse.Namespace:
         [
             f"{files.program()} init",
             f"{files.program()} init --only ai    # change which AI does the work",
+            f"{files.program()} init --plain    # ask line by line, as for a screen reader",
             f"{files.program()} init --from 'My CV.docx'    # start Evidence.md from your CV",
             f"{files.program()} init --defaults    # take every default without asking",
             f"{files.program()} init --defaults --force    # and move or convert older notes, from a script",
@@ -604,13 +640,21 @@ def options() -> argparse.Namespace:
         choices=tuple(parts.PARTS),
         help="ask one part again: ai (which AI does the work), jobs (pay, and what to leave out) or skills (yours)",
     )
+    ap.add_argument(
+        "--plain",
+        action="store_true",
+        help="ask line by line, and draw nothing again: for a screen reader, or a terminal that shows the pages badly",
+    )
     args = ap.parse_args()
     if args.only and (args.source is not None or args.force or args.defaults):
         ap.error("--only asks questions, so it goes without --from, --force and --defaults")
     args.defaults = args.defaults or bool(os.environ.get("ROLECRAWL_NO_INPUT"))  # --no-input: never ask
     asks = not (args.source is not None and settings_file.config_path().exists())
     if args.only and not ui.interactive():
-        sys.exit("There's no terminal to answer questions on. Nothing was changed.")
+        sys.exit(
+            f"There's no terminal to answer questions on, so nothing was changed. Run {files.program()} init --only "
+            f"{args.only} in one, or change {ui.short(settings_file.config_path())} yourself."
+        )
     if asks and not args.defaults and not ui.interactive():
         sys.exit(
             f"There's no terminal to answer questions on. Run {files.program()} init --defaults to take every default."
@@ -783,10 +827,10 @@ def copy_templates(cfg: dict[str, Any]) -> list[str]:
             continue
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(files.find(template), target)
+            text = files.read_text(files.find(template))
             if target == master_page:  # in the language of your letters, for screen readers and the claim check
-                page, given = target.read_text(encoding="utf-8"), theme.language(cfg)
-                files.write_text(target, page.replace('<html lang="en">', f'<html lang="{given}">', 1))
+                text = text.replace('<html lang="en">', f'<html lang="{theme.language(cfg)}">', 1)
+            vault_files.write_note(target, text)  # a new setup keeps both in the vault
             ui.ok(f"Created {ui.short(target)}", f"fill this in {when}")
         except OSError as e:
             # A read-only folder, as a container's profile mount can be: say where to put it instead.
@@ -1461,27 +1505,102 @@ def first_look(cfg: dict[str, Any]) -> bool:
     if cv.untouched(Path(cfg["evidence_file"])):
         ui.say("Adverts are rated against your evidence, so the first look waits until it is filled in.")
         return False
-    why = str(llm.signed_out(cfg, ("review",)) or "")
-    if not why and (copies := doctor.copies_to_mend()):
-        why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
-    if why:
+    if why := cannot_rate(cfg):
         ui.warn("The first look waits, as no advert can be rated yet", why)
         return False
     ui.say(
         "rolecrawl can look for jobs now, and have ten adverts rated. That takes several minutes and downloads about "
         "350 MB. Nothing is sent to any employer."
     )
-    if not yes("Look for jobs now?", False, default=True):
-        return False
-    cmd, env = command("run", "--no-discover", "--limit", "10")
-    if subprocess.run(cmd, env=env, check=False).returncode:
-        ui.warn("The first look stopped early", "the message above says why, and setup goes on")
+    if not yes("Look for jobs now?", False, default=True) or not look_for_jobs():
         return False
     ui.say(
         f"Titles you do not want? Run {files.program()} init --only jobs. Ratings that look wrong? Run "
         f"{files.program()} init --only skills."
     )
     return True
+
+
+def cannot_rate(cfg: dict[str, Any]) -> str:
+    """Why no advert can be rated yet, or ""."""
+    why = str(llm.signed_out(cfg, ("review",)) or "")
+    if not why and (copies := doctor.copies_to_mend()):
+        why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
+    return why
+
+
+def look_for_jobs() -> bool:
+    """Look for jobs, and have ten adverts rated. Returns whether that went to its end."""
+    cmd, env = command("run", "--no-discover", "--limit", "10")
+    if subprocess.run(cmd, env=env, check=False).returncode:
+        ui.warn("The first look stopped early", "the message above says why, and setup goes on")
+        return False
+    return True
+
+
+def search_at_once(cfg: dict[str, Any], problems: list[str]) -> bool:
+    """Look for jobs when the pages of a first setup are done, as its last one says. Returns whether that was done."""
+    if problems:
+        return False
+    if why := cannot_rate(cfg):
+        ui.warn("rolecrawl has not searched yet, as no advert can be rated", why)
+        return False
+    ui.say(f"Searching for jobs in {answers.the(cfg['country'])} (a few minutes, about 350 MB)...")
+    if not look_for_jobs():
+        return False
+    ui.say()
+    if any(True for _ in publish.tracked_roles(cfg)):
+        ui.ok("Your jobs are ready.")
+    else:
+        ui.warn("No job matched your answers today", what_to_widen())
+    return True
+
+
+# What each rule that drops an advert is called to somebody who has just answered the questions of setup.
+ANSWERS = {
+    "title": "the job titles",
+    "location": "how and where you want to work",
+    "employment type": "the contract types and hours",
+}
+
+
+def what_to_widen() -> str:
+    """The answer that left out the most of today's adverts, and how to change it.
+
+    Most adverts on a feed are for other work, so the job titles are only named when nothing got past them.
+    """
+    counts: dict[str, int] = {}
+    with suppress(OSError, ValueError, KeyError, TypeError):  # it is only a hint
+        for line in files.read_text(saved_files.LISTINGS / f"{date.today()}_discards.jsonl").splitlines():
+            rule = json.loads(line)["rule"]
+            if answer := ANSWERS.get("location" if rule in gate.PLACE_RULES else rule):
+                counts[answer] = counts.get(answer, 0) + 1
+    past_titles = {answer: count for answer, count in counts.items() if answer != ANSWERS["title"]}
+    most = max(past_titles or counts, key=lambda answer: counts[answer], default="")
+    left_out = f"{most[:1].upper()}{most[1:]} left out the most. " if most else ""
+    return f"{left_out}Run {files.program()} init to change an answer, or {files.program()} run to search again"
+
+
+def first_steps(cfg: dict[str, Any], looked: bool) -> None:
+    """What is next after a first setup on pages: three things at most, as the rest can wait."""
+    program, vault = files.program(), Path(cfg["vault"])
+    steps = []
+    if not systems.in_image() and schedule.temporary_copy():
+        steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
+    if not looked:
+        steps.append(f"Run {program} run to search for jobs.")
+    board = tracker.base_path(cfg).stem
+    if vault in questions.vaults():
+        steps.append(f"Open {board} in Obsidian to see your jobs.")
+    else:
+        steps.append(f"In Obsidian, open {ui.short(vault)} as a vault, then open {board}.")
+    steps.append(f"Correct what your CV says in {ui.short(Path(cfg['evidence_file']))}.")
+    if systems.in_image():
+        steps.append("Run docker compose up -d to search every day.")
+    elif not schedule.temporary_copy():
+        steps.append(f"Run {program} schedule to search every day.")
+    for step in steps:
+        ui.item(step)
 
 
 def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
@@ -1499,8 +1618,10 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
         steps.append(
             f"Try it with {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
         )
+    board = tracker.base_path(cfg)
+    make = "" if board.is_file() else f"Run {program} tracker to make the board. Then open"
     steps += [
-        f"Open {tracker.base_path(cfg).name} in Obsidian, and turn on the job-tracker snippet under Settings, Appearance.",
+        f"{make or 'Open'} {board.name} in Obsidian, and turn on the job-tracker snippet under Settings, Appearance.",
         (
             f"Make the list yours once you have seen it: {program} init --only jobs asks about pay and what to leave out, and "
             f"{program} init --only skills about your skills."

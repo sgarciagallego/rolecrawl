@@ -1,8 +1,9 @@
-"""What ./rolecrawl init asks: six questions, which AI when that is not plain, and a page to check (decision 0050).
+"""What ./rolecrawl init asks, in eight steps (decision 0090), and how each is asked line by line.
 
-Each question is a Step: what it asks, and how its line on the page to check reads. asking.py says how one is asked,
-answers.py reads the answers, and init.py writes them to config.toml. The questions that wait until they matter are in
-parts.py, and the settings that nothing asks for are in BY_HAND, each described in docs/configuration.md.
+Each step is a Step: what it asks, and how its line on the page to check reads. wizard.py asks the same on pages, where
+the terminal can show them. asking.py says how one is asked here, answers.py reads the answers, and init.py writes them
+to config.toml. The questions that wait until they matter are in parts.py, and the settings that nothing asks for are in
+BY_HAND, each described in docs/configuration.md.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from . import (
     settings,
     settings_file,
     systems,
+    towns,
     ui,
 )
 from .verify_claims import TOOLS, tool_re
@@ -44,11 +46,33 @@ CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and neve
 BY_HAND = (
     *("home", "elevator_pitch", "personal_values", "personal_interests", "right_to_work", "doc_bans", "locale"),
     *("writing_guides", "tracker_folder", "evidence_file", "master_cv", "documents_dir", "run_days", "run_times"),
-    *("max_calls_per_day", "hours", "commute_distance"),
+    "max_calls_per_day",
 )
 
 
+# What each question says, the same in both ways of asking.
+WHERE_CV = "Where is your CV?"
+YOUR_NAME = "What's your full name?"
+HOME = "What country do you live in?"
+JOBS = "Which job titles do you want?"
+WORK = "How do you want to work?"
+TOWNS = "Add the towns to search"
+FAR = "How far would you commute?"
+DAYS = "At most, how many office days a week?"
+CONTRACTS = "What contract types would you accept?"
+HOURS = "Do you want full-time or part-time work?"
+SAVE = "Where should rolecrawl save your jobs and documents?"
+YOUR_FIELD = "What is your field?"
+SITES = "What should job sites search for?"
+
+
 SENT_DAYS = 365  # keep_sent_days in a new config.toml, and what an older one is offered (decision 0089)
+
+
+IN_MILES = ("United Kingdom", "United States")  # where distances are in miles
+MILES = ("5 miles", "10 miles", "15 miles", "25 miles", "50 miles")
+ONLY_THESE = "Only in these towns"
+KILOMETRES = ("10 km", "20 km", "30 km", "50 km", "100 km")
 
 
 class Given(NamedTuple):
@@ -73,8 +97,13 @@ class Setup:
     how_to_install: Callable[[str], str] = str  # systems.hint, for the one program a question may need
     cv: Given | None = None
     name_from: str = ""  # what your name rests on, when you did not type it
+    said: list[str] = field(default_factory=list)  # what a page could not say, for when the pages are done
+    of_ai: list[str] = field(default_factory=list)  # the same about the AI, until another one is picked
+    options: str = ""  # those of init to give again when it goes on, such as " --plain"
     checking: bool = False  # the page to check is on the screen, and a line of it is being changed
     answered: list[str] = field(default_factory=list)  # the steps that need no asking again
+    key_for: str = ""  # the AI whose key was given on a page, or is needed there
+    doubted: tuple[str, str] = ("", "")  # the AI that did not answer, and its key or model. The same again is taken
 
     @property
     def country(self) -> dict[str, Any]:
@@ -105,16 +134,16 @@ class Setup:
         """The settings so far as a whole config.toml, to try an AI with before there is one."""
         return self.have if self.before else new(self.have)
 
-    def go_on(self) -> None:
+    def go_on(self) -> bool:
         """Take up the answers of a setup that was stopped, when there is one of the same part and it can be read."""
         try:
             kept = saved_files.load_state(STOPPED_FILE, {})
-            if kept["part"] != self.kind or not kept["settings"]:
-                return
+            if kept["part"] != self.kind or not (kept["settings"] or kept["cv"]):
+                return False
             have = {k: answers.setting(k, v) for k, v in kept["settings"].items()}
             answered, name_from, source = list(kept["answered"]), str(kept["name_from"]), str(kept["cv"])
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            return  # damaged, or from an older version
+            return False  # damaged, or from an older version
         self.have |= have
         self.answered, self.name_from = answered, name_from
         if source and not self.cv:
@@ -122,7 +151,12 @@ class Setup:
                 self.cv = the_cv(self, source)
             except ValueError:  # it has gone since, so it is asked for again
                 self.answered = [label for label in answered if label != CV_STEP.label]
-        ui.hint("Going on from the setup you stopped. Any answer you gave can be changed at the end.")
+        cv_is_enough(self)
+        return True
+
+    def say_going_on(self) -> None:
+        if self.go_on():
+            ui.hint("Going on from the setup you stopped. Any answer you gave can be changed at the end.")
 
     @contextlib.contextmanager
     def keeping(self) -> Iterator[None]:
@@ -132,13 +166,13 @@ class Setup:
         except BaseException:  # Ctrl+C, a folder that cannot be written to, or a fault in setup itself
             with contextlib.suppress(OSError):  # Ctrl+C stops a program that reads this too, and the answers are kept
                 print(file=sys.stderr)
-            if self.have == self.before:
+            if self.have == self.before and not self.cv:
                 ui.say("Nothing was changed.")
             elif why := self.keep():  # once more: a disk that was full at an answer may have room now
                 ui.warn(f"Your answers could not be kept ({why}), and nothing was changed")
             else:
-                again = f"{files.program()} init{f' --only {self.part}' if self.part else ''}"
-                ui.say(f"Nothing was changed. Your answers are kept: run {again} to go on.")
+                again = f"{files.program()} init{f' --only {self.part}' if self.part else ''}{self.options}"
+                ui.say(f"Setup cancelled. To continue where you stopped, run {again}.")
             raise
 
 
@@ -175,13 +209,13 @@ class Step(NamedTuple):
         s.keep()
 
 
-# ---------- the six ----------
+# ---------- the questions of a first setup ----------
 
 
-def the_cv(s: Setup, answer: str) -> Given | None:
-    """The CV at this path, or none when there is none yet."""
+def the_cv(s: Setup, answer: str) -> Given:
+    """The CV at this path. Nothing is rated without one, so setup needs it."""
     if not answers.optional(answer):
-        return None
+        raise ValueError("A CV is needed to rate jobs.")
     path = answers.on_disk(answers.path(cv.place(answer)))
     try:
         return Given(path, cv.read(path))
@@ -193,24 +227,40 @@ def the_cv(s: Setup, answer: str) -> Given | None:
         raise ValueError(f"{ui.short(path)} cannot be read: {e.strerror}.") from None
 
 
+def take_cv(s: Setup, given: Given) -> None:
+    """Take this CV, and leave out what only the CV before it said."""
+    titles, town = cv_titles(s), cv_town(s)
+    s.cv = given
+    if s.before:
+        return
+    if kept := [t for t in s.have.get("job_titles") or [] if t not in titles or t in cv_titles(s)]:
+        s.have["job_titles"] = kept
+    else:
+        s.have.pop("job_titles", None)
+    if town and s.have.get("commutable") == [town] and town != cv_town(s):
+        del s.have["commutable"]
+        s.have.pop("home", None)
+
+
 def ask_cv(s: Setup) -> None:
     here, give = "on this computer", "You can drag the file onto this window."
     if systems.in_image():
         here, give = "on this server", "Put it in the profile folder beside compose.yaml, then type its name here."
-    asking.explain(
-        f"rolecrawl reads your CV {here}, and starts your evidence file from its own words. A Word file (.docx) "
-        f"reads best, and PDF works too. {give}"
-    )
+    asking.explain(f"rolecrawl reads it {here}. {give}")
     now = ui.short(s.cv.path) if s.cv else ""
-    s.cv = asking.ask("Where is your CV?", now, partial(the_cv, s), "optional", told=lambda *_: "")
-    if s.cv:
-        text = "\n".join(s.cv.lines)
-        known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
-        tools = f", {known} {'tool' if known == 1 else 'tools'} it knows" if known else ""
-        ui.ok(f"Read {s.cv.path.name}", f"{cv.words(s.cv.lines):,} words{tools}")
-    elif not s.before:
-        add = f"{files.program()} init --from <your CV>"
-        ui.say(f"Without a CV, rolecrawl can find adverts and cannot rate them. Add it later: {add}", indent="  ")
+    given = asking.ask(WHERE_CV, now, partial(the_cv, s), told=lambda *_: "")
+    take_cv(s, given)
+    text = "\n".join(given.lines)
+    known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
+    tools = f", {known} {'tool' if known == 1 else 'tools'} it knows" if known else ""
+    ui.ok(f"Read {given.path.name}", f"{cv.words(given.lines):,} words{tools}")
+
+
+def cv_is_enough(s: Setup) -> None:
+    """Take the CV as answered in a first setup: with --from, or before setup was stopped. The name goes with it."""
+    s.answered = [label for label in s.answered if label != CV_STEP.label or s.before]
+    if s.cv and not s.before and (s.name_from == "you" or found_name(s)):
+        s.answered = [CV_STEP.label, *s.answered]
 
 
 def find_name(s: Setup) -> None:
@@ -221,19 +271,31 @@ def find_name(s: Setup) -> None:
         if not s.checking:
             ask_name(s)
         return
+    if not found_name(s):
+        ask_name(s)
+
+
+def found_name(s: Setup) -> bool:
+    """Whether the CV or your account on this computer has your name, which is then taken."""
     found = {"your CV": cv.name(s.cv.lines) if s.cv else "", "your account on this computer": account_name()}
     s.name_from = next((where for where, name in found.items() if name), "")
     if s.name_from:
         s.have["applicant_name"] = found[s.name_from]
-    else:
-        ask_name(s)
+    return bool(s.name_from)
+
+
+def a_name(typed: str) -> str:
+    if not answers.optional(typed):
+        raise ValueError("A name is needed for the CV and cover letters.")
+    return str(answers.needed(typed))
+
+
+def take_name(s: Setup, name: str) -> None:
+    s.have["applicant_name"], s.name_from = name, "you"
 
 
 def ask_name(s: Setup) -> None:
-    now = s.have.get("applicant_name", "")
-    hint = "As it should stand on your CV and letters."
-    s.have["applicant_name"] = asking.ask("What's your full name?", now, answers.needed, hint=hint)
-    s.name_from = "you"
+    take_name(s, asking.ask(YOUR_NAME, s.have.get("applicant_name", ""), a_name))
 
 
 def account_name() -> str:
@@ -285,18 +347,32 @@ def ask_country(s: Setup) -> None:
     now = s.have.get("country", "")
     guess = now or places.here()
     clock = " The guess comes from this computer's time zone." if guess and not now else ""
-    s.have["country"] = asking.ask(
-        "Which country do you live in?", guess, answers.country, hint=f"One of: {', '.join(places.COUNTRIES)}.{clock}"
-    )
+    take_country(s, asking.ask(HOME, guess, answers.country, hint=f"One of: {', '.join(places.COUNTRIES)}.{clock}"))
+
+
+def take_country(s: Setup, name: str) -> None:
+    """The country you live in. In a first setup, towns of another one go with it."""
+    if not s.before and s.have.get("country") not in (None, name):
+        for of_there in ("commutable", "home", "commute_distance"):
+            s.have.pop(of_there, None)
+    s.have["country"] = name
 
 
 def country_line(s: Setup) -> str:
     return f"{s.have.get('country') or 'United Kingdom'}. Pay in {s.have.get('currency') or s.country['currency']}"
 
 
-WORK_SETUPS = ("remote", "hybrid", "on-site")
+WAYS_ROWS = {"remote": "Remote", "hybrid": "Hybrid", "on-site": "On-site"}
+WORK_SETUPS = tuple(WAYS_ROWS)
 OFFICE = {"hybrid", "on-site"}  # the ones that need a place you could get to
-KINDS = settings.SETTINGS["employment_types"].choices
+CONTRACT_ROWS = {  # the hours are a question of their own, and part-time was among these before it was
+    "permanent": "Permanent",
+    "fixed-term": "Fixed-term",
+    "contract": "Freelance or contractor",
+    "internship": "Internship",
+}
+HOURS_ROWS = {"full-time": "Full-time", "part-time": "Part-time", "either": "Either"}
+DAYS_ROWS = {5: "No limit", 4: "4 days", 3: "3 days", 2: "2 days", 1: "1 day"}
 SEVERAL = "Type one or more numbers, such as 1, 2."
 
 
@@ -306,9 +382,9 @@ def numbers(chosen: list[str], of: tuple[str, ...]) -> str:
 
 
 def ask_ways(s: Setup) -> None:
-    asking.explain(rows=("Remote", "Hybrid: some days in an office", "On-site"))
+    asking.explain(rows=tuple(WAYS_ROWS.values()))
     s.have["work_setup"] = asking.ask(
-        "Which would you take?",
+        WORK,
         numbers(s.have.get("work_setup") or ["remote"], WORK_SETUPS),
         lambda a: answers.options(a, WORK_SETUPS),
         hint=SEVERAL,
@@ -319,78 +395,206 @@ def in_an_office(s: Setup) -> bool:
     return bool(OFFICE & set(s.have.get("work_setup") or []))
 
 
+def known_towns(s: Setup) -> towns.Known:
+    """The towns of the country you live in."""
+    return towns.Known(s.have.get("country") or "United Kingdom")
+
+
+def take_towns(s: Setup, chosen: list[str]) -> None:
+    """The towns you could get to. The first is where you live, until you write that yourself."""
+    if not s.have.get("home") or [s.have["home"]] == (s.have.get("commutable") or [])[:1]:
+        s.have["home"] = chosen[0]
+    s.have["commutable"] = chosen
+
+
+def take_the_city(s: Setup) -> None:
+    """Where a country is one city, it is within reach. Places of yours across the border stay."""
+    city, yours = known_towns(s).country, s.have.get("commutable") or []
+    if city not in yours:
+        take_towns(s, [city, *yours])
+
+
+def no_town(s: Setup, typed: str) -> tuple[str, bool]:
+    """Why this may be no town, or "", and whether it surely is none. A small village can be right, so it can be kept."""
+    known = known_towns(s)
+    if not known.map or known.name(typed) or places.area(typed)[0] or typed.startswith("re:"):
+        return "", False
+    if re.search(r"(?i)\d|\b(?:miles?|kms?|within|near|around|close|radius)\b", typed):
+        return "Only the town goes here. The next question asks how far.", True
+    nearest = f" The closest name is {found}." if (found := known.closest(typed)) else ""
+    return f"\u201c{typed}\u201d is not on the map of {answers.the(known.country)}.{nearest}", False
+
+
 def ask_towns(s: Setup) -> None:
     if not in_an_office(s):
         return
-    shown, reader = asking.as_it_is(s.have.get("commutable") or [], answers.towns)
-    s.have["commutable"] = asking.ask(
-        "Which towns could you get to for work?",
-        shown or likely_town(s),
-        reader,
-        hint="Adverts name the office's town, so list each one, and each spelling: Munich, München.",
-    )
+    known, doubted = known_towns(s), ""
+    if known.one_city:
+        take_the_city(s)
+        return
+
+    def read(typed: str) -> list[str]:
+        nonlocal doubted
+        chosen = list(dict.fromkeys(answers.towns(typed, known)))
+        for name in chosen:
+            why, surely = no_town(s, name)
+            if why and (surely or typed != doubted):
+                doubted = typed
+                raise ValueError(why if surely else f"{why} To keep \u201c{name}\u201d, type the same again.")
+        return chosen
+
+    shown, reader = asking.as_it_is(s.have.get("commutable") or [], read)
+    take_towns(s, asking.ask(TOWNS, shown or likely_town(s), reader, hint=COMMAS))
     if wide := answers.reach(s.have["commutable"]):
         ui.say(wide, indent="  ")
-    if not s.have.get("home"):
-        s.have["home"] = s.have["commutable"][0]
+
+
+def distances(s: Setup) -> dict[str, str]:
+    """Each distance to pick from, and the towns that it adds: "Adds Bradford, Wakefield and 12 more."."""
+    known = known_towns(s)
+    names = MILES if known.country in IN_MILES else KILOMETRES
+    around = None if known.one_city else towns.reach(s.have | {"commute_distance": names[-1]})
+    if not around:
+        return {}
+    if (now := s.have.get("commute_distance")) and now not in names:  # one that was written by hand
+        names = tuple(sorted((*names, now), key=towns.km))
+    own = {town for _, town in around.towns.values()}
+    # Someone who is set up already keeps what they have, until they pick a distance.
+    out = {"": ONLY_THESE} if s.before and not s.before.get("commute_distance") else {}
+    for name in names:
+        least = towns.km(name)
+        # The largest first, as the map has them. A part of a city is no town to anyone who looks for one.
+        added = [town.name for town, (far, _) in around.towns.items() if far <= least and town not in own]
+        added = list(dict.fromkeys(added))
+        few, more = added[:3], len(added) - 3
+        text = f"{', '.join(few)} and {more} more" if more > 0 else ui.joined(few)
+        out[name] = f"Adds {text}." if added else "Adds no other town."
+    return out
+
+
+def ask_distance(s: Setup) -> None:
+    """How far from those towns an office can be. Not asked where no map says what is around them."""
+    adds = distances(s) if in_an_office(s) else {}
+    if not adds:
+        no_distance(s)
+        return
+    names, now = list(adds), distance_now(s, list(adds))
+    asking.explain(rows=tuple(f"{name}: {what}" if name else what for name, what in adds.items()))
+
+    def read(typed: str) -> str:
+        text = answers.needed(typed).rstrip(".")
+        if text.isdecimal() and 1 <= int(text) <= len(names):
+            return names[int(text) - 1]
+        if not towns.km(text):
+            raise ValueError(f"Type a number from 1 to {len(names)}, or a distance such as {names[2]}.")
+        chosen: str = answers.setting("commute_distance", text)
+        return chosen
+
+    s.have["commute_distance"] = asking.ask(FAR, str(names.index(now) + 1) if now in names else now, read)
+
+
+def no_distance(s: Setup) -> None:
+    """Leave the distance out of a first setup that does not ask for it. One you have written stays."""
+    if not s.before:
+        s.have.pop("commute_distance", None)
+
+
+def distance_now(s: Setup, names: list[str]) -> str:
+    """The distance to start at. 10 miles is where Reed starts, and 20 km is the nearest to it."""
+    return str(s.have.get("commute_distance") or ("" if "" in names else names[1]))
 
 
 def likely_town(s: Setup) -> str:
-    """The town you live in, from the settings or the top of the CV. No whole country or region is offered."""
-    if home := s.have.get("home"):
-        return answers.nearby(home)
+    """The town you live in, from the settings or the top of the CV."""
+    home = s.have.get("home")
+    return answers.nearby(home) if home else cv_town(s)
+
+
+def cv_town(s: Setup) -> str:
+    """The town at the top of the CV, or "". No whole country or region is offered."""
     towns = [place for place in s.country["places"] if not answers.reach([place])]
     return cv.town(s.cv.lines, towns) if s.cv else ""
 
 
+def limits_days(s: Setup) -> bool:
+    """Whether a limit of office days says anything: who would be on-site every day takes any number of them."""
+    ways = s.have.get("work_setup") or []
+    return "hybrid" in ways and "on-site" not in ways
+
+
+def no_days(s: Setup) -> None:
+    """Leave the limit of office days out of a first setup that does not ask for it."""
+    if not s.before:
+        s.have.pop("office_days_max", None)
+
+
 def ask_office_days(s: Setup) -> None:
-    """How many office days: 2 in a first setup, which the page to check says and lets you change."""
-    if "hybrid" not in (s.have.get("work_setup") or []):
+    if not limits_days(s):
+        no_days(s)
         return
-    now = s.have.setdefault("office_days_max", 2)
-    if s.checking:
-        s.have["office_days_max"] = asking.ask(
-            "At most, how many office days a week for a hybrid role?",
-            str(now),
-            answers.office_days,
-            hint="A number from 1 to 5. A hybrid advert that asks for more is dropped.",
-        )
+    now = s.have.get("office_days_max", 5)
+    s.have["office_days_max"] = asking.ask(DAYS, str(now), answers.office_days, hint="From 1 to 5. 5 is no limit.")
 
 
 def ways_line(s: Setup) -> str:
     ways = s.have.get("work_setup") or ["remote"]
     text = ", ".join(ways).capitalize()
     if in_an_office(s):
-        text += f", near {', '.join(s.have.get('commutable') or ['no place yet'])}"
-    if "hybrid" in ways:
-        days = s.have.get("office_days_max", 2)
+        near = f"within {far} of" if (far := s.have.get("commute_distance")) else "near"
+        text += f", {near} {', '.join(s.have.get('commutable') or ['no place yet'])}"
+    if limits_days(s) and (days := s.have.get("office_days_max", 5)) < 5:
         text += f". Up to {days} office {'day' if days == 1 else 'days'} a week"
     return text
 
 
-def kinds(answer: str, of: tuple[str, ...]) -> list[str]:
-    """The kinds of employment, with a kind of contract among them."""
-    if "part-time" not in of and "part-time" in settings.kinds_named(settings.plain(answer)):
-        raise ValueError("The hours setting in config.toml says that. Pick only the kinds of contract, such as 1, 3.")
-    if (chosen := answers.options(answer, of)) == ["part-time"]:
-        raise ValueError("Part-time says the hours. Pick the kind of contract too, such as 1, 4.")
-    return chosen
+def contracts(s: Setup) -> list[str]:
+    """The contract types you accept, without the hours that were among them before `hours` had a setting."""
+    return [kind for kind in s.have.get("employment_types") or ["permanent"] if kind != "part-time"]
 
 
-def ask_kinds(s: Setup) -> None:
-    rows = {
-        "permanent": "Permanent",
-        "fixed-term": "Fixed-term: an employee until an end date",
-        "contract": "Contract: freelance, or paid by the day",
-        "part-time": "Part-time",
-        "internship": "Internship",
-    }
-    of = tuple(k for k in KINDS if k != "part-time" or not s.have.get("hours"))  # which says the hours by itself
-    asking.explain(rows=tuple(rows[k] for k in of))
-    now = numbers(s.have.get("employment_types") or ["permanent"], of)
-    s.have["employment_types"] = asking.ask(
-        "Which kinds of job would you take?", now, partial(kinds, of=of), hint=SEVERAL
-    )
+def take_contracts(s: Setup, chosen: list[str]) -> None:
+    """The contract types. `part-time` among the old ones meant full-time or part-time, which `hours` says now."""
+    if "part-time" in (s.have.get("employment_types") or []) and not s.have.get("hours"):
+        s.have["hours"] = "either"
+    s.have["employment_types"] = chosen
+
+
+def ask_contracts(s: Setup) -> None:
+    of = tuple(CONTRACT_ROWS)
+
+    def read(typed: str) -> list[str]:
+        if "part-time" in settings.kinds_named(settings.plain(typed)):
+            raise ValueError("The next question asks for the hours. Pick only the contract types, such as 1, 3.")
+        return answers.options(typed, of)
+
+    asking.explain(rows=tuple(CONTRACT_ROWS.values()))
+    take_contracts(s, asking.ask(CONTRACTS, numbers(contracts(s), of), read, hint=SEVERAL))
+
+
+def hours(s: Setup) -> str:
+    """The hours you want, also from settings that said them among the kinds of employment."""
+    older = "either" if "part-time" in (s.have.get("employment_types") or []) else "full-time"
+    return s.have.get("hours") or (older if s.before else "")
+
+
+def take_hours(s: Setup, chosen: str) -> None:
+    s.have["hours"] = chosen
+    s.have["employment_types"] = contracts(s) or ["permanent"]
+
+
+def ask_hours(s: Setup) -> None:
+    of = tuple(HOURS_ROWS)
+
+    def read(typed: str) -> str:
+        text = answers.needed(typed).rstrip(".").casefold().replace(" ", "-")
+        if text.isdecimal() and 1 <= int(text) <= len(of):
+            return of[int(text) - 1]
+        if (text := {"both": "either", "any": "either"}.get(text, text)) not in of:
+            raise ValueError(f"Type a number from 1 to {len(of)}.")
+        return text
+
+    asking.explain(rows=tuple(HOURS_ROWS.values()))
+    take_hours(s, asking.ask(HOURS, str(of.index(hours(s) or "full-time") + 1), read))
 
 
 # A word that by itself finds other jobs too, and two that it finds.
@@ -407,89 +611,107 @@ BROAD = {
     "specialist": "Payroll Specialist and Marketing Specialist",
     "technician": "Dental Technician and Lift Technician",
 }
-SOFTWARE = re.compile(
-    r"\b(?:android|back[ -]?end|developer|devops|front[ -]?end|full[ -]?stack|ios|programmer|software|sre|web)\b", re.I
-)
+
+
+def cv_titles(s: Setup) -> list[str]:
+    return cv.titles(s.cv.lines) if s.cv else []
+
+
+def known_titles() -> list[str]:
+    """Job titles that Tab can complete (data/job-titles.txt)."""
+    lines = files.read_text(files.SHIPPED / "data/job-titles.txt").splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def titles(typed: str) -> list[str]:
+    """The job titles in an answer. One that is known is one title, also with an "and" in it."""
+    title = " ".join(typed.split())
+    known = title.casefold() in map(str.casefold, known_titles())
+    return answers.titles(f'"{title}"' if known else typed)
 
 
 def ask_titles(s: Setup) -> None:
-    now = s.have.get("job_titles") or []
-    from_cv = cv.titles(s.cv.lines) if s.cv and not now else []
-    shown, reader = asking.as_it_is(now or from_cv, answers.titles)
-    s.have["job_titles"] = asking.ask(
-        "Which job titles do you want?",
-        shown,
-        reader,
-        hint="An advert is kept when its title has all the words of one of these. Fewer words find more: developer "
-        f"finds Web Developer and Python Developer. {COMMAS}{' The guess comes from your CV.' if from_cv else ''}",
-    )
+    now, found = s.have.get("job_titles") or [], cv_titles(s)
+    shown, reader = asking.as_it_is(now or found[:1], titles)
+    also = f" On your CV: {', '.join(found)}." if len(found) > 1 and not now else ""
+    s.have["job_titles"] = asking.ask(JOBS, shown, reader, hint=f"Few words find more. {COMMAS}{also}")
     for title in s.have["job_titles"]:
-        if found := BROAD.get(title.casefold()):
-            ui.say(f"{title} alone also finds {found}.", indent="  ")
+        if found_too := BROAD.get(title.casefold()):
+            ui.say(f"{title} alone also finds {found_too}.", indent="  ")
 
 
 def ask_searches(s: Setup) -> None:
     """Asked only when no job title is in plain words, as a site would search for the * of one."""
     hint = f"In plain words, such as nurse or data engineer. {COMMAS}"
-    s.have["search_terms"] = asking.ask("What should job sites be asked for?", "", answers.searches, hint=hint)
-
-
-def find_field(s: Setup) -> None:
-    """Your field: software engineering when a title says so, and asked otherwise, as an advert outside it is rated low."""
-    if s.have.get("field"):
-        return
-    if any(SOFTWARE.search(title) for title in s.have["job_titles"]):
-        s.have["field"] = "software engineering"
-    else:
-        ask_field(s)
+    s.have["search_terms"] = asking.ask(SITES, "", answers.searches, hint=hint)
 
 
 def ask_field(s: Setup) -> None:
     hint = "In a few words, such as nursing or data engineering. An advert outside it is rated low."
-    s.have["field"] = asking.ask("What's your field?", s.have.get("field", ""), answers.needed, hint=hint)
+    s.have["field"] = asking.ask(
+        YOUR_FIELD, s.have.get("field") or field_of(s.have["job_titles"]), answers.needed, hint=hint
+    )
+
+
+def new_folder() -> str:
+    """The folder that setup offers to make."""
+    return "/vault" if systems.in_image() else "~/Notes"
+
+
+def folders() -> list[tuple[str, str]]:
+    """The folders to pick from, each with what it is called: your Obsidian vaults, and then a new one."""
+    new = "Your vault" if systems.in_image() else "New folder"
+    return [
+        *((ui.short(vault), f"Obsidian vault: {vault.name}") for vault in vaults()),
+        (new_folder(), f"{new}: {new_folder()}"),
+    ]
+
+
+def take_folder(s: Setup, answer: str) -> str:
+    """The folder that was picked or typed, or ValueError when nothing should or can be saved there."""
+    now: str = s.have.get("vault", "")
+    if s.before and answer == now:
+        return now
+    path = answers.folder(answer)
+    if systems.in_image() and not files.shared_with_server(Path(path)):
+        if not files.shared_with_server(Path(new_folder())):
+            raise ValueError(
+                f"No folder of the server's is at {new_folder()} yet. Press Ctrl+C, which keeps your answers. Name your "
+                f"vault's folder as VAULT_DIR in .env, and run {files.program()} init again."
+            )
+        raise ValueError(
+            f"Notes in {path} would be lost with the container. Your vault is {new_folder()}, so give that, or a folder in it."
+        )
+    if demo.is_in(Path(path).expanduser()):
+        raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
+    at = Path(path).expanduser()
+    there = next((p for p in (at, *at.parents) if p.exists()), at)
+    if not there.is_dir():
+        raise ValueError(f"{there} is a file. Give a folder.")
+    if not os.access(there, os.W_OK | os.X_OK):
+        raise ValueError(f"Nothing can be saved in {there}. Give a folder that is not locked.")
+    return path
 
 
 def ask_notes(s: Setup) -> None:
     now: str = s.have.get("vault", "")
-    server = systems.in_image()
-    new = "/vault" if server else "~/Notes"
-    last = f"{'Your vault' if server else 'A new folder'}: {new}"
-    folders = [now] if now else [*map(ui.short, vaults()), new]
+    of = [] if now else folders()
 
-    def folder(answer: str) -> str:
+    def read(typed: str) -> str:
         """The folder of this number on the list, or the one typed."""
-        text = answer.strip().rstrip(".")
+        text = typed.strip().rstrip(".")
         if now or not text.isdecimal():
-            path = answers.folder(answer)
-            if server and path != now and not files.shared_with_server(Path(path)):
-                if not files.shared_with_server(Path(new)):
-                    raise ValueError(
-                        f"No folder of the server's is at {new} yet. Press Ctrl+C, which keeps your answers. Name your "
-                        f"vault's folder as VAULT_DIR in .env, and run {files.program()} init again."
-                    )
-                raise ValueError(
-                    f"Notes in {path} would be lost with the container. Your vault is {new}, so give that, or a folder "
-                    "in it."
-                )
-            return path if path == now else kept(path)
-        if not 1 <= int(text) <= len(folders):
-            raise ValueError(f"{text} is not on the list. Type a number from 1 to {len(folders)}, or a folder.")
-        return kept(folders[int(text) - 1])
+            return take_folder(s, typed)
+        if not 1 <= int(text) <= len(of):
+            raise ValueError(f"{text} is not on the list. Type a number from 1 to {len(of)}, or a folder.")
+        return take_folder(s, of[int(text) - 1][0])
 
-    def kept(path: str) -> str:
-        if demo.is_in(Path(path).expanduser()):
-            raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
-        return path
-
-    asking.explain(
-        "Each match is saved as a note. Obsidian, a free app, shows them as cards in columns.",
-        rows=() if now else (*(f"{Path(f).name}: {f}" for f in folders[:-1]), last),
-    )
+    asking.explain(rows=tuple(name for _, name in of))
     s.have["vault"] = asking.ask(
-        "Where should your matches go?",
+        SAVE,
         now or "1",
-        folder,
-        hint="An Obsidian vault, or any folder." if now else "Type a number, or another folder.",
+        read,
+        hint="" if now else "Type a number, or another folder.",
         told=lambda typed, chosen: "" if typed == chosen else f"Read as {chosen}.",
     )
 
@@ -528,50 +750,57 @@ def vaults() -> list[Path]:
 CV_STEP = Step("Your CV", (ask_cv, find_name), cv_line)
 NAME = Step("Your name", (ask_name,), name_line)
 COUNTRY = Step("Where you live", (ask_country,), country_line)
+TITLES = Step("Job titles", (ask_titles,), lambda s: ", ".join(s.have["job_titles"]))
 WAYS = Step(
     "How you want to work",
-    (ask_ways, ask_towns, ask_office_days),
+    (ask_ways, ask_towns, ask_distance, ask_office_days),
     ways_line,
     lambda s: "work_setup" not in s.have or (in_an_office(s) and not s.have.get("commutable")),
 )
-KIND = Step(
-    "Kinds of job",
-    (ask_kinds,),
-    lambda s: ", ".join(s.have.get("employment_types") or ["permanent"]).capitalize(),
+CONTRACT = Step(
+    "Contract types",
+    (ask_contracts,),
+    lambda s: ", ".join(CONTRACT_ROWS[kind] for kind in contracts(s) if kind in CONTRACT_ROWS),
     lambda s: "employment_types" not in s.have,
 )
-TITLES = Step("Job titles", (ask_titles, find_field), lambda s: ", ".join(s.have["job_titles"]))
-FIELD = Step("Your field", (ask_field,), lambda s: s.have.get("field", ""))
-NOTES = Step("Where your matches go", (ask_notes,), notes_line)
+TIME = Step("Hours", (ask_hours,), lambda s: HOURS_ROWS.get(hours(s), ""))
 AI = Step("The AI", (lambda s: choose_ai.ask_ai(s.have, s.whole),), lambda s: choose_ai.ai_line(s.have))
+NOTES = Step("Where your jobs are saved", (ask_notes,), notes_line)
+FIELD = Step("Your field", (ask_field,), lambda s: s.have.get("field") or field_of(s.have["job_titles"]))
 
 SEARCHES = Step(
-    "What job sites are asked for",
+    "What job sites search for",
     (ask_searches,),
     lambda s: ", ".join(s.have.get("search_terms") or []),
     lambda s: not s.have.get("search_terms"),
 )
 
-SIX = (CV_STEP, COUNTRY, WAYS, KIND, TITLES, NOTES)
-PAGE = (CV_STEP, NAME, COUNTRY, WAYS, KIND, TITLES, FIELD, NOTES, AI)
+EIGHT = (CV_STEP, COUNTRY, TITLES, WAYS, CONTRACT, TIME, AI, NOTES)  # what a first setup asks
+PAGE = (CV_STEP, NAME, COUNTRY, TITLES, FIELD, WAYS, CONTRACT, TIME, AI, NOTES)  # what can be changed later
 
 
 # ---------- going through them ----------
 
 
+def steps_of(s: Setup) -> list[Step]:
+    """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready."""
+    steps = [step for step in EIGHT if step is not AI or choose_ai.ready() != ["claude-code"]]
+    cv_is_enough(s)
+    return steps
+
+
 def first_setup(s: Setup) -> None:
-    """The six questions and the page to check, for someone who has no settings yet."""
-    steps = [step for step in SIX if step is not CV_STEP or s.cv is None]
-    if s.cv:  # given with --from
-        steps[0] = COUNTRY._replace(asks=(find_name, ask_country))
-    if choose_ai.ready() != ["claude-code"]:
-        steps.append(AI)
+    """The questions one line at a time, and a page to check, for someone who has no settings yet."""
+    from_cv = s.cv is not None
+    steps = steps_of(s)
+    if from_cv:  # its other question, your name, goes with the next one
+        steps = [COUNTRY._replace(asks=(find_name, ask_country)), *steps[2:]]
     ui.say(
-        f"{len(steps)} questions, then a page to check your answers: about five minutes. Enter takes the answer in "
-        "brackets, back returns to the question before, and Ctrl+C stops and keeps your answers.",
+        f"{len(steps)} questions, then a page to check your answers. Enter takes the answer in brackets, back returns "
+        "to the question before, and Ctrl+C stops and keeps your answers.",
         indent="  ",
     )
-    s.go_on()
+    s.say_going_on()
     go_through(s, steps)
     s.have.setdefault("ai_provider", "claude-code")
     calls = settings.SETTINGS["max_calls_per_day"].default
@@ -626,22 +855,28 @@ def check(s: Setup, steps: tuple[Step, ...], note: str, last: Step | None = None
 
 def change(s: Setup, step: Step) -> None:
     """Ask one step again. "back" leaves its line as it was."""
-    was = copy.deepcopy(s.have), s.cv, s.name_from
+    was = copy.deepcopy(s.have), s.cv, s.name_from, s.answered
+    s.answered = [label for label in s.answered if label != step.label]  # half of it answered is not an answer
     ui.heading(step.label)
     try:
         step.ask(s)
     except asking.BackError:
-        s.have, s.cv, s.name_from = was
+        s.have, s.cv, s.name_from, s.answered = was
         s.keep()
 
 
 def fill_gaps(s: Setup) -> None:
     """Ask for what an older config.toml lacks and nothing can stand in for."""
-    if not s.have.get("search_terms") and (plain := settings.plain_titles(s.have.get("job_titles"))):
-        s.have["search_terms"] = plain
-    if lacking := [step for step in (*PAGE, SEARCHES) if step.lacks(s)]:
+    if lacking := gaps(s):
         ui.say("Your settings lack an answer that only you can give.")
         go_through(s, lacking)
+
+
+def gaps(s: Setup) -> list[Step]:
+    """The steps that an older config.toml has no answer to."""
+    if not s.have.get("search_terms") and (plain := settings.plain_titles(s.have.get("job_titles"))):
+        s.have["search_terms"] = plain
+    return [step for step in (*PAGE, SEARCHES) if step.lacks(s)]
 
 
 def again(s: Setup) -> None:
@@ -652,6 +887,19 @@ def again(s: Setup) -> None:
 
 # ---------- what follows from the answers ----------
 
+SOFTWARE = re.compile(
+    r"\b(?:android|back[ -]?end|developer|devops|front[ -]?end|full[ -]?stack|ios|programmer|software|sre|web)\b", re.I
+)
+
+
+def field_of(titles: list[str]) -> str:
+    """Your field as the job titles say it: an advert outside it is rated low."""
+    return (
+        "software engineering"
+        if any(SOFTWARE.search(title) for title in titles)
+        else ", ".join(searches(titles) or titles)
+    )
+
 
 def worked_out(have: dict[str, Any]) -> dict[str, Any]:
     """The settings that follow from others, until you write them yourself."""
@@ -661,6 +909,7 @@ def worked_out(have: dict[str, Any]) -> dict[str, Any]:
         "first_name": answers.first_name(have["applicant_name"]),
         "candidate": f"{article(plain[0])} {plain[0]} in {answers.the(country)}",
         "search_terms": plain,
+        "field": field_of(titles),
         "locale": country_of(have)["locale"],
     }
 
@@ -725,7 +974,9 @@ def unasked(have: dict[str, Any]) -> dict[str, Any]:
 
 def new(have: dict[str, Any]) -> dict[str, Any]:
     """A first config.toml with these answers, and the default of everything else in it."""
-    files_go = "/profile" if systems.in_image() else "~/Career"
+    # In the vault, where you find them and can correct them in Obsidian. A setup that exists keeps them where they are.
+    # An AI is tried before the folder is known.
+    files_go = f"{str(have.get('vault') or new_folder()).rstrip('/')}/{have.get('tracker_folder') or 'Job search'}"
     return {
         **unasked(have),
         **files.read_toml(files.SHIPPED / "config.example.toml"),
@@ -747,7 +998,6 @@ def defaults() -> dict[str, Any]:
             "employment_types": ["permanent"],
             "job_titles": titles,
             "strengths": titles,
-            "field": "software engineering",
             "vault": "/vault" if systems.in_image() else "~/Notes",
         }
     )

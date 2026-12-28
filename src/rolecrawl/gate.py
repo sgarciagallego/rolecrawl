@@ -231,7 +231,7 @@ class Rules:
         self.employment, self.hours = set(employment_taken(c)), hours_taken(c)
         self.hours_set = bool(c["hours"])  # else employment_types says them
         self.commutable = towns_matcher(c["commutable"])
-        self.around = towns.reach(c)  # the towns that commute_distance adds
+        self.around = towns.reach(c) or towns.themselves(c)  # by all their names, with what commute_distance adds
         self.office_days_max = c["office_days_max"]
         ok = c.get("locations_ok") or places.locations_ok(home)
         # A list of your own says exactly what counts, so nothing is read more loosely around it. The built-in
@@ -244,9 +244,11 @@ class Rules:
         self.location_blocked = places.place_pattern(blocked)
         self.reachable = places.reachable(home, states=not self.own_places)
         self.elsewhere = places.place_pattern(places.elsewhere(home))
-        self.near = towns_matcher([p for p in (c["home"], *c["commutable"]) if p.strip()])
+        near = [p for p in (c["home"], *c["commutable"]) if p.strip()]
+        self.near = towns_matcher(near)
         self.home = places.place_pattern(home["places"]) if self.own_places else places.at_home(home)
         self.home_town = towns_matcher([c["home"]] if c["home"].strip() else [])
+        self.at_home = towns.themselves({"country": c["country"], "commutable": [c["home"]]}) if c["home"] else None
         self.own_code = places.state_code(places.own_codes(home))
         self.other_code = places.state_code(places.other_codes(home))
         self.country_named = places.place_pattern([home["name"], home["short"]], longer=places.beyond(home))
@@ -255,8 +257,11 @@ class Rules:
         eu = [] if home["eu"] else places.EU_TERMS
         self.restricted = restriction_pattern([*blocked, *eu])
         self.not_home = [*built_in, *eu]
+        # "You live in Cambridge" can be said of "Cambridge, MA", so that name alone is nowhere else.
+        own = {name.casefold() for name in towns.alone(near)}
+        not_there = [p for p in places.lives_elsewhere(home, self.near) if p.casefold() not in own]
         # With a list of your own, what the text rules out stays as it was too.
-        self.lives_elsewhere = NEVER if self.own_places else residence_pattern(places.lives_elsewhere(home, self.near))
+        self.lives_elsewhere = NEVER if self.own_places else residence_pattern(not_there)
         # With a list of your own, only that list says which places you take.
         self.open_here = None if self.own_places else OpenHere(places.in_text(home))
         in_country = "|".join(map(re.escape, home["places"]))
@@ -308,10 +313,10 @@ def abroad(loc: str, r: Rules) -> bool:
     return bool(r.other_code.search(loc)) and not (r.country_named.search(loc) or r.country_code.search(loc))
 
 
-def in_your_country(loc: str, r: Rules) -> bool:
+def in_your_country(loc: str, r: Rules, based: str = "") -> bool:
     """Whether a location surely is in your own country: it names it, a town or state of it or your home, and none abroad."""
     here = r.home.search(loc) or r.own_code.search(loc) or r.home_town.search(loc)
-    return bool(here) and not abroad(loc, r)
+    return bool(here or (r.at_home and r.at_home.named(loc, based))) and not abroad(loc, r)
 
 
 def unknown_place(loc: str, r: Rules) -> bool:
@@ -471,7 +476,7 @@ def where_doubt(j: Job, r: Rules) -> str:
     signs = []
     if asked := r.lives_elsewhere.search(j["text"]):
         signs.append(f'the advert says "{asked.group(0)}"')
-    if r.reachable.search(loc) or (not r.own_places and in_your_country(loc, r)):
+    if r.reachable.search(loc) or (not r.own_places and in_your_country(loc, r, j.get("based", ""))):
         return "; ".join(signs)
     near = r.near.search(loc) or (r.around and r.around.named(loc, j.get("based", "")))
     known = r.own_places or near or ANY_PLACE.search(loc)
@@ -495,7 +500,7 @@ def remote_reason(j: Job, r: Rules) -> str | None:
     """Why a role doesn't pass as remote from where you live, or None if it does."""
     loc, text = j["loc"], j["text"]
     plainly_remote = says_remote(text, r.remote_here)
-    if not r.location_ok.search(loc) and may_be_remote(loc, plainly_remote, r):
+    if not r.location_ok.search(loc) and may_be_remote(loc, plainly_remote, r, j.get("based", "")):
         return None
     # The advert's own words on who may apply win over its location, for a role that is plainly remote.
     if not ((plainly_remote or REMOTE_PLACE.search(loc)) and open_to_you(text, r)):
@@ -523,7 +528,7 @@ def reads_remote(j: Job, plainly_remote: bool) -> bool:
     return any(said in words for said in REMOTE_ANYWHERE)
 
 
-def may_be_remote(loc: str, plainly_remote: bool, r: Rules) -> bool:
+def may_be_remote(loc: str, plainly_remote: bool, r: Rules, based: str = "") -> bool:
     """Whether a location with no accepted place in it can still be a remote role for you: "Perth, WA" or "Leipzig".
 
     The advert has to say plainly that it is remote, and the place must not be known to be abroad. where_doubt then
@@ -531,7 +536,7 @@ def may_be_remote(loc: str, plainly_remote: bool, r: Rules) -> bool:
     """
     if r.own_places or not (plainly_remote or REMOTE_PLACE.search(loc)):
         return False
-    return in_your_country(loc, r) or unknown_place(loc, r) or (bool(loc.strip()) and not names_a_place(loc))
+    return in_your_country(loc, r, based) or unknown_place(loc, r) or (bool(loc.strip()) and not names_a_place(loc))
 
 
 def in_reach(loc: str, r: Rules, based: str = "") -> bool:
@@ -652,7 +657,7 @@ def fixed_term_contract(named: set[str], accepted: set[str]) -> bool:
 
 def advert_pay(j: Job, r: Rules) -> figures.Reading:
     """What the advert says it pays. A plain "$" is your own dollar when the role is in your own country."""
-    return figures.read(j, r.currency, r.usd, own_dollar=in_your_country(j.get("loc", ""), r))
+    return figures.read(j, r.currency, r.usd, own_dollar=in_your_country(j.get("loc", ""), r, j.get("based", "")))
 
 
 def asked_for(text: str, r: Rules) -> tuple[list[str], int | None]:

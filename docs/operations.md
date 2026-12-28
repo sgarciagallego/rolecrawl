@@ -98,16 +98,15 @@ Obsidian does not tell rolecrawl of the new place, so the board goes empty and t
 
 ## Back up and restore
 
-Your vault has the board and the notes, so back it up as you do already. Then copy these to a safe place:
+Your vault has the board, the notes, your evidence and your master CV, so back it up as you do already. Then copy these to a safe place:
 
 | Copy | It has |
 |---|---|
 | `~/.config/rolecrawl/` | Your settings, your key and your own copies of prompts |
 | `~/.local/share/rolecrawl/` | The job boards that your runs found, and what your AI assistant said of each advert |
 | `~/.local/state/rolecrawl/` | The adverts already seen. Without it, the next run rates every advert again |
-| `~/Career/` | Your evidence and your master CV, unless you keep them elsewhere |
 
-On Windows, the first is `%APPDATA%\rolecrawl\`, the next two are in `%LOCALAPPDATA%\rolecrawl\`, and `Career` is in your home folder. Copy what `evidence_file`, `master_cv`, `writing_guides`, `secrets_file` and `documents_dir` name too, when it is elsewhere.
+On Windows, the first is `%APPDATA%\rolecrawl\`, and the other two are in `%LOCALAPPDATA%\rolecrawl\`. Copy what `evidence_file`, `master_cv`, `writing_guides`, `secrets_file` and `documents_dir` name too, when it is outside your vault.
 
 ### Restore
 
@@ -123,7 +122,7 @@ On this computer or another:
 
 ## Uninstall
 
-1. To keep your CVs and letters, copy `Roles` and `Archive` out of `Notes/Job search/`. Each has a folder for every job.
+1. To keep your CVs and letters, copy `Roles` and `Archive` out of `Notes/Job search/`. Take `Evidence.md` and `Master CV.html` too.
 2. Stop it with `rolecrawl schedule --off`. On macOS and Windows, this also takes the schedule off the system.
 3. On Linux, delete its service files:
 
@@ -136,9 +135,9 @@ On this computer or another:
 
 What is left is yours, and rolecrawl never deletes it. Delete what you no longer want:
 
-- **Your evidence and master CV:** `Career` in your home folder. [Your files](your-files.md#files-that-you-may-add) lists others that you may have added.
+- **Your board, notes, evidence and master CV:** `Job search` in your vault, with `.obsidian/snippets/job-tracker.css` there, and any `Career` in your home folder.
 - **Your settings and data:** [rolecrawl's own folders](#rolecrawls-own-folders).
-- **Your board and notes:** `Job search` in your vault, and `.obsidian/snippets/job-tracker.css` there. Any editor opens the notes.
+- **What you added yourself:** [Your files](your-files.md#files-that-you-may-add) lists what that can be.
 
 If you made a key for rolecrawl, delete it on the site of the AI's maker. If you turned on `loginctl enable-linger` for rolecrawl alone, turn it off with `loginctl disable-linger`.
 

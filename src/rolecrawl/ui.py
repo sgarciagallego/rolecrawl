@@ -139,6 +139,19 @@ def quiet() -> bool:
     return bool(os.environ.get("ROLECRAWL_QUIET"))
 
 
+@contextlib.contextmanager
+def hushed() -> Iterator[None]:
+    """Say only what is wrong for a while, as --quiet does: for the steps of setup that nobody has to follow."""
+    before = os.environ.get("ROLECRAWL_QUIET")
+    os.environ["ROLECRAWL_QUIET"] = "1"
+    try:
+        yield
+    finally:
+        os.environ.pop("ROLECRAWL_QUIET")
+        if before is not None:
+            os.environ["ROLECRAWL_QUIET"] = before
+
+
 def _emit(text: str = "", essential: bool = False) -> None:
     """One line, or several, to stdout or stderr as target() says; a message that isn't essential is
     dropped under --quiet."""

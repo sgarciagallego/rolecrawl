@@ -128,7 +128,7 @@ Rules only, no AI, so it's cheap and repeatable. An advert is dropped for the fi
 
 1. **Title:** it must contain one of your `job_titles` and none of `title_exclude`. A job title of two or three words is found in any order, with up to one other word between them. So "iOS developer" finds "Software Developer, iOS" too. A title that matches `core_titles` only gets the narrower `core_title_exclude`, so "Frontend Platform Engineer" survives "platform".
 2. **Within reach:** this applies if you'd take hybrid or on-site work (`work_setup`).
-   - A location that names one of your `commutable` places skips the remote rules that follow. A town's other names count, such as Bangalore for Bengaluru, when `same_town` in `data/places.toml` lists them.
+   - A location that names one of your `commutable` places skips the remote rules that follow. A town's other names count, such as Bangalore for Bengaluru, when the map or `same_town` in `data/places.toml` has them.
    - With `commute_distance`, a location that names a town within it counts as well, by the lists in `data/towns/`. `towns.py` reads those names more closely than yours, as nobody chose them. A state or country in the location says which town it is, or else where the job board puts the employer. The job board rules a town out only when another country has one of that name.
    - A location marked "Hybrid" or "On-site" must be a kind you picked. One marked "Hybrid or on-site" passes with either.
    - A hybrid advert that asks for more office days a week than `office_days_max` is dropped as **too many office days**.
@@ -408,11 +408,12 @@ rolecrawl/                 a clone of the repository
     demo.py           ./rolecrawl demo: a run of its own, with saved answers in the AI's place
     settings.py       every setting's meaning and default, and the check that runs on load
     init.py, schedule.py   setup, and the schedule from run_days and run_times
-    questions.py      the six questions of init, and the page to check
+    questions.py      the eight steps of a first setup, asked line by line, and the page to check
+    wizard.py         the same questions, each on a page of its own
     parts.py          the questions of init --only jobs and --only skills
     choose_ai.py      the question on which AI does the work, and its key
     asking.py         how one question is asked, refused and gone back from
-    pages.py          one question to a page, for the setup that decision 0090 describes; init does not use it yet
+    pages.py          the kinds of page that a question can have: a line, a list and check boxes
     answers.py        reads and checks each answer to init
     cv.py             reads the CV you have, for init --from
     evidence_file.py  reads your evidence file, or stops and says what it lacks

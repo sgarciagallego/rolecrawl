@@ -141,6 +141,18 @@ class Dollars(unittest.TestCase):
                 self.assertIn("read as CAD because the role is in Canada", check)
                 self.assertNotIn("read as", detail)  # said once, under Before you apply
 
+    def test_where_the_job_board_puts_the_employer_says_whose_dollar_it_is(self) -> None:
+        for home, based, low in (
+            ("Burlington, ON", "Canada", 80000),
+            ("Burlington, ON", "United States", 114285),
+            ("Perth, ON", "Canada", 80000),  # Perth alone is the one in Australia
+        ):
+            with self.subTest(home=home, based=based):
+                cfg = self.CANADA | {"home": home, "commutable": [home]}
+                found = self.range_of(cfg, loc=home.split(",")[0], based=based, pay="$80,000 - $100,000")
+                self.assertEqual(found[0] // 100, low // 100)
+                self.assertIn("read as CAD" if based == "Canada" else "read as US dollars", found[3])
+
     def test_a_plain_dollar_sign_stays_american_when_the_role_may_be_elsewhere(self) -> None:
         for loc in ("Remote", "Canada or United States (Remote)"):
             with self.subTest(loc):
