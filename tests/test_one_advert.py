@@ -590,6 +590,17 @@ class OneAdvertFromItsPage(unittest.TestCase):
                 assert found.job is not None
                 self.assertEqual(found.job["url"], "https://acme.example/jobs/frontend")
 
+    def test_a_page_whose_postings_have_relative_addresses_gives_the_one_at_the_address(self) -> None:
+        page = ld_json(
+            {"title": "Web Developer", "url": "web"}, {"title": "Frontend Engineer", "url": "/jobs/frontend"}
+        )
+        found, _, _ = read_advert("https://acme.example/jobs/frontend/?ref=x", {}, page)
+        assert found.job is not None
+        self.assertEqual(
+            (found.job["title"], found.job["url"]),
+            ("Frontend Engineer", "https://acme.example/jobs/frontend"),  # as a run names it
+        )
+
     def test_a_himalayas_page_keeps_the_link_given_whatever_its_markup_names(self) -> None:
         page = ld_json({"title": "Frontend Engineer", "url": "https://jobs.ashbyhq.com/acme/1"})
         found, _, _ = read_advert("https://himalayas.app/companies/acme/jobs/dev", {}, page)

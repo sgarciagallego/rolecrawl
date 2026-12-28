@@ -567,5 +567,5 @@ def get_json(url: str, **kw: Any) -> Any:
     body = get(url, **kw)
     try:
         return json.loads(body) if body else None
-    except ValueError:
+    except (ValueError, RecursionError):  # the second for one nested deeper than Python reads
         return None

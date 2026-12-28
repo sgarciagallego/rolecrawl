@@ -454,6 +454,16 @@ class WhyAFetchFailed(unittest.TestCase):
             self.assertEqual(web.get("http://jobs.example/"), "advert")
 
 
+class JsonAnswers(unittest.TestCase):
+    """An answer that is no JSON we can read is None, as no answer is."""
+
+    def test_json_that_cannot_be_read_is_none_however_it_is_broken(self) -> None:
+        deep = "[" * 200_000 + "]" * 200_000
+        for body, found in (('{"jobs": []}', {"jobs": []}), ("<html>", None), (deep, None), ("", None), (None, None)):
+            with self.subTest((body or "")[:12]), mock.patch.object(web, "get", return_value=body):
+                self.assertEqual(web.get_json("https://acme.example/jobs.json"), found)
+
+
 class RobotsCache(unittest.TestCase):
     def test_robots_txt_is_fetched_without_the_lock_and_merged_with_the_file_as_it_is_now(self) -> None:
         own_state_folder(self)

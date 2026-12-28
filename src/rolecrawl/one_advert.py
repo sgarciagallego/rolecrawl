@@ -241,7 +241,7 @@ def _from_page(url: str, company: str) -> Advert:
     if not chosen or not chosen["title"]:
         return Advert(Outcome.NO_POSTING)
     entries = entries_of(chosen, jobs)
-    # The markup's own url is untrusted: a relative or odd one gives way to yours
+    # The markup's own url is untrusted: one that is no web address gives way to yours
     if not is_web(chosen["url"]) or job_feeds.keeps_link(url):
         for j in (chosen, *entries):
             j["url"] = url.strip()

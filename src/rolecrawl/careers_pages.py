@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
 import urllib.parse as up
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 from typing import Any
 
 from . import listings, sources, web
 from .listings import Job
-from .sites import host_of, never_read, without_own_port
+from .sites import host_of, is_web, never_read, without_own_port
 from .web import Refusal
 
 log = logging.getLogger(__name__)
@@ -39,24 +40,20 @@ def job_links(html: str) -> list[str]:
 def job_postings(html: str) -> list[dict[str, Any]]:
     """Every schema.org JobPosting in a page's JSON-LD, including inside lists and @graph."""
     found: list[dict[str, Any]] = []
-
-    def walk(node: object) -> None:
-        if isinstance(node, list):
-            for n in node:
-                walk(n)
-        elif isinstance(node, dict):
-            kind = node.get("@type")
-            if kind == "JobPosting" or (isinstance(kind, list) and "JobPosting" in kind):
-                found.append(node)
-            for v in node.values():
-                if isinstance(v, (list, dict)):
-                    walk(v)
-
     for block in ld_json(html or ""):
         try:
-            walk(json.loads(block.strip()))
-        except ValueError:
+            nodes = [json.loads(block.strip())]
+        except (ValueError, RecursionError):  # the second for one nested deeper than Python reads
             continue
+        while nodes:  # a loop, as a function that calls itself stops at some 1,000 levels
+            node = nodes.pop()
+            if isinstance(node, dict):
+                kind = node.get("@type")
+                if kind == "JobPosting" or (isinstance(kind, list) and "JobPosting" in kind):
+                    found.append(node)
+                node = list(node.values())
+            if isinstance(node, list):
+                nodes += reversed(node)  # the last is taken next, so the page's own order is kept
     return found
 
 
@@ -86,36 +83,83 @@ def salary(posting: dict[str, Any]) -> tuple[str, str]:
     return listings.pay_named(listings.figure(first), listings.figure(last), currency, unit, PERIODS), before
 
 
+def in_list(value: Any) -> list[Any]:
+    """The parts of a property, which schema.org lets a page give as a list or, when there is one, by itself."""
+    return value if isinstance(value, list) else [value]
+
+
+def named(value: Any) -> list[str]:
+    """Each name that a property gives, as text or as an object with a name.
+
+    JSON-LD can write a text as an object too, with its language beside it (`@value`).
+    """
+    found = (v.get("name") or v.get("@value") if isinstance(v, dict) else v for v in in_list(value))
+    return [name for name in found if name and isinstance(name, str)]
+
+
+def places_of(
+    posting: dict[str, Any],
+    in_list: Callable[[Any], list[Any]] = in_list,
+    named: Callable[[Any], list[str]] = named,
+) -> list[str]:
+    """Where a job is, and where those who do it from home may live."""
+    places = []
+    for loc in in_list(posting.get("jobLocation")):
+        addr = loc.get("address") if isinstance(loc, dict) else None
+        if isinstance(addr, dict):
+            places.append(", ".join([*named(addr.get("addressLocality")), *named(addr.get("addressCountry"))]))
+        elif isinstance(addr, str):
+            places.append(addr)
+    for req in in_list(posting.get("applicantLocationRequirements")):
+        if isinstance(req, dict):
+            places += [f"Remote ({name})" for name in named(req.get("name"))]
+    if posting.get("jobLocationType") == "TELECOMMUTE" and not any("Remote" in x for x in places):
+        places.append("Remote")
+    return places
+
+
+def location(posting: dict[str, Any]) -> tuple[str, str]:
+    """The places in a posting's markup as one line, and the same as 5.20.0 gave it, for `listings.once_read`.
+
+    5.20.0 left out what was in no list, and wrote a name that was no text as Python does.
+    """
+    before = places_of(posting, lambda v: v if isinstance(v, list) else [], lambda v: [str(v)] if v else [])
+    return "; ".join(filter(None, places_of(posting))), "; ".join(before)
+
+
+def own_address(posting: dict[str, Any], page_url: str) -> Any:
+    """A posting's own address in full, or its page's when it gives none.
+
+    One that leads to no web page, such as mailto:, stays as it is, so that whoever takes the listing refuses it.
+    """
+    url = posting.get("url") or page_url
+    with contextlib.suppress(ValueError):  # such as //[acme.example
+        if not up.urlsplit(url).scheme and is_web(full := up.urljoin(page_url, url)):
+            return full
+    return url
+
+
 def posting_job(p: dict[str, Any], page_url: str, company: str) -> Job:
     """One JobPosting as a listing."""
     org = p.get("hiringOrganization")
     co = (org.get("name") if isinstance(org, dict) else org) or company
-    places = []
-    for loc in p.get("jobLocation") or []:
-        addr = (loc or {}).get("address") if isinstance(loc, dict) else None
-        if isinstance(addr, dict):
-            places.append(", ".join(str(addr.get(k)) for k in ("addressLocality", "addressCountry") if addr.get(k)))
-        elif isinstance(addr, str):
-            places.append(addr)
-    for req in p.get("applicantLocationRequirements") or []:
-        if isinstance(req, dict) and req.get("name"):
-            places.append(f"Remote ({req['name']})")
-    if p.get("jobLocationType") == "TELECOMMUTE" and not any("Remote" in x for x in places):
-        places.append("Remote")
-    pay, before = salary(p)
+    where, where_before = location(p)
+    pay, pay_before = salary(p)
     kind = p.get("employmentType")
     listing = listings.job(
         "careers",
         co,
         p.get("title"),
-        "; ".join(places),
+        where,
         p.get("datePosted"),
-        p.get("url") or page_url,
+        own_address(p, page_url),
         pay,
         ", ".join(kind) if isinstance(kind, list) else kind,
         p.get("description"),
     )
-    listing = listings.once_read(listing, pay=before)
+    # 5.17.6 to 5.20.0 read the pay as this does, so an advert whose place changes was last kept with this pay
+    before = {"pay": pay_before} if where == where_before else {"loc": where_before}
+    listing = listings.once_read(listing, **before)
     return listings.with_links(listing, *(str(org.get(k)) for k in ("sameAs", "url") if isinstance(org, dict)))
 
 
