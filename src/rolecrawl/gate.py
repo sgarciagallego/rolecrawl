@@ -16,7 +16,7 @@ from itertools import islice
 from typing import Any
 
 from . import figures, places, towns
-from .job_boards import with_numbers
+from .job_boards import greenhouse_job, with_numbers
 from .listings import Job, key
 from .settings import (
     FULL_TIME,
@@ -818,17 +818,16 @@ def gate(
     """Return the listings that pass, best first, and drop counts by rule.
 
     `seen` holds reviewed URLs and keys (an edited advert gets through again); `known` holds
-    roles already in the tracker (publish.known_roles). A Greenhouse job is known by its number in both.
-    If `log` is a list, every drop except "already seen" is
+    roles already in the tracker. If `log` is a list, every drop except "already seen" is
     appended to it, so each rule can be audited: "rule" is the first one broken, and "matched" has the settings
     behind it and what matched. An advert a rule drops never stands in for another of the same company and title, which may be
     open to you. Of several that pass, the first with no doubt about its place is kept, and each other is logged as
-    "listed twice".
+    "listed twice". So is a Greenhouse job at a second address, by its number, as the company's name can differ there.
     """
     rules = Rules(cfg)
-    seen = with_numbers(seen)
     passed: dict[str, Job] = {}
     dropped: dict[str, int] = {}
+    numbers: dict[str, str] = {}  # the key in `passed` of each Greenhouse job
 
     def drop(j: Job, why: str, found: list[Broken] | None = None) -> None:
         dropped[why] = dropped.get(why, 0) + 1
@@ -843,14 +842,15 @@ def gate(
 
     for j in jobs:
         k = key(j)
-        its = with_numbers((j["url"], k))
-        if (its & seen and not j.get("edited")) or its & known:
+        if ((j["url"] in seen or k in seen) and not j.get("edited")) or with_numbers((j["url"], k)) & known:
             dropped["already seen"] = dropped.get("already seen", 0) + 1
             continue
         if found := first_broken(j, rules):  # a run reads thousands of adverts, so no more of each than this needs
             drop(j, found[0].rule, found)
             continue
         j["where_doubt"] = where_doubt(j, rules)
+        if number := greenhouse_job(j["url"]):
+            k = numbers.setdefault(number, k)
         if k in passed:
             if j["where_doubt"] or not passed[k]["where_doubt"]:
                 drop(j, LISTED_TWICE)

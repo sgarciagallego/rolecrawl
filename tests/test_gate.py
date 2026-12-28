@@ -24,6 +24,7 @@ from rolecrawl.gate import (
     requirements,
     where_doubt,
 )
+from rolecrawl.job_boards import with_numbers
 from rolecrawl.settings import title_matcher
 
 from .support import CFG, GOLDEN, listing
@@ -41,32 +42,43 @@ class GoldenGate(unittest.TestCase):
                 self.assertEqual(got, case["expect_gate"], f"dropped for: {next(iter(dropped), '')}")
 
 
-class SeenBefore(unittest.TestCase):
-    """What the AI has read, which a run passes over until the advert is edited."""
+class AGreenhouseJob(unittest.TestCase):
+    """One job that Greenhouse lists at two addresses, which have its number alone in common."""
 
     BOARD = "https://boards.greenhouse.io/acme/jobs/4012345"
     PAGE = "https://acme.example/careers?gh_jid=4012345"
 
-    def passes(self, seen: str, **more: Any) -> bool:
-        return bool(gate([listing(url=self.BOARD, **more)], CFG, {seen}, set())[0])
+    def test_one_that_was_reviewed_and_has_another_address_and_title_since_is_reviewed_again(self) -> None:
+        moved = listing(url=self.BOARD, title="Senior Frontend Engineer")
+        self.assertTrue(gate([moved], CFG, {self.PAGE, "acme|frontend engineer"}, set())[0])
 
-    def test_a_greenhouse_job_is_known_by_its_number_whatever_its_address(self) -> None:
-        for seen in (self.BOARD, self.PAGE, "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"):
-            with self.subTest(seen):
-                self.assertFalse(self.passes(seen))
-                self.assertTrue(self.passes(seen, edited=True))
+    def test_one_that_is_listed_twice_in_one_run_is_reviewed_once(self) -> None:
+        at_the_board = listing(url=self.BOARD, co="acme")
+        at_the_page = listing(url=self.PAGE, co="Acme Widgets Ltd", title="Frontend Engineer, Growth")
+        for jobs in ((at_the_board, at_the_page), (at_the_page, at_the_board)):
+            drops: list[dict[str, Any]] = []
+            with self.subTest(jobs[0]["url"]):
+                passed, dropped = gate([dict(j) for j in jobs], CFG, set(), set(), drops)
+                self.assertEqual([j["url"] for j in passed], [jobs[0]["url"]])
+                self.assertEqual((dropped, drops[0]["url"]), ({"listed twice": 1}, jobs[1]["url"]))
+        another = listing(url=f"{self.PAGE}6", co="Acme Widgets Ltd")
+        self.assertEqual(len(gate([dict(at_the_board), another], CFG, set(), set())[0]), 2)
 
-    def test_a_number_that_is_not_greenhouses_or_that_the_ai_declined_once_says_nothing(self) -> None:
-        for seen in (
-            f"declined: {self.PAGE}",
-            f"declined: {self.BOARD}",
+    def test_the_copy_with_no_doubt_about_its_place_is_the_one_kept(self) -> None:
+        unsure = listing(url=self.BOARD, co="acme", loc="Remote", text="Fully remote. We work US hours. React.")
+        sure = listing(url=self.PAGE, co="Acme Widgets Ltd")
+        with mock.patch.object(gate_module, "where_doubt", side_effect=lambda j, _: "US" if j["co"] == "acme" else ""):
+            self.assertEqual([j["url"] for j in gate([unsure, sure], CFG, set(), set())[0]], [self.PAGE])
+
+    def test_no_other_number_or_page_is_one_of_its_addresses(self) -> None:
+        for known in (
             "https://acme.example/jobs/4012345",
             "https://acme.example/jobs?token=4012345",
             "https://acme.example/boards.greenhouse.io/acme/jobs/4012345",
             f"{self.PAGE}0",
         ):
-            with self.subTest(seen):
-                self.assertTrue(self.passes(seen))
+            with self.subTest(known):
+                self.assertTrue(gate([listing(url=self.BOARD)], CFG, set(), with_numbers({known}))[0])
 
 
 class GateRules(unittest.TestCase):

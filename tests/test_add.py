@@ -708,14 +708,13 @@ class Duplicates(Added):
         with mock.patch.object(one_advert, "advert", REAL_ADVERT):
             r = self.add_advert(embed, text=f"Frontend Engineer\n{TEXT}", company="Acme Widgets Ltd")
         self.assertEqual(r.outcome, add.ADDED)
-        # The role is known by it, and so is what the AI has read, for when you have removed the role
-        for known, seen in ((publish.known_roles(self.cfg), set()), (set(), set(self.seen()))):
-            for url in lists:
-                with self.subTest(url, seen=bool(seen)):
-                    job = listing(co="acme", title="Frontend Engineer (UK)", url=url)
-                    self.assertEqual(gate.gate([job], self.cfg, seen, known), ([], {"already seen": 1}))
-                    another = listing(co="acme", title="Web Developer", url=f"{url}0")
-                    self.assertNotIn("already seen", gate.gate([another], self.cfg, seen, known)[1])
+        known = publish.known_roles(self.cfg)
+        for url in lists:
+            with self.subTest(url):
+                job = listing(co="acme", title="Frontend Engineer (UK)", url=url)
+                self.assertEqual(gate.gate([job], self.cfg, set(), known), ([], {"already seen": 1}))
+                another = listing(co="acme", title="Web Developer", url=f"{url}0")
+                self.assertNotIn("already seen", gate.gate([another], self.cfg, set(), known)[1])
         with self.assertLogs("rolecrawl.publish", "INFO"):
             self.assertIsNone(publish.publish(listing(co="acme", title="Web Engineer", url=lists[1]), self.cfg))
 

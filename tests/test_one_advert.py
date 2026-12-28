@@ -899,30 +899,49 @@ class APageThatHasMoved(unittest.TestCase):
         old = f"{CAREERS}?id=2"
         self.assertEqual(self.taken(old, f"{CAREERS}?id=1", old), ("Job 1", old))
 
-    def test_what_the_page_that_answered_says_counts_too(self) -> None:
-        moved = f"{self.THERE}?id=2"
-        for addresses, taken in (
-            (("?id=1", "?id=2"), ("Job 1", moved)),
-            ((None, "?id=1", "?id=2"), ("Job 2", moved)),
-            ((None, "?id=1", "?id=3"), ("Job 0", "https://acme.example/j/2")),
-            (("?id=1", "?id=3"), None),
-        ):
-            with self.subTest(addresses):
-                self.assertEqual(self.taken("https://acme.example/j/2", *addresses, there=moved), taken)
+    def test_a_page_that_your_link_leads_to_is_not_your_link(self) -> None:
+        jobs = "https://acme.example/jobs"
+        # The job is gone, and leads to the page of all the others
+        for gone in (f"{jobs}/frontend-engineer", f"{jobs}/4012345"):
+            with self.subTest(gone):
+                self.assertIsNone(self.taken(gone, "/careers", "/jobs/designer", there=self.THERE))
+        self.assertEqual(
+            self.taken(f"{jobs}/dev", "?id=7", "/jobs/dev", there=f"{CAREERS}?id=7"), ("Job 1", f"{jobs}/dev")
+        )
 
     def test_one_with_no_address_is_not_taken_for_another(self) -> None:
         self.assertEqual(self.taken(f"{CAREERS}?id=2", None, "?id=2"), ("Job 1", f"{self.THERE}?id=2"))
         self.assertEqual(self.taken(f"{CAREERS}?id=1", None, "?id=2"), ("Job 0", f"{CAREERS}?id=1"))
         self.assertIsNone(self.taken(CAREERS, None, "/careers"))
 
-    def test_the_number_in_your_link_goes_before_the_page_that_it_leads_to(self) -> None:
+    def test_the_number_in_your_link_is_looked_for_on_that_page(self) -> None:
         number = "https://acme.example/jobs/4012345"
         self.assertEqual(self.taken(number, "/careers", "/jobs/4012345-web", there=self.THERE), ("Job 1", number))
-        # A job that is gone often leads to the page of all the others
-        self.assertIsNone(self.taken(number, "/careers", "/jobs/4012346", there=self.THERE))
-        below = "https://acme.example/jobs/dev/apply"
-        dev = "https://acme.example/jobs/dev"
-        self.assertEqual(self.taken(below, "/careers", dev, there=self.THERE), ("Job 1", dev))
+
+    def test_a_page_above_your_link_on_another_host_is_not_its_job(self) -> None:
+        dev = "https://acme.example/careers/dev"
+        self.assertIsNone(
+            self.taken(dev, "/careers?id=2", "/jobs/designer", there="https://www.acme.example/careers/dev")
+        )
+        self.assertEqual(self.taken(f"{dev}/apply", "/careers", dev, there=self.THERE), ("Job 1", dev))
+
+    def test_one_with_no_address_is_not_taken_when_another_says_what_your_link_does(self) -> None:
+        for given in (f"{CAREERS}?id=2", f"{CAREERS}?id=2&utm_source=b"):
+            with self.subTest(given):
+                self.assertIsNone(self.taken(given, None, f"{CAREERS}?id=2#x"))
+                self.assertIsNone(self.taken(given, None, f"{CAREERS}?id=2&view=job", f"{CAREERS}?id=3&view=job"))
+                self.assertEqual(self.taken(given, None, f"{CAREERS}?id=3"), ("Job 0", given))
+
+    def test_the_number_in_your_link_goes_before_a_posting_with_no_address(self) -> None:
+        number = "https://acme.example/jobs/4012345"
+        for addresses, taken in (
+            ((None, "/jobs/4012345-web"), "Job 1"),
+            ((None, None, "/jobs/4012345-web"), "Job 2"),
+            ((None, "/jobs/4012346-web"), "Job 0"),
+            ((None, "/jobs/4012345-web", "/jobs/4012345-app"), "Job 0"),  # one that several have is no job's
+        ):
+            with self.subTest(addresses):
+                self.assertEqual(self.taken(number, *addresses, there=number), (taken, number))
 
 
 class ABrokenAddress(unittest.TestCase):

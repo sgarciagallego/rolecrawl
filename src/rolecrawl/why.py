@@ -396,8 +396,9 @@ class Days:
     def kept(self, day: str, j: Job) -> Job | None:
         """The advert that a run took in place of this one, which it left out as listed twice."""
         dropped = Counter(which(d) for d in read_drops(self.discards.get(day)))
+        number = job_boards.greenhouse_job(j["url"])
         for a in self.adverts(day):
-            if key(a) != key(j):
+            if key(a) != key(j) and not (number and job_boards.greenhouse_job(a["url"]) == number):
                 continue
             if not dropped[which(a)]:
                 return a
@@ -448,7 +449,7 @@ class Teller:
     def __init__(self, cfg: Config, days: Days) -> None:
         self.cfg, self.days, self.rules = cfg, days, gate.Rules(cfg)
         self.config = ui.short(settings_file.config_path())
-        self.seen = job_boards.with_numbers(saved_files.load_state("seen.json", []))
+        self.seen = set(saved_files.load_state("seen.json", []))
         self.prints = changes.load()
 
     def fate(self, s: Saved) -> Fate:
@@ -478,8 +479,6 @@ class Teller:
             return ""
         if set(links_of(s.job)) & self.seen:
             return "The AI has read it before, so a run passes over it until its text changes."
-        if job_boards.with_numbers(links_of(s.job)) & self.seen:
-            return "The AI has read this job at another link before, so a run passes over it."
         if key(s.job) in self.seen:
             return "The AI has read an advert of this company and title before, so a run passes over it."
         return ""

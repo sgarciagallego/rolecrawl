@@ -645,12 +645,15 @@ class WhatIsAskedFor(Fixture):
         self.assertNotIn("left it out", said)  # that was the other one
         self.assertIn("Nothing is known", self.nothing("https://jobs.example.com/vacancy?ref=1003"))
 
-    def test_a_greenhouse_job_that_the_ai_read_at_another_address_is_passed_over(self) -> None:
+    def test_a_greenhouse_job_that_the_ai_read_at_another_address_is_not_passed_over(self) -> None:
         self.seen = ["https://boards.greenhouse.io/embed/job_app?for=jura&token=4012345"]
         self.run_of(self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"))
-        said = self.why("Jura")
-        self.assertIn("The AI has read this job at another link before, so a run passes over it.", said)
-        self.assertNotIn("until its text changes", said)  # a run looks for changes by the link alone
+        self.assertNotIn("passes over it", self.why("Jura"))
+
+    def test_a_greenhouse_job_listed_twice_names_the_address_that_the_run_took(self) -> None:
+        board, page = "https://boards.greenhouse.io/jura/jobs/4012345", "https://jura.example/careers?gh_jid=4012345"
+        self.run_of(self.advert(url=board), self.advert(co="Jura Widgets Ltd", url=page))
+        self.assertIn(f"listed twice today, and the run took the other: {board}", self.why(page))
 
     def test_an_advert_with_a_line_separator_in_it_is_found(self) -> None:
         self.run_of(self.advert(title="Data Engineer"), self.advert(co="Kelp", title="Plumber"))
