@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import time
 import unittest
+from concurrent.futures import wait
 from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-from rolecrawl import cards, saved_files, watch
+from rolecrawl import cards, draft, files, names, saved_files, watch
 
-from .support import LINK, NEW, own_state_folder
+from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, own_state_folder
 
 
 class WhatIsKnownOfACard(unittest.TestCase):
@@ -153,3 +155,150 @@ class WhatIsKnownOfACard(unittest.TestCase):
             cards.rest_of(note.replace("mine", "applied").format("2026-12-23")),
             cards.rest_of(note.replace("mine", "applied").format("2026-12-24")),
         )
+
+    def test_a_damaged_file_is_started_again_and_no_other_error_takes_it_away(self) -> None:
+        cards.told("Acme", "Shortlisted", "")
+        path = saved_files.saved(cards.CARDS)
+        before = path.read_bytes()
+        with (
+            mock.patch.object(saved_files, "save_state", side_effect=ValueError("a value that JSON has no form for")),
+            self.assertRaises(ValueError),
+        ):
+            cards.told("Bolt", "Shortlisted", "")
+        self.assertEqual(path.read_bytes(), before)
+        for damage in ("{", '["a list"]'):
+            with self.subTest(damage):
+                files.write_text(path, damage)
+                cards.told("Bolt", "Shortlisted", "")
+                self.assertEqual([*saved_files.load_state(cards.CARDS, {})], ["Bolt"])
+
+
+class ATitleWithHalfAnEmoji(Board):
+    """A role with no link, whose job title you typed with half an emoji as an escape. It works like any other role."""
+
+    def there(self) -> tuple[Path, Path]:
+        """Two roles at Ready to apply with a draft: any other, and this one, known by its company and job title."""
+        return self.role("Ready to apply"), self.role("Ready to apply", "Zed, Chef", role=r'"\\ud800 Chef"', advert="")
+
+    def test_every_role_is_known_also_after_a_restart(self) -> None:
+        there = self.there()
+        self.wait(20)
+        cards._read.clear()
+        self.watcher = self.start()
+        for index in there:
+            known = cards.known(index.parent.name)
+            assert known is not None
+            self.assertEqual((known.status, known.link), ("Ready to apply", cards.advert_in(files.note_text(index))))
+        self.wait(20)
+        self.alert.assert_not_called()
+
+    def test_a_card_moved_back_has_its_draft_put_in_the_bin(self) -> None:
+        def as_obsidian_does(note: str) -> str:  # it leaves the quotes round a text that needs an escape
+            return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
+
+        for index in self.there():
+            self.moved_back(index, "Shortlisted", as_obsidian_does)
+            self.assertEqual(self.documents(index), [])
+            self.assertEqual(self.in_bin(index.parent.name), {"CV and cover letter": DRAFTED})
+        self.alert.assert_not_called()
+
+    def test_a_status_that_rolecrawl_sets_is_no_move_of_yours(self) -> None:
+        there = self.there()
+        self.wait(4)
+        for index in there:
+            self.assertTrue(draft.set_status(index, "Shortlisted", only_from="Ready to apply"))
+        self.wait(MINUTE + 10)
+        for index in there:
+            self.assertEqual(self.status(index), "Shortlisted")
+            self.assertEqual(self.documents(index), DRAFTED)
+        self.alert.assert_not_called()
+
+
+class AFolderWhoseNameIsNotUtf8(Board):
+    """No note can hold the name, so its card is left alone and the watcher says so. No other card is worse off."""
+
+    def setUp(self) -> None:
+        any_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "any"
+        any_folder.mkdir()
+        named_not_in_utf8(self, any_folder)  # skips each test where the system refuses the name
+        super().setUp()
+
+    def look(self) -> None:
+        self.clean = self.watcher.look()  # not for as long as a card is skipped
+        self.watcher.add_pool.submit(int).result()
+        wait(self.watcher.drafting.values())
+
+    def named(self, status: str, documents: bool = True) -> Path:
+        """A role with this name, and an advert of its own."""
+        index = self.role(status, "Zed, Chef", documents, advert="https://jobs.example.com/zed/1")
+        return named_not_in_utf8(self, index.parent) / index.name
+
+    def assert_skipped(self) -> None:
+        self.assertFalse(self.clean)
+        self.assertEqual({call.args[1] for call in self.alert.call_args_list}, {names.ALERT + names.SKIPPING})
+
+    def test_every_other_role_stays_known_after_a_restart_and_its_card_is_acted_on(self) -> None:
+        self.named("Ready to apply")
+        other = self.role("Ready to apply")
+        # One whose folder is away for now, with an answer of the AI's and the day of a move that wait for it
+        away = cards.Card("Applied", self.now, "", link="https://jobs.example.com/bolt/1", applied="2026-12-20")
+        cards.keep("Bolt, Engineer", away)
+        cards.answered("Bolt, Engineer", {"research": NEW})
+        for _ in range(2):
+            self.wait(20)
+            self.assert_skipped()
+            known = cards.known(other.parent.name)
+            assert known is not None
+            self.assertEqual(known.status, "Ready to apply")
+            self.assertEqual(cards.known("Bolt, Engineer"), away)
+            self.assertEqual(cards.again("Bolt, Engineer"), (False, {"research": NEW}))
+            cards._read.clear()
+            self.watcher = self.start()
+        self.moved_back(other, "Shortlisted")
+        self.assertEqual(self.documents(other), [])
+        self.assertEqual(self.in_bin(other.parent.name), {"CV and cover letter": DRAFTED})
+
+    def test_its_own_card_is_skipped_wherever_you_move_it(self) -> None:
+        def files_of(index: Path) -> dict[str, bytes]:
+            return {p.name: p.read_bytes() for p in index.parent.iterdir()}
+
+        for was, to in (
+            ("Ready to apply", "Shortlisted"),
+            ("Ready to apply", "To add"),
+            ("Ready to apply", "Not applying"),
+            ("Shortlisted", "To add"),
+            ("Shortlisted", "To draft"),
+            ("Shortlisted", "Not applying"),
+        ):
+            with self.subTest(f"{was} to {to}"):
+                index = self.named(was, documents=was == "Ready to apply")
+                self.wait(6)
+                self.drag(index, to)
+                before = files_of(index)
+                self.wait(MINUTE + 10)
+                self.assert_skipped()
+                self.assertEqual(files_of(index), before)
+                self.assertEqual(self.in_bin(index.parent.name), {})
+                shutil.rmtree(index.parent)
+        self.claude.assert_not_called()
+
+    def test_a_folder_that_you_rename_to_such_a_name_is_skipped_until_it_has_another(self) -> None:
+        index = self.role("Ready to apply")
+        self.wait(6)
+        self.alert.assert_not_called()
+        index = named_not_in_utf8(self, index.parent) / index.name
+        self.wait(6)
+        self.assert_skipped()
+        index = index.parent.rename(index.parent.with_name("Café, Chef")) / index.name
+        self.moved_back(index, "Shortlisted")
+        self.assertTrue(self.clean)
+        self.assertEqual(self.in_bin("Café, Chef"), {"CV and cover letter": DRAFTED})
+
+    def test_no_status_is_set_there(self) -> None:
+        cards.told("Bolt, Engineer", "Shortlisted", "")
+        index = self.named("Shortlisted")
+        before = index.read_bytes()
+        with self.assertRaises(UnicodeEncodeError):
+            draft.set_status(index, "Drafting", only_from="Shortlisted")
+        self.assertEqual(index.read_bytes(), before)
+        self.assertIsNotNone(cards.known("Bolt, Engineer"))

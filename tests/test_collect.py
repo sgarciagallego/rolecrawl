@@ -463,7 +463,7 @@ class OddAdverts(unittest.TestCase):
         html = ld_json(
             {"title": "A", "url": "https://careers.acme.example/1"},
             {"title": "B", "url": ["https://careers.acme.example/2"]},
-            {"title": "C", "url": "https://careers.acme.example/3", "jobLocation": 7},
+            {"title": ["C"], "url": "https://careers.acme.example/3"},
         )
         jobs, _, said = self.collected("careers", {page: html}, slug=page)
         self.assertEqual([j["title"] for j in jobs], ["A"])
