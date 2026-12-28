@@ -184,3 +184,12 @@ class AFolderThatIsLeftAlone(Board):
         new = odd.parent.rename(odd.parent.with_name("Café, Chef")) / odd.name
         self.assertEqual(roles.index_notes(self.cfg), [self.good, new])
         self.assertEqual(roles.left_alone(self.cfg), [])
+
+    def test_the_watcher_looks_as_well_as_ever_and_its_looks_do_not_vouch_for_that_card(self) -> None:
+        # It can go to Applied and back while it is left alone, so the next watcher keeps its draft (last_look)
+        odd = self.beside_a_good_one("Ready to apply")
+        self.assertTrue(self.watcher.look())
+        self.assertFalse(self.watcher.read_all)
+        odd.parent.rename(odd.parent.with_name("Café, Chef"))
+        self.assertTrue(self.watcher.look())
+        self.assertTrue(self.watcher.read_all)

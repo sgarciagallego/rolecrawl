@@ -448,6 +448,11 @@ class Watcher:
         self.show()
         return clean
 
+    @property
+    def read_all(self) -> bool:
+        """Whether the last look read every card. The next watcher keeps the draft of one that may have moved unseen."""
+        return not (self.for_init or self.skipped or self.left_alone)
+
     def tell_left_alone(self) -> None:
         """One alert for each role that is left alone, as its folder needs another name. It counts for no card unread."""
         there = roles.left_alone(self.cfg)
@@ -2182,7 +2187,7 @@ def beat(runs: bool, looked: float = 0.0) -> None:
     """Record that the watcher is alive, for a container's health check, and whether it starts the runs (`runs`).
 
     schedule.watcher_runs reads the second line, for schedule --show. `looked` is when every card was last read, for
-    the next watcher (last_look): 0 when some were not. A role that is left alone does not count as one of those.
+    the next watcher (last_look): 0 when some were not, a role that is left alone included.
     """
     now = datetime.now().isoformat(timespec="seconds")
     line = f"looked={datetime.fromtimestamp(looked).astimezone().isoformat()}\n" if looked else ""
@@ -2310,9 +2315,8 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             return
         # Alive means the board is being read: a watcher that fails every look must show as unhealthy.
         if clean and time.time() - last_beat > 30:
-            read_all = not watcher.for_init and not watcher.skipped
             try:
-                beat(runs, looked=time.time() if read_all else 0.0)
+                beat(runs, looked=time.time() if watcher.read_all else 0.0)
                 last_beat, beat_refused = time.time(), False
             except OSError as e:  # a full disk above all: the cards are still acted on, and the next look tries again
                 if not beat_refused:
