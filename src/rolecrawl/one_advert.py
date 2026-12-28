@@ -178,12 +178,18 @@ def before_apply(url: str) -> str:
 
 
 def _is_applied_for(url: str, its: str) -> bool:
-    """Whether an "/apply" page is of the posting at `its`: the same address before that, with nothing that differs after."""
+    """Whether an "/apply" page is of the posting at `its`: the same address before that, with nothing that differs after.
+
+    A site can number its jobs under one of CAME_FROM, so a number there has to be in both.
+    """
     job, theirs = before_apply(url), dict(_said_after(its))
     if job == url.strip() or _page(job) != _page(its):
         return False
-    same = all(theirs.get(name, value) == value for name, value in _said_after(url))
-    return same and _told(url).items() <= _told(its).items()
+    for name, value in _said_after(url):
+        may_lack = name.lower().startswith("utm_") or not re.search(r"\d", value)
+        if theirs.get(name, value if may_lack else None) != value:
+            return False
+    return _told(url).items() <= _told(its).items()
 
 
 def _told(url: str) -> dict[str, str]:
@@ -220,8 +226,7 @@ def _same_number(url: str, its: str) -> bool | None:
     """Whether a posting's own id is in your link. None when it is, and something else in the two addresses differs.
 
     An id can be a day's or the company's as well as the job's. So the folders before it have to be the same, only one
-    can have words beside it, nothing can follow it in the path, and the posting has to say all that your link does after
-    the path. "/jobs/4012345" and "/jobs/4012345-web" are one job by this. "/jobs/dev-20261228" and
+    can have words beside it, nothing can follow it in the path, and both have to say the same after the path. "/jobs/4012345" and "/jobs/4012345-web" are one job by this. "/jobs/dev-20261228" and
     "/jobs/chef-20261228" are in doubt.
     """
     job = before_apply(url)
@@ -243,8 +248,8 @@ def _same_number(url: str, its: str) -> bool | None:
         folders, words, after = yours
         if folders != theirs[0] or after or (words and theirs[1] and words != theirs[1]):
             return None
-    said = {(name, value) for name, value in _told(url).items() if value.lower() not in ids}
-    return said <= _told(its).items() or None
+    said = [{(name, value) for name, value in _told(one).items() if value.lower() not in ids} for one in (job, its)]
+    return said[0] == said[1] or None
 
 
 def _told_apart(url: str, there: list[list[Job]], silent: set[int]) -> list[list[Job]]:
@@ -292,8 +297,7 @@ def _beside_unnamed(url: str, there: list[list[Job]], named: list[list[Job]], si
     exact = [copies for copies, sure in holding if sure and copies in there]
     if len(exact) == 1:
         return exact
-    elsewhere = all(copies not in there for copies, _ in holding)
-    if elsewhere and (len(holding) == 1 or any(sure for _, sure in holding)):
+    if len(holding) == 1 or any(sure for _, sure in holding):
         return [copies for copies, sure in holding if sure and len(holding) == 1]
     yours = _own_ids(url)
     others = [c[0] for c in named if yours and (ids := _own_ids(c[0]["url"])) and not ids & yours]
@@ -316,8 +320,8 @@ def pick(url: str, jobs: list[Job], slug: str = "", unnamed: list[Job] | None = 
     named = [(copies, at) for copies, at in each if any(id(j) not in silent for j in copies)]
     want = _page(url)
     there = [copies for copies, at in each if at == want]
-    applied = [copies for copies, at in named if at != want and _is_applied_for(url, copies[0]["url"])]
-    if len(applied) == 1:
+    applied = [copies for copies, _ in named if _is_applied_for(url, copies[0]["url"])]
+    if len(applied) == 1 and all(at != want for _, at in named):
         same = applied
     elif len(named) < len(each):
         same = _beside_unnamed(url, there, [copies for copies, _ in named], silent)

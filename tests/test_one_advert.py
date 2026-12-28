@@ -980,10 +980,14 @@ class APageThatHasMoved(unittest.TestCase):
             (f"{CAREERS}/apply/dev", "/careers"),  # there it is a folder
             (f"{CAREERS}/apply?id=7", "/careers?id=9"),
             (f"{CAREERS}/apply?id=7", "/careers"),
+            (f"{CAREERS}/apply?ref=1003", "/careers"),
         ):
             with self.subTest(link, other=other):
                 self.assertEqual(self.taken(link, None, other, there=link), ("Job 0", link))
         self.assertEqual((self.taken(f"{CAREERS}/apply?id=7", None, "/careers?id=7") or ("",))[0], "Job 1")
+        self.assertEqual((self.taken(f"{CAREERS}/apply?ref=a", None, "/careers") or ("",))[0], "Job 1")
+        at_yours = self.taken(f"{CAREERS}/apply?utm_source=2", "/careers/apply", "/careers", there=f"{CAREERS}/apply")
+        self.assertEqual((at_yours or ("",))[0], "Job 0")
         dated = "https://acme.example/jobs/designer-20261228"
         found = self.taken(f"{dated}/apply", "/jobs", "/jobs/dev-20261228", dated.replace("//", "//www."))
         self.assertEqual((found or ("",))[0], "Job 2")
@@ -999,6 +1003,16 @@ class APageThatHasMoved(unittest.TestCase):
             with self.subTest(given, other=other):
                 link = f"https://acme.example/{given}"
                 self.assertIn((self.taken(link, None, other, there=link) or ("none",))[0], ("none", "Job 0"))
+
+    def test_with_a_doubt_at_your_own_page_none_is_taken(self) -> None:
+        for given, other in (
+            ("jobs/4012345?step=1", "/jobs/4012345?step=2"),
+            ("acme-123456?id=2", "/acme-123456?id=5"),
+            ("acme-123456", "/acme-123456?id=5"),
+        ):
+            with self.subTest(given):
+                link = f"https://acme.example/{given}"
+                self.assertIsNone(self.taken(link, None, other, there=link))
 
     def test_a_number_that_the_whole_company_has_never_finds_another_job(self) -> None:
         gone = "https://acme.example/acme-123456/jobs/7654321"
