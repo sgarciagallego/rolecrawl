@@ -16,10 +16,11 @@ For contributors: how cards and role notes work, and what the watcher does when 
    - **When a Workable job board lacks the advert,** the page at your link may show another job. So `JobPosting` markup there counts only when its own address holds the code in your link.
    - **On any other page,** a single `JobPosting` is taken as it is. Among several, it is the one whose address matches your link.
    - **On a careers page that shows a Greenhouse advert** (its link holds `gh_jid`), the Greenhouse job board is tried first. That works only when the page names the job board.
-2. **Check the tracker.** A role already in `Roles/` or `Archive/` is reported as `already tracked`, and nothing is written. It is matched by its link, the link you typed, or its company and title. A role folder that already has the new role's name counts as tracked too. An advert a run reviewed and left out is added again.
+2. **Check the tracker.** A role already in `Roles/` or `Archive/` is reported as `already tracked`, and nothing is written. It is matched by its link, the link you typed, or its company and title. An advert a run reviewed and left out is added again.
    - The link is the surest match. A job board often gives only a short ID for the company, while the note has the name the AI read in the advert. So the two names can differ for one role.
    - A role can still appear twice when its advert is at two links and the names differ too. One case is a job board and an advert that never give the employer's name, when another site does.
    - When you pasted text without giving the employer's name, the advert is known by its link's host. So a different employer's advert from that site, with the same title, is refused as already tracked. rolecrawl says so. Give the employer's name, with `--company` or as the card's title, and add it again.
+   - A folder with the new role's name counts as tracked too, once it has an `Index`. One with notes and no `Index` keeps each of them as it is, and gets only the notes it lacks. Its card starts where a new one does, and the log says so.
    - One link can hold several adverts, as a careers page does. So when you pasted text, it is compared with the `Ad` note of the role that has your link. When the words differ, rolecrawl says so and adds nothing. It cannot tell whether yours is another advert, or the same one with other words round it. For another advert, give its own link.
 3. **Your rules,** without dropping anything. Every rule it breaks is kept for the note, and calibration counts the first. When a job is listed once for each place, each entry is judged alone, as in a run. The role breaks a rule only when every entry does. The reason then comes from the first entry whose place passes, or from the first of all when none does. When the advert gives no location, the rules that read the location are skipped, where a run would drop it. The rule for an advert restricted elsewhere still applies, as it reads the text.
 4. **The AI's review, the pay and light research,** as for any role. The pay is looked for even when a run would leave the role out. The company's other adverts help only when rolecrawl read its whole job board in step 1. If the research fails, or the AI goes out of reach during it, the role is added without it.
@@ -287,7 +288,7 @@ The watcher leaves `applied` empty when it cannot know the day. That is so in th
 - The card was in Applied when the watcher first read it, or moved on within a minute.
 - It came to Applied from Interviewing, Offer or Rejected, or went straight to one of those.
 - It had been in one of those four columns for a minute or more before, and left with no date.
-- The role came back from `Archive/`, and may have been applied for before.
+- The role came back from `Archive/`, or was added again after its `Index` was lost, and may have been applied for before.
 - The move came late, by a sync tool or with the watcher off, with other changes or beside a date that a person gave.
 - The sync tool brought an older copy, the disk was full, or the clock was hours ahead.
 - There is a comment beside it, as in `applied: # ask Sam`.
