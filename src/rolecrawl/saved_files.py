@@ -114,7 +114,8 @@ def save_state(name: str, value: Any, private: bool = False) -> None:
     A file that a run, the watcher and an add all change (SHARED_STATE) goes through update_state instead.
     `private`: only you can read it.
     """
-    files.write_whole(saved(name), json.dumps(value, ensure_ascii=False, indent=1), private)
+    # What utf8_safe() puts in is an escape in JSON too, so load_state reads back the text as it was
+    files.write_whole(saved(name), files.utf8_safe(json.dumps(value, ensure_ascii=False, indent=1)), private)
 
 
 def read_reviews(path: Path) -> list[listings.Job]:

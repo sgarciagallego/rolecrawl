@@ -9,9 +9,9 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-from rolecrawl import cards, saved_files, watch
+from rolecrawl import cards, draft, files, saved_files, watch
 
-from .support import LINK, NEW, own_state_folder
+from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, own_state_folder
 
 
 class WhatIsKnownOfACard(unittest.TestCase):
@@ -153,3 +153,85 @@ class WhatIsKnownOfACard(unittest.TestCase):
             cards.rest_of(note.replace("mine", "applied").format("2026-12-23")),
             cards.rest_of(note.replace("mine", "applied").format("2026-12-24")),
         )
+
+    def test_a_damaged_file_is_started_again_and_no_other_error_takes_it_away(self) -> None:
+        cards.told("Acme", "Shortlisted", "")
+        path = saved_files.saved(cards.CARDS)
+        before = path.read_bytes()
+        with (
+            mock.patch.object(saved_files, "save_state", side_effect=ValueError("a value that JSON has no form for")),
+            self.assertRaises(ValueError),
+        ):
+            cards.told("Bolt", "Shortlisted", "")
+        self.assertEqual(path.read_bytes(), before)
+        for damage in ("{", '["a list"]'):
+            with self.subTest(damage):
+                files.write_text(path, damage)
+                cards.told("Bolt", "Shortlisted", "")
+                self.assertEqual([*saved_files.load_state(cards.CARDS, {})], ["Bolt"])
+
+
+class ARoleThatUtf8CannotWrite(Board):
+    """A role whose folder has a name that is not UTF-8, or whose job title has half an emoji, typed as an escape."""
+
+    KINDS = ("title", "folder")
+
+    def beside_a_good_one(self, kind: str) -> tuple[Path, Path]:
+        """Two roles at Ready to apply with a draft: a good one, and one of this kind."""
+        good = self.role("Ready to apply", f"Acme, {kind}")
+        if kind == "title":  # with no link, the company and the job title say which advert it is about
+            return good, self.role("Ready to apply", "Zed, Chef", role=r'"\\ud800 Chef"', advert="")
+        index = self.role("Ready to apply", "Cafe, Chef")
+        return good, named_not_in_utf8(self, index.parent) / index.name
+
+    def test_what_is_known_of_every_role_stays_also_after_a_restart(self) -> None:
+        for kind in self.KINDS:
+            with self.subTest(kind):
+                there = self.beside_a_good_one(kind)
+                # One whose folder is away for now, with an answer of the AI's and the day of a move that wait for it
+                away = cards.Card("Applied", self.now, "", link="https://jobs.example.com/bolt/1", applied="2026-12-20")
+                cards.keep("Bolt, Engineer", away)
+                cards.answered("Bolt, Engineer", {"research": NEW})
+                self.wait(20)
+                cards._read.clear()
+                self.assertEqual(cards.known("Bolt, Engineer"), away)
+                self.assertEqual(cards.again("Bolt, Engineer"), (False, {"research": NEW}))
+                for index in there:
+                    known = cards.known(index.parent.name)
+                    assert known is not None
+                    self.assertEqual(known.status, "Ready to apply")
+                    self.assertEqual(known.link, cards.advert_in(files.note_text(index)))
+        self.alert.assert_not_called()
+
+    def test_a_card_moved_back_has_its_draft_put_in_the_bin(self) -> None:
+        def as_obsidian_does(note: str) -> str:  # it leaves the quotes round a text that needs an escape
+            return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
+
+        for kind in self.KINDS:
+            with self.subTest(kind):
+                for index in self.beside_a_good_one(kind):
+                    self.moved_back(index, "Shortlisted", as_obsidian_does)
+                    self.assertEqual(self.documents(index), [])
+                    self.assertEqual(self.in_bin(index.parent.name), {"CV and cover letter": DRAFTED})
+        self.alert.assert_not_called()
+
+    def test_the_ai_is_not_paid_for_what_no_note_can_hold(self) -> None:
+        _, index = self.beside_a_good_one("folder")
+        with self.assertRaises(UnicodeEncodeError):  # which a draft asks before anything is paid for
+            draft.stop_if_stuck(self.cfg, index.parent, "Acme", printed=False)
+        self.moved_back(index, "To add")
+        self.claude.assert_not_called()
+        self.assertEqual(self.status(index), "Shortlisted")
+
+    def test_a_status_that_rolecrawl_sets_is_no_move_of_yours(self) -> None:
+        for kind in self.KINDS:
+            with self.subTest(kind):
+                there = self.beside_a_good_one(kind)
+                self.wait(4)
+                for index in there:
+                    self.assertTrue(draft.set_status(index, "Shortlisted", only_from="Ready to apply"))
+                self.wait(MINUTE + 10)
+                for index in there:
+                    self.assertEqual(self.status(index), "Shortlisted")
+                    self.assertEqual(self.documents(index), DRAFTED)
+        self.alert.assert_not_called()

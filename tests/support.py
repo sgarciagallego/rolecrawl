@@ -133,6 +133,14 @@ def github_windows_runner_only(why: str) -> Callable[[Any], Any]:
     )
 
 
+def named_not_in_utf8(test: unittest.TestCase, folder: Path) -> Path:
+    """A folder under the new name Caf\\xe9, Chef, which is Latin-1. Skips the test where the system refuses that name."""
+    try:
+        return folder.rename(folder.with_name(os.fsdecode(b"Caf\xe9, Chef")))
+    except (OSError, UnicodeError) as e:  # macOS and Windows, and a Linux file system that is set to
+        test.skipTest(f"this system takes no name that is not UTF-8: {e}")
+
+
 def browser_or_skip(test: unittest.TestCase) -> str:
     """The browser that prints on this machine, or skip the test, saying why it cannot print here."""
     try:

@@ -658,7 +658,7 @@ def _save(change: Callable[[dict[str, dict[str, Any]]], dict[str, dict[str, Any]
             before = _table()
             try:
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
-            except ValueError:  # damaged: started again, so nothing is known of any card
+            except saved_files.DamagedError:  # started again, so nothing is known of any card
                 saved_files.saved(CARDS).unlink(missing_ok=True)
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
     except (OSError, saved_files.StateBusyError) as e:
