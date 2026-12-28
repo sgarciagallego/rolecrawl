@@ -344,6 +344,10 @@ class BothWays(OnPages):
                 start = ["CV\n", "\n\n", " \u2193 \n"]
                 self.assertIn(said, self.page(*start, f"{typed}\n").replace("\n", " "))
                 self.assertIn(said, self.page(*start, Pasted(f"{typed}, Galway,"), f"{typed}\n").replace("\n", " "))
+        for pasted, typed in (("Corkk;  Dubln, Galway,", "Corkk; Dubln"), ("Corkk, Galway,", "Sligo; Corkk")):
+            with self.subTest(pasted):
+                page = self.page(*start, Pasted(pasted), f"{typed}\n").replace("\n", " ")
+                self.assertIn("\u201cCorkk\u201d is not on the map of Ireland.", page)
         self.assertIn("Only the town goes here.", self.page(*start, "Corkk; within 10 miles\n\n"))
         self.type(*start, "Corkk; Dubln\n\n", "\n" * 7)
         self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Corkk", "Dubln"]))

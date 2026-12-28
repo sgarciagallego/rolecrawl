@@ -510,8 +510,7 @@ class Tick(Page):
             except ValueError as e:
                 left_out.append(typed)
                 if isinstance(e, DoubtError) and key == "," and self.as_one:  # "MA" still says where "Smallville" is
-                    off = [typed, *(name for name in e.names if name not in self.so_far.names)]
-                    self.so_far.left_off |= set(map(alike, off))
+                    self.so_far.left_off |= {alike(name) for name in e.names if name not in self.so_far.names}
                     self.so_far.goes_on(typed, e.names)
                 else:
                     self.end_row()
@@ -543,22 +542,24 @@ class Tick(Page):
             self.typed.clear()
             self.end_row()
             return
-        if alike(text) in self.so_far.left_off:  # typed again, to see why
-            self.end_row()
+        doubt = ""
         try:
             names = self.named(self.so_far.whole(text), self.so_far.names)
         except DoubtError as e:
-            if text != self.doubted:
-                self.doubted = text
-                why = str(e).replace("{key}", "the comma" if key == "," else key.title())
-                raise DoubtError(why, e.names) from None
-            names = e.names
+            names, doubt = e.names, str(e)
         except ValueError:
             if not self.so_far.typed:
                 raise
             self.end_row()  # it says nothing of what is before it, so it is read by itself
             self.add(key)
             return
+        if any(alike(name) in self.so_far.left_off for name in names[len(self.so_far.names) :]):
+            self.end_row()  # what a paste left out is typed again, to see why
+            self.add(key)
+            return
+        if doubt and text != self.doubted:
+            self.doubted = text
+            raise DoubtError(doubt.replace("{key}", "the comma" if key == "," else key.title()), names)
         meant = {alike(name): name for name in names if alike(name) not in self.so_far.left_off}
         self.take_back([same for same in self.so_far.ticked if same not in meant])  # "Bangor, Wales" is another Bangor
         for same, name in meant.items():
