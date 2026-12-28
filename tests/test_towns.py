@@ -280,6 +280,15 @@ class WhatReadersFound(unittest.TestCase):
             ("Canada", "Vancouver", "30 km", "Burnaby, Victoria, BC", ""),
             ("United States", "Worcester, MA", "50 miles", "Boston, New York, NY", ""),
             ("United States", "Honolulu", "30 miles", "Aiea, HI", ""),
+            ("United Kingdom", "St Albans", "25 miles", "London, New York, USA", ""),
+            ("United States", "Oakland, CA", "15 miles", "San Francisco, New York, United States", ""),
+            ("United States", "Newark, NJ", "20 miles", "New York, Orange County, CA", ""),
+            ("United States", "Indianapolis", "30 miles", "Lebanon IN USA", ""),
+            ("United States", "Indianapolis", "30 miles", "Lebanon IN USA", "United States"),
+            ("United States", "Arlington, VA", "10 miles", "Washington, D.C.", ""),
+            ("United States", "Arlington, VA", "10 miles", "Washington D.C., United States", ""),
+            ("Switzerland", "Basel", "10 km", "Reinach, Basel-Landschaft, Switzerland", ""),
+            ("United Kingdom", "Durham", "20 miles", "Newcastle, County Durham", ""),
             ("United States", "Honolulu", "30 miles", "Ewa Beach, HI", ""),
         ):
             with self.subTest(near=middle, loc=loc, based=based):
@@ -298,6 +307,12 @@ class WhatReadersFound(unittest.TestCase):
             ("United States", "Omaha", "20 miles", "Bellevue, Washington, United States", ""),
             ("United States", "Atlanta", "40 miles", "Dallas, TX Hybrid", ""),
             ("United Kingdom", "Bangor, Wales", "10 miles", "Bangor, Northern Ireland", ""),
+            ("United Kingdom", "Durham", "20 miles", "Newcastle, County Down, Northern Ireland", ""),
+            ("United Kingdom", "Durham", "20 miles", "Newcastle, Co. Down, Northern Ireland", ""),
+            ("United Kingdom", "Manchester", "10 miles", "Manchester, New York, USA", ""),
+            ("United States", "Peoria, IL", "15 miles", "Washington, D.C.", ""),
+            ("United States", "Baltimore", "20 miles", "Washington, District of Columbia, United States", ""),
+            ("Switzerland", "Basel", "10 km", "Reinach, Aargau, Switzerland", ""),
             ("Netherlands", "Amsterdam", "25 km", "Haarlem, NY", ""),
             ("United States", "Boston", "10 miles", "Boston, Lincolnshire, UK", "Boston, Lincolnshire, UK"),
             ("United States", "Buffalo", "25 miles", "Hamburg, Hamburg, Germany", "Hamburg, Hamburg, Germany"),
@@ -317,6 +332,7 @@ class WhatReadersFound(unittest.TestCase):
             ("Switzerland", "Buchs AG", 47.39),
             ("United States", "Downtown Seattle", 47.61),
             ("United States", "new york", 40.71),
+            ("United States", "Washington, D.C.", 38.90),
             ("United Kingdom", "Leeds city centre", 53.80),
             ("United Kingdom", "Bangor, Wales", 53.23),
             ("United Kingdom", "Bangor, North Wales", 53.23),
@@ -369,13 +385,17 @@ class WhatReadersFound(unittest.TestCase):
         self.assertIsNot(towns.reach(cfg), before)
 
     def test_many_places_from_a_stranger_take_no_time(self) -> None:
-        r = reach("United Kingdom", ["Peterborough"], "50 miles")
-        start = time.perf_counter()
-        r.named("Boston; " * 5_000, "Boston, " * 5_000)
-        r.named("Boston, " * 5_000, "Boston; " * 5_000)
-        for loc in ("Ely, " * 5_000, "Ely, Zz, " * 5_000, "Perth and Kinross, " * 5_000):
-            r.named(loc, loc)
-        self.assertLess(time.perf_counter() - start, 1)
+        uk = reach("United Kingdom", ["Peterborough"], "50 miles")
+        us = reach("United States", ["Newark, NJ"], "20 miles")
+        for r, loc, based in (
+            *((uk, "Boston; ", "Boston, "), (uk, "Boston, ", "Boston; "), (uk, "Ely, ", "Ely, ")),
+            *((uk, "Ely, Zz, ", "Ely, Zz, "), (uk, "Perth and Kinross, ", "Perth and Kinross, ")),
+            *((us, "New York, ", "New York, "), (us, "Newark, Essex County, ", ""), (us, "Newark ", "Newark ")),
+        ):
+            with self.subTest(loc, based=based):
+                start = time.perf_counter()
+                r.named(loc * 5_000, based * 5_000)
+                self.assertLess(time.perf_counter() - start, 1)  # under 0.1 on its own, and CI is slower
 
 
 class Middle(unittest.TestCase):

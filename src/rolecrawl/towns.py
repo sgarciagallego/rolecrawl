@@ -224,6 +224,22 @@ def area(text: str) -> frozenset[str]:
     return frozenset(places.area(text)[0]) if len(text) > 3 or text.isupper() else frozenset()
 
 
+@lru_cache(maxsize=4096)
+def is_whole(text: str) -> bool:
+    """Whether a name is a country's, and not that of a state or a region."""
+    return places.area(text)[1]
+
+
+@lru_cache(maxsize=4096)
+def is_in(town: str, state: str) -> bool:
+    """Whether a state has a town of this name, in any country with a map. A country's own name is no state."""
+    for country in area(state):
+        code, its = states(country).get(alike(state)), of(str(places.COUNTRIES.get(country, {}).get("code") or ""))
+        if code and its and any(t.state == code for t in its.named.get(alike(town), ())):
+            return True
+    return False
+
+
 class Reach:
     """The towns within a distance of others, and whether a location names one of them."""
 
@@ -345,8 +361,9 @@ class Reach:
 
         A state's code is one only where an address has it, as many are words too: "Boston OR Leeds", "ON SITE".
         """
-        if len(text) > 3 or WHOLE.fullmatch(text):
-            return bool(area(text)), False
+        if len(text) > 3 or WHOLE.fullmatch(text):  # Bern is a canton and a town, and says too little by itself
+            a_state = alike(text) in self.states and not (self.map and self.map.named.get(alike(text)))
+            return a_state or bool(area(text)), False  # "D.C." as well
         own = text.isupper() and alike(text) in self.states
         if not own and not area(text):
             return False, False
@@ -354,7 +371,7 @@ class Reach:
             return True, False
         likely = text not in WORDS_TOO or part[:start].rstrip().endswith(",")
         if COUNTRY_NEXT.match(part, end):
-            return likely, False
+            return True, not likely
         guess = own and text not in WORDS_TOO and part[:start].rstrip().endswith(",")
         return guess, guess
 
@@ -418,18 +435,20 @@ class Reach:
         The one after it counts, or else those before it: "US-MA-Boston". A job is lost by None, so only what is surely
         of the same address gives it. With `yours`, for a name in `commutable`, whatever contradicts the town does.
         """
-        after, end, sure = at + 1, min(len(said), at + 1 + LONGEST_ADDRESS), True
+        after, end, sure, county = at + 1, min(len(said), at + 1 + LONGEST_ADDRESS), True, False
         while after < end and not said[after].is_area:
             # The end of a longer name, "office", the town's own name again, or its county: "Brighton Beach, NY",
-            # "Hamburg, Hamburg", "Portland, Multnomah County, OR".
-            county = any(one.joined and alike(one.words) == "county" for one in said[after + 1 : after + 2])
-            same = said[after].joined or town in said[after].towns or county
+            # "Hamburg, Hamburg", "Portland, Multnomah County, OR", "Newcastle, County Down".
+            then = next((alike(one.words) for one in said[after + 1 : after + 2] if one.joined), "")
+            county = county or then == "county"
+            same = said[after].joined or town in said[after].towns or then == "county"
+            same = same or (bool(then) and alike(said[after].words) in ("county", "co"))
             if said[after].towns and not same and alike(said[after].words) not in WORDS:
                 break  # another town, so what stands after it says nothing of this one
             sure = sure and same  # a name on no list is its region, or a town abroad: "London, Dublin, Ireland"
             after += 1
         around = [said[after]] if after < len(said) and self.says_where(said, after, town) else []
-        if not around and all(one.is_area for one in said[:at]):
+        if not around and at <= LONGEST_ADDRESS and all(one.is_area for one in said[:at]):
             around = [one for i, one in enumerate(said[:at]) if self.says_where(said, i, town)]
         if all(self.holds(one.words, town) for one in around):
             return around
@@ -437,6 +456,11 @@ class Reach:
         # An employer in Edinburgh can put it in England. Such a state only tells towns of one name apart.
         a_slip = own and self.country not in places.STATE_CODES and len(said[at].towns) == 1
         if a_slip or (not yours and not (sure and not any(one.guess for one in around))):
+            return []
+        # "London, New York, USA" and "New York, Orange County, CA" are two places. "Bellevue, Washington, USA" is one, as
+        # there is a Bellevue in that state.
+        or_two = county or any(alike(one.words) in A_TOWN_TOO for one in around)
+        if or_two and not yours and not any(is_in(said[at].words, one.words) for one in around):
             return []
         # Regions of other countries have codes too: MD is Madrid's in "Getafe, MD, Spain", and NH Haarlem's.
         a_code = all(len(one.words) <= 3 and not WHOLE.fullmatch(one.words) for one in around)
@@ -456,7 +480,7 @@ class Reach:
         if not one.is_area or alike(one.words) not in A_TOWN_TOO:
             return one.is_area
         after = next((other for other in said[at + 1 : at + 2] if other.is_area), None)
-        if after and places.area(after.words)[1]:
+        if after and is_whole(after.words):
             return bool(area(after.words) & area(one.words)) or self.holds(one.words, town)
         state = self.states.get(alike(after.words)) if after else None
         its_own = bool(state) and any(t.state == state for t in one.towns)
@@ -498,5 +522,5 @@ def reach(cfg: dict[str, Any]) -> Reach | None:
 
 def forget() -> None:
     """Work everything out again, for a watcher whose places.toml has changed."""
-    area.cache_clear()
-    _reach.cache_clear()
+    for kept in (area, is_whole, is_in, _reach):
+        kept.cache_clear()
