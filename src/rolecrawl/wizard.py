@@ -15,7 +15,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import ai, answers, choose_ai, colours, files, places, questions, settings_file, systems, ui
+from . import ai, answers, choose_ai, colours, files, heron, places, questions, settings_file, systems, ui
 from .asking import BackError
 from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick
 from .questions import Setup, Step
@@ -23,6 +23,7 @@ from .screen import Screen
 from .typing_box import Paths, Words
 
 TITLE, INTRO = "Set up rolecrawl", "Job hunting made simple"
+ROOM = (heron.WIDE, heron.HIGH + 9)  # columns and rows for the heron, with the title and the first question under it
 SEARCH = "Search for jobs"  # what Enter does on the last page
 CVS = (".docx", ".pdf", ".odt", ".md", ".txt", ".html", ".htm", ".xhtml")  # what cv.read can read
 PICK_ONE = "Select at least one."
@@ -540,11 +541,12 @@ def finished(screen: Screen, s: Setup, q: Question) -> list[str]:
 def first(s: Setup) -> None:
     """The questions of a first setup. Every answer stays on the screen, so there is no page to check them on."""
     steps = questions.steps_of(s)
-    s.go_on()
+    begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
     # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
     s.answered = [label for label in s.answered if label != steps[-1].label]
     with Screen() as screen:
-        screen.leave([f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"])
+        title = [f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"]
+        screen.begin(title, heron.film(screen.look) if begins else [], ROOM)
         go_through(screen, s, of_steps(steps), SEARCH)
     s.have.setdefault("ai_provider", "claude-code")
     for title in s.have["job_titles"]:

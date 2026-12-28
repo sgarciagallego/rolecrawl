@@ -145,6 +145,7 @@ modules = [
     "figures",
     "files",
     "fonts",
+    "heron",
     "index_note",
     "listings",
     "log_lines",

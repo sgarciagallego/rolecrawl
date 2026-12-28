@@ -204,7 +204,31 @@ All three type into the same `Box`, in `typing_box.py`. It holds the text, and w
 - **Pasted text presses no key.** A line break in it ends an answer in a `Tick`, and is a space elsewhere. So a pasted list cannot answer the questions after it. A line that is refused is left out and named. A list of more than 200 pieces is refused whole, as it is the wrong clipboard.
 - **A page never keeps anyone waiting.** What `named` does is done again at every comma, so it looks up only the names that are new. The tests paste long lists, and allow 5 seconds. GitHub's computers can take ten times as long as yours.
 - **xterm older than version 354 can lose a line above the page** when its window is made narrower. It cuts its lines off instead of folding them, and does not say its name.
+- **A first setup opens with a heron that moves** ([decision 0091](decisions/0091-a-heron-at-the-start-of-setup.md)). The next part has its rules.
 - **Test a page with `Window` in `tests/window.py`.** It keeps the window as a real terminal would, and fails when a line is left behind or is too wide. `RandomKeys` in `tests/test_pages.py` presses keys at random. After a change to how a page is drawn, try more of them with `ROLECRAWL_SEEDS=0-200 python3 -m unittest tests.test_pages.RandomKeys`.
+
+<a id="the-heron-above-the-first-question"></a>
+
+### The heron above the first question
+
+It strikes at a fish, swallows it, and then stands as the mark does. `heron.py` turns its frames into lines, and `Screen.play` draws them while the first page waits for a key.
+
+- **Nobody waits for it.** The question is there from the start. The first key or paste shows the last picture at once, and still counts.
+- **A new size of the window stops it where it is.** tmux can then move a row out of a window that still had room for it. So nothing above the question is drawn again.
+- **It takes less than 3 seconds, once.** [Microsoft](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations) asks for a way to skip a longer one. A test adds up the frames.
+- **It is for a first setup with no answer yet,** in a window of at least 64 columns and 27 rows (`wizard.ROOM`). A lower one has no room for the first question under it.
+- **Whoever is asked line by line never gets it.** That is also what a screen reader gets.
+- **A terminal that draws `▀` two columns wide gets none.** Some people who read Chinese, Japanese or Korean set theirs so. `Screen.columns_of` asks the terminal.
+- **Its colours follow the rule for a page,** with one more: a shade halfway between the text and the background (`SHADE` in `colours.py`). It is too faint for words. Where it cannot be worked out, the terminal's own grey takes its place. With `NO_COLOR` everything has the colour of the text.
+- **Nothing else in the terminal moves.** Another picture there needs a decision of its own.
+
+Its frames are in `src/rolecrawl/data/heron.txt`. To change how it looks or moves, change a pose in `scripts/draw_heron.py`, then draw them again:
+
+```sh
+python3 scripts/draw_heron.py
+```
+
+Then look at it in a terminal with a dark theme and in one with a light theme. A test fails while the file is not what the script draws.
 
 <a id="running-setup-again"></a>
 

@@ -217,6 +217,15 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 | W3C, combobox pattern: what Tab, Enter, Esc and the arrows do in a box with a list | None found: HTML only | <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/> | 2026-12-28 |
 | GitHub, building a more accessible GitHub CLI | None found: HTML only | <https://github.blog/engineering/user-experience/building-a-more-accessible-github-cli/> | 2026-12-28 |
 | Microsoft, wizards | Not looked for: the ordinary page was read | <https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards> | 2026-12-28 |
+| Microsoft, animations and transitions | Not looked for: the ordinary page was read | <https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations> | 2026-12-28 |
+| GitHub, how the banner of Copilot CLI was made | None found: HTML only | <https://github.blog/engineering/from-pixels-to-characters-the-engineering-behind-github-copilot-clis-animated-ascii-banner/> | 2026-12-28 |
+| Copilot CLI, its README | <https://raw.githubusercontent.com/github/copilot-cli/main/README.md> | <https://github.com/github/copilot-cli> | 2026-12-28 |
+| Codex, the first screen | <https://raw.githubusercontent.com/openai/codex/main/codex-rs/tui/src/onboarding/welcome.rs> | <https://github.com/openai/codex> | 2026-12-28 |
+| Codex, how long its logo moves | <https://raw.githubusercontent.com/openai/codex/main/codex-rs/tui/src/empty_state_animation/sequence.rs> | <https://github.com/openai/codex> | 2026-12-28 |
+| Astro, the options of its setup | <https://raw.githubusercontent.com/withastro/astro/main/packages/create-astro/README.md> | <https://github.com/withastro/astro/tree/main/packages/create-astro> | 2026-12-28 |
+| Astro, the face that talks in its setup | <https://cdn.jsdelivr.net/npm/@astrojs/cli-kit@0.4.1/dist/messages/index.js> | <https://www.npmjs.com/package/@astrojs/cli-kit> | 2026-12-28 |
+| Gemini CLI, a request to hide its banner | Not looked for: the ordinary page was read | <https://github.com/google-gemini/gemini-cli/issues/2801> | 2026-12-28 |
+| Claude Code, a request to hide its banner | Not looked for: the ordinary page was read | <https://github.com/anthropics/claude-code/issues/39557> | 2026-12-28 |
 | Microsoft, user interface text | Not looked for: the ordinary page was read | <https://learn.microsoft.com/en-us/windows/win32/uxguide/text-ui> | 2026-12-28 |
 | Astro, its setup | <https://raw.githubusercontent.com/withastro/astro/main/packages/create-astro/src/index.ts> | <https://github.com/withastro/astro/tree/main/packages/create-astro> | 2026-12-28 |
 | Clack, prompts | <https://raw.githubusercontent.com/bombshell-dev/clack/main/packages/prompts/README.md> | <https://github.com/bombshell-dev/clack> | 2026-12-28 |

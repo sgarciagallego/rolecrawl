@@ -36,16 +36,19 @@ KEY = re.compile(
 )
 UNFINISHED = re.compile(r"\x1b(?:\[[\[?<>=]?[0-9;]*|O|\][^\x07\x1b]*\x1b?|P[^\x1b]*\x1b?)?")
 ANSWER = re.compile(
-    r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bP[^\x1b]*\x1b\\|\x1b\[\?[0-9;]*c"
+    r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bP[^\x1b]*\x1b\\|\x1b\[\?[0-9;]*c|\x1b\[\d+;\d+R"
 )  # what a terminal says when it is asked
 # What every page needs to know: the terminal's name (XTVERSION), then a question that every terminal answers. So one that
 # does not know the others is not waited for.
 NAME, LAST = "\033[>q", "\033[c"
 LAST_ANSWER = re.compile(r"\x1b\[\?[0-9;]*c")
+WHERE, IS_AT = "\033[6n", re.compile(r"\x1b\[\d+;(\d+)R")  # where the cursor is, and the column in what it answers
+BLOCK = "▀"  # what a film is drawn with
 CUTS = "\x1bP>|XTerm("  # xterm cuts its lines off when it is made narrower. Every other known one folds them anew
 LINE_BREAK = re.compile(r"\r\n|[\n\v\f\r\x85\u2028\u2029]")  # Word has two of its own
 PASTE, PASTED = "\x1b[200~", "\x1b[201~"  # what a terminal puts around pasted text, when it is asked to
 CODE = re.compile(r"\033\[[0-9;]*m")
+AT_ONCE, DONE = "\033[?2026h", "\033[?2026l"  # a terminal that knows these shows what is between them in one go
 ESC_ALONE = 0.05  # seconds: Esc is a key by itself when nothing follows it so soon
 REST = 0.5  # seconds for the rest of what has begun, which a slow connection can send in parts
 PASTING = 5  # seconds for more of a paste, before it is taken as it is: what came later would press Enter
@@ -77,6 +80,10 @@ class Screen:
         self.above = [""]  # the lines drawn last, down to the one the cursor is on, without their styles
         self.column = 0
         self.below = 0  # how many rows of them are under the cursor
+        self.typing = False  # whether the cursor shows
+        self.film: list[tuple[list[str], float]] = []  # the picture that shows, and those that are still to come
+        self.under: list[str] = []  # the lines between it and the block
+        self.filmed = (0, 0)  # the size of the window when it began
         self.drawn = 1  # how many columns the window had then
         self.folds = True  # whether a window made narrower folds the lines that are there
         self.waiting = ""  # what was typed and not taken yet
@@ -173,6 +180,7 @@ class Screen:
 
     def key(self) -> str:
         """The next key by its name, the character typed, or all that was pasted. "" for a key that means nothing here."""
+        self.play()
         while not self.waiting:
             ready, _, _ = select.select([self.terminal, self.woken], [], [])
             if self.woken in ready:
@@ -216,6 +224,7 @@ class Screen:
         self.drawn = self.size()[0]
         self.above, self.column = [CODE.sub("", line) for line in lines[: row + 1]], min(column, self.drawn - 1)
         self.below = self.rows(lines) - 1 - self.rows_above()
+        self.typing = at is not None
         if at:
             right = f"\033[{self.column}C" if self.column else ""
             out += up(self.below) + "\r" + right + "\033[?25h"
@@ -236,6 +245,58 @@ class Screen:
         """Draw the block for the last time, and start the next one an empty line below it."""
         self.draw([*lines, "", ""])
         self.above = [""]
+
+    def begin(self, lines: list[str], film: list[tuple[list[str], float]], room: tuple[int, int]) -> None:
+        """Leave these as the first lines. In a window of at least this many columns and rows, a film goes above them.
+
+        It moves on while the first page waits for a key.
+        """
+        self.filmed = self.size()
+        roomy = all(has >= needs for has, needs in zip(self.filmed, room, strict=True))
+        self.film = film if film and roomy and self.columns_of(BLOCK) == 1 else []
+        self.under = ["", *lines, ""]
+        self.leave([*self.film[0][0], "", *lines] if self.film else lines)
+
+    def columns_of(self, sign: str) -> int:
+        """How many columns this sign takes here. Some terminals are set to draw it as wide as a Chinese letter."""
+        found = IS_AT.search(self.ask(f"\r{sign}{WHERE}{LAST}"))
+        self.write("\r\033[K")
+        return int(found[1]) - 1 if found else 1
+
+    def play(self) -> None:
+        """Show the film to its end. A key takes it to its last picture at once, and still counts."""
+        until = time.monotonic()
+        while len(self.film) > 1:
+            until += self.film[0][1]
+            if self.waiting or self.comes(until - time.monotonic()):
+                del self.film[1:-1]
+            self.next_picture()
+        self.film = []
+
+    def comes(self, seconds: float) -> bool:
+        """Whether something comes in this time: a key, or a new size of the window. It is not taken yet."""
+        return bool(select.select([self.terminal, self.woken], [], [], max(seconds, 0))[0])
+
+    def moved(self) -> bool:
+        """Whether the window has had another size since the film began."""
+        return self.size() != self.filmed or bool(select.select([self.woken], [], [], 0)[0])
+
+    def next_picture(self) -> None:
+        """Draw the lines that differ, and return to where somebody types.
+
+        A new size of the window ends the film as it is. Some terminals, such as tmux, then move a row out of the window
+        that still had room, so nobody knows where the picture is.
+        """
+        (before, _), (now, _), *_ = self.film
+        del self.film[0]
+        if self.moved():
+            self.film = []
+            return
+        back = self.rows_above() + self.rows(self.under)
+        changed = "".join(("" if new == old else new) + "\r\n" for old, new in zip(before, now, strict=True))
+        right = f"\033[{self.column}C" if self.column else ""
+        cursor = "\033[?25h" if self.typing else ""
+        self.write(f"{AT_ONCE}\033[?25l{up(back + len(now))}\r{changed}\033[{back}B{right}{cursor}{DONE}")
 
     def take_back(self, lines: list[str]) -> None:
         """Take this block off the screen, and the one before it, which was left as these lines."""
