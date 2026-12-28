@@ -1034,6 +1034,11 @@ class NothingAround(unittest.TestCase):
         self.assertIn("'Leedz' is not on rolecrawl's map of your country", said)
         self.assertNotIn("'Leeds'", said)
 
+    def test_several_are_said_as_several(self) -> None:
+        (said,) = self.said(commutable=["Leedz", "Yorkk", "Leeds"])
+        self.assertIn("'Leedz' and 'Yorkk' are not on rolecrawl's map of your country", said)
+        self.assertIn("adds nothing around them. Check the spelling, or name the towns around them too", said)
+
     def test_a_town_that_shares_its_name_is_said_as_the_map_has_it(self) -> None:
         (said,) = self.said(commutable=["Newport, Shropshire"])
         self.assertIn("'Newport (Telford and Wrekin)'", said)

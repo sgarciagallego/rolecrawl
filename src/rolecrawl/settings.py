@@ -856,11 +856,12 @@ def nothing_around(c: dict[str, Any], quote: bool = True) -> list[str]:
         return []
     which = ui.joined([repr(name) for name in unknown]) if quote else "an entry"
     of = [f"{called!r}" for name in unknown for called in reach.like(name)][:4] if quote else []
-    what = f"commutable: {which} is not on rolecrawl's map of your country, so commute_distance adds nothing around it. Check "
-    how = (
-        f"the spelling, or write it as {ui.joined(of, 'or')}" if of else "the spelling, or name the towns around it too"
+    is_not, it = ("are not", "them") if quote and len(unknown) > 1 else ("is not", "it")
+    what = (
+        f"commutable: {which} {is_not} on rolecrawl's map of your country, so commute_distance adds nothing around {it}"
     )
-    return [what + how]
+    how = f"write it as {ui.joined(of, 'or')}" if of else f"name the towns around {it} too"
+    return [f"{what}. Check the spelling, or {how}"]
 
 
 # How a job board's field, or an entry of yours, names each kind in employment_types, once plain() has read it.

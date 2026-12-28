@@ -122,6 +122,8 @@ Keep every part, even one that you leave empty, and every line of a country or a
 
 To add a town, put it in the `places` of its country. A job there then passes without a doubt.
 
+There is no map of a country that you add, so `commute_distance` finds no towns there. Name each one in `commutable`.
+
 ### Add a tool
 
 Add it to `tools` in `data/tools.toml`, spelt as adverts spell it, so that the claim check looks for it in your CV and letters.
