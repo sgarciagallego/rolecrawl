@@ -20,7 +20,7 @@ from typing import Any
 from . import ai, files, llm, places, settings
 from .listings import Job
 from .saved_files import today
-from .settings import OLD_EMPLOYMENT
+from .settings import OLD_EMPLOYMENT, hours_taken
 from .settings_file import Config
 
 log = logging.getLogger(__name__)
@@ -104,16 +104,24 @@ def where_they_work(cfg: Config, country: str) -> str:
     return " or ".join(ways)
 
 
+# What the AI is told of one kind of hours. With "part-time only" it let a full-time role pass, and with "never
+# full-time" it left out each role whose benefits are those of a full-time job.
+HOURS = {
+    "full-time": "full-time only",
+    "part-time": "part-time only: a role stated as full-time does not fit, and one that states no hours does",
+}
+
+
 def employment_terms(cfg: Config) -> str:
-    """The employment you accept, from employment_types and your own words: "permanent or contract, full-time only"."""
-    kinds = [k for k in cfg["employment_types"] if k != "part-time"]
-    part_time = "part-time" in cfg["employment_types"]
+    """The employment you accept, from your settings and your own words: "permanent or contract, full-time only"."""
+    kinds, taken = [k for k in cfg["employment_types"] if k != "part-time"], hours_taken(cfg)
+    hours = "full-time or part-time" if len(taken) > 1 else HOURS[min(taken)]
     own: str = cfg["employment"].strip()
-    if own and cfg.get("employment_unset"):
-        return own  # written before employment_types, to say it all
-    if own in OLD_EMPLOYMENT and cfg["employment_types"] == ["permanent"]:
+    if own and cfg.get("employment_unset"):  # written before employment_types, to say it all but the hours
+        return f"{hours}; {own}" if cfg.get("hours") else own
+    if own in OLD_EMPLOYMENT and kinds == ["permanent"] and taken == {"full-time"}:
         return own  # what rolecrawl shipped before employment_types: it says the same
-    terms = f"{' or '.join(kinds)}, full-time {'or part-time' if part_time else 'only'}"
+    terms = f"{' or '.join(kinds)}, {hours}"
     return f"{terms}; {own}" if own else terms
 
 

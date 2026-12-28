@@ -23,6 +23,7 @@ Every setting is in one file, `config.toml`. Setup writes it from your answers, 
 - **For how to weigh your skills,** run `rolecrawl init --only skills`.
 - **For another AI,** run `rolecrawl init --only ai`.
 - **For anything else,** edit the file. A setting you never changed is there with a `#` in front: take that out, and change the value.
+- **For a setting that is not in the file,** as a later version brought it, write it on a line of its own.
 
 The watcher uses a change a few seconds after you save. A run or a draft that has started ends with the old settings, except for `monthly_budget` and `max_calls_per_day`, which count at once.
 
@@ -129,6 +130,7 @@ Leave your nationality out of `right_to_work`. While it is set, a draft warns yo
 | `salary_floor` | `0` (no floor) | The lowest yearly pay you would take. An advert that states less is dropped |
 | `fx_to_usd` | built in | Your own exchange rates, in US dollars for one unit: `{ GBP = 1.27 }` |
 | `employment_types` | `["permanent"]` | Any of `"permanent"`, `"fixed-term"`, `"contract"`, `"part-time"` and `"internship"` |
+| `hours` | empty | `"full-time"`, `"part-time"` or `"either"`. [What empty means](#kinds-of-employment) |
 | `employment` | empty | Anything else about your terms, in words for the AI, such as "at least 30 hours a week" |
 | `locations_ok` | from `country` | The only places that count as in reach. [Read this first](#your-own-list-of-places) |
 | `locations_blocked` | from `country` | Places that rule an advert out when it names no other |
@@ -154,7 +156,9 @@ A figure that names no year is read as yearly pay only when it is worth 15,000 t
 An advert is dropped when it plainly names a kind and none of yours. One that names none is kept, and the AI decides.
 
 - **`"contract"`** covers freelance work, and **`"fixed-term"`** covers temporary work. With `"contract"` alone, a fixed-term job is kept for the AI to judge.
-- **`"part-time"`** says only the hours, so name a kind of contract beside it.
+- **`hours`** says how much you would work. While it is empty, that is full-time, or either when `employment_types` has `"part-time"`.
+- **`hours = "part-time"`** drops an advert that its job board calls full-time, unless it also names part-time, a job share or reduced hours.
+- **`"part-time"` in `employment_types`** needs a kind of contract beside it. Leave it out once you have set `hours`.
 
 [Contract, part-time or internship work](what-it-looks-for.md#contract-part-time-or-internship-work) has the steps.
 
@@ -186,7 +190,7 @@ With no list of yours, a town that rolecrawl does not know is kept, and the AI i
 - **`core_titles`** keeps a "Frontend Platform Engineer" when `title_exclude` has "platform".
 - **To take or refuse contract work or internships,** use `employment_types`, not `title_exclude`.
 
-When an entry goes against `employment_types`, such as `contract*` in `title_exclude`, it still drops adverts. Each command then names the setting, and `rolecrawl init` offers to take the entry out. It also names words in `employment` that disagree with your list.
+When an entry goes against `employment_types` or `hours`, such as `contract*` in `title_exclude`, it still drops adverts. Each command then names the setting, and `rolecrawl init` offers to take the entry out. It also names words in `employment` that disagree with them.
 
 <a id="how-the-ai-reviews"></a>
 <a id="how-claude-reviews"></a>

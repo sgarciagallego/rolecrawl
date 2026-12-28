@@ -163,6 +163,27 @@ class SixQuestions(Session):
         self.assertIn("Pick the kind of contract too", said)
         self.assertEqual(self.set()["employment_types"], ["permanent", "part-time"])
 
+    def test_part_time_is_no_kind_of_job_once_hours_says_it(self) -> None:
+        for hours, rows, now in (("", 5, "1, 4"), ("either", 4, "1")):
+            setup = questions.Setup(have={"hours": hours, "employment_types": ["permanent", "part-time"]})
+            with (
+                self.subTest(hours),
+                mock.patch.object(asking, "explain") as explain,
+                mock.patch.object(
+                    asking, "ask", side_effect=lambda _label, now, read, **_k: read(now + ", internship")
+                ) as ask,
+            ):
+                questions.ask_kinds(setup)
+                self.assertEqual(len(explain.call_args.kwargs["rows"]), rows)
+                self.assertEqual(ask.call_args.args[1], now)
+                self.assertEqual("part-time" in setup.have["employment_types"], not hours)
+                self.assertIn("internship", setup.have["employment_types"])
+
+    def test_part_time_typed_there_is_answered_with_where_it_is_said(self) -> None:
+        for typed in ("permanent, part-time", "part time", "1, parttime"):
+            with self.subTest(typed), self.assertRaisesRegex(ValueError, "The hours setting in config.toml says that"):
+                questions.kinds(typed, ("permanent", "contract"))
+
     def test_the_field_is_asked_unless_a_title_says_software(self) -> None:
         self.answer({TITLES: ["ios developer"]})
         self.assertNotIn("What's your field?", self.questions())

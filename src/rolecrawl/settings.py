@@ -93,6 +93,13 @@ SETTINGS: dict[str, Setting] = {
         ("permanent", "fixed-term", "contract", "part-time", "internship"),
         not_empty=True,
     ),
+    "hours": S(
+        "choice",
+        "",
+        "the hours you'd work: full-time, part-time or either; empty means full-time, or either with part-time in "
+        "employment_types",
+        ("", "full-time", "part-time", "either"),
+    ),
     "employment": S("text", "", "anything else about employment terms, in words, for the AI; empty for nothing"),
     "locations_ok": S("list", [], "places that count as reachable; empty means worked out from your country"),
     "locations_blocked": S("list", [], "places that rule an advert out; empty means worked out from your country"),
@@ -520,6 +527,8 @@ def _check_choice(key: str, value: Any, s: Setting) -> list[str]:
     if value not in s.choices:
         near = difflib.get_close_matches(str(value), [c for c in s.choices if c], n=1)
         hint = f"; did you mean {near[0]!r}?" if near else f"; use one of: {', '.join(repr(c) for c in s.choices if c)}"
+        if isinstance(value, list) and len(value) == 1 and value[0] in s.choices:
+            hint = f". It takes one, without the brackets: {key} = {value[0]!r}"
         return _bad(key, s, f"{value!r} is not an option{hint}")
     return []
 
@@ -704,6 +713,9 @@ def problems(raw: dict[str, Any], ref: dict[str, Any] | None = None) -> list[str
         out.append(
             "employment_types: only part-time, which says the hours. Add the kind of contract too, such as permanent"
         )
+    kinds = raw.get("employment_types")
+    if raw.get("hours") == "full-time" and isinstance(kinds, list) and "part-time" in kinds:
+        out.append('hours: "full-time" leaves out the part-time in employment_types. Take that out, or use "either"')
     out += csv_file_problems(raw.get("tracker_csv_file"))
     out += ai_problems(raw)
     cur = raw.get("currency") or ""
@@ -828,6 +840,9 @@ KIND_WORDS = {
     "part-time": re.compile(r"\bpart ?time\b|\btemps partiel\b"),
     "internship": re.compile(r"\bintern(?:s|ships?)?\b"),
 }
+# Full-time in plain() words. "Full or part time" is both.
+FULL_TIME = re.compile(r"\bfull(?: ?time| (?:or |and |\| )?part ?time)\b|\btemps (?:plein|complet)\b")
+PART_TIME_ONLY = re.compile(r"\bpart[- ]?time(?: \w+)? only\b|\bonly (?:\w+ )?part[- ]?time\b", re.I)
 # What an entry can say beside a kind of employment and still be about nothing else: "no contract work of any kind".
 FILLER = re.compile(
     r"\b(?:no|not|or|and|of|any|all|kinds?|types?|contracts?|work|roles?|jobs?|positions?|basis)\b|[\s|]+"
@@ -839,19 +854,34 @@ OLD_EMPLOYMENT = (
 )
 
 
+def hours_taken(c: dict[str, Any]) -> set[str]:
+    """The hours you take, full-time, part-time or both: from `hours`, or from employment_types while that is empty."""
+    kinds = c.get("employment_types", SETTINGS["employment_types"].default)
+    said = c.get("hours") or ("either" if "part-time" in kinds else "full-time")
+    return {"full-time", "part-time"} if said == "either" else {said}
+
+
+def employment_taken(c: dict[str, Any]) -> list[str]:
+    """The kinds of employment you take, in your order, with part-time among them when those are hours you take."""
+    kinds, taken = c.get("employment_types", SETTINGS["employment_types"].default), hours_taken(c)
+    listed = [k for k in kinds if k != "part-time" or k in taken]
+    return listed + ["part-time"] * ("part-time" in taken and "part-time" not in listed)
+
+
 @dataclass(frozen=True)
 class Overlap:
-    """Words of yours that go against `employment_types`. They still apply until you change them.
+    """Words of yours that go against `employment_types` or `hours`. They still apply until you change them.
 
     `how` says what can be done: "remove" when init can offer to take the entry out, as it says nothing else, and
     "edit" when only you can change it. "unlisted" is `employment` accepting a kind the list leaves out, and "unset"
-    is the same with no list in the file.
+    is the same with no list in the file. `against` is the setting that says otherwise.
     """
 
     setting: str
     entry: str
     kind: str
     how: Literal["remove", "edit", "unlisted", "unset"]
+    against: str = "employment_types"
 
 
 def plain(field: str) -> str:
@@ -868,29 +898,48 @@ def kinds_named(words: str) -> set[str]:
 
 
 def overlaps(c: dict[str, Any]) -> list[Overlap]:
-    """The entries of a checked config that go against its employment_types, for a person to settle."""
-    accepted = c.get("employment_types", SETTINGS["employment_types"].default)
+    """The entries of a checked config that go against its employment_types or hours, for a person to settle."""
+    # While `hours` is empty, full-time is only what most people want, so nothing goes against it.
+    by_hours = {"full-time", "part-time"} if c.get("hours") else set[str]()
+    accepted = employment_taken(c) + sorted(by_hours & hours_taken(c) - {"part-time"})
+
+    def overlap(setting: str, entry: str, kind: str, how: Literal["remove", "edit", "unlisted", "unset"]) -> Overlap:
+        if kind in by_hours:
+            return Overlap(setting, entry, kind, "unlisted" if how == "unset" else how, "hours")
+        return Overlap(setting, entry, kind, how)
+
+    def refused_by(words: str) -> set[str]:
+        """The kinds that these words leave out. "Full-time in the office" leaves out no full-time work elsewhere."""
+        parts = [part for part in words.removeprefix("re ").split(" | ") if FULL_TIME.search(part)]
+        alone = any(not kinds_named(part) and not FILLER.sub("", FULL_TIME.sub("", part)) for part in parts)
+        return kinds_named(words) | ({"full-time"} & by_hours if alone else set())
+
     found = []
     for setting in ("title_exclude", "core_title_exclude", "never"):
         entries = c.get(setting) or []
         for entry in [entries] if isinstance(entries, str) else entries:
             regex = entry.strip().lower().startswith("re:")
             words = plain(re.sub(r"\\[a-zA-Z]", " ", entry) if regex else entry)
-            named = kinds_named(words)
-            if kind := next((k for k in accepted if k in named), None):
-                for pattern in (*KIND_WORDS.values(), FILLER):
+            if kind := next((k for k in accepted if k in refused_by(words)), None):
+                for pattern in (*KIND_WORDS.values(), *([FULL_TIME] if kind == "full-time" else []), FILLER):
                     words = pattern.sub("", words)
-                found.append(Overlap(setting, entry, kind, "edit" if regex or words else "remove"))
+                found.append(overlap(setting, entry, kind, "edit" if regex or words else "remove"))
     own = c.get("employment") or ""
     refused = re.compile(
         r"\b(?:no|not|never|without)\b[^.;]*", re.I
     )  # to the end of the clause: "no contract, freelance"
-    offered = kinds_named(plain(refused.sub("", own)))
+    offers = plain(refused.sub("", own))
+    offered = kinds_named(offers) | ({"full-time"} & by_hours if FULL_TIME.search(offers) else set())
     unset = c.get("employment_unset", "employment_types" not in c)
-    if not unset and (kind := _ruled_out(own, offered, kinds_named(plain(" ".join(refused.findall(own)))), accepted)):
-        found.append(Overlap("employment", own, kind, "remove" if own in OLD_EMPLOYMENT else "edit"))
-    if kind := next((k for k in KIND_WORDS if k in offered and k not in accepted), None):
-        found.append(Overlap("employment", own, kind, "unset" if unset else "unlisted"))
+    settled = [k for k in accepted if not unset or k in by_hours]  # what you have said yourself
+    ruled_out = _ruled_out(own, offered, refused_by(plain(" ".join(refused.findall(own)))), settled)
+    if ruled_out:
+        found.append(overlap("employment", own, ruled_out, "remove" if own in OLD_EMPLOYMENT else "edit"))
+    others = [k for k in (*KIND_WORDS, "full-time") if k in offered and k not in accepted]
+    if ruled_out in by_hours:  # "full-time only" is said once
+        others = [k for k in others if k not in by_hours]
+    if others:
+        found.append(overlap("employment", own, others[0], "unset" if unset else "unlisted"))
     return found
 
 
@@ -900,8 +949,10 @@ def _ruled_out(own: str, offered: set[str], refused: set[str], accepted: list[st
     for kind in accepted:
         if kind == "part-time":
             left_out = kind not in offered and re.search(r"\bfull[- ]?time\b", own, re.I) is not None
+        elif kind == "full-time":
+            left_out = kind not in offered and PART_TIME_ONLY.search(own) is not None
         else:
-            left_out = kind not in offered and bool(offered - {"part-time"})
+            left_out = kind not in offered and bool(offered - {"part-time", "full-time"})
         if kind in refused or (only and left_out):
             return kind
     return None

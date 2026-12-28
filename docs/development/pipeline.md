@@ -150,16 +150,18 @@ Rules only, no AI, so it's cheap and repeatable. An advert is dropped for the fi
    - "EU" counts only for countries in the EU, so it fails for the UK.
    - If you set `locations_ok`, it replaces the list: a remote advert is then dropped when its location names any place outside yours.
 5. **Not remote:** "Hybrid" or "On-site" in the location drops it, unless the advert plainly says the role is remote ("This role is remote", "fully remote", "remote within" your country). Outside the remote-only feeds, "remote" must appear somewhere. "Work from home", "WFH", "Homeoffice" and "Télétravail" in the location say the same.
-6. **Employment type:** the advert surely names a kind of employment, and none of your `employment_types`. Anything less sure passes, and the AI judges it.
+6. **Employment type:** the advert surely names a kind of employment, and none of your `employment_types`, or surely has none of your `hours`. Anything less sure passes, and the AI judges it.
    - The job board's own field is read first. "Contract or permanent" passes if you accept either.
    - "Perm", "unlimited", "indefinite" and "open-ended" in the field mean permanent. "Full-time, Contract" can be either, so the field alone never drops it. "Full-time contract" is a contract.
    - The text is read only when the field leaves it open. Two kinds of wording count. One is the kind just before "role", "position", "contract", "basis" or "engagement", as in "contract role". The other is "inside IR35" or "outside IR35", the UK's tax terms for contract work.
    - A role called only fixed-term or temporary passes when you accept contract work, as many employers mean the same by both.
    - The French "temps plein" is full-time, and "temps partiel" part-time.
+   - With `hours = "part-time"`, only the job board's field can call an advert full-time. When the field, the title or the text also names fewer hours, such as "part-time", "job share", "Teilzeit", "0.6 FTE" or "20 hours a week", it passes. So does a title with "60-80%".
+   - While `hours` is empty, `employment_types` says the hours: either with "part-time" in it, and full-time without.
    - "This is not a contract role" is ignored. If you accept permanent work, a text that says "permanent" passes.
    - An advert that says "full-time" too is never dropped for "part-time" in its text.
    - Pay by the day or the hour never drops an advert here.
-   - The title is not read for this. "Contract Automation" can be what the job is about, so the AI decides.
+   - The title is not read for the kind of contract. "Contract Automation" can be what the job is about, so the AI decides.
 7. **Restricted elsewhere:** the advert limits the role to somewhere that leaves you out, whatever its location says.
    - That covers residence, right to work, citizenship or a "Remote (US)" label.
    - A notice for the people of one place is no limit, such as "If you are based in New York, the salary range is ...".
@@ -212,7 +214,7 @@ The review is tested on saved adverts with known verdicts, all for web jobs. So 
 A role is eligible when all of these hold:
 
 - It's remote and open to someone in your `country`, or hybrid or on-site near your `commutable` places, as your `work_setup` allows (hybrid within `office_days_max`). An advert that says nothing about where it hires passes this too, as the table below says.
-- Its employment fits `employment_types` and `employment`, or the advert says nothing to the contrary.
+- Its employment fits `employment_types`, `hours` and `employment`, or the advert says nothing to the contrary. With `hours = "part-time"`, one that states full-time hours does not fit, and one that states none does.
 - It's off the `never` list.
 
 A role is included when it's eligible and High or Medium.

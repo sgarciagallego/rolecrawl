@@ -74,6 +74,10 @@ field = "[Your field, such as: mobile development]"
 # internship.
 # employment_types = ["permanent"]
 
+# The hours you'd work: full-time, part-time or either; empty means full-time, or either with
+# part-time in employment_types.
+# hours = ""
+
 # Anything else about employment terms, in words, for the AI; empty for nothing.
 employment = ""
 

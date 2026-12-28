@@ -124,6 +124,13 @@ class Fixture(unittest.TestCase):
 class LeftOutByARule(Fixture):
     """An advert that your rules dropped."""
 
+    def test_a_full_time_advert_is_named_for_the_hours_you_would_work(self) -> None:
+        self.cfg |= {"hours": "part-time"}
+        self.run_of(self.advert(employment="Full Time"))
+        said = self.why("Jura")
+        self.assertIn("it is full-time work, which your hours setting leaves out", said)
+        self.assertRegex(said, r"To let adverts like it through, change hours\b")
+
     def test_the_setting_and_the_entry_are_named_with_how_to_let_it_through(self) -> None:
         self.run_of(self.advert(title="Junior Frontend Engineer"))
         said = self.why("Jura")

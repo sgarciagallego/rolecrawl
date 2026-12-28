@@ -110,8 +110,9 @@ def say_overlaps(cfg: Config) -> None:
     _said_overlaps.update(new)
     if new and not ui.watched(sys.stderr):
         _log.warning(
-            "%s and employment_types disagree about the employment you accept. Run %s init to see how.",
+            "%s and %s disagree about the employment you accept. Run %s init to see how.",
             " and ".join(sorted({o.setting for o in new})),
+            " and ".join(sorted({said_by(o) for o in new})),
             files.program(),
         )
         return
@@ -161,13 +162,18 @@ def say_one_day(cfg: Config, chosen: bool = False) -> None:
             )
 
 
+def said_by(o: settings.Overlap) -> str:
+    """The setting that an entry goes against. "hours" alone reads as a plain word."""
+    return "the hours setting" if o.against == "hours" else o.against
+
+
 def overlap_text(o: settings.Overlap) -> str:
     says = f'{o.setting} has "{o.entry}"'
     if o.how == "unset":
         return f"{says}, but employment_types is not set, so {o.kind} work is still left out"
     if o.how == "unlisted":
-        return f"{says}, but employment_types leaves {o.kind} work out"
-    return f"{says}, so {o.kind} work is still left out, though employment_types accepts it"
+        return f"{says}, but {said_by(o)} leaves {o.kind} work out"
+    return f"{says}, so {o.kind} work is still left out, though {said_by(o)} accepts it"
 
 
 def overlap_hint(o: settings.Overlap) -> str:
@@ -175,6 +181,10 @@ def overlap_hint(o: settings.Overlap) -> str:
     return {
         "remove": f"take it out of config.toml, or run {files.program()} init, which offers to",
         "edit": f"change it in config.toml: it is in {o.setting}, and may say more than that",
-        "unlisted": f"add {o.kind} to employment_types in config.toml, or change those words",
+        "unlisted": (
+            'set hours to "either" in config.toml, or change those words'
+            if o.against == "hours"
+            else f"add {o.kind} to employment_types in config.toml, or change those words"
+        ),
         "unset": f"run {files.program()} init, which asks for it",
     }[o.how]

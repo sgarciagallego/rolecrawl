@@ -138,6 +138,16 @@
         "permanent"
       ]
     },
+    "hours": {
+      "enum": [
+        "",
+        "full-time",
+        "part-time",
+        "either"
+      ],
+      "description": "The hours you'd work: full-time, part-time or either; empty means full-time, or either with part-time in employment_types.",
+      "default": ""
+    },
     "employment": {
       "type": "string",
       "description": "Anything else about employment terms, in words, for the AI; empty for nothing.",

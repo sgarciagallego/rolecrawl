@@ -244,6 +244,7 @@ RULED_BY = {
     "its place": ("commutable", "locations_ok", "locations_blocked"),
     "its office days": ("office_days_max",),
     "its kind of contract": ("employment_types",),
+    "its hours": ("hours",),
     "its pay": ("salary_floor",),
     "what it requires": ("off_stack_must_haves",),
     "what it does not mention": ("advert_must_mention",),
