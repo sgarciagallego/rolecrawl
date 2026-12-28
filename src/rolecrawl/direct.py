@@ -36,6 +36,7 @@ from typing import Any
 from . import listings
 from .ats import board
 from .connections import NO_REDIRECT_OPENER
+from .cv import RANKS
 from .job_boards import add_companies, board_of
 from .job_feeds import KEEPS_LINK
 from .listings import Job, key
@@ -58,6 +59,21 @@ UNREAD = {
     "Join": "https://join.com/companies/{slug}",
     "Jobvite": "https://jobs.jobvite.com/{slug}/jobs",
 }
+
+# A word in a title that gives the level of a role: those that cv.py leaves out of yours, and more that adverts use.
+LEVEL_WORD = re.compile(
+    rf"\b(?:{RANKS}|Snr|Jnr|Grad|Assistant|Associate|Entry|Mid|Midweight|Intermediate|Distinguished|Director|Chief|VP"
+    r"|Vice President|(?:Graduate|Trainee|Intern|Apprentice)(?:s|ships?)?)\b",
+    re.I,
+)
+# A number that does. Each line has one group, which holds the number.
+LEVEL_NUMBER = re.compile(
+    r"\b(?:Level|Tier|Band|Grade)[ -]?([IV]+|\d\w*)\b"  # "Level 2 Support Engineer", "Band 8a Nurse"
+    r"|\b(?:L|IC)(\d)\b"  # "L5", "IC4"
+    r"|(?<![\w/.&])(II|III|IV|[I\d](?![ -]?\w|\.\d))\b"  # "Engineer II", "SDE-2", but not "3 days", "i Lund", "0.8", "D&I"
+    r"|(?<=\w )(V)\b(?![ -]?\w)",  # "Engineer V", but not the "v" of "(v/m)" in a Dutch advert
+    re.I,
+)
 
 
 def status(url: str, timeout: float = 15) -> int | None:
@@ -115,10 +131,38 @@ def slug_guesses(company: str) -> list[str]:
     return list(dict.fromkeys(g for g in guesses if len(g) > 2))
 
 
-def same_role(a: Job, b: Job) -> bool:
-    """Whether two listings are the same role at the same company, by normalised title."""
-    ta, tb = key(a).split("|", 1)[1], key(b).split("|", 1)[1]
-    return bool(ta) and (ta == tb or ta in tb or tb in ta)
+def plain_title(j: Job) -> str:
+    """The title as `listings.key` compares it, with no capitals, punctuation, brackets or places."""
+    return key({"co": "", "title": j["title"]}).removeprefix("|")
+
+
+def level(j: Job) -> set[str]:
+    """What the title says of the level, in brackets too, such as {"senior"} or {"2"}. Empty when it says nothing."""
+    title = j["title"] or ""
+    words = {re.sub(r"(ship)?s?$", "", word.lower()) for word in LEVEL_WORD.findall(title)}
+    return words | {"".join(number).lower() for number in LEVEL_NUMBER.findall(title)}
+
+
+def titles_fit(a: Job, b: Job) -> bool:
+    """Whether one title is the other, or holds it as whole words, as "Data Engineer, Platform" holds "Data Engineer".
+
+    An empty title fits none.
+    """
+    ta, tb = plain_title(a), plain_title(b)
+    return bool(ta and tb) and (f" {ta} " in f" {tb} " or f" {tb} " in f" {ta} ")
+
+
+def own_posting(j: Job, fitting: list[Job]) -> Job | None:
+    """The posting that is the role of `j`, among an employer's with a title that fits, or None when that is in doubt.
+
+    Another level is another role. A posting with the same title rules out those with a longer or a shorter one, even
+    when it is itself at another level or has no link.
+    """
+    same = [d for d in fitting if plain_title(d) == plain_title(j)]
+    meant = [d for d in same or fitting if level(d) == level(j)]
+    if len({plain_title(d) for d in meant}) > 1:
+        return None
+    return next((d for d in meant if d["url"]), None)
 
 
 def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
@@ -130,11 +174,11 @@ def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
                 jobs = board(entry)
             except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
                 continue
-            if not jobs:
-                continue
-            # Only trust a guessed slug if the same role is on it: "acme" may be another Acme.
-            if match := next((d for d in jobs if d["url"] and same_role(j, d)), None):
-                return match, entry
+            # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
+            if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
+                # The search ends here, in doubt too: the role on a later guess would be another company's.
+                match = own_posting(j, fitting)
+                return (match, entry) if match else (None, None)
     return None, None
 
 

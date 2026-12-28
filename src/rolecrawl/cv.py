@@ -673,9 +673,9 @@ MORE_JOBS = (
     "|Operative|Operator|Planner|Practitioner|Supervisor|Worker"
 )
 TITLE = re.compile(rf"((?:[A-Z][\w+#./&-]*\s){{0,3}}(?:{JOBS}|{MORE_JOBS}))(?:\s(?:I{{1,3}}|IV|V|\d))?")
-RANK = re.compile(
-    r"(?:(?:Founding|Senior|Junior|Lead|Principal|Staff(?! Nurse)|Trainee|Graduate|Deputy|Head|Sr\.?|Jr\.?)\s+)+"
-)
+# The words that say how senior a job is. direct.py looks for them in the title of an advert too.
+RANKS = r"Founding|Senior|Junior|Lead|Principal|Staff(?! Nurse)|Trainee|Graduate|Deputy|Head|Sr\.?|Jr\.?"
+RANK = re.compile(rf"(?:(?:{RANKS})\s+)+")
 
 
 def name(lines: list[str]) -> str:
