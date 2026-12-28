@@ -62,7 +62,6 @@ def tracked_roles(
     *,
     on_error: Callable[[Path, BaseException], None] | None = None,
     download: bool = True,
-    every: bool = True,
 ) -> Iterator[index_note.Role]:
     """Every tracked role, in Roles/ by folder name, then with `archived` in Archive/ by folder name.
 
@@ -70,13 +69,13 @@ def tracked_roles(
     that cannot be read (OSError, files.NotTextError, or files.InCloud for one only in the cloud) is raised, or with
     `on_error` passed to it and skipped. So a note never counts as empty, and a role is never tracked twice.
     Only the export and sent.py pass `on_error`, and only sent.py leaves a note in the cloud (roles.read_notes).
-    It leaves out those that rolecrawl leaves alone too (roles.index_notes): only it moves files by this list.
+    A role that is left alone is among them (roles.index_notes), so whoever acts on this list has to look for it.
 
     Two readers keep to yaml_text.frontmatter: liveness.py, which this module imports, so the reverse would be a
     cycle, and changes.mark_tracked, which reads a note and writes it in one step.
     """
     archive = roles.archive_dir(cfg)
-    for p, text in roles.read_notes(cfg, archived, on_error, download, every):
+    for p, text in roles.read_notes(cfg, archived, on_error, download, every=True):
         yield index_note.Role(p, archive in p.parents, text)
 
 

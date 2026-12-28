@@ -140,8 +140,8 @@ def relink(vault: Path, cfg: Config, renames: dict[str, str], apply: bool) -> in
 
     changed = 0
     for note in vault.rglob("*.md"):
-        if restructure.NOT_NOTES & set(note.parts):
-            continue
+        if restructure.NOT_NOTES & set(note.parts) or not all(map(roles.is_utf8, note.relative_to(vault).parents)):
+            continue  # a role's folder that needs another name is left alone (roles.is_utf8)
         changed += restructure.relinked(note, partial(pattern.sub, new_link), write=apply)
     return changed
 

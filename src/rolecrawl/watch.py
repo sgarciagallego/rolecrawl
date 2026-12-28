@@ -202,7 +202,7 @@ RUN_LIMIT = HUNG_AFTER
 AHEAD = 60.0  # a file's time further ahead of the clock than this was set by a clock that was wrong
 LEFT_ALONE = Reason(  # in fixed words, as no property can hold the name
     "Your tracker has this role already, in a folder whose name is not UTF-8 text, so rolecrawl leaves it alone. Rename "
-    "that folder in Roles/. You can delete this card.",
+    "that folder, in Roles/ or Archive/. You can delete this card.",
     "the role is there already, in a folder whose name is not UTF-8 text. Rename that folder.",
 )
 BUSY_TOO_LONG = Reason(
@@ -2182,7 +2182,7 @@ def beat(runs: bool, looked: float = 0.0) -> None:
     """Record that the watcher is alive, for a container's health check, and whether it starts the runs (`runs`).
 
     schedule.watcher_runs reads the second line, for schedule --show. `looked` is when every card was last read, for
-    the next watcher (last_look): 0 when some were not.
+    the next watcher (last_look): 0 when some were not. A role that is left alone does not count as one of those.
     """
     now = datetime.now().isoformat(timespec="seconds")
     line = f"looked={datetime.fromtimestamp(looked).astimezone().isoformat()}\n" if looked else ""

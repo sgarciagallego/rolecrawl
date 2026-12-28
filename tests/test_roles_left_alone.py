@@ -16,6 +16,7 @@ from rolecrawl import (
     files,
     headings,
     layout,
+    liveness,
     names,
     publish,
     reformat,
@@ -97,15 +98,31 @@ class AFolderThatIsLeftAlone(Board):
         self.assertEqual(add.with_link(self.cfg, {ZED}), odd)
         self.assertTrue(any(role.n for role in why.in_tracker(self.cfg, why.Asked(ZED))))
 
+    def test_the_job_board_it_is_on_is_read_as_that_of_any_other_role(self) -> None:
+        def on_a_job_board(folder: Path) -> None:
+            index = folder / "Index.md"
+            files.write_text(index, files.note_text(index).replace(ZED, "https://zed.teamtailor.com/jobs/3681317-chef"))
+
+        self.beside_a_good_one("Shortlisted", on_a_job_board)
+        self.assertEqual(liveness.tracked_boards(self.cfg), [{"ats": "teamtailor", "slug": "zed"}])
+        self.assert_left_alone()
+
     def test_a_card_with_its_link_says_what_to_do_and_adds_no_second_role(self) -> None:
         self.beside_a_good_one("Shortlisted")
         stub = self.cfg["roles_dir"] / "A card.md"
-        files.write_text(stub, f'---\nadvert: "{ZED}"\nstatus: "Adding"\n---\n')
-        ended = watch.add_card(self.cfg, stub, watch.Card(ZED, "", "", False, added_as="Zed, Chef"))
-        self.assertEqual(ended.ended, watch.ADD_FAILED)
-        self.assertIn("ename that folder", files.note_text(stub))
-        self.assertEqual(len(roles.index_notes(self.cfg, every=True)), 2)
-        self.assert_left_alone()
+        for archived in (False, True):
+            with self.subTest(archived=archived):
+                if archived:
+                    home = roles.archive_dir(self.cfg)
+                    home.mkdir(exist_ok=True)
+                    self.odd = self.odd.parent.rename(home / self.odd.parent.name) / self.odd.name
+                files.write_text(stub, f'---\nadvert: "{ZED}"\nstatus: "Adding"\n---\n')
+                ended = watch.add_card(self.cfg, stub, watch.Card(ZED, "", "", False, added_as="Zed, Chef"))
+                self.assertEqual(ended.ended, watch.ADD_FAILED)
+                self.assertIn("ename that folder", files.note_text(stub))
+                self.assertIn(self.odd.parent.parent.name + "/", files.note_text(stub))
+                self.assertEqual(len(roles.index_notes(self.cfg, archived=True, every=True)), 2)
+                self.assert_left_alone()
 
     def test_research_and_a_draft_stop_before_anything_is_paid_for_and_say_what_to_do(self) -> None:
         self.beside_a_good_one("Shortlisted")

@@ -76,17 +76,18 @@ def _homes(cfg: Config) -> dict[Path, list[Role]]:
     A second role of a name goes to Archive with a date after it, and its documents can be under the name alone. So
     with documents_dir two roles can share a folder, and on Windows and macOS so can two names that differ only in case.
     A role whose Index note is missing or cannot be read may still need what is there, so all that it could share is
-    left out.
+    left out. One that is left alone is there as any other: it can hold documents back, and nothing is done to its own.
     """
     homes: dict[Path, list[Role]] = {}
     sharing: dict[tuple[Any, ...], list[Role]] = {}
     unread: dict[tuple[Any, ...], str] = {}
 
     def left_out(index: Path, why: BaseException) -> None:
-        log.warning("what you sent for %s stays, as its Index note could not be read: %s", index.parent.name, why)
+        name = files.utf8_safe(index.parent.name)
+        log.warning("what you sent for %s stays, as its Index note could not be read: %s", name, why)
         unread.update(dict.fromkeys(map(_as_one, _places(cfg, index)), ""))
 
-    for role in publish.tracked_roles(cfg, on_error=left_out, download=False, every=False):
+    for role in publish.tracked_roles(cfg, on_error=left_out, download=False):
         for home in _places(cfg, role.index):
             homes[home] = sharing.setdefault(_as_one(home), [])
             homes[home].append(role)
@@ -101,6 +102,11 @@ def _homes(cfg: Config) -> dict[Path, list[Role]]:
             log.warning("what you sent for %s stays, as %s has no Index note and may be about it", home.name, folder)
         del homes[home]
     return homes
+
+
+def _left_alone(role: Role) -> bool:
+    """Whether nothing is written or moved for this role, as its folder needs another name (roles.is_utf8)."""
+    return not roles.is_utf8(role.index.parent)
 
 
 def _as_one(home: Path) -> tuple[Any, ...]:
@@ -146,7 +152,7 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
     """The documents folder that an unfinished folder of the bin came from, as it is called now, and its roles.
 
     They are known by their adverts, as you may have renamed or archived one since, and another can have its name now.
-    Raises BinError unless every one of them is found, and the folder is certain.
+    Raises BinError unless every one of them is found, none is left alone, and the folder is certain.
     """
     adverts = binned.adverts_of(item)
     for top in (cfg["roles_dir"], roles.archive_dir(cfg)):
@@ -161,6 +167,8 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
             was = roles.documents_folder(cfg, item.parent.name)
             if cfg.get("apps_dir") and was.is_dir():  # renaming a role leaves this one as it is
                 places = [was]
+            if odd := next(filter(_left_alone, theirs.values()), None):
+                raise binned.BinError(names.short(roles.why_left_alone(odd.name)))
             if len(places) == 1:
                 return places[0], list(theirs.values())
     raise binned.BinError(
@@ -200,7 +208,10 @@ def _put_in_bin(
     """Move what you sent from one documents folder to the bin when its days are over, and return where it is now.
 
     All of it goes or none does. It goes once: what you take out of the bin and put back is what you want to keep.
+    A role that is left alone keeps what is or may be its own, however old, as its Log cannot say where it went.
     """
+    if any(map(_left_alone, sharing)):
+        return None
     drafted = set[str]().union(*(_drafted(cfg, role) for role in sharing))
     try:
         found = _not_gone_before(cfg, home, binned.drafts_in(home, drafted), sharing)
@@ -216,7 +227,8 @@ def _put_in_bin(
             return None
         if all(role.archived for role in sharing):  # one on the board has this name, so they are its own
             there = {binned.folded(p.name) for p in found}
-            may_be = [r.name for r in without if there & set(map(binned.folded, _drafted(cfg, r))) and not over(r)]
+            named = [r for r in without if there & set(map(binned.folded, _drafted(cfg, r)))]
+            may_be = [files.utf8_safe(r.name) for r in named if _left_alone(r) or not over(r)]
             if may_be:
                 log.warning(
                     "what you sent for %s stays, as it may be that of %s, which has none. If it is not, move it to the "

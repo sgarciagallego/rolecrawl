@@ -49,7 +49,7 @@ def _shown_link(text: str, label: str) -> str:
 def tracked_boards(cfg: Config) -> list[dict[str, str]]:
     """Job boards of every role in the tracker, so their roles can always be checked."""
     out = []
-    for _, text in roles.read_notes(cfg):
+    for _, text in roles.read_notes(cfg, every=True):
         if entry := job_boards.board_of(employer_page(text) or yaml_text.frontmatter(text, names.ADVERT.key)):
             out.append(entry)
     return out
