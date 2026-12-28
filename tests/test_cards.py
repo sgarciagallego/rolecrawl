@@ -6,7 +6,6 @@ import shutil
 import tempfile
 import time
 import unittest
-from concurrent.futures import wait
 from dataclasses import replace
 from pathlib import Path
 from unittest import mock
@@ -223,22 +222,14 @@ class AFolderWhoseNameIsNotUtf8(Board):
         named_not_in_utf8(self, any_folder)  # skips each test where the system refuses the name
         super().setUp()
 
-    def look(self) -> None:
-        self.clean = self.watcher.look()  # not for as long as a card is skipped
-        self.watcher.add_pool.submit(int).result()
-        wait(self.watcher.drafting.values())
-
-    def named(self, status: str, documents: bool = True) -> Path:
-        """A role with this name, and an advert of its own."""
-        index = self.role(status, "Zed, Chef", documents, advert="https://jobs.example.com/zed/1")
-        return named_not_in_utf8(self, index.parent) / index.name
-
-    def assert_skipped(self) -> None:
-        self.assertFalse(self.clean)
-        self.assertEqual({call.args[1] for call in self.alert.call_args_list}, {names.ALERT + names.SKIPPING})
+    def assert_told(self) -> None:
+        """You were told once what to do, however often the watcher has looked, and however often it was moved."""
+        [told] = self.alert.call_args_list
+        self.assertEqual(told.args[1], names.ALERT + names.SKIPPING)
+        self.assertIn("Rename the folder", told.args[2])
 
     def test_every_other_role_stays_known_after_a_restart_and_its_card_is_acted_on(self) -> None:
-        self.named("Ready to apply")
+        self.role_not_in_utf8("Ready to apply")
         other = self.role("Ready to apply")
         # One whose folder is away for now, with an answer of the AI's and the day of a move that wait for it
         away = cards.Card("Applied", self.now, "", link="https://jobs.example.com/bolt/1", applied="2026-12-20")
@@ -246,7 +237,7 @@ class AFolderWhoseNameIsNotUtf8(Board):
         cards.answered("Bolt, Engineer", {"research": NEW})
         for _ in range(2):
             self.wait(20)
-            self.assert_skipped()
+            self.assert_told()
             known = cards.known(other.parent.name)
             assert known is not None
             self.assertEqual(known.status, "Ready to apply")
@@ -254,6 +245,7 @@ class AFolderWhoseNameIsNotUtf8(Board):
             self.assertEqual(cards.again("Bolt, Engineer"), (False, {"research": NEW}))
             cards._read.clear()
             self.watcher = self.start()
+            self.alert.reset_mock()  # a watcher that starts tells you again
         self.moved_back(other, "Shortlisted")
         self.assertEqual(self.documents(other), [])
         self.assertEqual(self.in_bin(other.parent.name), {"CV and cover letter": DRAFTED})
@@ -266,17 +258,18 @@ class AFolderWhoseNameIsNotUtf8(Board):
             ("Ready to apply", "Shortlisted"),
             ("Ready to apply", "To add"),
             ("Ready to apply", "Not applying"),
+            ("Ready to apply", "Applied"),
             ("Shortlisted", "To add"),
             ("Shortlisted", "To draft"),
             ("Shortlisted", "Not applying"),
         ):
             with self.subTest(f"{was} to {to}"):
-                index = self.named(was, documents=was == "Ready to apply")
+                index = self.role_not_in_utf8(was, documents=was == "Ready to apply")
                 self.wait(6)
                 self.drag(index, to)
                 before = files_of(index)
                 self.wait(MINUTE + 10)
-                self.assert_skipped()
+                self.assert_told()
                 self.assertEqual(files_of(index), before)
                 self.assertEqual(self.in_bin(index.parent.name), {})
                 shutil.rmtree(index.parent)
@@ -288,15 +281,14 @@ class AFolderWhoseNameIsNotUtf8(Board):
         self.alert.assert_not_called()
         index = named_not_in_utf8(self, index.parent) / index.name
         self.wait(6)
-        self.assert_skipped()
+        self.assert_told()
         index = index.parent.rename(index.parent.with_name("Café, Chef")) / index.name
         self.moved_back(index, "Shortlisted")
-        self.assertTrue(self.clean)
         self.assertEqual(self.in_bin("Café, Chef"), {"CV and cover letter": DRAFTED})
 
     def test_no_status_is_set_there(self) -> None:
         cards.told("Bolt, Engineer", "Shortlisted", "")
-        index = self.named("Shortlisted")
+        index = self.role_not_in_utf8("Shortlisted")
         before = index.read_bytes()
         with self.assertRaises(UnicodeEncodeError):
             draft.set_status(index, "Drafting", only_from="Shortlisted")

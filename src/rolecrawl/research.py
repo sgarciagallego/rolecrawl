@@ -290,13 +290,16 @@ def about_you(cfg: Config) -> str:
 
 
 def find_role(cfg: Config, name: str) -> Path:
-    """The role folder whose name is, or uniquely contains, `name`. Stops first when the vault is away."""
+    """The role folder whose name is, or uniquely contains, `name`. Stops when the vault is away, or the role left alone."""
     roles.stop_without_vault(cfg)
-    hits = [p.parent for p in roles.index_notes(cfg) if name.lower() in p.parent.name.lower()]
+    hits = [p.parent for p in roles.index_notes(cfg, every=True) if name.lower() in p.parent.name.lower()]
     exact = [d for d in hits if d.name.lower() == name.lower()]
-    if exact or len(hits) == 1:
-        return (exact or hits)[0]
-    raise ui.no_match(name, hits, cfg["roles_dir"])
+    if not exact and len(hits) != 1:
+        raise ui.no_match(name, hits, cfg["roles_dir"])
+    folder = (exact or hits)[0]
+    if not roles.is_utf8(folder):
+        raise SystemExit(roles.why_left_alone(folder.name))
+    return folder
 
 
 # Deep research runs in two steps (decision 0010). The web step searches and reads pages and

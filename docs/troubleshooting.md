@@ -81,6 +81,7 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 | "…/env could not be read as UTF-8 text" | Save the key file again as UTF-8, readable by you alone |
 | "… uses …, which are missing from [placeholders]", or "lists …, which the code never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
 | "Left out …: its Index note could not be read", or "left … out of the CSV copy" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
+| "rolecrawl leaves … alone, as the name of its folder is not UTF-8 text" | Rename that folder in `Roles/`, and type the odd letter again. No note can link to such a name |
 | "… is not UTF-8 text, so links in it were left as they are" | Save that note again as UTF-8, then correct its links to renamed roles by hand |
 | "A note could not be finished", in an alert | You changed the note while rolecrawl was stopped. Copy what is missing from the file that the alert names |
 

@@ -481,10 +481,36 @@ def _list(folder: Path) -> None:
             pass
 
 
-def index_notes(cfg: Config, archived: bool = False) -> list[Path]:
-    """Every role's Index.md, sorted by folder name; with `archived`, the archived roles' too."""
+def index_notes(cfg: Config, archived: bool = False, every: bool = False) -> list[Path]:
+    """Every role's Index.md, sorted by folder name; with `archived`, the archived roles' too.
+
+    One in a folder whose name is_utf8 refuses is left out, so nothing is done to that role. With `every` it is there
+    too: for what only has to know which roles are tracked.
+    """
     notes = sorted(cfg["roles_dir"].glob(f"*/{INDEX}.md"))
-    return notes + sorted(archive_dir(cfg).glob(f"*/{INDEX}.md")) if archived else notes
+    if archived:
+        notes += sorted(archive_dir(cfg).glob(f"*/{INDEX}.md"))
+    return [note for note in notes if every or is_utf8(note.parent)]
+
+
+def is_utf8(folder: Path) -> bool:
+    """Whether a folder's name is UTF-8. Linux takes any other too, and no note can hold one, such as in a link."""
+    return files.utf8_safe(folder.name) == folder.name
+
+
+def left_alone(cfg: Config) -> list[str]:
+    """The names of the roles in Roles/ that index_notes leaves out."""
+    return [name_of(note) for note in index_notes(cfg, every=True) if not is_utf8(note.parent)]
+
+
+def why_left_alone(name: str) -> names.Reason:
+    """What to say of a role that is left alone, and what to do."""
+    shown = files.utf8_safe(name)
+    return names.Reason(
+        f"rolecrawl leaves {shown} alone, as the name of its folder is not UTF-8 text and no note can link to it. "
+        "Rename the folder in Roles/, and rolecrawl goes on with that role.",
+        f"rolecrawl leaves {shown} alone, as its folder's name is not UTF-8 text. Rename the folder.",
+    )
 
 
 LOOKS = 3  # at a note that is listed and not there, as when a sync tool deletes it and writes it again
@@ -496,8 +522,9 @@ def read_notes(
     archived: bool = False,
     on_error: Callable[[Path, BaseException], None] | None = None,
     download: bool = True,
+    every: bool = False,
 ) -> Iterator[tuple[Path, str]]:
-    """Every role's Index.md with its text, each read only when it is reached, in the order of index_notes.
+    """Every role's Index.md with its text, each read only when it is reached, as index_notes lists them.
 
     You or a sync tool can rename a role's folder after the folders are listed and before its note is read. Then they
     are listed again, and the role is read under its new name: one left out would be added to the board a second time.
@@ -505,7 +532,7 @@ def read_notes(
     it and skipped. A vault that goes away meanwhile is always raised (VaultAwayError). Without `download`, a note
     that is only in the cloud counts as one that cannot be read: for work you did not ask for yourself.
     """
-    waiting, done = index_notes(cfg, archived), set[Path]()
+    waiting, done = index_notes(cfg, archived, every), set[Path]()
     missed: Counter[Path] = Counter()
     while waiting:
         note = waiting.pop(0)
@@ -518,7 +545,7 @@ def read_notes(
                 missed[note] += 1
                 time.sleep(LOOK_AGAIN)
                 board_is_there(cfg)  # a vault that is away lists no role at all
-                waiting = [n for n in index_notes(cfg, archived) if n not in done]
+                waiting = [n for n in index_notes(cfg, archived, every) if n not in done]
                 if note not in waiting and missed[note] < LOOKS:
                     waiting.insert(0, note)
                 continue

@@ -86,7 +86,7 @@ def _homes(cfg: Config) -> dict[Path, list[Role]]:
         log.warning("what you sent for %s stays, as its Index note could not be read: %s", index.parent.name, why)
         unread.update(dict.fromkeys(map(_as_one, _places(cfg, index)), ""))
 
-    for role in publish.tracked_roles(cfg, on_error=left_out, download=False):
+    for role in publish.tracked_roles(cfg, on_error=left_out, download=False, every=False):
         for home in _places(cfg, role.index):
             homes[home] = sharing.setdefault(_as_one(home), [])
             homes[home].append(role)
