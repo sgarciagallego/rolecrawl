@@ -507,6 +507,7 @@ def carry(was: str, role: str) -> None:
 
     When that cannot be saved, it is called again at each look. An answer held for the new name by then is the later one.
     """
+    _stop_if_not_utf8(role)
     entry, past = _entry(was), _lost.get(was)
     if role in _held:
         entry = _without(entry, "again") | _answer(_held[role])
@@ -631,8 +632,17 @@ def _entry(role: str) -> dict[str, Any]:
     return _without(entry, "again") | _answer(_held[role]) if role in _held else entry
 
 
+def _stop_if_not_utf8(role: str) -> None:
+    """Raise UnicodeEncodeError for the name of a folder that is not UTF-8, as Linux allows.
+
+    No note can hold that name, in a link or in the Log. So its card is left alone: the watcher skips it, and says so.
+    """
+    role.encode("utf-8")
+
+
 def _change(role: str, change: Callable[[dict[str, Any]], dict[str, Any]]) -> bool:
     """Change one role's entry, with what is held in memory for it. Says whether that was saved."""
+    _stop_if_not_utf8(role)
     waits = role in _held
     held = _held.get(role)
 
@@ -674,7 +684,7 @@ def _save(change: Callable[[dict[str, dict[str, Any]]], dict[str, dict[str, Any]
             before = _table()
             try:
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
-            except ValueError:  # damaged: started again, so nothing is known of any card
+            except saved_files.DamagedError:  # started again, so nothing is known of any card
                 saved_files.saved(CARDS).unlink(missing_ok=True)
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
     except (OSError, saved_files.StateBusyError) as e:
