@@ -60,11 +60,18 @@ UNREAD = {
     "Jobvite": "https://jobs.jobvite.com/{slug}/jobs",
 }
 
-# The level of a role in its title: the words that cv.py leaves out of yours, more that adverts use, and the number of
-# "Engineer II". An "I", a "V" or a digit before another word is no level, as in "3 days" or the Swedish "i Lund".
-LEVEL = re.compile(
-    rf"\b({RANKS}|Grad|Intern|Apprentice|Assistant|Associate|Entry|Mid|Distinguished|Director|Chief|VP|Vice President"
-    r"|(?<=\w )(?:II|III|IV|[IV\d](?![ -]?\w)))(?:ship)?\b",
+# A word in a title that gives the level of a role: those that cv.py leaves out of yours, and more that adverts use.
+LEVEL_WORD = re.compile(
+    rf"\b(?:{RANKS}|Snr|Jnr|Grad|Assistant|Associate|Entry|Mid|Midweight|Intermediate|Distinguished|Director|Chief|VP"
+    r"|Vice President|(?:Graduate|Trainee|Intern|Apprentice)(?:s|ships?)?)\b",
+    re.I,
+)
+# A number that does. Each line has one group, which holds the number.
+LEVEL_NUMBER = re.compile(
+    r"\b(?:Level|Tier|Band|Grade)[ -]?([IV]+|\d\w*)\b"  # "Level 2 Support Engineer", "Band 8a Nurse"
+    r"|\b(?:L|IC)(\d)\b"  # "L5", "IC4"
+    r"|(?<![\w/.&])(II|III|IV|[I\d](?![ -]?\w|\.\d))\b"  # "Engineer II", "SDE-2", but not "3 days", "i Lund", "0.8", "D&I"
+    r"|(?<=\w )(V)\b(?![ -]?\w)",  # "Engineer V", but not the "v" of "(v/m)" in a Dutch advert
     re.I,
 )
 
@@ -130,29 +137,29 @@ def plain_title(j: Job) -> str:
 
 
 def level(j: Job) -> set[str]:
-    """What the title says of the level, such as {"senior"}, in brackets too. Empty when it says nothing."""
-    return {word.lower() for word in LEVEL.findall(j["title"] or "")}
+    """What the title says of the level, in brackets too, such as {"senior"} or {"2"}. Empty when it says nothing."""
+    title = j["title"] or ""
+    words = {re.sub(r"(ship)?s?$", "", word.lower()) for word in LEVEL_WORD.findall(title)}
+    return words | {"".join(number).lower() for number in LEVEL_NUMBER.findall(title)}
 
 
-def same_role(a: Job, b: Job) -> bool:
-    """Whether two listings of one company can be the same role.
+def titles_fit(a: Job, b: Job) -> bool:
+    """Whether one title is the other, or holds it as whole words, as "Data Engineer, Platform" holds "Data Engineer".
 
-    One title is the other, or holds it as whole words, as "Data Engineer, Platform" holds "Data Engineer". Another
-    level is another role, so "Senior Data Engineer" is not the same as either.
+    An empty title fits none.
     """
     ta, tb = plain_title(a), plain_title(b)
-    if not ta or not tb or level(a) != level(b):
-        return False
-    return f" {ta} " in f" {tb} " or f" {tb} " in f" {ta} "
+    return bool(ta and tb) and (f" {ta} " in f" {tb} " or f" {tb} " in f" {ta} ")
 
 
-def own_posting(j: Job, jobs: list[Job]) -> Job | None:
-    """The one of an employer's postings that is the role of `j`, or None when none is or several could be.
+def own_posting(j: Job, fitting: list[Job]) -> Job | None:
+    """The posting that is the role of `j`, among an employer's with a title that fits, or None when that is in doubt.
 
-    The same title comes first, even on a posting without a link: the role is that one, so no other stands in for it.
+    Another level is another role. A posting with the same title rules out those with a longer or a shorter one, even
+    when it is itself at another level or has no link.
     """
-    same = [d for d in jobs if same_role(j, d)]
-    meant = [d for d in same if plain_title(d) == plain_title(j)] or same
+    same = [d for d in fitting if plain_title(d) == plain_title(j)]
+    meant = [d for d in same or fitting if level(d) == level(j)]
     if len({plain_title(d) for d in meant}) > 1:
         return None
     return next((d for d in meant if d["url"]), None)
@@ -167,11 +174,11 @@ def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
                 jobs = board(entry)
             except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
                 continue
-            if not jobs:
-                continue
-            # Only trust a guessed slug if the same role is on it: "acme" may be another Acme.
-            if match := own_posting(j, jobs):
-                return match, entry
+            # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
+            if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
+                # The search ends here, in doubt too: the role on a later guess would be another company's.
+                match = own_posting(j, fitting)
+                return (match, entry) if match else (None, None)
     return None, None
 
 
