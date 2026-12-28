@@ -426,9 +426,10 @@ class ASharedFolder(Sent):
 
     def test_it_stays_when_it_may_be_that_of_a_role_left_alone_as_its_folder_is_not_named_in_utf8(self) -> None:
         self.role("Not applying", name="Acme (2027-03-01)", archived=True, documents=False)
-        for status in ("Interviewing", "Rejected"):  # its own days are over too, and its Log could not say so
+        # Its own days are over too, and its Log could not say so. Nor that you applied and moved the card back
+        for status, applied in (("Interviewing", f"{APPLIED}"), ("Rejected", f"{APPLIED}"), ("Ready to apply", "")):
             with self.subTest(status):
-                odd = named_not_in_utf8(self, self.role(status))
+                odd = named_not_in_utf8(self, self.role(status, applied=applied))
                 before = (odd / "Index.md").read_bytes()
                 with self.assertLogs("bin", "WARNING") as logs:
                     self.look_twice()

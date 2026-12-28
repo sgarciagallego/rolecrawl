@@ -139,7 +139,7 @@ def relink(vault: Path, cfg: Config, renames: dict[str, str], apply: bool) -> in
         return f"[[{role}{m.group(2) or ''}{m.group(3) or '|' + m.group(1)}]]"
 
     change = partial(pattern.sub, new_link)
-    return sum(restructure.relinked(note, change, write=apply) for note in restructure.notes_with_links(vault))
+    return sum(restructure.relinked(note, change, write=apply) for note in restructure.notes_with_links(vault, cfg))
 
 
 def main() -> None:

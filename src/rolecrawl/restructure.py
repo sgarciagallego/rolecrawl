@@ -328,10 +328,13 @@ def convert(folder: Path, cfg: Config) -> None:
     (folder / f"{OLD_DOCUMENTS}.md").unlink(missing_ok=True)
 
 
-def notes_with_links(vault: Path) -> Iterator[Path]:
-    """Every note whose links may be changed: none of NOT_NOTES, and none in a folder left alone (roles.is_utf8)."""
+def notes_with_links(vault: Path, cfg: Config) -> Iterator[Path]:
+    """Every note whose links may be changed: none of NOT_NOTES, and none of a role left alone (roles.is_utf8)."""
+    board = vault / cfg["roles_folder"]
+    homes = {board, roles.archive_dir(cfg | {"roles_dir": board})}
     for note in vault.rglob("*.md"):
-        if not NOT_NOTES & set(note.parts) and all(map(roles.is_utf8, note.relative_to(vault).parents)):
+        left_alone = any(p.parent in homes and not roles.is_utf8(p) for p in note.parents)
+        if not (left_alone or NOT_NOTES & set(note.parts)):
             yield note
 
 
@@ -374,7 +377,7 @@ def relink(cfg: Config) -> int:
     def new_name(m: re.Match[str]) -> str:
         return str(m.group(1)) + (roles.COMPANY if m.group(2) == OLD_RESEARCH else roles.APPLICATION)
 
-    return sum(relinked(note, partial(pattern.sub, new_name)) for note in notes_with_links(Path(cfg["vault"])))
+    return sum(relinked(note, partial(pattern.sub, new_name)) for note in notes_with_links(Path(cfg["vault"]), cfg))
 
 
 def apply(cfg: Config) -> tuple[Path | None, int, int]:

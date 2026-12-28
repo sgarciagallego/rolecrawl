@@ -67,17 +67,20 @@ class Command(unittest.TestCase):
         self.assertEqual(relink.call_args.args[2], {"Acme, Engineer": "Acme, Engineer, Remote"})
         self.assertTrue(relink.call_args.kwargs["apply"])
 
-    def test_links_in_a_folder_whose_name_is_not_utf8_stay_as_they_are(self) -> None:
+    def test_links_of_a_role_in_a_folder_whose_name_is_not_utf8_stay_as_they_are(self) -> None:
         own_state_folder(self)
         vault = Path(self.enterContext(tempfile.TemporaryDirectory())) / "Notes"
         (vault / "Roles" / "Zed" / "Mine").mkdir(parents=True)
         odd = named_not_in_utf8(self, vault / "Roles" / "Zed")
-        for note in (vault / "Today.md", odd / "Index.md", odd / "Mine" / "Calls.md"):
+        (vault / "Projects" / "Zed").mkdir(parents=True)
+        yours = named_not_in_utf8(self, vault / "Projects" / "Zed")  # no folder of a role
+        for note in (vault / "Today.md", yours / "Plan.md", odd / "Index.md", odd / "Mine" / "Calls.md"):
             files.write_text(note, "See [[Acme, Engineer]].\n")
         for apply in (False, True):
             changed = migrate.relink(vault, CFG | {"roles_folder": "Roles"}, {"Acme, Engineer": "Acme"}, apply=apply)
-            self.assertEqual(changed, 1)
-        self.assertEqual(files.read_note(vault / "Today.md"), "See [[Roles/Acme/Index|Acme, Engineer]].\n")
+            self.assertEqual(changed, 2)
+        for note in (vault / "Today.md", yours / "Plan.md"):
+            self.assertEqual(files.read_note(note), "See [[Roles/Acme/Index|Acme, Engineer]].\n")
         for note in (odd / "Index.md", odd / "Mine" / "Calls.md"):
             self.assertEqual(files.read_note(note), "See [[Acme, Engineer]].\n")
 

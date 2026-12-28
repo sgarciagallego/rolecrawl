@@ -190,7 +190,7 @@ def _has_documents(cfg: Config, role: Role, homes: Sequence[Path]) -> bool:
 
 
 def _without_documents(cfg: Config, homes: Mapping[Path, Sequence[Role]]) -> list[Role]:
-    """The roles you applied for with no documents where theirs would be.
+    """The roles you applied for with no documents where theirs would be. One left alone may be one, whatever it says.
 
     With documents_dir, a role you rename leaves them in the folder of its old name, where they can pass for those of
     an archived role.
@@ -198,7 +198,9 @@ def _without_documents(cfg: Config, homes: Mapping[Path, Sequence[Role]]) -> lis
     if not cfg.get("apps_dir"):
         return []
     every = {role.index: role for those in homes.values() for role in those}.values()
-    sent = [role for role in every if role.get("status") in names.SENT or _day(role.get("applied"))]
+    sent = [
+        role for role in every if role.get("status") in names.SENT or _day(role.get("applied")) or _left_alone(role)
+    ]
     return [role for role in sent if not _has_documents(cfg, role, _places(cfg, role.index))]
 
 
@@ -208,7 +210,8 @@ def _put_in_bin(
     """Move what you sent from one documents folder to the bin when its days are over, and return where it is now.
 
     All of it goes or none does. It goes once: what you take out of the bin and put back is what you want to keep.
-    A role that is left alone keeps what is or may be its own, however old, as its Log cannot say where it went.
+    A role that is left alone keeps what is its own, however old, as its Log cannot say where it went. It keeps what
+    may be its own from an archived role too.
     """
     if any(map(_left_alone, sharing)):
         return None
