@@ -5,7 +5,7 @@ from __future__ import annotations
 import errno
 from pathlib import Path
 
-from . import binned, cards, draft, files, names, roles, ui, yaml_text
+from . import binned, cards, draft, files, names, roles, ui, vault_files, yaml_text
 from .settings_file import Config, config
 
 
@@ -21,6 +21,7 @@ def restore(cfg: Config, name: str) -> Path:
         raise _taken(target)
     index = folder / f"{roles.INDEX}.md"
     text = files.note_text(index)
+    vault_files.stop_if_cut(index, vault_files.held(index))  # it has no status to go by then
     was = yaml_text.frontmatter(text, "status")
     try:  # out of Archive, nothing else says that you may have applied for it
         binned.mark_restored(cfg, folder)
@@ -33,7 +34,7 @@ def restore(cfg: Config, name: str) -> Path:
         if ours:
             _move_back(folder, target)
     except BaseException:  # Ctrl+C too
-        _put_back(index, was, target)
+        _put_back(index, text, target)
         raise
     if not ours:
         raise SystemExit(f"{folder.name} changed while it was being restored. Run the command again.")
@@ -49,7 +50,8 @@ def _taken(target: Path) -> SystemExit:
 
 
 def _has_moved(folder: Path, target: Path) -> bool:
-    return target.exists() and not folder.exists()
+    # In this order, as Windows can say "not found" for a drive that has gone: the target is not found either then
+    return files.is_gone(folder) and files.is_there(target)
 
 
 def _move_back(folder: Path, target: Path) -> None:
@@ -64,7 +66,7 @@ def _move_back(folder: Path, target: Path) -> None:
     except OSError as e:
         if _has_moved(folder, target):  # a network drive can make a move and then refuse it (rename(2), Bugs)
             return
-        if target.exists():  # a sync tool made it meanwhile
+        if files.is_there(target):  # a sync tool made it meanwhile
             raise _taken(target) from e
         if files.disk_full(e) or e.errno in (errno.EIO, errno.EBUSY):  # cli.py says what to do about these
             raise
@@ -75,20 +77,29 @@ def _move_back(folder: Path, target: Path) -> None:
         ) from e
 
 
-def _put_back(index: Path, was: str, target: Path) -> None:
+def _put_back(index: Path, before: str, target: Path) -> None:
     """Give a role that a stop left in Archive the status it had, unless you have changed it since.
 
-    When that fails, say which status to set by hand. It never raises, so you still hear what stopped the restore.
+    It is written as in `before`, the text of the note until then. When that fails, say which status to set by hand. It
+    never raises, so you still hear what stopped the restore.
     """
+    was = yaml_text.frontmatter(before, "status")
     try:
-        if not _has_moved(index.parent, target):
-            draft.set_status(index, was, only_from=names.SHORTLISTED)
+        if not _has_moved(index.parent, target) and not draft.set_status(
+            index, was, only_from=names.SHORTLISTED, also=lambda now: yaml_text.as_in(before, now, "status")
+        ):
+            # A note cut short has no status to compare, and is Shortlisted once it is made whole
+            vault_files.stop_if_cut(index, vault_files.held(index))
     except (OSError, SystemExit, KeyboardInterrupt) as e:
         why = f" ({e.strerror})" if isinstance(e, OSError) and e.strerror else ""
-        ui.warn(
-            f"The status that {index.parent.name} had in Archive could not be put back{why}. "
-            f'Set it to "{was}" yourself, in {ui.short(index)}.'
-        )
+        by_hand = f'to "{yaml_text.read(before, "status") or was}" yourself, in {ui.short(index)}.'
+        todo = f"Set it {by_hand}"
+        if vault_files.is_unfinished(index):  # finish_writes leaves a note alone that you changed since
+            todo = (
+                f"Its note was cut short, so run {files.program()} restore again before you edit it. That makes the "
+                f"note whole first. If the role is still in Archive after that, set its status {by_hand}"
+            )
+        ui.warn(f"The status that {index.parent.name} had in Archive could not be put back{why}. {todo}")
 
 
 def main() -> None:

@@ -12,7 +12,7 @@ import logging
 import os
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import suppress
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -467,7 +467,7 @@ def index_links(job: Job, cfg: Config, name: str) -> str:
     A job feed asks to be named and linked as the source. liveness.py reads its link and the employer's own from here.
     """
     links = [
-        f"[[{cfg['roles_folder']}/{name}/{note}|{label}]]"
+        roles.link(cfg, name, note, label)
         for note, label in (
             (roles.APPLICATION, roles.APPLICATION),
             (roles.PREPARATION, roles.PREPARATION),
@@ -564,7 +564,7 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
 
 
 def _any_there(folder: Path, notes: Iterable[str]) -> bool:
-    return any((folder / f"{note}.md").exists() for note in notes)
+    return any(files.is_there(folder / f"{note}.md") for note in notes)
 
 
 def _made(path: Path, text: str) -> bool:
@@ -817,8 +817,13 @@ def pages_by_hand(cfg: Config) -> list[str]:
     )
 
 
-def role_link(cfg: Config, job: Job) -> str:
-    """A link to the role a listing is tracked as, in whichever folder it is, or its name when there is none."""
+def role_link(cfg: Config, job: Job, added: Collection[str]) -> str:
+    """A link to the role a listing is tracked as, in whichever folder it is, or its name when there is none.
+
+    `added` names the roles that the run has just added, as tracked_as reads every note on the board to find one.
+    """
+    if (name := note_name(job)) in added:
+        return company_link(cfg, name)
     if index := tracked_as(cfg, job):
         return company_link(cfg, roles.name_of(index))
     return f"{md_text(company_of(job))}, {md_text(job['title'])}"
@@ -991,7 +996,8 @@ def worth_knowing(
         points.append(f"**{n} {has} closed:** {reasons.both([company_link(cfg, name) for name in closed])}.")
     if board_only := stats.get("board_only"):
         n, are = ("1 new role", "is") if len(board_only) == 1 else (f"{len(board_only)} new roles", "are")
-        links = reasons.both([f"{role_link(cfg, j)} ({j['src']})" for j in board_only])
+        new = {roles.name_of(index) for index in added}
+        links = reasons.both([f"{role_link(cfg, j, new)} ({j['src']})" for j in board_only])
         points.append(f"**{n} {are} only on job boards:** {links}. Look for the employer's own advert first.")
     if borderline:
         one = len(borderline) == 1

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
-from rolecrawl import files, restructure, roles, ui
+from rolecrawl import files, restructure, roles, ui, vault_files
 
 from .support import CFG
 
@@ -148,6 +152,9 @@ class OlderRoleFolders(unittest.TestCase):
         }
 
     def convert(self) -> dict[str, str]:
+        shutil.rmtree(
+            self.backups, ignore_errors=True
+        )  # named by the second, and a test converts more than once in one
         with mock.patch.object(restructure, "BACKUPS", self.backups):
             self.backup, self.converted, self.relinked = restructure.apply(self.cfg)
         return {p.stem: p.read_text(encoding="utf-8") for p in self.folder.glob("*.md")}
@@ -187,6 +194,13 @@ class OlderRoleFolders(unittest.TestCase):
         self.assertIn("- **Check:** Whether applicants in the UK are accepted.", index)
         self.assertNotIn("Listed as", index)
         self.assertNotIn("In this folder", index)
+
+    def test_index_links_the_role_s_other_notes(self) -> None:
+        links = (
+            "[[J/Roles/Acme, Frontend Engineer/Ad|Advert]] · [[J/Roles/Acme, Frontend Engineer/Company|Company]] · "
+            "[[J/Roles/Acme, Frontend Engineer/Application|Application]]"
+        )
+        self.assertIn(f"\n# Acme: Frontend Engineer\n\n{links}\n\n## Summary\n", self.convert()["Index"])
 
     def test_a_section_you_wrote_moves_under_my_notes_untouched(self) -> None:
         index = self.convert()["Index"]
@@ -272,3 +286,154 @@ class OlderRoleFolders(unittest.TestCase):
         first = self.convert()
         self.assertEqual(self.convert(), first)
         self.assertEqual(self.converted, 0)
+
+    def start_again(self, **there: str) -> None:
+        """The older role as it was, with these notes in its folder too."""
+        shutil.rmtree(self.folder)
+        self.folder.mkdir()
+        for name, text in ({"Index": INDEX, "Ad": AD, "Research": RESEARCH} | there).items():
+            files.write_text(self.folder / f"{name}.md", text)
+
+    def as_it_is_written(self, note: str, once: Callable[[Path], object]) -> Any:
+        """Something happens to a note once its new text is worked out, and just before that is written."""
+        real, waits = files.write_private, [note]
+
+        def saved(path: Path, text: str) -> None:
+            real(path, text)
+            if path.parent.name != vault_files.WRITING or "skills_fit" in text.partition('"new"')[2]:
+                return  # no note, or one that has only its links changed yet
+            if Path(json.loads(text)["note"]).stem in waits:
+                once(self.folder / f"{waits.pop()}.md")
+
+        return mock.patch.object(files, "write_private", side_effect=saved)
+
+    def test_what_you_save_in_a_note_as_it_is_converted_is_kept(self) -> None:
+        def save(path: Path) -> None:
+            with path.open("a", encoding="utf-8") as f:
+                f.write("\n## Mine\n\nA line of mine.\n")
+
+        for note in ("Index", "Ad"):
+            with self.subTest(note):
+                self.start_again()
+                save(self.folder / f"{note}.md")
+                before = self.convert()
+                self.assertIn("A line of mine.", before[note])
+                self.start_again()
+                with self.as_it_is_written(note, save):
+                    self.assertEqual(self.convert(), before)
+
+    def test_what_you_save_in_research_after_it_was_read_waits_for_the_next_init(self) -> None:
+        def save(_: Path) -> None:
+            files.write_text(self.folder / "Research.md", RESEARCH + "\nA line of mine.\n")
+
+        self.start_again()
+        with self.as_it_is_written("Index", save):
+            self.assertIn("A line of mine.", self.convert()["Research"])
+        self.assertEqual([d.name for d in restructure.pending(self.cfg)], [self.folder.name])
+        notes = self.convert()
+        kept = "### The company\n\nA longer profile of Acme.\n\n### Sources\n\nA line of mine."
+        self.assertEqual(self.earlier(notes["Company"]), kept)  # and what the note had already is not added again
+        self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
+
+    def earlier(self, note: str) -> str:
+        """What a note keeps under Earlier research."""
+        return roles.in_earlier(roles.sections(note)[1].get(roles.EARLIER, ""))[0]
+
+    def test_each_line_of_research_that_has_no_place_in_the_new_notes_is_under_earlier_research(self) -> None:
+        light = RESEARCH.partition("<!-- deep research -->")[0]
+        table = "## Mine\n\n| Asked | Answer |\n|---|---|\n| Pay | Good |"
+        for what, research, kept in (
+            ("below the sources", f"{light}\nA line of mine.\n", "A line of mine."),
+            ("a section above the deep research", RESEARCH.replace("<!-- deep", f"{table}\n\n<!-- deep"), table),
+            ("above the first point", light.replace("- **What", "A line of mine.\n\n- **What", 1), "A line of mine."),
+            ("above the first part of the deep research", RESEARCH.replace("### The", "Mine.\n\n### The", 1), "Mine."),
+            ("a property", light.replace("tags:", "rating: 4\ntags:", 1), "rating: 4"),
+            ("a note of your own", "# My title\n\nA line of mine.\n", "# My title\n\nA line of mine."),
+            ("one that opens with a line across", "---\nA line of mine.\n", "A line of mine."),
+            (
+                "beside the date",
+                light.replace("rely on.\n", "rely on. Mine.\n", 1),
+                "Researched 2026-12-18 by Claude with web search. Check anything you'll rely on. Mine.",
+            ),
+        ):
+            with self.subTest(what):
+                self.start_again(Research=research)
+                notes = self.convert()
+                profile = "### The company\n\nA longer profile of Acme.\n\n" if "### The company" in research else ""
+                self.assertEqual(self.earlier(notes["Company"]), profile + kept)
+                self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
+
+    def test_a_note_with_nothing_researched_in_it_says_that_and_nothing_of_the_older_form_is_kept(self) -> None:
+        form = "---\ntags:\n  - job-research\n---\n\n# Acme: company research\n\n"
+        never = f'{form}Not researched yet. Run `./scout research "Acme"` before you apply.\n'
+        for research, kept in ((never, ""), ("A line of mine.\n", "A line of mine.")):
+            with self.subTest(research):
+                self.start_again(Research=research)
+                company = self.convert()["Company"]
+                self.assertIn(roles.NOT_RESEARCHED, company)
+                self.assertNotIn("Quick research", company)
+                self.assertEqual(self.earlier(company), kept)
+
+    def test_research_for_a_note_that_is_there_already_is_kept_under_earlier_research(self) -> None:
+        mine = "---\nmine: 1\n---\n\nMy own words.\n\n## Mission\n\nTheirs, as I see it.\n"
+        found = {
+            "Company": (
+                "### Mission\n\nWidgets for every school.",
+                "- Raised a seed round.",
+                "A longer profile of Acme.",
+            ),
+            "Application": ("Not named in the advert.", "### Questions to ask them\n\nHow big is the team?"),
+        }
+        self.start_again()
+        converted = self.convert()
+        for there in (("Company",), ("Application",), ("Company", "Application")):
+            with self.subTest(there):
+                self.start_again(**dict.fromkeys(there, mine))
+                notes = self.convert()
+                for note, texts in found.items():
+                    if note not in there:
+                        self.assertEqual(notes[note], converted[note])
+                        continue
+                    self.assertTrue(notes[note].startswith(mine), notes[note])
+                    for text in texts:
+                        self.assertIn(text, self.earlier(notes[note]))
+                self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
+                self.assertEqual(restructure.pending(self.cfg), [])
+
+    def test_a_note_that_a_sync_tool_brings_just_before_it_is_made_stops_init_and_is_kept_by_the_next(self) -> None:
+        for note in ("Company", "Application"):
+            with self.subTest(note):
+                self.start_again()
+                brought = self.as_it_is_written(note, lambda path: files.write_text(path, "My own words.\n"))
+                with brought, self.assertRaises(vault_files.NoteChangedError):
+                    self.convert()
+                notes = self.convert()
+                self.assertTrue(notes[note].startswith("My own words.\n"))
+                self.assertIn("### ", self.earlier(notes[note]))
+
+    def test_a_role_whose_conversion_was_stopped_ends_as_any_other_with_nothing_twice(self) -> None:
+        def stop(_: Path) -> None:
+            raise KeyboardInterrupt
+
+        mine = "## Mission\n\nTheirs, as I see it.\n"
+        for what, research in (
+            ("as it was", RESEARCH.replace("**Red flags:** Not found", "**Red flags:** None found.")),
+            ("a section of yours at the end", f"{RESEARCH}\n## Mine\n\nWords of mine.\n"),
+            ("spaces at the end of a line", RESEARCH.replace("A longer", "Words of mine. \nA longer", 1)),
+            (
+                "spaces in a line for each note",
+                RESEARCH.replace("for every", "for  \nevery").replace("How", "Now? \nHow"),
+            ),
+            ("a quote", RESEARCH.replace("A longer", "> Words of mine.\n>\n> More.\n\nA longer", 1)),
+            ("a line in no part of it", RESEARCH.replace("<!-- deep", "## Mine\n\nWords of mine. \n\n<!-- deep")),
+        ):
+            for there in ({}, {"Company": mine}, {"Application": mine}, {"Company": mine, "Application": mine}):
+                self.start_again(Research=research, **there)
+                whole = self.convert()
+                self.assertEqual("".join(whole.values()).count("Words of mine."), research.count("Words of mine."))
+                for stopped_at in ("Company", "Application", "Ad", "Index"):
+                    with self.subTest(what, stopped_at=stopped_at, there=[*there]):
+                        self.start_again(Research=research, **there)
+                        with self.as_it_is_written(stopped_at, stop), self.assertRaises(KeyboardInterrupt):
+                            self.convert()
+                        self.assertEqual(self.convert(), whole)

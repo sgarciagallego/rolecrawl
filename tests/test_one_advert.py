@@ -590,6 +590,41 @@ class OneAdvertFromItsPage(unittest.TestCase):
                 assert found.job is not None
                 self.assertEqual(found.job["url"], "https://acme.example/jobs/frontend")
 
+    def test_a_page_whose_postings_have_relative_addresses_gives_the_one_at_the_address(self) -> None:
+        page = ld_json(
+            {"title": "Web Developer", "url": "web"}, {"title": "Frontend Engineer", "url": "/jobs/frontend"}
+        )
+        found, _, _ = read_advert("https://acme.example/jobs/frontend/?ref=x", {}, page)
+        assert found.job is not None
+        self.assertEqual(
+            (found.job["title"], found.job["url"]),
+            ("Frontend Engineer", "https://acme.example/jobs/frontend"),  # as a run names it
+        )
+
+    def test_your_link_stays_when_one_job_is_marked_up_once_for_each_place(self) -> None:
+        job = {"title": "Frontend Engineer", "description": "React.", "url": "/careers"}
+        page = ld_json(job | {"jobLocation": {"address": "London"}}, job | {"jobLocation": {"address": "Berlin"}})
+        given = "https://acme.example/careers?job=2"
+        found, _, _ = read_advert(given, {}, page)
+        assert found.job is not None
+        self.assertEqual((found.job["url"], found.job["loc"]), (given, "London; Berlin"))
+        self.assertEqual({j["url"] for j in found.others}, {given})
+
+    def test_your_link_stays_when_the_markup_gives_no_full_address(self) -> None:
+        for given, led_to, own in (
+            ("https://acme.example/careers/1", "https://careers.acme.example/1", "/jobs/1"),
+            ("https://acme.example/jobs/1", "", "www.acme.example/jobs/1"),
+            ("https://acme.example/jobs/1", "", "undefined"),
+            ("https://acme.example/jobs/1", "", "/careers"),  # on the page of every job, so the second was refused
+            ("https://acme.example/jobs/2", "", "/careers"),
+            ("https://acme.example/careers?job=2", "", "/careers"),
+        ):
+            with self.subTest(given, own=own):
+                page = web.Fetched(ld_json({"title": "Frontend Engineer", "url": own}), url=led_to)
+                found, _, _ = read_advert(given, {}, page)
+                assert found.job is not None
+                self.assertEqual([found.job["url"], *(j["url"] for j in found.others)], [given, given])
+
     def test_a_himalayas_page_keeps_the_link_given_whatever_its_markup_names(self) -> None:
         page = ld_json({"title": "Frontend Engineer", "url": "https://jobs.ashbyhq.com/acme/1"})
         found, _, _ = read_advert("https://himalayas.app/companies/acme/jobs/dev", {}, page)

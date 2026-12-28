@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any
 from unittest import mock
 
 from rolecrawl import ats as platforms
 from rolecrawl import (
+    ats_smartrecruiters,
     careers_pages,
     figures,
     gate,
@@ -15,6 +17,7 @@ from rolecrawl import (
     job_feeds,
     listings,
     places,
+    robots,
     sources,
     web,
 )
@@ -22,6 +25,7 @@ from rolecrawl import (
 from .support import (
     CFG,
     board,
+    forget_sites,
     read,
 )
 
@@ -358,6 +362,86 @@ class BoardReaders(unittest.TestCase):
         self.assertEqual(
             page.call_args_list, [mock.call("https://acme.test/jobs", "Acme"), mock.call("https://bolt.test/jobs", "")]
         )
+
+
+class SmartRecruitersPages(unittest.TestCase):
+    """SmartRecruiters gives a company's postings a hundred at a time, by `offset`, with how many there are."""
+
+    POSTINGS = "https://api.smartrecruiters.com/v1/companies/acme/postings"
+
+    def read(self, pages: dict[int, dict[str, Any]]) -> tuple[list[str], list[int]]:
+        """The adverts read from these pages, by the number in each address, and the offset of each page asked for."""
+        offsets = []
+
+        def fetched(url: str, *_: Any) -> web.Fetched:
+            if not url.startswith(f"{self.POSTINGS}?limit=100"):
+                return web.Fetched(json.dumps({"jobAd": {"sections": {"a": {"text": "Build it."}}}}))
+            offsets.append(int(url.partition("&offset=")[2] or 0))
+            page = pages.get(offsets[-1])
+            return web.Fetched(json.dumps(page)) if page else web.Fetched(None, web.Refusal.NO_ANSWER)
+
+        with mock.patch.object(web, "_fetch", side_effect=fetched):
+            jobs = platforms.board({"ats": "smartrecruiters", "slug": "acme"})
+        self.assertEqual({j["text"] for j in jobs}, {"Build it."})
+        return self.numbers(jobs), offsets
+
+    @staticmethod
+    def numbers(jobs: list[dict[str, Any]]) -> list[str]:
+        return [j["url"].rpartition("/")[2] for j in jobs]
+
+    def page(self, postings: range, total: Any) -> dict[str, Any]:
+        """One page of the list. Every fiftieth posting has a title that passes, so that only its advert is read."""
+        content = [
+            {"id": str(n), "name": "Cook" if n % 50 else "Frontend Engineer", "ref": f"{self.POSTINGS}/{n}"}
+            for n in postings
+        ]
+        return {"offset": postings.start, "limit": 100, "totalFound": total, "content": content}
+
+    def test_every_page_of_a_long_job_board_is_read_and_no_more(self) -> None:
+        for total in (250, "250"):  # its documentation calls the number a string, and its example has a number
+            pages = {n: self.page(range(n, min(n + 100, 250)), total) for n in (0, 100, 200)}
+            with self.subTest(total=total):
+                self.assertEqual(self.read(pages), (["0", "50", "100", "150", "200"], [0, 100, 200]))
+        self.assertEqual(self.read({0: self.page(range(100), 100)}), (["0", "50"], [0]))
+        self.assertEqual(self.read({0: {"content": self.page(range(100), 0)["content"]}}), (["0", "50"], [0]))
+
+    def test_a_total_that_is_no_number_ends_the_reading_and_costs_no_advert(self) -> None:
+        for total in ("1,250", "250+", [250], None, 250.0, -1):
+            with self.subTest(total):
+                self.assertEqual(self.read({0: self.page(range(100), total)}), (["0", "50"], [0]))
+
+    def test_a_page_that_adds_nothing_is_the_last_one(self) -> None:
+        first = self.page(range(100), 250)
+        for case, second in (("no posting", self.page(range(0), 250)), ("the first page again", first)):
+            with self.subTest(case):
+                self.assertEqual(self.read({0: first, 100: second}), (["0", "50"], [0, 100]))
+
+    def test_a_posting_that_moves_to_the_next_page_meanwhile_is_read_once_and_none_is_passed_over(self) -> None:
+        pages = {0: self.page(range(1, 101), 151)}  # then a new one, 0, comes before them all
+        pages |= {100: self.page(range(100, 152), 152), 151: self.page(range(151, 152), 152)}
+        self.assertEqual(self.read(pages), (["50", "100", "150"], [0, 100, 151]))
+
+    def test_a_list_without_an_end_is_left_after_so_many_pages(self) -> None:
+        pages = {n: self.page(range(n, n + 100), 10**9) for n in range(0, 9000, 100)}
+        _, offsets = self.read(pages)
+        self.assertEqual(offsets, [100 * n for n in range(ats_smartrecruiters.MOST_PAGES)])
+
+    def test_a_page_that_gives_no_answer_keeps_the_adverts_of_those_before_it_and_the_reason(self) -> None:
+        pages = {0: self.page(range(100), 250), 100: self.page(range(100, 200), 250)}
+        with self.assertRaises(sources.SourceDownError) as down:
+            self.read(pages)
+        self.assertEqual(self.numbers(down.exception.jobs), ["0", "50", "100", "150"])
+        self.assertEqual(down.exception.why, web.Refusal.NO_ANSWER)
+        self.assertEqual(str(down.exception), f"{self.POSTINGS}?limit=100&offset=200")
+
+    def test_nothing_is_asked_while_its_robots_txt_turns_every_program_away(self) -> None:
+        forget_sites()
+        self.addCleanup(forget_sites)
+        closed = robots.Robots("User-agent: *\nDisallow: /", "rolecrawl")
+        web._robots["https://api.smartrecruiters.com"] = (closed, 0.0)
+        with mock.patch.object(web.OPENER, "open") as asked, self.assertRaises(sources.SourceDownError) as down:
+            platforms.board({"ats": "smartrecruiters", "slug": "acme"})
+        self.assertEqual((down.exception.why, asked.call_count), (web.Refusal.ROBOTS, 0))
 
 
 class LeverPay(unittest.TestCase):

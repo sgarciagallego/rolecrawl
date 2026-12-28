@@ -9,17 +9,32 @@ from typing import Any
 from . import listings, sources, wanted_jobs, web
 from .listings import Job
 
+MOST_PAGES = 50  # of 100 postings each, so that no odd answer keeps a run asking
+
 
 def read(s: str) -> list[Job]:
-    """SmartRecruiters' postings API, reading the advert only for titles that could pass the gate."""
-    d = sources.must_list(f"https://api.smartrecruiters.com/v1/companies/{s}/postings?limit=100", "content")
+    """SmartRecruiters' postings API, page by page, reading the advert only for titles that could pass the gate."""
 
     def one(j: dict[str, Any]) -> Job | None:
         if not wanted_jobs.title_ok(j.get("name") or ""):
             return None  # the advert text needs a call per job, so only fetch titles that could pass the gate
         return _smartrecruiters_job(s, j, sources.detail(j.get("ref") or "", "jobAd"))
 
-    return sources.read_with_details(d.get("content", []), one)
+    found: dict[str, Any] = {}  # by all that each says, as the next page can give one again when the list has changed
+    for _ in range(MOST_PAGES):
+        after = f"&offset={len(found)}" if found else ""
+        try:
+            d = sources.must_list(
+                f"https://api.smartrecruiters.com/v1/companies/{s}/postings?limit=100{after}", "content"
+            )
+        except sources.SourceDownError as e:
+            raise sources.SourceDownError(str(e), sources.read_with_details(list(found.values()), one), e.why) from e
+        before = len(found)
+        found |= {repr(j): j for j in d["content"]}
+        total = str(d.get("totalFound"))  # a string in its documentation, and a number in the example there
+        if len(found) == before or not total.isdecimal() or len(found) >= int(total):
+            break
+    return sources.read_with_details(list(found.values()), one)
 
 
 def _smartrecruiters_job(s: str, j: dict[str, Any], detail: dict[str, Any]) -> Job:

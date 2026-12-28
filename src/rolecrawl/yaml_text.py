@@ -155,14 +155,24 @@ def frontmatter(text: str, field: str) -> str:
     return m.group(1) if m else ""
 
 
+def _whole(field: str) -> str:
+    """The pattern of a property's lines. The indented ones below it are part of it, as when an editor wrapped the value."""
+    return rf"(?m)^{field}:.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*$"
+
+
 def set_field(text: str, field: str, value: str | bool | date) -> str:
     """Set one frontmatter property, adding it if missing. Booleans and dates are written bare, text quoted."""
     head, sep, body = text.partition("\n---")
     line = f"{field}: {str(value).lower()}" if isinstance(value, bool | date) else f'{field}: "{value}"'
-    # The indented lines below it, when you or an editor wrapped the old value, go with it: they would join the new one
-    whole = rf"(?m)^{field}:.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*$"
-    if re.search(whole, head):
-        head = re.sub(whole, lambda _: line, head)
+    if re.search(_whole(field), head):  # all its lines, as those left would join the new one
+        head = re.sub(_whole(field), lambda _: line, head)
     else:
         head += "\n" + line
     return head + sep + body
+
+
+def as_in(before: str, text: str, field: str) -> str:
+    """`text` with a property as it is written in `before`: with its own quotes, lines and any comment beside it."""
+    was = re.search(_whole(field), before.partition("\n---")[0])
+    head, sep, body = text.partition("\n---")
+    return (re.sub(_whole(field), lambda _: was[0], head) if was else head) + sep + body
