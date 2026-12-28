@@ -122,7 +122,8 @@ def registry() -> list[dict[str, str]]:
             )
         rows = []
         for f in (tmp / "employers/boards").rglob("*.ndjson"):
-            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            # splitlines would break a line at characters that JSON leaves as they are
+            for line in f.read_text(encoding="utf-8", errors="replace").split("\n"):
                 try:
                     r = json.loads(line)
                 except (ValueError, RecursionError):  # the second for one nested deeper than Python reads

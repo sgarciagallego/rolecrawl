@@ -1571,7 +1571,8 @@ def what_to_widen() -> str:
     """
     counts: dict[str, int] = {}
     with suppress(OSError, ValueError, KeyError, TypeError):  # it is only a hint
-        for line in files.read_text(saved_files.LISTINGS / f"{date.today()}_discards.jsonl").splitlines():
+        # splitlines would break a line at characters that JSON leaves as they are
+        for line in files.read_text(saved_files.LISTINGS / f"{date.today()}_discards.jsonl").split("\n"):
             rule = json.loads(line)["rule"]
             if answer := ANSWERS.get("location" if rule in gate.PLACE_RULES else rule):
                 counts[answer] = counts.get(answer, 0) + 1

@@ -14,7 +14,8 @@ tracking system, ATS):
 4. A role with no direct posting keeps the board link and is marked `board_only`.
 
 Failed lookups are cached for a week in direct_misses.json, so the same company
-isn't probed every day. One that a site left out, as it asked for fewer requests, is not.
+isn't probed every day. One that a site left out, as it asked for fewer requests, is not. Nor is
+a company whose board is known: it's looked for on that board alone.
 
 To show what the pipeline can't see, a board-only company is also checked against hiring
 platforms the pipeline can't read yet (UNREAD), and every board-only company is kept in
@@ -28,7 +29,7 @@ import logging
 import re
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
@@ -37,7 +38,7 @@ from . import listings
 from .ats import board
 from .connections import NO_REDIRECT_OPENER
 from .cv import RANKS
-from .job_boards import add_companies, board_of
+from .job_boards import add_companies, board_key, board_of, load_companies
 from .job_feeds import KEEPS_LINK
 from .listings import Job, key
 from .pace import note_refusal, refused_by
@@ -165,21 +166,30 @@ def own_posting(j: Job, fitting: list[Job]) -> Job | None:
     return next((d for d in meant if d["url"]), None)
 
 
-def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
-    """The employer's own posting of a board listing, and the board it's on."""
-    for slug in slug_guesses(j["co"]):
-        for ats in PROBE_ATS:
-            entry = {"ats": ats, "slug": slug}
-            try:
-                jobs = board(entry)
-            except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
-                continue
-            # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
-            if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
-                # The search ends here, in doubt too: the role on a later guess would be another company's.
-                match = own_posting(j, fitting)
-                return (match, entry) if match else (None, None)
-    return None, None
+def find_direct(j: Job, listed: Collection[tuple[str, str]] = ()) -> tuple[Job | None, dict[str, Any] | None]:
+    """The employer's own posting of a board listing, and the company's job board.
+
+    A board without a posting means that this advert is not on it, or is in doubt there. `listed` are the boards in your
+    list of companies. One named as the whole company is its own, so when that has jobs on it, no other is asked.
+    """
+    guesses = [{"ats": ats, "slug": slug} for slug in slug_guesses(j["co"]) for ats in PROBE_ATS]
+    # Not one named as the first word alone: Acme Health is no Acme
+    own = [e for e in guesses if board_key(e) in listed and e["slug"].replace("-", "") == guesses[0]["slug"]]
+    theirs = None
+    for entry in [*own, *(e for e in guesses if e not in own)]:
+        if theirs and entry not in own:
+            break
+        try:
+            jobs = board(entry)
+        except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
+            continue
+        # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
+        if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
+            # The search ends here, in doubt too: the role on a later guess would be another company's.
+            return own_posting(j, fitting), entry
+        if jobs and entry in own:
+            theirs = entry
+    return None, theirs
 
 
 def all_asked[T, R](look_up: Callable[[T], R]) -> Callable[[T], tuple[R, bool]]:
@@ -196,7 +206,7 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     """Swap board listings for the employer's posting where there is one, in place (its text alone for KEEPS_LINK).
 
     Returns the listings that are still board-only. Boards found along the way are added
-    to companies.json.
+    to companies.json, but for one where the posting is in doubt: it may be another company's.
     """
     misses: dict[str, str] = load_state("direct_misses.json", {})
     cutoff = (date.today() - timedelta(days=MISS_DAYS)).isoformat()
@@ -216,13 +226,14 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
         else:
             todo.append(j)
 
+    listed = {board_key(e) for e in load_companies()}
     with ThreadPoolExecutor(workers) as ex:
-        results = list(ex.map(all_asked(find_direct), todo))
+        results = list(ex.map(all_asked(lambda j: find_direct(j, listed)), todo))
     for j, ((match, entry), asked) in zip(todo, results, strict=True):
         if entry:
-            found_boards.append(entry)
             with_a_board.add(j["co"].lower())
         if match and entry:
+            found_boards.append(entry)
             log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"])
             facts = {k: match[k] or j[k] for k in ("loc", "pay", "employment", "text", "date")}
             facts |= {k: match[k] for k in ("closes",) if match.get(k)}

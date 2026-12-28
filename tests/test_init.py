@@ -1583,14 +1583,19 @@ class AfterThePages(Steps):
         for lines, said in (
             (drops, "How and where you want to work left out the most. Run"),
             ([{"rule": "title"}], "The job titles left out the most. Run"),
+            (
+                [{"rule": "title"}, {"rule": "location", "loc": "Leeds\u2028York\x85"}],
+                "How and where you want to work left",
+            ),
             ([], "Run"),
             (["no rule"], "Run"),
         ):
             folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-            text = "".join(json.dumps(line) + "\n" for line in lines)
+            text = "".join(json.dumps(line, ensure_ascii=False) + "\n" for line in lines)
             (folder / f"{date.today()}_discards.jsonl").write_text(text, encoding="utf-8")
             with self.subTest(said), mock.patch.object(saved_files, "LISTINGS", folder):
-                self.assertTrue(init.what_to_widen().startswith(f"{said} {files.program()} init to change an answer"))
+                self.assertTrue(init.what_to_widen().startswith(said))
+                self.assertIn(f"Run {files.program()} init to change an answer", init.what_to_widen())
 
     def test_a_search_that_fails_leaves_setup_to_go_on(self) -> None:
         self.end(tracker=mock.Mock(returncode=1, stderr=""))

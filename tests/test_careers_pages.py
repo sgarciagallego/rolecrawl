@@ -41,6 +41,19 @@ class HostilePages(unittest.TestCase):
         self.assertEqual([p["title"] for p in careers_pages.job_postings(page)], ["A", "B"])
         self.assertEqual(careers_pages.job_links(page), ["/jobs/1"])
 
+    def test_a_job_link_needs_no_slash_before_its_first_word(self) -> None:
+        for href, counts in (
+            ("jobs/1", True),
+            ("careers/dev-1", True),
+            ("./jobs/1", True),
+            ("team/jobs/2", True),
+            ("jobs/", False),
+            ("jobs-we-love/1", False),
+            ("mailto:jobs/x@acme.example", False),
+        ):
+            with self.subTest(href):
+                self.assertEqual(careers_pages.job_links(f'<a href="{href}">x</a>'), [href] if counts else [])
+
     def test_a_page_written_to_be_slow_takes_under_a_second(self) -> None:
         for unit in ('<script type="application/ld+json">', "<script ", "<script", '<a href="/jobs/', "/jobs/", "<a "):
             for start in ("", 'href="'):

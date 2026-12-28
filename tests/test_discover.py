@@ -101,9 +101,16 @@ class Registry(unittest.TestCase):
             b'{"ats": ["ashby"], "board": "acme"}',
             b'{"ats": "ashby", "board": null}',
             b'{"ats": "ashby", "board": "Caf\xe9"}',
+            '{"ats": "ashby", "name": "Caf\u2028\u2029\x85"}'.encode(),
         ):
             with self.subTest(odd[:40]):
                 self.assertEqual(self.found(good[0], odd, good[1]), ["Vic.ai", "acme"])
+
+    def test_a_registry_row_with_a_line_separator_in_a_name_is_read(self) -> None:
+        for odd in ("\u2028", "\u2029", "\x85"):
+            with self.subTest(repr(odd)):
+                row = json.dumps({"ats": "lever", "board": "acme", "name": f"Ac{odd}me"}, ensure_ascii=False)
+                self.assertEqual(self.found(row.encode(), b""), ["acme"])
 
     def test_a_registry_row_whose_slug_its_ats_could_never_have_is_left_out(self) -> None:
         rows = [

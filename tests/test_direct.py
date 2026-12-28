@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from collections.abc import Mapping
 from typing import Any
 
 from .support import forget_sites, listing, one_day
@@ -106,30 +107,43 @@ class DirectPostings(unittest.TestCase):
                 self.assertEqual(set(store["direct_misses.json"]), written)
                 self.assertEqual({co for co, h in store["board_only.json"].items() if h.get("probed")}, written)
 
-    def missed(self, *jobs: dict[str, Any], before: tuple[str, ...] = ()) -> set[str]:
+    def missed(
+        self,
+        *jobs: dict[str, Any],
+        before: tuple[str, ...] = (),
+        listed: tuple[tuple[str, str], ...] = (),
+        there: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+    ) -> set[str]:
         """The companies written down as having no job board of their own, after a run with these adverts.
 
-        Acme's job board is there and has a Data Engineer alone, and no other company has one.
+        `there` has the titles on each job board that there is: Acme's, with a Data Engineer alone. `listed` are in the
+        list of companies. What was asked for and what was added to that list is in `asked` and `added`.
         """
         from datetime import date
         from unittest import mock
 
         from rolecrawl import direct
 
+        boards = {("ashby", "acme"): ("Data Engineer",)} if there is None else there
+        self.asked: list[tuple[str, str]] = []
+
         def board(entry: dict[str, str]) -> list[dict[str, Any]]:
-            if (entry["ats"], entry["slug"]) != ("ashby", "acme"):
+            self.asked.append((entry["ats"], entry["slug"]))
+            if self.asked[-1] not in boards:
                 raise ValueError(entry)
-            return [listing(title="Data Engineer", url=ASHBY)]
+            return [listing(title=title, url=ASHBY) for title in boards[self.asked[-1]]]
 
         store: dict[str, Any] = {"direct_misses.json": dict.fromkeys(before, date.today().isoformat())}
         with (
             mock.patch.object(direct, "load_state", side_effect=store.get),
             mock.patch.object(direct, "save_state", side_effect=store.__setitem__),
-            mock.patch.object(direct, "add_companies", return_value=[]),
+            mock.patch.object(direct, "load_companies", return_value=[{"ats": a, "slug": s} for a, s in listed]),
+            mock.patch.object(direct, "add_companies", return_value=[]) as added,
             mock.patch.object(direct, "remember_board_only"),
             mock.patch.object(direct, "board", side_effect=board),
         ):
-            direct.resolve(list(jobs))
+            direct.resolve(list(jobs), workers=1)
+        self.added = [(e["ats"], e["slug"]) for e in added.call_args.args[0]]
         return set(store["direct_misses.json"])
 
     def test_a_company_whose_job_board_was_found_is_not_written_down_as_one_without(self) -> None:
@@ -147,6 +161,36 @@ class DirectPostings(unittest.TestCase):
         ):
             with self.subTest([j["title"] for j in jobs], before=before):
                 self.assertEqual(self.missed(*(dict(j) for j in jobs), before=before), written)
+
+    def test_a_company_is_looked_for_on_the_job_board_that_an_earlier_run_found(self) -> None:
+        other = listing(src="remotive", co="Acme Ltd", title="Accountant", url="https://remotive.com/2")
+        fits = listing(src="remotive", co="Acme Ltd", title="Data Engineer", url="https://remotive.com/3")
+        for job in (other, fits):
+            with self.subTest(job["title"]):
+                self.assertEqual(self.missed(dict(job), listed=(("ashby", "Acme"),)), set())
+                self.assertEqual(self.asked, [("ashby", "acme")])
+
+    def test_one_that_is_gone_or_may_be_another_companys_changes_nothing(self) -> None:
+        fits = listing(src="remotive", co="Acme Health", title="Data Engineer", url="https://remotive.com/3")
+        own = {("lever", "acme-health"): ("Data Engineer",)}
+        for listed, there in (
+            ((("ashby", "acmehealth"),), own),  # it moved to another platform
+            ((("ashby", "acmehealth"),), own | {("ashby", "acmehealth"): ()}),  # and left an empty one behind
+            ((("ashby", "acme"),), own | {("ashby", "acme"): ("Accountant",)}),  # its first word is another's name
+        ):
+            with self.subTest(listed, there=there):
+                self.assertEqual(self.missed(dict(fits), listed=listed, there=there), set())
+                self.assertEqual(self.added, [("lever", "acme-health")])
+                self.assertEqual(self.missed(dict(fits), listed=listed, there={}), {"acme health"})
+
+    def test_a_company_whose_posting_is_in_doubt_is_not_written_down_and_its_job_board_is_not_added(self) -> None:
+        job = listing(src="remotive", co="Acme", title="Data Engineer", url="https://remotive.com/3")
+        for titles in (("Senior Data Engineer",), ("Data Engineer, Platform", "Data Engineer, Growth")):
+            for listed in ((), (("ashby", "acme"),)):
+                with self.subTest(titles, listed=listed):
+                    there = {("ashby", "acme"): titles, ("lever", "acme"): ("Data Engineer",)}
+                    self.assertEqual(self.missed(dict(job), there=there, listed=listed), set())
+                    self.assertEqual((self.asked, self.added), ([("ashby", "acme")], []))
 
     def test_run_note_text_from_boards_cannot_add_links(self) -> None:
         from rolecrawl.publish import md_text, md_url
@@ -276,7 +320,7 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         postings = [listing(title=t, url=f"https://jobs.ashbyhq.com/acme/{n}") for n, t in enumerate(there)]
         with mock.patch.object(direct, "board", return_value=postings):
             match, entry = direct.find_direct(listing(src="remotive", title=title, url="https://remotive.com/1"))
-        self.assertEqual(match is None, entry is None)  # a job board is only trusted with the role on it
+        self.assertTrue(entry or not match)
         return match and postings.index(match)
 
     def test_the_exact_title_wins_wherever_it_is_in_the_list(self) -> None:
@@ -317,7 +361,8 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
                 mock.patch.object(direct, "board", side_effect=lambda e, there=there: there.get((e["ats"], e["slug"]))),
             ):
                 match, entry = direct.find_direct(feed)
-                self.assertEqual((match, entry), (found, {"ats": "greenhouse", "slug": "acme"} if found else None))
+                where = ("greenhouse", "acme") if found else ("ashby", "acmehealthcare")
+                self.assertEqual((match, entry), (found, dict(zip(("ats", "slug"), where, strict=True))))
 
     def test_a_title_that_holds_the_other_as_whole_words_is_the_same_role(self) -> None:
         for one, other in (("Data Engineer", "Data Engineer, Platform"), ("QA", "QA Analyst")):
@@ -418,7 +463,7 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         self.assertEqual((feed["url"], feed["src"]), ("https://remotive.com/1", "remotive"))
         self.assertEqual((feed["title"], feed["text"]), ("Data Engineer", "The feed's copy."))
         self.assertTrue(feed["board_only"])
-        self.assertEqual(list(saved["direct_misses.json"]), ["acme"])
+        self.assertEqual(saved["direct_misses.json"], {})  # it has a job board, or seems to
         added.assert_called_once_with([])
 
     def test_the_exact_title_without_a_link_gives_no_other_role(self) -> None:
@@ -429,7 +474,8 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         there = [listing(title="Data Engineer", url=""), listing(title="Data Engineer, Platform", url=ASHBY)]
         another = [listing(title="Data Engineer", url=ASHBY)]  # on the next job board that the name leads to
         with mock.patch.object(direct, "board", side_effect=[there, another]):
-            self.assertEqual(direct.find_direct(listing(src="remotive", title="Data Engineer")), (None, None))
+            found = direct.find_direct(listing(src="remotive", title="Data Engineer"))
+            self.assertEqual(found, (None, {"ats": "ashby", "slug": "acme"}))
 
 
 class StatusChecks(unittest.TestCase):

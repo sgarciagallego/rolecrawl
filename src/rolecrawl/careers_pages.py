@@ -24,7 +24,7 @@ HREF = re.compile(r'(?i)href=["\']([^"\'#]*)["\']')
 # What stands where an address should and is none: a site or an email without its scheme, one with a slip in its scheme,
 # or a template's empty value or gap. A file beside the page, such as 1.html, looks like a site, so it counts as none too
 NO_ADDRESS = re.compile(r"(?i)[^/?#]*\w\.\w|(?:undefined|null|none|false|n/a|https?)(?![^/?#])|[^?#]*[\[\]{}]")
-JOB_PATH = re.compile(r"(?is)/(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
+JOB_PATH = re.compile(r"(?is)(?:\A|/)(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
 
 
 def ld_json(html: str) -> Iterator[str]:

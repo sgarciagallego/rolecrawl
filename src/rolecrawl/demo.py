@@ -267,7 +267,8 @@ def report(cfg: dict[str, Any], adverts: list[dict[str, Any]]) -> None:
     dropped = [
         json.loads(x)
         for f in saved_files.LISTINGS.glob("*_discards.jsonl")
-        for x in f.read_text(encoding="utf-8").splitlines()
+        for x in f.read_text(encoding="utf-8").split("\n")  # splitlines breaks one at more than a newline
+        if x
     ]
     rated = [job for f in saved_files.REVIEWS.glob("*_reviewed.json") for job in saved_files.read_reviews(f)]
     on_board = {role.value("advert") for role in publish.tracked_roles(cfg)}

@@ -652,6 +652,17 @@ class WhatIsAskedFor(Fixture):
         self.assertIn("The AI has read this job at another link before, so a run passes over it.", said)
         self.assertNotIn("until its text changes", said)  # a run looks for changes by the link alone
 
+    def test_an_advert_with_a_line_separator_in_it_is_found(self) -> None:
+        self.run_of(self.advert(title="Data Engineer"), self.advert(co="Kelp", title="Plumber"))
+        path = self.listings / f"{TODAY}_discards.jsonl"
+        drops = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n")]
+        for odd in "\u2028\u2029\x85":
+            with self.subTest(repr(odd)):
+                drops[0]["loc"] = f"Remote,{odd}UK"
+                lines = "\n".join(json.dumps(d, ensure_ascii=False) for d in drops)
+                path.write_text(lines, encoding="utf-8")
+                self.assertEqual(why.read_drops(path), drops)
+
     def test_a_greenhouse_embed_link_is_known_by_the_number_of_its_job(self) -> None:
         self.run_of(
             self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"),

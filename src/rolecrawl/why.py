@@ -359,7 +359,8 @@ def read_drops(path: Path | None) -> list[dict[str, Any]]:
     """What your rules dropped on one day."""
     found = []
     with suppress(OSError, ValueError):
-        for line in path.read_text(encoding="utf-8").splitlines() if path else []:
+        # splitlines would break a line at characters that JSON leaves as they are
+        for line in path.read_text(encoding="utf-8").split("\n") if path else []:
             found.append(json.loads(line))
     return [d for d in found if isinstance(d, dict) and d.get("url") and d.get("rule")]
 
