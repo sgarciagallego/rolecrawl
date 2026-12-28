@@ -169,6 +169,14 @@ def posting_job(p: dict[str, Any], page_url: str, company: str, answered: str = 
     return listings.with_links(listing, *(str(org.get(k)) for k in ("sameAs", "url") if isinstance(org, dict)))
 
 
+def only_job(p: dict[str, Any], page_url: str, company: str, answered: str) -> Job:
+    """The one JobPosting on a job's own page. The link that led there stays, unless the posting names a site itself.
+
+    Some sites give every job the relative address of the page that lists them, which would make them all one advert.
+    """
+    return posting_job(p if host_of(p.get("url") or "") else p | {"url": None}, page_url, company, answered)
+
+
 def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
     """Listings from a careers page that marks its jobs up with schema.org JobPosting.
 
@@ -203,8 +211,11 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
         # One that passes is worth a second try, whatever the others say
         if found.refused in {Refusal.ROBOTS, *web.FOR_NOW} and closed not in web.FOR_NOW:
             closed = found.refused
-        read = partial(posting_job, page_url=link, company=company, answered=found.url)
-        jobs += sources.read_each(job_postings(found.body or ""), read)
+        postings = job_postings(found.body or "")
+        read = partial(
+            only_job if len(postings) == 1 else posting_job, page_url=link, company=company, answered=found.url
+        )
+        jobs += sources.read_each(postings, read)
     if closed:
         raise sources.SourceDownError(url, jobs, closed)
     return jobs

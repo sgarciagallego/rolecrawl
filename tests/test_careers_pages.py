@@ -212,6 +212,23 @@ class Addresses(unittest.TestCase):
             ],  # with none, it keeps the one asked for
         )
 
+    def test_a_job_alone_on_its_page_keeps_the_link_to_it_unless_it_gives_a_full_address(self) -> None:
+        full = "https://jobs.acme.example/7"
+        for own, expected in (
+            ("/careers", [f"{PAGE}/1", f"{PAGE}/2"]),  # that of the page that lists them, on the page of every job
+            ("undefined", [f"{PAGE}/1", f"{PAGE}/2"]),
+            ("mailto:jobs@acme.example", [f"{PAGE}/1", f"{PAGE}/2"]),
+            (None, [f"{PAGE}/1", f"{PAGE}/2"]),
+            (full, [full, full]),
+        ):
+            with (
+                self.subTest(own),
+                mock.patch.object(web, "get", return_value='<a href="/careers/1">A</a><a href="/careers/2">B</a>'),
+                mock.patch.object(web, "allowed", return_value=True),
+                mock.patch.object(web, "fetch", return_value=web.Fetched(ld_json({"title": "Engineer", "url": own}))),
+            ):
+                self.assertEqual([j["url"] for j in careers_pages.careers_page(PAGE, "Acme")], expected)
+
     def test_a_relative_address_on_a_jobs_own_page_is_joined_to_the_page_that_answered(self) -> None:
         body = ld_json({"title": "Engineer", "url": "/jobs/1"}, {"title": "Designer"})
         answer = web.Fetched(body, url="https://careers.acme.example/openings/1")
