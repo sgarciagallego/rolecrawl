@@ -38,7 +38,7 @@ Use this for a new command or option, and for any change to what a command print
 
 ## Output
 
-- [ ] **Everything a person reads goes through `ui.py`.** No raw ANSI codes.
+- [ ] **Everything a person reads goes through `ui.py`.** No raw ANSI codes. Only `screen.py` and `colours.py` write their own, for [a page of setup](../terminal-output.md#a-page-of-setup).
   Source: project rule, AGENTS.md's Conventions.
 - [ ] **The command's result, and only that, goes to stdout,** inside `with ui.result():` or through `ui.out()`. Everything else (progress, confirmations, hints, warnings, errors, logs) goes to stderr, which every `ui` helper does by default. A question goes to the terminal ([Questions](../terminal-output.md#questions)). The result is listed in [Commands](../../commands.md#output-and-exit-codes), and a test checks nothing else reaches stdout.
   Source: clig.dev, "The primary output for your command should go to `stdout`" and "Send messaging to `stderr`. Log messages, errors, and so on should all be sent to `stderr`" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
@@ -52,9 +52,9 @@ Use this for a new command or option, and for any change to what a command print
   Source: clig.dev, "Disable color if your program is not in a terminal or the user requested it" and "It's best to individually check" each stream ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)); NO_COLOR, "a `NO_COLOR` environment variable that, when present and not an empty string ... prevents the addition of ANSI color" ([NO_COLOR](https://raw.githubusercontent.com/jcs/no_color/master/index.md)).
 - [ ] **Colour never carries meaning alone.** Every status has its own symbol, and a word where the symbol cannot be shown.
   Source: WCAG 2.2, 1.4.1 "Use of Color", "Color is not used as the only visual means of conveying information" ([WCAG 2.2 data](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json)).
-- [ ] **Output is plain lines, each added after the last.** Nothing moves the cursor, redraws a line or spins, so a screen reader reads it in order.
-  Source: WCAG2ICT, on text applications: "terminal application use of “soft cursors” and “highlight bars” may bypass those analysis techniques and cause failures of success criteria" ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/)).
-- [ ] **A colour is one of the terminal's own, on its own background,** so the reader's theme decides the contrast.
+- [ ] **Output is plain lines, each added after the last.** Nothing moves the cursor, redraws a line or spins, so a screen reader reads it in order. The one exception is [a page of setup](../terminal-output.md#a-page-of-setup), and every question on one can be asked line by line as well.
+  Source: WCAG2ICT, on text applications: "terminal application use of “soft cursors” and “highlight bars” may bypass those analysis techniques and cause failures of success criteria" ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/)); GitHub, "constant screen redraws for visual or other effects can be tricky to correctly interpret as speech" ([GitHub](https://github.blog/engineering/user-experience/building-a-more-accessible-github-cli/)).
+- [ ] **A colour is one of the terminal's own, on its own background,** so the reader's theme decides the contrast. On [a page of setup](../terminal-output.md#a-page-of-setup), one that is too faint to read is made darker or lighter. That needs a terminal that can show more than its own 16.
   Source: WCAG2ICT, on 1.4.3 Contrast: "relying on the terminal application client to render the text with sufficient contrast against the background" ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/)).
 
 <a id="errors"></a>

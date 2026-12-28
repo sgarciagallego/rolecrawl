@@ -391,7 +391,11 @@ paths = [
     "src/rolecrawl/answers.py",
     "src/rolecrawl/asking.py",
     "src/rolecrawl/cli.py",
+    "src/rolecrawl/colours.py",
     "src/rolecrawl/names.py",
+    "src/rolecrawl/pages.py",
+    "src/rolecrawl/screen.py",
+    "src/rolecrawl/typing_box.py",
     "src/rolecrawl/ui.py",
 ]
 calls = [
