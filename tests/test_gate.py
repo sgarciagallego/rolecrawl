@@ -65,6 +65,19 @@ class AGreenhouseJob(unittest.TestCase):
         another = listing(url=f"{self.PAGE}6", co="Acme Widgets Ltd")
         self.assertEqual(len(gate([dict(at_the_board), another], CFG, set(), set())[0]), 2)
 
+    def test_each_name_of_one_listed_twice_goes_with_the_one_that_was_taken(self) -> None:
+        at_the_board = listing(url=self.BOARD, co="acme")
+        at_the_page = listing(url=self.PAGE, co="Acme Widgets Ltd")
+        elsewhere = listing(url="https://remotive.com/1", co="Acme Widgets Ltd")
+        for jobs in itertools.permutations((at_the_board, at_the_page, elsewhere)):
+            with self.subTest([j["url"] for j in jobs]):
+                (taken,), dropped = gate([dict(j) for j in jobs], CFG, set(), set())
+                self.assertEqual((taken["url"], dropped), (jobs[0]["url"], {"listed twice": 2}))
+                self.assertEqual({key(taken), *taken["also_as"]}, {key(j) for j in jobs})
+        self.assertNotIn(
+            "also_as", gate([dict(elsewhere), elsewhere | {"url": "https://a.example/1"}], CFG, set(), set())[0][0]
+        )
+
     def test_the_copy_with_no_doubt_about_its_place_is_the_one_kept(self) -> None:
         unsure = listing(url=self.BOARD, co="acme", loc="Remote", text="Fully remote. We work US hours. React.")
         sure = listing(url=self.PAGE, co="Acme Widgets Ltd")

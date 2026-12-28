@@ -197,21 +197,26 @@ def own_posting(j: Job, fitting: list[Job]) -> Job | None:
 def find_direct(j: Job, among: Collection[tuple[str, str]] | None = None) -> tuple[Job | None, dict[str, Any] | None]:
     """The employer's own posting of a board listing, and the board it's on. A board alone means that it's in doubt there.
 
-    With `among`, only the boards in it are asked.
+    With `among`, only the boards in it are asked, and when one has a title that fits, the guesses before it too: they
+    fit the company's name better, and "clear" can be another company than Clear Street.
     """
-    for slug in slug_guesses(j["co"]):
-        for ats in PROBE_ATS:
-            entry = {"ats": ats, "slug": slug}
-            if among is not None and board_key(entry) not in among:
-                continue
-            try:
-                jobs = board(entry)
-            except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
-                continue
-            # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
-            if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
-                # The search ends here, in doubt too: the role on a later guess would be another company's.
-                return own_posting(j, fitting), entry
+
+    def fitting(entry: dict[str, Any]) -> list[Job]:
+        try:
+            return [d for d in board(entry) or [] if titles_fit(j, d)]
+        except Exception:  # noqa: BLE001 - a guessed slug that doesn't exist is the normal case
+            return []
+
+    passed_over: list[dict[str, Any]] = []
+    for entry in ({"ats": ats, "slug": slug} for slug in slug_guesses(j["co"]) for ats in PROBE_ATS):
+        if among is not None and board_key(entry) not in among:
+            passed_over.append(entry)
+        # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
+        elif fits := fitting(entry):
+            # The search ends here, in doubt too: the role on a later guess would be another company's.
+            before = ((found, one) for one in passed_over if (found := fitting(one)))
+            fits, entry = next(before, (fits, entry))  # noqa: PLW2901 - the search ends here
+            return own_posting(j, fits), entry
     return None, None
 
 

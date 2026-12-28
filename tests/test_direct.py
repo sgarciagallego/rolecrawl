@@ -153,7 +153,7 @@ class DirectPostings(unittest.TestCase):
         return set(misses)
 
     def test_a_company_looked_for_this_week_is_still_looked_for_on_a_job_board_in_your_list(self) -> None:
-        monzo = {("lever", "monzo"): ("Data Engineer",), ("ashby", "monzobank"): ("Data Engineer",)}
+        monzo = {("lever", "monzo"): ("Data Engineer",), ("ashby", "monzobank"): ("Chef",)}
         fits = listing(src="remotive", co="Monzo Bank", title="Data Engineer", url="https://remotive.com/3")
         for listed, asked, added in (
             ((("lever", "Monzo"),), [("lever", "monzo")], [("lever", "monzo")]),  # as the board's name is written there
@@ -167,7 +167,10 @@ class DirectPostings(unittest.TestCase):
         ):
             with self.subTest(listed):
                 written = self.missed(dict(fits), before=("monzo bank",), listed=listed, there=monzo)
-                self.assertEqual((written, self.asked, self.added), ({"monzo bank"}, asked, added))
+                self.assertEqual((written, self.added), ({"monzo bank"}, added))
+                self.assertEqual(
+                    self.asked[: len(asked) or None], asked
+                )  # and the guesses before it, as its title fits
 
     def test_a_job_board_in_your_list_can_be_another_companys(self) -> None:
         fits = listing(src="remotive", co="Mercury", title="Data Engineer", url="https://remotive.com/3")
@@ -181,6 +184,22 @@ class DirectPostings(unittest.TestCase):
         )
         self.assertEqual(self.missed(dict(fits), listed=(("ashby", "acme"),), there=there), set())
         self.assertEqual(self.added, [("lever", "acmehealth")])
+
+    def test_in_that_week_a_guess_that_fits_better_still_goes_before_a_job_board_in_your_list(self) -> None:
+        role = listing(src="remotive", co="Clear Street", title="Software Engineer", url="https://remotive.com/3")
+        theirs = {("greenhouse", "clear"): ("Software Engineer",)}
+        own = {("ashby", "clearstreet"): ("Software Engineer",)}
+        for there, added in (
+            (theirs | own, [("ashby", "clearstreet")]),
+            (theirs, [("greenhouse", "clear")]),  # as in any other week
+            ({("greenhouse", "clear"): ("Chef",)} | own, []),
+        ):
+            with self.subTest(sorted(there)):
+                before = ("clear street",)
+                self.missed(dict(role), before=before, listed=(("greenhouse", "clear"),), there=there)
+                self.assertEqual(self.added, added)
+                if not added:
+                    self.assertEqual(self.asked, [("greenhouse", "clear")])  # the others are asked only when one fits
 
     def test_a_company_is_written_down_when_no_guess_has_the_role_and_for_a_week_from_then(self) -> None:
         there = listing(src="himalayas", co="Acme", title="Data Engineer", url="https://himalayas.app/1")

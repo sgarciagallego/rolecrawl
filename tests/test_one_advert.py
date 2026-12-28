@@ -938,10 +938,72 @@ class APageThatHasMoved(unittest.TestCase):
             ((None, "/jobs/4012345-web"), "Job 1"),
             ((None, None, "/jobs/4012345-web"), "Job 2"),
             ((None, "/jobs/4012346-web"), "Job 0"),
-            ((None, "/jobs/4012345-web", "/jobs/4012345-app"), "Job 0"),  # one that several have is no job's
+            ((None, "/jobs/4012345"), "Job 1"),
         ):
             with self.subTest(addresses):
                 self.assertEqual(self.taken(number, *addresses, there=number), (taken, number))
+        self.assertIsNone(self.taken(number, None, "/jobs/4012345-web", "/jobs/4012345-app", there=number))
+
+    def test_a_number_that_is_not_the_job_s_own_goes_before_nothing(self) -> None:
+        for given, other in (
+            ("acme-123456/jobs/7654321", "/acme-123456/jobs/7654322"),
+            ("company-123456/dev", "/company-123456/designer"),
+            ("20261228/dev", "/20261228/designer"),
+            ("dev?office=123456&id=7", "/designer?office=123456&id=8"),
+        ):
+            with self.subTest(given):
+                link = f"https://acme.example/{given}"
+                self.assertEqual(self.taken(link, None, other, there=link), ("Job 0", link))
+        dated = "https://acme.example/jobs/web-dev-20261228"  # the number of the job, or the day it was published
+        for others, taken in (
+            (("/jobs/designer-20261228",), None),
+            (("/jobs/dev-20261228",), None),
+            (("/jobs/designer-20261228", "/jobs/dev-20261228"), ("Job 0", dated)),
+        ):
+            with self.subTest(others):
+                self.assertEqual(self.taken(dated, None, *others, there=dated), taken)
+        apply = "https://acme.example/jobs/4012345/apply"
+        self.assertEqual(self.taken(apply, None, "/jobs/4012345-web", there=apply), ("Job 1", apply))
+
+    def test_an_apply_page_is_of_the_job_whose_address_it_starts_with(self) -> None:
+        apply = "https://acme.example/jobs/dev/apply"
+        for others, taken in (
+            (("/jobs/dev",), "Job 1"),
+            (("/jobs/chef", "/jobs/dev"), "Job 2"),
+            (("/jobs/chef",), "Job 0"),
+        ):
+            with self.subTest(others):
+                self.assertEqual((self.taken(apply, None, *others, there=apply) or ("",))[0], taken)
+
+    def test_a_job_whose_other_address_has_another_number_is_not_at_your_link(self) -> None:
+        link = "https://acme.example/jobs/4012345"
+        own, web_job = {"title": "Own", "description": "Words"}, {"title": "Web", "description": "Words"}
+        for postings, taken in (
+            ((own, web_job, web_job | {"url": "/jobs/4012399"}), "Own"),
+            ((own, web_job, web_job | {"url": "/jobs/web"}), None),
+            ((web_job, web_job | {"url": "/jobs/4012399"}), "Web"),  # the page's own, with the address it has elsewhere
+        ):
+            page = web.Fetched(ld_json(*postings), url=link)
+            with self.subTest(postings), mock.patch.object(web, "fetch", return_value=page):
+                found = one_advert.advert(link).job
+                self.assertEqual(found and found["title"], taken)
+
+    def test_the_only_one_at_your_page_is_not_taken_when_it_names_another_job(self) -> None:
+        for given, there, taken in (
+            ("?id=2", "?id=5", False),
+            ("?id=2", "?id=2&lang=en", True),
+            ("?id=2&lang=de", "?id=2&lang=en", True),
+            ("?lang=de", "?lang=en", True),
+            ("?ref=a", "?ref=b", True),
+            ("?view=job", "?id=5", True),
+            ("?4711", "?4712", False),
+            ("#/jobs/2", "#/jobs/5", False),
+            ("#apply", "#top", True),
+        ):
+            with self.subTest(given, there=there):
+                link = f"{CAREERS}{given}"
+                for others in ((), ("/jobs/9",)):
+                    self.assertEqual(self.taken(link, f"{CAREERS}{there}", *others, there=link) is not None, taken)
 
 
 class ABrokenAddress(unittest.TestCase):

@@ -812,6 +812,17 @@ def score(j: Job, r: Rules) -> None:
         j["score"] -= STALE_PENALTY  # open for months: often a ghost or evergreen advert
 
 
+def _one_key(jobs: list[Job]) -> dict[str, str]:
+    """For the key of each of these listings, the one that stands for its job: the same for two with one Greenhouse number."""
+    one: dict[str, str] = {}
+    numbers: dict[str, str] = {}  # a key of each Greenhouse job
+    for j in jobs:
+        k = one.setdefault(key(j), key(j))
+        if (number := greenhouse_job(j["url"])) and (first := one[numbers.setdefault(number, k)]) != k:
+            one = {other: first if its == k else its for other, its in one.items()}
+    return one
+
+
 def gate(
     jobs: list[Job], cfg: Config, seen: set[str], known: set[str], log: list[dict[str, Any]] | None = None
 ) -> tuple[list[Job], dict[str, int]]:
@@ -823,11 +834,12 @@ def gate(
     behind it and what matched. An advert a rule drops never stands in for another of the same company and title, which may be
     open to you. Of several that pass, the first with no doubt about its place is kept, and each other is logged as
     "listed twice". So is a Greenhouse job at a second address, by its number, as the company's name can differ there.
+    The one kept then has the other's company and title in "also_as", or the next run would not know that one.
     """
     rules = Rules(cfg)
     passed: dict[str, Job] = {}
     dropped: dict[str, int] = {}
-    numbers: dict[str, str] = {}  # the key in `passed` of each Greenhouse job
+    fit: list[Job] = []
 
     def drop(j: Job, why: str, found: list[Broken] | None = None) -> None:
         dropped[why] = dropped.get(why, 0) + 1
@@ -850,8 +862,10 @@ def gate(
             drop(j, found[0].rule, found)
             continue
         j["where_doubt"] = where_doubt(j, rules)
-        if number := greenhouse_job(j["url"]):
-            k = numbers.setdefault(number, k)
+        fit.append(j)
+    one = _one_key(fit)
+    for j in fit:
+        k = one[key(j)]
         if k in passed:
             if j["where_doubt"] or not passed[k]["where_doubt"]:
                 drop(j, LISTED_TWICE)
@@ -859,6 +873,9 @@ def gate(
             drop(passed.pop(k), LISTED_TWICE)
         score(j, rules)
         passed[k] = j
+    for k, j in passed.items():
+        if also := [other for other, its in one.items() if its == k and other != key(j)]:
+            j["also_as"] = also
     # Best fit first; among equals, the newest (early applicants are seen first).
     best = sorted(passed.values(), key=lambda j: (-j["score"], j["age"] if j["age"] is not None else 99))
     return best, dropped
