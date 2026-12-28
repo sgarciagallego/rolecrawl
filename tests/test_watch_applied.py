@@ -310,6 +310,19 @@ class TheDayYouApplied(Board):
         self.assertEqual(self.ready(), index)
         self.assertEqual(self.back_to_applied(index), "2026-12-13")
 
+    def test_nor_does_one_that_lost_its_index_after_you_applied_and_was_added_again(self) -> None:
+        for known in (True, False):
+            with self.subTest(known=known):
+                self.at(10)
+                index = self.ready("Applied", f"Acme, {known}")
+                index.unlink()
+                self.wait(6)
+                if not known:  # the watcher has forgotten the card, as it does each day with one that is gone
+                    saved_files.saved(cards.CARDS).unlink()
+                with self.assertLogs("rolecrawl.publish", "WARNING"):
+                    self.assertEqual(self.ready(name=index.parent.name), index)
+                self.assertEqual(self.back_to_applied(index), "")
+
     def test_nor_does_one_that_rolecrawl_moved_on_before_the_watcher_saw_it_in_applied(self) -> None:
         index = self.ready()
         self.drag(index, "Applied")

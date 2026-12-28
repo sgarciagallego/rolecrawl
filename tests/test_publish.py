@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
 import csv
+import errno
 import io
 import itertools
 import json
+import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,6 +27,7 @@ from rolecrawl import (
     ai,
     ai_anthropic,
     ai_program,
+    cards,
     changes,
     connections,
     draft,
@@ -41,6 +47,7 @@ from rolecrawl import (
     saved_files,
     status,
     tracker,
+    vault_files,
     yaml_text,
 )
 from rolecrawl.index_note import PROPERTIES, Role, frontmatter_block
@@ -637,6 +644,123 @@ class Publishing(unittest.TestCase):
         self.assertEqual(publish.tracked_as(self.cfg, job), index)
         self.assertEqual([p.name for p in self.cfg["roles_dir"].iterdir()], [folder.name])
         self.assertEqual(index.read_text(encoding="utf-8"), was)
+
+
+class NotesWithNoIndex(unittest.TestCase):
+    """A role's folder that has notes and no Index: you deleted it, a sync tool is not done, or a write was cut off."""
+
+    NOTES = (roles.AD, roles.COMPANY, roles.APPLICATION, roles.PREPARATION)
+
+    def setUp(self) -> None:
+        self.state = own_state_folder(self)
+        self.enterContext(one_day())
+        quiet = logging.NullHandler()  # what is logged has a test of its own
+        publish.log.addHandler(quiet)
+        self.addCleanup(publish.log.removeHandler, quiet)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cfg = CFG | {"roles_dir": Path(tmp.name) / "Roles", "tracker_dir": Path(tmp.name)}
+        self.folder = self.cfg["roles_dir"] / publish.note_name(reviewed())
+        self.index = self.folder / "Index.md"
+        self.assertEqual(publish.publish(reviewed(), self.cfg), self.index)
+        self.new = self.held()  # what a role that was never there has
+        self.start_again()
+
+    def held(self) -> dict[str, bytes]:
+        return {p.stem: p.read_bytes() for p in self.folder.iterdir()}
+
+    def start_again(self, *there: str) -> dict[str, bytes]:
+        """An empty board, but for these notes of the role, in your words. Returns what they hold."""
+        shutil.rmtree(self.folder, ignore_errors=True)
+        saved_files.saved(cards.CARDS).unlink(missing_ok=True)
+        if not there:
+            return {}
+        self.folder.mkdir()
+        for note in there:  # as no write of rolecrawl's leaves one: other line endings, and a byte that is not UTF-8
+            (self.folder / f"{note}.md").write_bytes(f"## Log\r\n\r\nMy own words in {note}, caf".encode() + b"\xe9")
+        return self.held()
+
+    @contextlib.contextmanager
+    def arrives_as_it_is_written(self, *arriving: str) -> Iterator[None]:
+        """A sync tool brings these notes once write_note has looked for them, and before it writes."""
+        real = files.write_private
+
+        def saved(path: Path, text: str) -> None:
+            real(path, text)
+            if path.parent.name == vault_files.WRITING and (note := Path(json.loads(text)["note"])).stem in arriving:
+                note.write_bytes(f"{note.stem} from your phone".encode())
+
+        with mock.patch.object(files, "write_private", side_effect=saved):
+            yield
+
+    def test_each_note_that_is_there_stays_as_it_is_and_the_others_are_written(self) -> None:
+        for n in range(1, len(self.NOTES) + 1):
+            for there in itertools.combinations(self.NOTES, n):
+                with self.subTest(there):
+                    yours = self.start_again(*there)
+                    self.assertEqual(publish.publish(reviewed(), self.cfg), self.index)
+                    self.assertEqual(self.held(), self.new | yours)
+
+    def test_a_first_write_that_was_cut_off_is_finished_by_the_next(self) -> None:
+        real = vault_files.write_note
+        for n, stopped_at in enumerate((*self.NOTES, roles.INDEX)):
+            with self.subTest(stopped_at):
+                self.start_again()
+
+                def write(path: Path, *args: Any, stopped_at: str = stopped_at) -> None:
+                    if path.stem == stopped_at:
+                        raise OSError(errno.ENOSPC, "No space left on device")
+                    real(path, *args)
+
+                with mock.patch.object(vault_files, "write_note", side_effect=write), self.assertRaises(OSError):
+                    publish.publish(reviewed(), self.cfg)
+                self.assertEqual(sorted(self.held()), sorted(self.NOTES[:n]))
+                self.assertEqual(publish.publish(reviewed(), self.cfg), self.index)
+                self.assertEqual(self.held(), self.new)
+
+    def test_a_note_that_arrives_just_before_it_is_written_is_kept_and_the_role_is_added(self) -> None:
+        for note in self.NOTES:
+            with self.subTest(note):
+                self.start_again()
+                with self.arrives_as_it_is_written(note):
+                    self.assertEqual(publish.publish(reviewed(), self.cfg), self.index)
+                self.assertEqual(self.held(), self.new | {note: f"{note} from your phone".encode()})
+                self.assertEqual(list((self.state / vault_files.WRITING).iterdir()), [])
+
+    def test_an_index_that_arrives_just_before_it_is_written_is_kept_and_the_role_is_refused(self) -> None:
+        self.start_again(roles.COMPANY)
+        name = self.folder.name
+        cards.keep(name, cards.Card(names.APPLIED, 1.0, "rest", link="https://example.com/1"))
+        before = saved_files.load_state(cards.CARDS, {})
+        with self.arrives_as_it_is_written(roles.INDEX), self.assertLogs("rolecrawl.publish", "INFO") as logged:
+            self.assertIsNone(publish.publish(reviewed(), self.cfg))
+        self.assertEqual(self.index.read_bytes(), b"Index from your phone")
+        self.assertIn("already has a role with its folder's name", logged.output[-1])
+        self.assertEqual(len(logged.output), 1)  # and none that the card starts anywhere
+        self.assertEqual(saved_files.load_state(cards.CARDS, {}), before)  # where the card was is still known
+
+    def test_a_folder_with_an_index_is_refused_and_nothing_is_written_in_it(self) -> None:
+        self.start_again(roles.COMPANY)
+        self.index.write_text("My own words, with no property left", encoding="utf-8")
+        there = self.held()
+        self.assertIsNone(publish.publish(reviewed(), self.cfg))
+        self.assertEqual(self.held(), there)
+        self.assertEqual(publish.tracked_as(self.cfg, reviewed()), self.index)
+
+    def test_the_log_says_once_that_the_notes_were_kept_and_where_the_card_starts(self) -> None:
+        for column in (names.SHORTLISTED, names.TO_DRAFT):
+            with self.subTest(column):
+                self.start_again(roles.AD, roles.APPLICATION)
+                self.assertIsNone(publish.tracked_as(self.cfg, reviewed()))  # add goes on to publish it
+                with self.assertLogs("rolecrawl.publish", "INFO") as logged:
+                    publish.publish(reviewed(), self.cfg, column)
+                [line] = logged.output
+                self.assertIn(f"{self.folder.name} had notes but no Index. The notes were kept as they are, and", line)
+                self.assertIn(f"its card starts in {column}, as any column it was in before went with the Index", line)
+                self.assertNotIn("\n", line)
+        self.start_again()
+        with self.assertNoLogs("rolecrawl.publish", "INFO"):  # a new role is nothing to tell
+            publish.publish(reviewed(), self.cfg)
 
 
 class StatusNoteWriters(unittest.TestCase):
