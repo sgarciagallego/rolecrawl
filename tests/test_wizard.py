@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import ai, choose_ai, cv, files, init, llm, questions, saved_files, screen, settings, wizard
+from rolecrawl import ai, choose_ai, cv, files, heron, init, llm, questions, saved_files, screen, settings, wizard
+from rolecrawl.colours import Look
 from rolecrawl.pages import INDENT, LONGEST_TAG, Line, Option, Page, Pick
 from rolecrawl.screen import STOP, Pasted
 from rolecrawl.towns import Known
@@ -25,6 +26,8 @@ from tests.support import TEST_CONFIG, posix_only
 from tests.window import Window, keys
 
 CTRL_C = f"{{{STOP}}}"
+PICTURES = [[line.rstrip() for line in lines] for lines, _ in heron.film(Look())]
+HERON = PICTURES[-1]  # as it stands once the first key is pressed
 KEY = "key-0123456789abcdef"
 FROM_LEEDS = CV.replace("Valencia", "Leeds LS1 4AB")
 # What no AI is asked here: each is "ready" (it works at once), "here" (it lacks a sign-in or a key) or "away".
@@ -47,10 +50,10 @@ class OnPages(Session):
         self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_HOME": str(self.root / "settings")}))
         self.tries = self.enterContext(mock.patch.object(llm, "first_question", return_value=None))
 
-    def type(self, *typed: str, size: tuple[int, int] = (80, 40), fresh: bool = True) -> str:
+    def type(self, *typed: str, size: tuple[int, int] = (80, 60), fresh: bool = True, pictures: int = 0) -> str:
         """What is on the screen, once these keys were pressed. `self.ended` says how setup ended, or "" at its end.
 
-        Not `fresh`, it goes on from the setup that was stopped before.
+        Not `fresh`, it goes on from the setup that was stopped before. The heron shows this many `pictures` first.
         """
         if fresh:
             saved_files.saved(questions.STOPPED_FILE).unlink(missing_ok=True)
@@ -61,7 +64,7 @@ class OnPages(Session):
         pressed = list[str]()
         for one in typed:
             pressed += [one] if isinstance(one, Pasted) else keys(one.replace("CV\n", f"{self.file.as_posix()}\n"))
-        self.window, said, self.ended = Window(pressed, *size), io.StringIO(), ""
+        self.window, said, self.ended = Window(pressed, *size, pictures=pictures), io.StringIO(), ""
         with (
             mock.patch.object(wizard, "Screen", return_value=contextlib.nullcontext(self.window)),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
@@ -84,12 +87,14 @@ class OnPages(Session):
 class FirstSetup(OnPages):
     def test_each_answer_stays_above_the_next_question(self) -> None:
         with mock.patch.object(screen, "WIDEST", 200):  # a temporary folder on Windows is longer than a line
-            shown = self.type("CV\n", "\n" * 6, size=(200, 40))
+            shown = self.type("CV\n", "\n" * 6, size=(200, 60))
         shown = shown.replace(str(self.root), "/r").replace("\\", "/")
         self.assertEqual(self.ended, "")
         self.assertEqual(
             shown.splitlines(),
             [
+                *HERON,
+                "",
                 "  Set up rolecrawl",
                 " Job hunting made simple",
                 "",
@@ -221,6 +226,84 @@ class FirstSetup(OnPages):
         self.type("CV\n", "\n", "engineer\n", "\n" * 4)
         self.assertEqual(self.ended, "")
         self.assertIn("Engineer alone also finds Civil Engineer and Sales Engineer.", self.said)
+
+
+class TheHeron(OnPages):
+    """Above the title of a first setup, until the first key. `Window` checks that nothing else on the screen changes."""
+
+    def test_it_moves_above_the_first_question_which_is_there_from_the_start(self) -> None:
+        for seen in (0, 1, 7, len(PICTURES) - 1):
+            with self.subTest(seen):
+                shown = self.type(pictures=seen).splitlines()
+                self.assertEqual(shown[:18], PICTURES[seen] if seen == len(PICTURES) - 1 else HERON)
+                self.assertEqual(shown[18:21], ["", "  Set up rolecrawl", " Job hunting made simple"])
+                self.assertIn("Where is your CV?", shown[22])
+
+    def test_the_first_key_takes_it_to_its_end_and_counts(self) -> None:
+        for seen in (0, 5):
+            shown = self.type("~", size=(80, 40), pictures=seen)
+            self.assertEqual(shown.splitlines()[:18], HERON)
+            self.assertIn("~", self.window.last())
+        self.type("CV\n", "\n" * 6, pictures=5)
+        self.assertEqual((self.ended, self.set()["job_titles"]), ("", ["Staff Nurse"]))
+
+    def test_a_first_paste_counts_too(self) -> None:
+        self.type(Pasted(str(self.file)), pictures=3)
+        self.assertIn(self.file.name, self.window.last())
+
+    def test_it_needs_room_for_the_whole_first_page(self) -> None:
+        self.assertIn(HERON[1], self.type(size=wizard.ROOM))
+        self.assertEqual(wizard.ROOM, (64, 27))
+        self.assertEqual(self.window.grid.top, 0)
+        for size in ((63, 60), (80, 26), (80, 24)):
+            with self.subTest(size):
+                shown = self.type(size=size)
+                self.assertTrue(shown.startswith("  Set up rolecrawl"), shown)
+
+    def test_a_new_size_of_the_window_stops_it_where_it_is_and_the_page_is_whole(self) -> None:
+        for size in ("120x50", "64x30", "80x27", "80x25", "80x24", "80x10", "63x40", "30x40"):
+            for folds in (True, False):
+                with self.subTest(size, folds=folds), mock.patch.object(Window, "__init__", folded(folds)):
+                    self.type(f"{{{size}}}", "~", pictures=4)
+                    self.assertEqual(self.window.film, [])
+                    self.assertIn("~", self.window.last())
+                    if size == "120x50":
+                        self.assertEqual(self.window.grid.text()[:18], PICTURES[4])
+
+    def test_a_setup_that_goes_on_or_is_changed_has_none(self) -> None:
+        self.type("CV\n", CTRL_C)
+        self.assertNotIn("▀", self.type(fresh=False))
+        self.type("CV\n", "\n" * 6)
+        self.first = False
+        self.assertNotIn("▀", self.type())
+
+    def test_a_cv_without_a_name_is_an_answer_too(self) -> None:
+        self.account.return_value = ""
+        self.file.write_text("Cared for two patients each shift.\n" * 5, encoding="utf-8")
+        self.type("CV\n", CTRL_C)
+        self.assertIn(questions.YOUR_NAME, self.window.last() + self.window.grid.text()[-3])
+        self.assertNotIn("▀", self.type(fresh=False))
+        window = Window([])
+        with (
+            mock.patch.object(wizard, "Screen", return_value=contextlib.nullcontext(window)),
+            contextlib.suppress(StopIteration),
+        ):
+            wizard.first(questions.Setup(have={}, cv=questions.Given(self.file, cv.read(self.file))))
+        self.assertNotIn("▀", "".join(window.grid.text()))
+
+    def test_ctrl_c_while_it_moves_stops_setup(self) -> None:
+        self.type(CTRL_C, pictures=6)
+        self.assertEqual((self.ended, self.said), ("KeyboardInterrupt", "Nothing was changed."))
+
+
+def folded(folds: bool) -> Any:
+    """What starts a Window that folds its lines when it is made narrower, or that cuts them off."""
+    start = Window.__init__
+
+    def started(self: Window, *args: Any, **more: Any) -> None:
+        start(self, *args, **more | {"folds": folds})
+
+    return started
 
 
 class BothWays(OnPages):
@@ -503,6 +586,7 @@ class Stopped(OnPages):
             wizard.first(setup)
         self.assertIn("What country do you live in?", window.last())
         self.assertEqual(setup.have["applicant_name"], "Marta Ruiz")
+        self.assertNotIn("▀", "".join(window.grid.text()))
 
 
 class TheAi(OnPages):
@@ -880,7 +964,7 @@ class Hostile(OnPages):
             dice = random.Random(seed)  # noqa: S311, which keys to press is no secret
             start = [*str(self.file), "enter"] if seed % 3 else []
             with self.subTest(seed):
-                self.press([*start, *self.typed(dice, 220)])
+                self.press([*start, *self.typed(dice, 220)], film=seed % 2 == 1)
                 ended.add(self.ended)
                 self.assertIn(self.ended, ("", "StopIteration"))
                 if self.path.exists():
@@ -889,9 +973,11 @@ class Hostile(OnPages):
                 saved_files.saved(questions.STOPPED_FILE).unlink(missing_ok=True)
         self.assertIn("StopIteration", ended)
 
-    def press(self, pressed: list[str]) -> None:
-        self.window, self.ended = Window(pressed, 80, 40), ""
+    def press(self, pressed: list[str], film: bool = False) -> None:
+        """Without the heron, what is above a page can be looked at for longer in a window of the same size."""
+        self.window, self.ended = Window(pressed, 80, 60 if film else 40, pictures=len(pressed) % 7), ""
         with (
+            mock.patch.object(heron, "film", heron.film if film else lambda _: []),
             mock.patch.object(wizard, "Screen", return_value=contextlib.nullcontext(self.window)),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
             contextlib.redirect_stderr(io.StringIO()),

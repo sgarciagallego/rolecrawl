@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-24. Changed in part by two notes. The README opens with the wordmark, in HTML: [0060](0060-the-look-of-the-readme-and-the-guides.md). The drawing is now a heron: [0061](0061-the-mark-is-a-heron.md).
+Accepted, 2026-12-24. Changed in part by three notes. The README opens with the wordmark, in HTML: [0060](0060-the-look-of-the-readme-and-the-guides.md). The drawing is now a heron: [0061](0061-the-mark-is-a-heron.md). A first setup opens with one in pixels: [0091](0091-a-heron-at-the-start-of-setup.md).
 
 ## Context
 
