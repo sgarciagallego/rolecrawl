@@ -4,6 +4,26 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.20.1](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.0...v5.20.1) (2026-12-28)
+
+
+### Fixed
+
+* **cards:** remember every card when one role has a name that cannot be saved ([#600](https://github.com/sgarciagallego/rolecrawl/issues/600)) ([be0002d](https://github.com/sgarciagallego/rolecrawl/commit/be0002df7bf84a9c10504efa525bfff2a7052e18))
+* **collect:** keep a sign-in in a web address out of the log ([#592](https://github.com/sgarciagallego/rolecrawl/issues/592)) ([139c4d5](https://github.com/sgarciagallego/rolecrawl/commit/139c4d5bf6e074e9053851add8dd69482af5c4d2))
+* **collect:** read past the first 100 adverts on SmartRecruiters, once it lets programs in ([10c847c](https://github.com/sgarciagallego/rolecrawl/commit/10c847cea5f393bafe7c9fe9a5927b50a61490d8)), refs [#609](https://github.com/sgarciagallego/rolecrawl/issues/609)
+* **collect:** read the place and the link of each job on a careers page ([#606](https://github.com/sgarciagallego/rolecrawl/issues/606)) ([a73f3d1](https://github.com/sgarciagallego/rolecrawl/commit/a73f3d14c041368f51d1e97d02a8ab462cb299d4))
+* **direct:** never swap a job feed's advert for that of another role at the company ([#604](https://github.com/sgarciagallego/rolecrawl/issues/604)) ([77b2fd5](https://github.com/sgarciagallego/rolecrawl/commit/77b2fd5feaa7b614d82c9a8e6a0ea12bf842ffdc))
+* **direct:** read the company from a link to a job board that Greenhouse embeds ([10c847c](https://github.com/sgarciagallego/rolecrawl/commit/10c847cea5f393bafe7c9fe9a5927b50a61490d8)), refs [#607](https://github.com/sgarciagallego/rolecrawl/issues/607)
+* **init:** keep the research and your edits when notes from before version 4 are moved ([a2e72a7](https://github.com/sgarciagallego/rolecrawl/commit/a2e72a7f9301df25d05cf4396ad37e82eff50b23)), refs [#612](https://github.com/sgarciagallego/rolecrawl/issues/612)
+* **notes:** read half of an emoji typed as an escape as a question mark ([8ef9b3b](https://github.com/sgarciagallego/rolecrawl/commit/8ef9b3b60712328b43e3a64e609af8b9098ad1c2)), refs [#618](https://github.com/sgarciagallego/rolecrawl/issues/618)
+* **publish:** keep the notes of a role whose Index is missing ([#599](https://github.com/sgarciagallego/rolecrawl/issues/599)) ([bd3014a](https://github.com/sgarciagallego/rolecrawl/commit/bd3014a5390276757833b893a55b00dde2b5b4c1))
+* **publish:** keep what was known of a role when its drive drops out as it is added ([a2e72a7](https://github.com/sgarciagallego/rolecrawl/commit/a2e72a7f9301df25d05cf4396ad37e82eff50b23)), refs [#602](https://github.com/sgarciagallego/rolecrawl/issues/602)
+* **restore:** keep a role's status when it cannot be moved out of Archive ([#598](https://github.com/sgarciagallego/rolecrawl/issues/598)) ([0675c28](https://github.com/sgarciagallego/rolecrawl/commit/0675c28d826e59bf17be97702682d69d0e273a4b))
+* **restore:** say which status a role had when a failing drive stops a restore ([a2e72a7](https://github.com/sgarciagallego/rolecrawl/commit/a2e72a7f9301df25d05cf4396ad37e82eff50b23)), refs [#597](https://github.com/sgarciagallego/rolecrawl/issues/597)
+* **roles:** leave a role alone when its folder's name is not UTF-8 ([8ef9b3b](https://github.com/sgarciagallego/rolecrawl/commit/8ef9b3b60712328b43e3a64e609af8b9098ad1c2)), refs [#617](https://github.com/sgarciagallego/rolecrawl/issues/617)
+* **run:** say when a job board whose robots.txt leads to a busy site can be read again ([10c847c](https://github.com/sgarciagallego/rolecrawl/commit/10c847cea5f393bafe7c9fe9a5927b50a61490d8)), refs [#608](https://github.com/sgarciagallego/rolecrawl/issues/608)
+
 ## [5.20.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.19.0...v5.20.0) (2026-12-28)
 
 
