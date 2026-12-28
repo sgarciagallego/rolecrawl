@@ -202,6 +202,7 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     cutoff = (date.today() - timedelta(days=MISS_DAYS)).isoformat()
     misses = {k: v for k, v in misses.items() if v >= cutoff}
     found_boards: list[dict[str, Any]] = []
+    with_a_board: set[str] = set()  # the companies that they are of
     todo = []
     for j in jobs:
         if j["src"] not in listings.FEEDS:
@@ -209,6 +210,7 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
         if entry := ats_of(j["url"]):
             j["via"], j["via_url"], j["direct"] = j["src"], j["url"], True
             found_boards.append(entry)
+            with_a_board.add(j["co"].lower())
         elif j["co"].lower() in misses:
             j["board_only"] = True
         else:
@@ -219,6 +221,7 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     for j, ((match, entry), asked) in zip(todo, results, strict=True):
         if entry:
             found_boards.append(entry)
+            with_a_board.add(j["co"].lower())
         if match and entry:
             log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"])
             facts = {k: match[k] or j[k] for k in ("loc", "pay", "employment", "text", "date")}
@@ -241,7 +244,8 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
             j["board_only"] = True
             if asked:
                 misses[j["co"].lower()] = date.today().isoformat()
-    save_state("direct_misses.json", misses)
+    # One of its adverts can be there and another not, so this waits until each has been looked for
+    save_state("direct_misses.json", {co: day for co, day in misses.items() if co not in with_a_board})
     add_boards(found_boards)
     only = [j for j in jobs if j.get("board_only")]
     remember_board_only(only, workers)

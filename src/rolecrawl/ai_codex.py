@@ -188,12 +188,17 @@ def in_keyring(yours: Path) -> bool:
 
 def read_answer(done: ai_program.Done, model: str) -> Answer:
     """The answer in Codex's events, one in JSON on each line, or the failure they end with."""
-    text, tools, ended = "", False, dict[str, Any]()
+    text, tools, ended, too_deep = "", False, dict[str, Any](), False
     for line in done.stdout.split("\n"):  # splitlines would break a line at characters that JSON leaves as they are
         try:
             event = json.loads(line)
         except ValueError:
             continue  # an empty line, or one that was cut off with the program
+        except RecursionError:  # it can be the answer, or the use of a tool
+            too_deep = True
+            continue
+        if not isinstance(event, dict):
+            continue
         item = event.get("item") or {}
         tools = tools or bool(item and item.get("type") not in NO_TOOL)
         if item.get("type") == "agent_message" and item.get("phase") != "commentary":
@@ -204,10 +209,10 @@ def read_answer(done: ai_program.Done, model: str) -> Answer:
         raise Failed(Fault.USED_TOOLS)
     if ended.get("type") == "turn.failed":
         raise failure(str((ended.get("error") or {}).get("message") or ""))
-    if not ended:  # it was stopped half way
+    if not ended and not too_deep:  # it was stopped half way
         raise Failed(Fault.DROPPED, done.stderr.strip()[-300:])
     used = usage(ended.get("usage") or {}, model)
-    if not text.strip():
+    if too_deep or not text.strip():
         raise Failed(Fault.UNREADABLE, usage=used)
     return Answer(text=text, usage=used)
 

@@ -674,6 +674,11 @@ class Duplicates(Added):
                 r = self.add_advert(given, text=f"Frontend Engineer\n{TEXT}")
                 self.assertEqual((r.outcome, r.index), (add.TRACKED, index))
 
+    def test_a_role_whose_link_cannot_be_read_stops_no_other_advert(self) -> None:
+        self.tracked_role(advert="https://[acme", company="Acme Widgets Ltd")
+        self.adverts[PAGE_URL] = page_advert(PAGE_URL, title="Web Developer")
+        self.assertEqual(self.add_advert(PAGE_URL).outcome, add.ADDED)
+
     def test_another_job_at_the_same_page_of_a_site_is_another_role(self) -> None:
         page = "https://acme.example/careers"
         self.tracked_role(advert=f"{page}?id=1", company="Acme Widgets Ltd")

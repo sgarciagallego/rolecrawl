@@ -628,10 +628,11 @@ def usable(text: str, schema: Mapping[str, Any] | None) -> Any:
     if not schema:
         return text
     try:
-        found = json.loads(text)
+        return _without_stray_escapes(fitted(json.loads(text), schema))
     except ValueError:
         raise Misfit("it is not JSON") from None  # its own message can hold a part of the answer
-    return _without_stray_escapes(fitted(found, schema))
+    except RecursionError:  # in Python's own reader, or at a lesser depth in what tidies the answer
+        raise Misfit("it is nested too deep to read") from None
 
 
 class Chosen(NamedTuple):

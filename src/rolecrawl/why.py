@@ -131,10 +131,10 @@ def address(link: str) -> tuple[str, str]:
     """A link's page and its query, without what only says where you came from. The query can be what names the job."""
     try:
         said = parse.parse_qsl(parse.urlsplit(link.strip()).query)
-        page = one_advert.normalised(link).partition("?")[0]
     except ValueError:  # no address at all, such as http://[
         return link, ""
     query = [(k, v) for k, v in said if not one_advert.CAME_FROM.fullmatch(k)]
+    page = one_advert.normalised(link).partition("?")[0]
     return page.partition("://")[2], parse.urlencode(sorted(query))
 
 
@@ -147,10 +147,7 @@ def same_page(one: str, other: str) -> int:
     (page, query), (other_page, other_query) = address(one), address(other)
     if (page, query) == (other_page, other_query):
         return BY_LINK
-    try:
-        ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
-    except ValueError:
-        return 0
+    ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
     if ids and other_ids:
         return BY_COMPANY * (ids <= other_ids or other_ids <= ids)
     return BY_COMPANY * (page == other_page and not (query and other_query))
@@ -267,22 +264,40 @@ def readable(note: Path) -> str | None:
     return None
 
 
+def shown(path: Path) -> str:
+    """A path, with an escape for each letter of a folder's name that is not UTF-8."""
+    return ui.short(files.utf8_safe(str(path)))
+
+
+def to_rename(role: Path, archived: bool) -> str:
+    """What to do with a role whose folder has a name that is not UTF-8, as rolecrawl then does nothing with it."""
+    if not archived:
+        return roles.why_left_alone(role.name)
+    return (
+        "To bring it back, rename its folder in Archive/, as its name is not UTF-8 text. Then: "
+        f"{files.program()} restore <its new name>"
+    )
+
+
 def unread(note: Path, name: str, asked: Asked, where: str = "") -> Tracked:
     """A role or a card whose note is not read, by its name."""
     company, _, title = name.partition(", ")
-    said = f"Its note is only in the cloud or cannot be read, so no more is known: {ui.short(note)}."
+    said = f"Its note is only in the cloud or cannot be read, so no more is known: {shown(note)}."
     known = {job_name(company, title), job_name(company, title.rpartition(" - ")[0])}
-    fate = Fate(saved_files.today(), name, where or "in your tracker", [said])
+    after = [] if roles.is_utf8(note.parent) else [to_rename(note.parent, bool(where))]
+    fate = Fate(saved_files.today(), files.utf8_safe(name), where or "in your tracker", [said], after=after)
     return Tracked(fate, (), known, asked.fits(company, title))
 
 
 def role_fate(role: index_note.Role) -> Fate:
     """What to say of a role in the tracker."""
-    me, day, note = files.program(), role.get("found"), f"Its note: {ui.short(role.index)}."
+    me, day, note = files.program(), role.get("found"), f"Its note: {shown(role.index)}."
+    name, folder = files.utf8_safe(role.name), role.index.parent
+    odd = [] if roles.is_utf8(folder) else [to_rename(folder, role.archived)]
     if role.archived:
         said = ["You passed on it" + (f": {role.dealbreaker.rstrip('.')}." if role.dealbreaker else ".")]
         back = f"To bring it back: {me} restore {files.argument(role.name)}"
-        return Fate(day, role.name, "in your archive", [*said, note], after=[back])
+        return Fate(day, name, "in your archive", [*said, note], after=odd or [back])
     at = names.current(role.get("status"))
     where = f"on your board, at {at}" if at in names.STATUSES else "in your tracker, on no column"
     said = [] if at in names.STATUSES else [off_the_board(at)]
@@ -290,7 +305,7 @@ def role_fate(role: index_note.Role) -> Fate:
         f"{what} {role.get(prop)}" for what, prop in (("skills", "skills"), ("values", "values")) if role.get(prop)
     ]
     said.append(f"Added {day_words(day)}" + (f", rated {reasons.both(rated)}" if rated else "") + f". {note}")
-    return Fate(day, role.name, where, said)
+    return Fate(day, name, where, said, after=odd)
 
 
 def card_fate(card: Path, text: str) -> Fate:
@@ -300,7 +315,7 @@ def card_fate(card: Path, text: str) -> Fate:
     said = [] if at in roles.STUB_STATUSES else [off_the_board(at)]
     if at == names.ADD_FAILED and failed:
         said.append(f"It could not be added: {failed.rstrip('.')}.")
-    return Fate(saved_files.today(), card.stem, where, [*said, f"Its card: {ui.short(card)}."])
+    return Fate(saved_files.today(), files.utf8_safe(card.stem), where, [*said, f"Its card: {shown(card)}."])
 
 
 def off_the_board(at: str) -> str:
@@ -317,9 +332,9 @@ def in_bin(cfg: Config, asked: Asked) -> Iterator[tuple[int, Fate]]:
             if home.is_dir() and (n := asked.fits(company, title)):
                 items = sorted((i for i in home.iterdir() if i.is_dir()), reverse=True)
                 said = [f"{i.name[18:] or 'Files'}, put there {day_words(i.name[:10])}." for i in items]
-                until = f"{binned.ABOUT} in each folder says why, and when it goes: {ui.short(home)}."
+                until = f"{binned.ABOUT} in each folder says why, and when it goes: {shown(home)}."
                 if items:
-                    yield n, Fate(items[0].name[:10], home.name, "in the bin", [*said, until])
+                    yield n, Fate(items[0].name[:10], files.utf8_safe(home.name), "in the bin", [*said, until])
 
 
 def of_day(folder: Path, ending: str) -> dict[str, Path]:

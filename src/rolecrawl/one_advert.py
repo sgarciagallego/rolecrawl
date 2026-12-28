@@ -75,8 +75,11 @@ class Advert:
 def normalised(url: str) -> str:
     """An address as advert compares it: scheme and host in lower case, no fragment, no trailing slash, and no query but
     what Greenhouse names a posting by. That is gh_jid on an employer's page, and the company and the job in its own
-    embed links."""
-    parts = up.urlsplit(url.strip())
+    embed links. "" for one that cannot be read, such as https://[acme.example."""
+    try:
+        parts = up.urlsplit(url.strip())
+    except ValueError:
+        return ""
     host = parts.netloc.lower()
     embed = host.endswith(".greenhouse.io") and parts.path.split("/")[1:2] == ["embed"]
     names = {"gh_jid", "for", "token"} if embed else {"gh_jid"}

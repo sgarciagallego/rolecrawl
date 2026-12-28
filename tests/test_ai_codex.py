@@ -14,7 +14,7 @@ from unittest import mock
 
 from rolecrawl import ai, ai_codex, ai_program, review
 
-from .support import PATIENCE, ProgramRules, ai_allowed, posix_only, recorded
+from .support import PATIENCE, ProgramRules, ai_allowed, nested, posix_only, recorded
 
 Fault = ai.Fault
 
@@ -68,6 +68,21 @@ class Codex(ProgramRules, unittest.TestCase):
             '"{\\"fit\\":7,\\"why\\":\\"ok\\"}"', json.dumps(text, ensure_ascii=False)
         )
         self.assertEqual(self.ask(out=out).text, text)
+
+    def test_an_event_nested_too_deep_counts_as_a_broken_answer(self) -> None:
+        deep, whole = nested(200_000), recorded(self.name, "answer")
+        start, _, end = whole.rstrip("\n").rpartition("\n")
+        for out in (f"{start}\n{deep}\n{end}\n", f"{start}\n{deep}\n", f"{deep}\n{whole}"):
+            with self.subTest(out.count("\n")), self.assertRaises(ai.Failed) as failed:
+                self.ask(out=out)
+            self.assertIs(failed.exception.fault, Fault.UNREADABLE)
+        with self.assertRaises(ai.Failed) as failed:  # what is worse than a broken answer is still said first
+            self.ask("tool-attempt", out=f"{deep}\n{recorded(self.name, 'tool-attempt')}")
+        self.assertIs(failed.exception.fault, Fault.USED_TOOLS)
+
+    def test_a_line_that_is_no_event_costs_nothing(self) -> None:
+        out = "\n".join(("7", "null", "[]", '"text"', "Not JSON", "", recorded(self.name, "answer")))
+        self.assertEqual(json.loads(self.ask(out=out).text), {"fit": 7, "why": "ok"})
 
     def test_every_switch_of_the_ban_is_there(self) -> None:
         self.ask()

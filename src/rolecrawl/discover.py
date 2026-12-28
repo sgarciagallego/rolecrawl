@@ -122,10 +122,12 @@ def registry() -> list[dict[str, str]]:
             )
         rows = []
         for f in (tmp / "employers/boards").rglob("*.ndjson"):
-            for line in f.read_text(encoding="utf-8").splitlines():
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 try:
                     r = json.loads(line)
-                except ValueError:
+                except (ValueError, RecursionError):  # the second for one nested deeper than Python reads
+                    continue
+                if not isinstance(r, dict):
                     continue
                 row = {"ats": r.get("ats"), "slug": r.get("board"), "name": r.get("name", "")}
                 # Anyone can propose a row, and its slug becomes an address: one its ATS could never have is left out.

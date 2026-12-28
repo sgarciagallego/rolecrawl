@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -24,7 +27,9 @@ from rolecrawl import (
     roles,
     run,
     sent,
+    settings_file,
     status,
+    ui,
     watch,
     why,
 )
@@ -103,6 +108,59 @@ class AFolderThatIsLeftAlone(Board):
         self.beside_a_good_one("Shortlisted", on_a_job_board)
         self.assertEqual(liveness.tracked_boards(self.cfg), [{"ats": "teamtailor", "slug": "zed"}])
         self.assert_left_alone()
+
+    def told(self, *words: str) -> str:
+        """What `why` prints of what you ask about, on one line."""
+        out = io.StringIO()
+        with (
+            mock.patch.object(settings_file, "config", return_value=self.cfg),
+            mock.patch("sys.argv", ["rolecrawl why", *words]),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            why.main()
+        return " ".join(out.getvalue().split())
+
+    def test_why_shows_its_odd_letter_as_an_escape_and_says_to_rename_the_folder(self) -> None:
+        self.beside_a_good_one("Shortlisted")
+        for asked in (ZED, "Acme"):  # its company, which the good one has too
+            with self.subTest(asked):
+                said = self.told(asked)
+                self.assertIn(f"{SHOWN}: on your board, at Shortlisted", said)
+                self.assertIn(f"Its note: {ui.short(self.root)}", said)
+                self.assertIn(f"{SHOWN}{os.sep}Index.md", said)
+                self.assertIn("Rename the folder in Roles/", said)
+        self.assertNotIn("Rename", self.told(LINK))
+        self.assert_left_alone()
+
+    def test_why_gives_no_command_that_finds_nothing_for_one_in_the_archive(self) -> None:
+        self.beside_a_good_one("Shortlisted")
+        home = roles.archive_dir(self.cfg)
+        home.mkdir(exist_ok=True)
+        self.odd = self.odd.parent.rename(home / self.odd.parent.name) / self.odd.name
+        said = self.told(ZED)
+        self.assertIn(f"{SHOWN}: in your archive", said)
+        self.assertIn(f"{SHOWN}{os.sep}Index.md", said)
+        self.assertIn("rename its folder in Archive/", said)
+        self.assertIn(f"{files.program()} restore <its new name>", said)
+        self.assertNotIn("restore Caf", said.replace('"', ""))
+        self.assert_left_alone()
+
+    def test_why_says_so_too_when_its_note_cannot_be_read(self) -> None:
+        def damaged(folder: Path) -> None:
+            (folder / "Index.md").write_bytes(b"\xe9")
+
+        self.beside_a_good_one("Shortlisted", damaged)
+        said = self.told("Caf")
+        self.assertIn(f"{SHOWN}: in your tracker", said)
+        self.assertIn(f"{SHOWN}{os.sep}Index.md", said)
+        self.assertIn("Rename the folder in Roles/", said)
+        home = roles.archive_dir(self.cfg)
+        home.mkdir(exist_ok=True)
+        self.odd.parent.rename(home / self.odd.parent.name)
+        said = self.told("Caf")
+        self.assertIn(f"{SHOWN}: in your archive", said)
+        self.assertIn("rename its folder in Archive/", said)
 
     def test_a_card_with_its_link_says_what_to_do_and_adds_no_second_role(self) -> None:
         self.beside_a_good_one("Shortlisted")

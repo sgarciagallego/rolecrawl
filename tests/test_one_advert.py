@@ -823,6 +823,30 @@ class SeveralJobsAtOnePage(unittest.TestCase):
                 self.assertEqual((found.job["loc"], len(found.others)), ("Ayr; Bath", 2))
 
 
+class ABrokenAddress(unittest.TestCase):
+    """A posting whose address nobody can read costs itself alone."""
+
+    def test_a_job_is_read_on_a_page_where_another_has_one(self) -> None:
+        for odd in ("https://[acme", "//[acme.example/2", "https://acme.example]/"):
+            for link in ("https://acme.example/jobs/1", CAREERS):
+                with self.subTest(odd, link=link):
+                    page = ld_json({"title": "Web Developer", "url": odd}, {"title": "Frontend Engineer", "url": link})
+                    found, _, _ = read_advert(link, {}, page)
+                    assert found.job is not None
+                    self.assertEqual((found.job["title"], found.job["url"]), ("Frontend Engineer", link))
+
+    def test_one_by_itself_keeps_the_link_you_gave(self) -> None:
+        found, _, _ = read_advert(CAREERS, {}, ld_json({"title": "Frontend Engineer", "url": "https://[acme"}))
+        assert found.job is not None
+        self.assertEqual(found.job["url"], CAREERS)
+
+    def test_one_on_a_job_board_costs_none_of_its_other_adverts(self) -> None:
+        given, mine, _ = GIVEN["greenhouse"]
+        found, _, fetch = read_advert(given, two_postings("greenhouse", mine, "https://[acme"))
+        self.assertEqual(found.route, one_advert.Route.BOARD)
+        fetch.assert_not_called()
+
+
 PASTED_FROM = "https://acme.example/jobs/1"
 
 

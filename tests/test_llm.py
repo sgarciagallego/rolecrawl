@@ -44,6 +44,7 @@ from .support import (
     imported,
     listing,
     made_up_ai,
+    nested,
     origin,
     own_state_folder,
     posix_only,
@@ -1011,6 +1012,8 @@ class EveryAnswerIsChecked(unittest.TestCase):
         (GOOD | {"parts": [{"want": "Go"}, "SECRET"]}, "number 2 of parts is not an object"),
         (GOOD | {"parts": [{"want": "Go"}, {}]}, "number 2 of parts has no want"),
         (["SECRET"], "it is not an object"),
+        (f'{json.dumps(GOOD)[:-1]}, "more": {nested(5_000, "SECRET")}}}', "it is nested too deep to read"),
+        (nested(200_000, "SECRET"), "it is nested too deep to read"),
         ("SECRET", "it is not JSON"),
         ("", "it is empty"),
     )
@@ -1076,6 +1079,10 @@ class EveryAnswerIsChecked(unittest.TestCase):
     def test_only_an_answer_that_is_there_is_asked_for_again(self) -> None:
         for stdout, stderr, code, fault in (
             ("Not JSON", "", 0, ai.Fault.UNREADABLE),
+            (nested(200_000), "", 0, ai.Fault.UNREADABLE),
+            (f'{{"result": {"9" * 5_000}}}', "", 0, ai.Fault.UNREADABLE),  # a number longer than Python reads
+            ("[]", "", 0, ai.Fault.UNREADABLE),
+            ("null", "", 0, ai.Fault.UNREADABLE),
             ("", "", -2, ai.Fault.DROPPED),
             ("", "Interrupted", 130, ai.Fault.DROPPED),
             ("", "node: No such file or directory", 127, ai.Fault.BROKEN),
@@ -1087,6 +1094,29 @@ class EveryAnswerIsChecked(unittest.TestCase):
             self.assertIs(stop.exception.fault, fault)
             if fault is ai.Fault.BROKEN:
                 self.assertTrue(stop.exception.said)  # ai-error.log always has something to show
+
+    def test_one_that_claude_code_checked_and_nested_too_deep_is_asked_for_again_too(self) -> None:
+        own_state_folder(self)
+        good = json.dumps({"structured_output": self.GOOD})
+        for levels in (5_000, 200_000):
+            deep = f'{{"structured_output": {nested(levels)}}}'
+            done = [SimpleNamespace(stdout=text, stderr="", returncode=0) for text in (deep, good)]
+            with self.subTest(levels), mock.patch("rolecrawl.ai_program.finished", side_effect=done) as run:
+                self.assertEqual(llm.verdict("rules", "the advert", self.FORM, by=ON_YOUR_PLAN), self.GOOD)
+                self.assertEqual(run.call_count, 2)
+
+    def test_one_that_cannot_be_written_out_again_counts_as_broken(self) -> None:
+        # Python reads JSON a little deeper than it writes it, by a depth that differs from one version to the next.
+        out = SimpleNamespace(stdout=json.dumps({"structured_output": self.GOOD}), stderr="", returncode=0)
+        question = ai.Ask(rules="rules", prompt="the advert", model="a-model", schema=self.FORM)
+        with (
+            ai_allowed(),
+            mock.patch("rolecrawl.ai_program.finished", return_value=out),
+            mock.patch("rolecrawl.ai_claude_code.json.dumps", side_effect=["{}", RecursionError]),
+            self.assertRaises(ai.Failed) as stop,
+        ):
+            ai_claude_code.ask(ai.PROVIDERS["claude-code"], question)
+        self.assertIs(stop.exception.fault, ai.Fault.UNREADABLE)
 
     def test_one_that_does_not_fit_twice_fails_with_what_is_wrong(self) -> None:
         for wrong, why in self.WRONG:

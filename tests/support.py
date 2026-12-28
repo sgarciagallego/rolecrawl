@@ -2021,6 +2021,11 @@ def saved_answers(name: str) -> Answers:
     return lambda asked: (200, "", saved[asked["url"], asked["sent"]].read_text(encoding="utf-8"))
 
 
+def nested(levels: int, inmost: str = "x") -> str:
+    """JSON with objects this many levels deep. Python's own reader gives up at a depth that its version sets."""
+    return '{"a": ' * levels + json.dumps(inmost) + "}" * levels
+
+
 def ld_json(*postings: dict[str, Any]) -> str:
     """A page carrying schema.org JobPosting markup for each posting."""
     blocks = "".join(

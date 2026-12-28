@@ -106,6 +106,48 @@ class DirectPostings(unittest.TestCase):
                 self.assertEqual(set(store["direct_misses.json"]), written)
                 self.assertEqual({co for co, h in store["board_only.json"].items() if h.get("probed")}, written)
 
+    def missed(self, *jobs: dict[str, Any], before: tuple[str, ...] = ()) -> set[str]:
+        """The companies written down as having no job board of their own, after a run with these adverts.
+
+        Acme's job board is there and has a Data Engineer alone, and no other company has one.
+        """
+        from datetime import date
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        def board(entry: dict[str, str]) -> list[dict[str, Any]]:
+            if (entry["ats"], entry["slug"]) != ("ashby", "acme"):
+                raise ValueError(entry)
+            return [listing(title="Data Engineer", url=ASHBY)]
+
+        store: dict[str, Any] = {"direct_misses.json": dict.fromkeys(before, date.today().isoformat())}
+        with (
+            mock.patch.object(direct, "load_state", side_effect=store.get),
+            mock.patch.object(direct, "save_state", side_effect=store.__setitem__),
+            mock.patch.object(direct, "add_companies", return_value=[]),
+            mock.patch.object(direct, "remember_board_only"),
+            mock.patch.object(direct, "board", side_effect=board),
+        ):
+            direct.resolve(list(jobs))
+        return set(store["direct_misses.json"])
+
+    def test_a_company_whose_job_board_was_found_is_not_written_down_as_one_without(self) -> None:
+        there = listing(src="himalayas", co="Acme", title="Data Engineer", url="https://himalayas.app/1")
+        linked = listing(src="himalayas", co="ACME", title="Designer", url="https://jobs.ashbyhq.com/acme/2")
+        other = listing(src="remotive", co="Acme", title="Accountant", url="https://remotive.com/2")
+        nobody = listing(src="remotive", co="Bolt", title="Accountant", url="https://remotive.com/3")
+        for jobs, before, written in (
+            ((there, other, nobody), (), {"bolt"}),
+            ((other, there, nobody), (), {"bolt"}),  # whichever is asked for first
+            ((other, linked, nobody), (), {"bolt"}),  # a feed's own link to the job board says so too
+            ((other, linked), ("acme", "bolt"), {"bolt"}),  # and ends what an earlier run wrote down
+            ((other, nobody), (), {"acme", "bolt"}),
+            ((there,), ("acme",), {"acme"}),  # not looked for, as its week is not over
+        ):
+            with self.subTest([j["title"] for j in jobs], before=before):
+                self.assertEqual(self.missed(*(dict(j) for j in jobs), before=before), written)
+
     def test_run_note_text_from_boards_cannot_add_links(self) -> None:
         from rolecrawl.publish import md_text, md_url
 

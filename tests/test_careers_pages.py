@@ -24,6 +24,7 @@ from .support import (
     FakeNet,
     forget_sites,
     ld_json,
+    own_state_folder,
     page,
     seconds,
 )
@@ -76,6 +77,61 @@ class OneSite(unittest.TestCase):
         plain = [f"https://acme.example/jobs/{n}" for n in (1, 2, 3)]
         self.assertEqual([call.args[0] for call in allowed.call_args_list], plain)
         self.assertEqual(str(down.exception), "https://acme.example/careers")  # whose host is the one to wait for
+
+
+class APageThatHasMoved(unittest.TestCase):
+    """A careers page whose address leads to one on another host, with the jobs there."""
+
+    def read(self, *links: str, at: str = "/openings/", closed: str = "") -> list[str]:
+        """The link of each job that is read, when the page has these links. Each page there holds one job.
+
+        The robots.txt of the host `closed` leaves /jobs/1 out.
+        """
+        own_state_folder(self)  # where each robots.txt is saved
+        forget_sites()
+        self.addCleanup(forget_sites)
+        body = "".join(f'<a href="{link}">Job</a>' for link in links)
+        there = {
+            "acme.example/careers": (301, {"Location": f"http://jobs.acme.example:80{at}"}, b""),
+            f"jobs.acme.example{at}": page(body),
+        } | {
+            f"{host}{path}": page(ld_json({"title": f"{host}{path}"}))
+            for host in ("acme.example", "jobs.acme.example", "third.example")
+            for path in ("/jobs/1", "/jobs/2", "/openings/jobs/1", "/openings/3")
+        }
+        names = {host: [PUBLIC] for host in ("acme.example", "jobs.acme.example", "third.example")}
+        rules = {f"{closed}/robots.txt": page("User-agent: *\nDisallow: /jobs/1\n")}
+        self.net = FakeNet(names, there | rules)
+        with self.net:
+            return [j["url"] for j in careers_pages.careers_page("http://acme.example/careers", "Acme")]
+
+    def test_its_links_are_joined_to_the_page_that_answered(self) -> None:
+        new = "http://jobs.acme.example"
+        found = self.read("/jobs/1", "./jobs/1", "//jobs.acme.example/jobs/2")
+        self.assertEqual(found, [f"{new}/jobs/1", f"{new}/openings/jobs/1", f"{new}/jobs/2"])
+
+    def test_the_jobs_on_its_host_are_read_and_those_on_the_host_you_gave_still(self) -> None:
+        links = [
+            "http://jobs.acme.example/jobs/1",
+            "http://jobs.acme.example:80/openings/3",
+            "http://acme.example/jobs/2",
+        ]
+        self.assertEqual(self.read(*links), [link.replace(":80", "") for link in links])
+
+    def test_a_link_to_a_third_site_is_still_left_out(self) -> None:
+        found = self.read("http://third.example/jobs/1", "http://jobs.acme.example:8080/jobs/1", "/jobs/2")
+        self.assertEqual(found, ["http://jobs.acme.example/jobs/2"])
+        self.assertNotIn("third.example", self.net.looked_up)
+
+    def test_neither_address_of_the_page_itself_is_asked_for_again(self) -> None:
+        links = ("/careers/all", "/careers/all/", "http://acme.example/careers", "http://acme.example/careers/")
+        self.assertEqual(self.read(*links, "/jobs/1", at="/careers/all"), ["http://jobs.acme.example/jobs/1"])
+
+    def test_each_page_is_asked_for_only_when_its_own_robots_txt_lets_rolecrawl_in(self) -> None:
+        links = [f"http://{host}/jobs/{n}" for host in ("jobs.acme.example", "acme.example") for n in (1, 2)]
+        for host, left in (("jobs.acme.example", links[1:]), ("acme.example", [*links[:2], links[3]])):
+            with self.subTest(host):
+                self.assertEqual(self.read(*links, closed=host), left)
 
 
 PAGE = "https://acme.example/careers"
