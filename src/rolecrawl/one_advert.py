@@ -230,19 +230,25 @@ def _from_page(url: str, company: str) -> Advert:
     if token and (found := _from_board({"ats": "greenhouse", "slug": token.group(1)}, url)):
         return found
     code = WORKABLE_CODE.match(url)
+    in_full = set()  # the addresses that the markup itself gives in full
 
     def one(p: dict[str, Any]) -> Job | None:
         if code and code[1].lower() not in posting_ids(p.get("url") or ""):
             return None
-        return careers_pages.posting_job(p, url, company)
+        job = careers_pages.posting_job(p, url, company, page.url)
+        if is_web(p.get("url") or ""):
+            in_full.add(job["url"])
+        return job
 
     jobs = sources.read_each(careers_pages.job_postings(page.body), one)
     chosen = jobs[0] if len(jobs) == 1 else pick(url, jobs)
     if not chosen or not chosen["title"]:
         return Advert(Outcome.NO_POSTING)
     entries = entries_of(chosen, jobs)
-    # The markup's own url is untrusted: one that is no web address gives way to yours
-    if not is_web(chosen["url"]) or job_feeds.keeps_link(url):
+    # The markup's own url is untrusted. One that is not in full gives way to yours, as some sites give every job that of
+    # the page that lists them. Where it told which of several postings is at your link, it is the one a run finds
+    told = len(jobs) > 1 and is_web(chosen["url"]) and normalised(chosen["url"]) == normalised(url)
+    if not (chosen["url"] in in_full or told) or job_feeds.keeps_link(url):
         for j in (chosen, *entries):
             j["url"] = url.strip()
     # A board address whose reader missed still names its board, so its company is added like any other.

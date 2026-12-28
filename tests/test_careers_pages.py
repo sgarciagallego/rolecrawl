@@ -20,7 +20,11 @@ from rolecrawl import (
 
 from .support import (
     CFG,
+    PUBLIC,
+    FakeNet,
+    forget_sites,
     ld_json,
+    page,
     seconds,
 )
 
@@ -110,10 +114,16 @@ class Places(unittest.TestCase):
 
     def test_a_remote_job_for_one_other_country_is_dropped_by_its_place(self) -> None:
         usa = {"@type": "Country", "name": "USA"}  # as on Google's page
-        for where, drops in ((usa, {"location": 1}), ([usa], {"location": 1}), (UK, {}), ([usa, UK], {})):
+        for where in (usa, [usa], "USA", ["USA"], UK, [usa, UK], "United Kingdom", ["USA", "United Kingdom"]):
             with self.subTest(where):
                 _, dropped = gate.gate([read(**remote_for(where)) | {"age": 1}], CFG, set(), set())
-                self.assertEqual(dropped, drops)
+                self.assertEqual(dropped, {} if "United Kingdom" in str(where) else {"location": 1})
+
+    def test_the_places_people_may_live_in_can_be_plain_text(self) -> None:
+        for where in ("USA", ["USA"], [{"@type": "Country", "name": "USA"}]):
+            with self.subTest(where):
+                self.assertEqual(read(**remote_for(where))["loc"], "Remote (USA)")
+        self.assertEqual(read(**remote_for(["USA", UK]))["loc"], "Remote (USA); Remote (United Kingdom)")
 
     def test_a_country_reads_the_same_as_text_and_as_an_object_with_a_name(self) -> None:
         for country in ("GB", {"@type": "Country", "name": "GB"}, ["GB"], [{"@type": "Country", "name": "GB"}]):
@@ -149,6 +159,8 @@ class Places(unittest.TestCase):
             ({"jobLocation": [{"address": {"addressRegion": "Kent"}}], "jobLocationType": "TELECOMMUTE"}, "; Remote"),
             (remote_for(UK), "Remote"),
             (remote_for([{"name": ["UK"]}]), "Remote (['UK'])"),
+            (remote_for("UK"), "Remote"),
+            (remote_for(["UK", UK]), "Remote (United Kingdom)"),
         )
         monthly = {"currency": "GBP", "value": {"minValue": 6000, "maxValue": 7000, "unitText": "MONTH"}}
         for (markup, loc), pay in itertools.product(places, ({}, {"baseSalary": monthly})):
@@ -170,6 +182,10 @@ class Addresses(unittest.TestCase):
             ("?gh_jid=4012345", "https://acme.example/careers?gh_jid=4012345"),
             ("#job-1", "https://acme.example/careers#job-1"),
             ("//jobs.acme.example/1", "https://jobs.acme.example/1"),
+            ("jobs/1.html", "https://acme.example/jobs/1.html"),
+            ("/1.html", "https://acme.example/1.html"),
+            ("../jobs/1", "https://acme.example/jobs/1"),
+            ("?ref=a.b", "https://acme.example/careers?ref=a.b"),
         ):
             with self.subTest(given):
                 self.assertEqual(read(url=given)["url"], full)
@@ -179,6 +195,35 @@ class Addresses(unittest.TestCase):
         with mock.patch.object(web, "get", return_value=page):
             jobs = careers_pages.careers_page(PAGE, "Acme")
         self.assertEqual([j["url"] for j in jobs], ["https://acme.example/jobs/1", "https://acme.example/jobs/2"])
+
+    def test_a_relative_address_is_joined_to_the_page_that_answered(self) -> None:
+        forget_sites()
+        self.addCleanup(forget_sites)
+        body = ld_json({"title": "Engineer", "url": "/jobs/1"}, {"title": "Designer"})
+        led = (301, {"Location": "http://careers.acme.example:80/"}, b"")
+        names = {"acme.example": [PUBLIC], "careers.acme.example": [PUBLIC]}
+        with FakeNet(names, {"acme.example/careers": led, "careers.acme.example/": page(body)}):
+            jobs = careers_pages.careers_page("http://acme.example/careers", "Acme")
+        self.assertEqual(
+            [j["url"] for j in jobs],
+            [
+                "http://careers.acme.example/jobs/1",
+                "http://acme.example/careers",
+            ],  # with none, it keeps the one asked for
+        )
+
+    def test_a_relative_address_on_a_jobs_own_page_is_joined_to_the_page_that_answered(self) -> None:
+        body = ld_json({"title": "Engineer", "url": "/jobs/1"}, {"title": "Designer"})
+        answer = web.Fetched(body, url="https://careers.acme.example/openings/1")
+        with (
+            mock.patch.object(web, "get", return_value='<a href="/jobs/1">Engineer</a>'),
+            mock.patch.object(web, "allowed", return_value=True),
+            mock.patch.object(web, "fetch", return_value=answer),
+        ):
+            jobs = careers_pages.careers_page(PAGE, "Acme")
+        self.assertEqual(
+            [j["url"] for j in jobs], ["https://careers.acme.example/jobs/1", "https://acme.example/jobs/1"]
+        )
 
     def test_a_posting_with_no_address_has_the_pages(self) -> None:
         for markup in ({}, {"url": None}, {"url": ""}):
@@ -200,6 +245,12 @@ class Addresses(unittest.TestCase):
             "https:jobs/1",
             "https://[acme.example/jobs/1",
             "//[acme.example/jobs/1",
+            "www.acme.example/jobs/1",
+            "acme.example",
+            "jobs@acme.example",
+            "undefined",
+            "null",
+            "undefined/jobs/1",
         ):
             with self.subTest(odd):
                 self.assertEqual(read(url=odd)["url"], odd)

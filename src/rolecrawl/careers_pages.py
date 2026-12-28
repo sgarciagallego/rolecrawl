@@ -21,6 +21,9 @@ log = logging.getLogger(__name__)
 SCRIPT = re.compile(r"(?i)<script([^>]*)>")
 LD_JSON = re.compile(r'(?is).type=["\']application/ld\+json["\']')
 HREF = re.compile(r'(?i)href=["\']([^"\'#]*)["\']')
+# What stands where an address should and is none: a site or an email without its scheme, or a template's empty value.
+# A file beside the page, such as 1.html, looks like a site, so it is not read as an address either
+NO_ADDRESS = re.compile(r"(?i)[^/?#]*\w\.\w|(?:undefined|null)(?![^/?#])")
 JOB_PATH = re.compile(r"(?is)/(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
 
 
@@ -111,8 +114,7 @@ def places_of(
         elif isinstance(addr, str):
             places.append(addr)
     for req in in_list(posting.get("applicantLocationRequirements")):
-        if isinstance(req, dict):
-            places += [f"Remote ({name})" for name in named(req.get("name"))]
+        places += [f"Remote ({name})" for name in named(req.get("name") if isinstance(req, dict) else req)]
     if posting.get("jobLocationType") == "TELECOMMUTE" and not any("Remote" in x for x in places):
         places.append("Remote")
     return places
@@ -121,26 +123,30 @@ def places_of(
 def location(posting: dict[str, Any]) -> tuple[str, str]:
     """The places in a posting's markup as one line, and the same as 5.20.0 gave it, for `listings.once_read`.
 
-    5.20.0 left out what was in no list, and wrote a name that was no text as Python does.
+    5.20.0 read only the objects in a list, and wrote a name that was no text as Python does.
     """
-    before = places_of(posting, lambda v: v if isinstance(v, list) else [], lambda v: [str(v)] if v else [])
+
+    def objects(value: Any) -> list[Any]:
+        return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+    before = places_of(posting, objects, lambda v: [str(v)] if v else [])
     return "; ".join(filter(None, places_of(posting))), "; ".join(before)
 
 
-def own_address(posting: dict[str, Any], page_url: str) -> Any:
-    """A posting's own address in full, or its page's when it gives none.
+def own_address(url: str, answered: str) -> str:
+    """The address that a posting gives for itself, in full: a relative one is joined to the page that `answered`.
 
     One that leads to no web page, such as mailto:, stays as it is, so that whoever takes the listing refuses it.
     """
-    url = posting.get("url") or page_url
     with contextlib.suppress(ValueError):  # such as //[acme.example
-        if not up.urlsplit(url).scheme and is_web(full := up.urljoin(page_url, url)):
+        relative = not up.urlsplit(url).scheme and not NO_ADDRESS.match(url.strip())
+        if relative and is_web(full := up.urljoin(answered, url)):
             return full
     return url
 
 
-def posting_job(p: dict[str, Any], page_url: str, company: str) -> Job:
-    """One JobPosting as a listing."""
+def posting_job(p: dict[str, Any], page_url: str, company: str, answered: str = "") -> Job:
+    """One JobPosting as a listing, from the page at `page_url`, or at `answered` when that led to another."""
     org = p.get("hiringOrganization")
     co = (org.get("name") if isinstance(org, dict) else org) or company
     where, where_before = location(p)
@@ -152,7 +158,7 @@ def posting_job(p: dict[str, Any], page_url: str, company: str) -> Job:
         p.get("title"),
         where,
         p.get("datePosted"),
-        own_address(p, page_url),
+        own_address(p["url"], answered or page_url) if p.get("url") else page_url,
         pay,
         ", ".join(kind) if isinstance(kind, list) else kind,
         p.get("description"),
@@ -176,7 +182,8 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
         log.warning("Skipped the careers page of %s: it is on a site rolecrawl never reads", company or "a company")
         raise sources.SourceDownError(url, why=Refusal.ROBOTS)
     html = sources.must(url)
-    jobs = sources.read_each(job_postings(html), lambda p: posting_job(p, url, company))
+    answered = web.answered_at(url)
+    jobs = sources.read_each(job_postings(html), lambda p: posting_job(p, url, company, answered))
     if jobs:
         return jobs
     host = host_of(url)
@@ -196,7 +203,8 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
         # One that passes is worth a second try, whatever the others say
         if found.refused in {Refusal.ROBOTS, *web.FOR_NOW} and closed not in web.FOR_NOW:
             closed = found.refused
-        jobs += sources.read_each(job_postings(found.body or ""), partial(posting_job, page_url=link, company=company))
+        read = partial(posting_job, page_url=link, company=company, answered=found.url)
+        jobs += sources.read_each(job_postings(found.body or ""), read)
     if closed:
         raise sources.SourceDownError(url, jobs, closed)
     return jobs

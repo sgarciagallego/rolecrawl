@@ -481,6 +481,12 @@ def why_no_answer() -> Refusal:
     return refused or Refusal.ODD
 
 
+def answered_at(url: str) -> str:
+    """The address that this thread's last fetch of `url` led to, for callers of `get`. It is `url` without a redirect."""
+    asked, answered = getattr(_last_fetch, "led", ("", ""))
+    return answered if answered and asked == url else url
+
+
 def fetch(
     url: str,
     timeout: float = 15,
@@ -491,6 +497,7 @@ def fetch(
     """Fetch a URL: its body as text, or None with the reason it was refused or failed (see `_fetch`)."""
     found = _fetch(url, timeout, data, headers, polite)
     _last_fetch.refused = found.refused
+    _last_fetch.led = url, found.url
     return found
 
 
