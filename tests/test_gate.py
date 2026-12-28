@@ -41,6 +41,34 @@ class GoldenGate(unittest.TestCase):
                 self.assertEqual(got, case["expect_gate"], f"dropped for: {next(iter(dropped), '')}")
 
 
+class SeenBefore(unittest.TestCase):
+    """What the AI has read, which a run passes over until the advert is edited."""
+
+    BOARD = "https://boards.greenhouse.io/acme/jobs/4012345"
+    PAGE = "https://acme.example/careers?gh_jid=4012345"
+
+    def passes(self, seen: str, **more: Any) -> bool:
+        return bool(gate([listing(url=self.BOARD, **more)], CFG, {seen}, set())[0])
+
+    def test_a_greenhouse_job_is_known_by_its_number_whatever_its_address(self) -> None:
+        for seen in (self.BOARD, self.PAGE, "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"):
+            with self.subTest(seen):
+                self.assertFalse(self.passes(seen))
+                self.assertTrue(self.passes(seen, edited=True))
+
+    def test_a_number_that_is_not_greenhouses_or_that_the_ai_declined_once_says_nothing(self) -> None:
+        for seen in (
+            f"declined: {self.PAGE}",
+            f"declined: {self.BOARD}",
+            "https://acme.example/jobs/4012345",
+            "https://acme.example/jobs?token=4012345",
+            "https://acme.example/boards.greenhouse.io/acme/jobs/4012345",
+            f"{self.PAGE}0",
+        ):
+            with self.subTest(seen):
+                self.assertTrue(self.passes(seen))
+
+
 class GateRules(unittest.TestCase):
     def test_hybrid_tag_with_remote_advert_passes(self) -> None:
         job = listing(loc="United Kingdom (Hybrid)", text="This role is remote, built with React.")

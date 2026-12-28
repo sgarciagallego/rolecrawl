@@ -782,8 +782,31 @@ class SeveralJobsAtOnePage(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.taken(f"?id=2&{name}=a", "?id=1", "?id=2"), 1)
                 self.assertEqual(self.taken("?id=2", f"?{name}=b&id=1", f"?{name}=b&id=2"), 1)
-                self.assertEqual(self.taken(f"?{name}=a", f"?{name}=b", "?id=2"), 0)
-                self.assertIsNone(self.taken(f"?{name}=a", f"?{name}=a", f"?{name}=b"))
+
+    def test_it_tells_jobs_apart_on_a_site_that_numbers_them_so(self) -> None:
+        for name in ("ref", "source", "utm_campaign"):
+            one, two, three = (f"?{name}=100{n}" for n in (1, 2, 3))
+            for given, addresses, taken in (
+                (two, (one, two), 1),
+                (f"{two}&gclid=x", (one, two), 1),
+                (one, (NONE_GIVEN, two, three), 0),
+                (one, (NONE_GIVEN, two), None),  # one address alone does not show that it is a number
+                (two, (NONE_GIVEN, two), None),
+                (one, (two, "?id=2"), None),
+                (two, (two, "?id=2"), None),
+                (two, (CAREERS, f"?view=job&{two[1:]}"), None),
+                (f"?view=job&{two[1:]}", (f"?view=job&{one[1:]}", f"?view=job&{two[1:]}"), 1),
+                (f"?id=2&{three[1:]}", (f"?id=1&{one[1:]}", f"?id=2&{two[1:]}"), 1),  # settled without it
+                (three, (one, two), None),
+                ("", (one, two), None),
+            ):
+                with self.subTest(given, addresses=addresses):
+                    self.assertEqual(self.taken(given, *addresses), taken)
+
+    def test_a_posting_whose_address_adds_nothing_is_in_doubt_beside_one_with_none(self) -> None:
+        for given in ("", "?utm_source=x", "?id=1"):
+            with self.subTest(given):
+                self.assertIsNone(self.taken(given, NONE_GIVEN, CAREERS))
 
     def test_a_name_that_no_posting_there_has_makes_no_difference_either(self) -> None:
         self.assertEqual(self.taken("?id=2&campaign=x", "?id=1", "?id=2"), 1)
@@ -795,7 +818,6 @@ class SeveralJobsAtOnePage(unittest.TestCase):
             ("?id=3", (CAREERS, "?id=1", "?id=2")),  # the first is no more yours than the others
             ("?id=1", ("?id=1", "?id=1")),
             ("?id=1", (NONE_GIVEN, NONE_GIVEN, "?id=2")),
-            ("?id=1", (NONE_GIVEN, CAREERS)),
             ("?id=1&lang=en", (NONE_GIVEN, "?lang=en")),  # it does not say which name is the job's
         ):
             with self.subTest(given, addresses=addresses):
@@ -821,6 +843,86 @@ class SeveralJobsAtOnePage(unittest.TestCase):
                 found, _, _ = read_advert(CAREERS + given, {}, ld_json(*page))
                 assert found.job is not None
                 self.assertEqual((found.job["loc"], len(found.others)), ("Ayr; Bath", 2))
+
+    def test_an_address_that_a_posting_lacks_never_goes_before_the_one_that_its_copy_gives(self) -> None:
+        job = {"title": "Frontend Engineer", "description": "React."}
+        found, _, _ = read_advert(f"{CAREERS}?id=2", {}, ld_json(job | {"url": f"{CAREERS}?id=1"}, job))
+        assert found.job is not None
+        self.assertEqual(found.job["url"], f"{CAREERS}?id=1")  # which a run finds too
+
+    def test_one_job_in_several_places_keeps_the_address_that_is_your_link(self) -> None:
+        job = {"title": "Frontend Engineer", "description": "React."}
+        there = [
+            job | {"url": f"{CAREERS}?place={n}", "jobLocation": {"address": town}}
+            for n, town in enumerate(("Ayr", "Bath"))
+        ]
+        other = {"title": "Other", "url": f"{CAREERS}?place=2"}
+        for given, address in (("?place=1", "?place=1"), ("?place=0", "?place=0"), ("", "?place=0")):
+            for page in (there, [*there, other]) if given else (there,):
+                with self.subTest(given, postings=len(page)):
+                    found, _, _ = read_advert(CAREERS + given, {}, ld_json(*page))
+                    assert found.job is not None
+                    self.assertEqual((found.job["url"], found.job["loc"]), (CAREERS + address, "Ayr; Bath"))
+                    own = next(j for j in found.others if j["url"] == found.job["url"])
+                    self.assertEqual(found.job["fingerprint"], listings.fingerprint(own))  # as the next run has it
+
+
+class APageThatHasMoved(unittest.TestCase):
+    """Several jobs at a page that your link leads to, at www or over https. An address there is that of the new page."""
+
+    THERE = "https://www.acme.example/careers"
+
+    def taken(self, given: str, *addresses: str | None, there: str = "") -> tuple[str, str] | None:
+        """The title and the link of the posting taken, when your link leads to `there`."""
+        postings = [{"title": f"Job {n}", "description": f"Words {n}", "url": a} for n, a in enumerate(addresses)]
+        page = web.Fetched(ld_json(*postings), url=there or given.replace(CAREERS, self.THERE))
+        with mock.patch.object(web, "fetch", return_value=page):
+            found = one_advert.advert(given)
+        return (found.job["title"], found.job["url"]) if found.job else None
+
+    def test_the_one_at_the_page_that_answered_is_taken(self) -> None:
+        for one, two in (
+            (f"{self.THERE}?id=1", f"{self.THERE}?id=2"),
+            ("?id=1", "?id=2"),
+            (f"{CAREERS}?id=1", "?id=2"),
+        ):
+            with self.subTest(one):
+                self.assertEqual(self.taken(f"{CAREERS}?id=2", one, two), ("Job 1", f"{self.THERE}?id=2"))
+        for given in (CAREERS, f"{CAREERS}?utm_source=x"):
+            with self.subTest(given):
+                self.assertEqual(self.taken(given, "/jobs/2", "/careers"), ("Job 1", self.THERE))
+
+    def test_the_link_you_gave_still_counts(self) -> None:
+        self.assertEqual(
+            self.taken(f"{CAREERS}?id=2", "?id=1", "?id=2", there=self.THERE), ("Job 1", f"{self.THERE}?id=2")
+        )
+        old = f"{CAREERS}?id=2"
+        self.assertEqual(self.taken(old, f"{CAREERS}?id=1", old), ("Job 1", old))
+
+    def test_what_the_page_that_answered_says_counts_too(self) -> None:
+        moved = f"{self.THERE}?id=2"
+        for addresses, taken in (
+            (("?id=1", "?id=2"), ("Job 1", moved)),
+            ((None, "?id=1", "?id=2"), ("Job 2", moved)),
+            ((None, "?id=1", "?id=3"), ("Job 0", "https://acme.example/j/2")),
+            (("?id=1", "?id=3"), None),
+        ):
+            with self.subTest(addresses):
+                self.assertEqual(self.taken("https://acme.example/j/2", *addresses, there=moved), taken)
+
+    def test_one_with_no_address_is_not_taken_for_another(self) -> None:
+        self.assertEqual(self.taken(f"{CAREERS}?id=2", None, "?id=2"), ("Job 1", f"{self.THERE}?id=2"))
+        self.assertEqual(self.taken(f"{CAREERS}?id=1", None, "?id=2"), ("Job 0", f"{CAREERS}?id=1"))
+        self.assertIsNone(self.taken(CAREERS, None, "/careers"))
+
+    def test_the_number_in_your_link_goes_before_the_page_that_it_leads_to(self) -> None:
+        number = "https://acme.example/jobs/4012345"
+        self.assertEqual(self.taken(number, "/careers", "/jobs/4012345-web", there=self.THERE), ("Job 1", number))
+        # A job that is gone often leads to the page of all the others
+        self.assertIsNone(self.taken(number, "/careers", "/jobs/4012346", there=self.THERE))
+        below = "https://acme.example/jobs/dev/apply"
+        dev = "https://acme.example/jobs/dev"
+        self.assertEqual(self.taken(below, "/careers", dev, there=self.THERE), ("Job 1", dev))
 
 
 class ABrokenAddress(unittest.TestCase):

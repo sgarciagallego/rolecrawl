@@ -632,6 +632,26 @@ class WhatIsAskedFor(Fixture):
                 self.assertIn("Kelp", said)
                 self.assertNotIn("Jura", said)
 
+    def test_two_jobs_that_a_site_numbers_so_are_two(self) -> None:
+        posts = [
+            self.advert(co=co, title=title, url=f"https://jobs.example.com/vacancy?ref={n}")
+            for co, title, n in (("Jura", "Frontend Engineer", 1001), ("Kelp", "Web Engineer", 1002))
+        ]
+        self.judged(posts[0], day=YESTERDAY)
+        self.run_of(*posts)
+        said = self.why("https://jobs.example.com/vacancy?ref=1002")
+        self.assertIn("Kelp, Web Engineer", said)
+        self.assertNotIn("Jura", said)
+        self.assertNotIn("left it out", said)  # that was the other one
+        self.assertIn("Nothing is known", self.nothing("https://jobs.example.com/vacancy?ref=1003"))
+
+    def test_a_greenhouse_job_that_the_ai_read_at_another_address_is_passed_over(self) -> None:
+        self.seen = ["https://boards.greenhouse.io/embed/job_app?for=jura&token=4012345"]
+        self.run_of(self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"))
+        said = self.why("Jura")
+        self.assertIn("The AI has read this job at another link before, so a run passes over it.", said)
+        self.assertNotIn("until its text changes", said)  # a run looks for changes by the link alone
+
     def test_a_greenhouse_embed_link_is_known_by_the_number_of_its_job(self) -> None:
         self.run_of(
             self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"),

@@ -930,6 +930,7 @@ KNOWN = {
     "quote q co|engineer platform",
     ACME,
     "https://boards.greenhouse.io/quoteco/jobs/7654321",
+    "greenhouse:7654321",
     "https://jobs.lever.co/athome/abcdef12-3456-7890-abcd-ef1234567890",
 }
 BEFORE = {

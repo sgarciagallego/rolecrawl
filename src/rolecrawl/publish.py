@@ -40,6 +40,7 @@ from . import (
 )
 from . import notify as alerts
 from .changes import set_aside
+from .job_boards import with_numbers
 from .listings import Job, key
 from .liveness import EMPLOYER_PAGE, FOUND_ON, employer_page
 from .notify import desktop
@@ -82,7 +83,7 @@ def tracked_roles(
 def known_roles(cfg: Config) -> set[str]:
     """Company|title keys and advert URLs of every role already in the vault, archived ones included.
 
-    A role whose advert's link is a feed's own is known by the employer's page too.
+    A role whose advert's link is a feed's own is known by the employer's page too, and one on Greenhouse by its number.
 
     A role you passed on stays known, so it isn't added again when its advert is edited.
     """
@@ -93,7 +94,7 @@ def known_roles(cfg: Config) -> set[str]:
             known.add(advert)
         if page := employer_page(r.text):
             known.add(page)
-    return known
+    return with_numbers(known)
 
 
 def tracked_as(cfg: Config, job: Job, addresses: tuple[str, ...] = ()) -> Path | None:
@@ -102,9 +103,9 @@ def tracked_as(cfg: Config, job: Job, addresses: tuple[str, ...] = ()) -> Path |
     Matched as known_roles matches: by the listing's address, any of `addresses` (such as the one you
     typed), or its company and title. A folder of the same name counts too once it has an Index, as write_note refuses it.
     """
-    wanted = {job["url"], key(job), *(a for a in (*addresses, job.get("employer_page")) if a)}
+    wanted = with_numbers({job["url"], key(job), *(a for a in (*addresses, job.get("employer_page")) if a)})
     for r in tracked_roles(cfg):
-        links = {r.get(names.ADVERT.key), employer_page(r.text)}
+        links = with_numbers(link for link in (r.get(names.ADVERT.key), employer_page(r.text)) if link)
         if links & wanted or key({"co": r.get("company"), "title": r.get("role")}) in wanted:
             return r.index
     same_name: Path = cfg["roles_dir"] / note_name(job) / f"{roles.INDEX}.md"
@@ -590,7 +591,7 @@ def publish(job: Job, cfg: Config, status: str = names.SHORTLISTED, addresses: t
     with locked():
         roles.board_can_be_written(cfg)
         known = known_roles(cfg)
-        if job["url"] in known or any(a in known for a in (*addresses, job.get("employer_page")) if a):
+        if known & with_numbers(a for a in (job["url"], *addresses, job.get("employer_page")) if a):
             why = "its link"
         elif key(job) in known:
             why = "its company and title"

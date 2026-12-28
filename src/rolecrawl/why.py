@@ -130,10 +130,9 @@ def in_words(asked: str, company: str, title: str) -> int:
 def address(link: str) -> tuple[str, str]:
     """A link's page and its query, without what only says where you came from. The query can be what names the job."""
     try:
-        said = parse.parse_qsl(parse.urlsplit(link.strip()).query)
+        query = [(k, v) for k, v in parse.parse_qsl(parse.urlsplit(link.strip()).query) if not k.startswith("utm_")]
     except ValueError:  # no address at all, such as http://[
         return link, ""
-    query = [(k, v) for k, v in said if not one_advert.CAME_FROM.fullmatch(k)]
     page = one_advert.normalised(link).partition("?")[0]
     return page.partition("://")[2], parse.urlencode(sorted(query))
 
@@ -142,7 +141,8 @@ def address(link: str) -> tuple[str, str]:
 def same_page(one: str, other: str) -> int:
     """BY_LINK for the same address, BY_COMPANY for one that seems to name the same job, or 0.
 
-    It seems to when it has the same job number, or when only one of the two has a query.
+    It seems to when it has the same job number, when only one of the two has a query, or when both queries say the same
+    but for a name such as `ref`. That can say where you came from, or be how the site numbers its jobs.
     """
     (page, query), (other_page, other_query) = address(one), address(other)
     if (page, query) == (other_page, other_query):
@@ -150,7 +150,11 @@ def same_page(one: str, other: str) -> int:
     ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
     if ids and other_ids:
         return BY_COMPANY * (ids <= other_ids or other_ids <= ids)
-    return BY_COMPANY * (page == other_page and not (query and other_query))
+    said, other_said = (
+        [pair for pair in parse.parse_qsl(q) if not one_advert.CAME_FROM.fullmatch(pair[0])]
+        for q in (query, other_query)
+    )
+    return BY_COMPANY * (page == other_page and (not (query and other_query) or (said == other_said and bool(said))))
 
 
 # Letters that do not come apart into a plain one and its mark, as é does into e and an accent
@@ -443,7 +447,7 @@ class Teller:
     def __init__(self, cfg: Config, days: Days) -> None:
         self.cfg, self.days, self.rules = cfg, days, gate.Rules(cfg)
         self.config = ui.short(settings_file.config_path())
-        self.seen = set(saved_files.load_state("seen.json", []))
+        self.seen = job_boards.with_numbers(saved_files.load_state("seen.json", []))
         self.prints = changes.load()
 
     def fate(self, s: Saved) -> Fate:
@@ -473,6 +477,8 @@ class Teller:
             return ""
         if set(links_of(s.job)) & self.seen:
             return "The AI has read it before, so a run passes over it until its text changes."
+        if job_boards.with_numbers(links_of(s.job)) & self.seen:
+            return "The AI has read this job at another link before, so a run passes over it."
         if key(s.job) in self.seen:
             return "The AI has read an advert of this company and title before, so a run passes over it."
         return ""
