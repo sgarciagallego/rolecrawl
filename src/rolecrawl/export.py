@@ -82,7 +82,7 @@ class Csv:
             cells = [r.dealbreaker if k in WHY_AGAINST else r.value(k) for k in COLUMNS]
             cells += ["true" if r.archived else "false", r.name]
             writer.writerow([safe_cell(c) for c in cells])
-        # A lone surrogate (a "\ud800" escape typed in a note, a folder name that is not UTF-8) becomes "?".
+        # What a folder name that is not UTF-8 has for its odd letter becomes "?".
         data = out.getvalue().encode("utf-8", errors="replace")
         return codecs.BOM_UTF8 + data if to_file else data
 

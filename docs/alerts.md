@@ -122,7 +122,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 | "An advert could not be added" | The card is in Add failed. Several make one alert: "5 adverts could not be added" | Read `why_failed` on the card, and move it back into To add |
 | "A company was not researched again" | A role that you moved back into To add keeps the research it had | Read why in the Log in its `Application` |
 | "New research is waiting" | For 10 minutes, a role's notes could not be written | Close the note in other programs, or make room on the disk |
-| "A card is being skipped" | rolecrawl cannot read one of that role's notes. The other cards go on | Correct what it names in the note |
+| "A card is being skipped" | A note of that role cannot be read, or its folder needs another name. The other cards go on | Correct what it names in the note, or [rename the folder](troubleshooting.md#settings-and-files) |
 | "A card cannot be archived" | On Windows, another program has had the role's folder open for 2 hours | Close that program. rolecrawl goes on trying |
 | "A card is on no column" | Its status is none of the board's | Give it the status that the alert suggests |
 | "A note could not be finished" | It was cut off as it was written, and has changed since | Copy what is missing from its file in `backups/unfinished-notes/` |

@@ -16,6 +16,11 @@ def restore(cfg: Config, name: str) -> Path:
     if not (exact or len(hits) == 1):
         raise ui.no_match(name, hits, roles.archive_dir(cfg), "archived role")
     folder = (exact or hits)[0]
+    if not roles.is_utf8(folder):
+        raise SystemExit(
+            f"{files.utf8_safe(folder.name)} cannot be restored, as the name of its folder is not UTF-8 text and no note "
+            f"can link to it. Rename the folder in Archive/, then run {files.program()} restore again."
+        )
     target = Path(cfg["roles_dir"]) / folder.name
     if target.exists():
         raise _taken(target)

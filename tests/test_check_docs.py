@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import ai_program, files
 
-from .support import CFG
+from .support import CFG, named_not_in_utf8
 
 
 class ApplicationRules(unittest.TestCase):
@@ -1009,6 +1009,20 @@ class FindingARolesDocuments(unittest.TestCase):
                             f"To have them written for one role, run {files.program()} draft with its name in quotes.",
                         )
                         self.assertNotIn("has no CV", str(self.checked(board, documents, *claims, "zyx")[2]))
+
+    def test_a_role_left_alone_as_its_folder_is_not_named_in_utf8_is_never_said_to_need_a_draft(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp) / "Roles"
+            for name in ("Acme, Engineer - UK", "Zed"):
+                (board / name).mkdir(parents=True)
+                (board / name / "Index.md").write_text("---\n---\n", encoding="utf-8")
+            named_not_in_utf8(self, board / "Zed")
+            for documents in (None, Path(tmp) / "Applications"):
+                for claims in ([], ["--claims"]):
+                    with self.subTest(documents=documents and documents.name, claims=claims):
+                        said = str(self.checked(board, documents, *claims, "chef")[2])
+                        self.assertIn(r"rolecrawl leaves Caf\udce9, Chef alone", said)
+                        self.assertIn("Rename the folder", said)
 
     def test_of_the_roles_a_name_matches_the_ones_with_a_draft_are_meant_unless_it_is_the_whole_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

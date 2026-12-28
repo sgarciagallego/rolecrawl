@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cli, draft, files, restore, roles, ui, unfinished_notes, vault_files
+from rolecrawl import cards, cli, draft, files, restore, roles, ui, unfinished_notes, vault_files
 
-from .support import CFG, TEST_CONFIG, drive_that_goes, held_files, own_state_folder, vault_hashes
+from .support import CFG, TEST_CONFIG, drive_that_goes, held_files, named_not_in_utf8, own_state_folder, vault_hashes
 
 
 class Restore(unittest.TestCase):
@@ -52,6 +52,20 @@ class Restore(unittest.TestCase):
         self.assertIn("already has Acme, so the archived one cannot be restored over it.", str(stop.exception))
         self.assertIn("Rename or remove one of the two folders, then restore again.", str(stop.exception))
         self.assertEqual(vault_hashes(self.folder.parent.parent), before)
+
+    def test_a_folder_whose_name_is_not_utf8_is_to_be_renamed_first_and_nothing_is_written(self) -> None:
+        odd = named_not_in_utf8(self, self.folder)
+        before = vault_hashes(odd.parent.parent)
+        with mock.patch.object(cards, "restored") as told, self.assertRaises(SystemExit) as stop:
+            restore.restore(self.cfg, "chef")
+        said = str(stop.exception)
+        self.assertIn(r"Caf\udce9, Chef cannot be restored", said)
+        self.assertIn("Rename the folder in Archive/", said)
+        self.assertNotIn("Roles/", said)
+        self.assertEqual(vault_hashes(odd.parent.parent), before)
+        told.assert_not_called()
+        odd.rename(odd.with_name("Café, Chef"))
+        self.assertTrue(restore.restore(self.cfg, "chef").is_dir())
 
     def test_a_role_held_open_by_another_program_stays_archived_as_it_was(self) -> None:
         index = self.folder / "Index.md"

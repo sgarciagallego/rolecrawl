@@ -13,7 +13,7 @@ from unittest import mock
 
 from rolecrawl import files, restructure, roles, ui, vault_files
 
-from .support import CFG
+from .support import CFG, named_not_in_utf8
 
 INDEX = """---
 company: "Acme"
@@ -249,6 +249,23 @@ class OlderRoleFolders(unittest.TestCase):
         self.convert()
         migrate.relink(self.vault, self.cfg, {"Old": "New"}, apply=True)
         self.assertEqual(old.read_text(encoding="utf-8"), text)
+
+    def test_a_folder_whose_name_is_not_utf8_waits_until_it_has_another_one(self) -> None:
+        shutil.copytree(self.folder, self.folder.with_name("Zed"))
+        odd = named_not_in_utf8(self, self.folder.with_name("Zed"))
+        (odd / "Mine").mkdir()
+        files.write_text(odd / "Mine" / "Calls.md", "[[J/Roles/Acme, Frontend Engineer/Research|Acme]]")
+        before = {p.relative_to(odd): p.read_bytes() for p in odd.rglob("*.md")}
+        self.assertEqual(restructure.pending(self.cfg), [self.folder])
+        self.convert()
+        self.assertEqual((self.converted, self.relinked), (1, 2))  # as with no such folder there
+        self.assertEqual({p.relative_to(odd): p.read_bytes() for p in odd.rglob("*.md")}, before)
+        self.assertEqual(restructure.pending(self.cfg), [])  # so no command waits for init
+        renamed = odd.rename(odd.with_name("Café, Chef"))
+        self.assertEqual(restructure.pending(self.cfg), [renamed])
+        self.convert()
+        self.assertEqual(restructure.pending(self.cfg), [])
+        self.assertIn("/Company|", files.read_note(renamed / "Mine" / "Calls.md"))
 
     def test_a_stop_before_any_role_is_converted_leaves_the_next_init_work_and_no_old_link(self) -> None:
         with (

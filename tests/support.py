@@ -141,6 +141,13 @@ def named_not_in_utf8(test: unittest.TestCase, folder: Path) -> Path:
         test.skipTest(f"this system takes no name that is not UTF-8: {e}")
 
 
+def needs_names_not_in_utf8(test: unittest.TestCase) -> None:
+    """Skip the test where the system refuses such a name. Ask before a subTest, as a skip in one skips that one alone."""
+    folder = Path(test.enterContext(tempfile.TemporaryDirectory())) / "any"
+    folder.mkdir()
+    named_not_in_utf8(test, folder)
+
+
 def browser_or_skip(test: unittest.TestCase) -> str:
     """The browser that prints on this machine, or skip the test, saying why it cannot print here."""
     try:
@@ -1387,6 +1394,9 @@ def ended(ends: threading.Event) -> Callable[..., draft.Outcome]:
     return lambda *_: draft.Outcome() if ends.wait() else draft.Outcome(bad=["never"])
 
 
+ZED = "https://jobs.example.com/zed/1"  # the advert of role_not_in_utf8
+
+
 class Board(unittest.TestCase):
     """A board with a clock to set, one role with research and a draft, and Claude and the web played by stand-ins."""
 
@@ -1502,6 +1512,11 @@ class Board(unittest.TestCase):
         files.write_text(index, text)
         self.dated(index, -600)
         return index
+
+    def role_not_in_utf8(self, status: str, documents: bool = True, applied: str = "") -> Path:
+        """A role in a folder whose name is not UTF-8, about an advert of its own. Skips the test as that helper does."""
+        index = self.role(status, "Zed, Chef", documents, advert=ZED, applied=applied)
+        return named_not_in_utf8(self, index.parent) / index.name
 
     def dated(self, path: Path, after: float) -> None:
         """Give a file a time this many seconds after now, or before it."""

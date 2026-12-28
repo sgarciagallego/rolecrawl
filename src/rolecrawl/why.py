@@ -238,7 +238,7 @@ def in_tracker(cfg: Config, asked: Asked) -> Iterator[Tracked]:
     A note that cannot be read has the name of its folder. One only in the cloud is not read, as that may download it.
     """
     archive = roles.archive_dir(cfg)
-    for index in roles.index_notes(cfg, archived=True):
+    for index in roles.index_notes(cfg, archived=True, every=True):
         text = None if files.in_cloud(index) else readable(index)
         if text is None:
             yield unread(index, roles.name_of(index), asked, "in your archive" if archive in index.parents else "")

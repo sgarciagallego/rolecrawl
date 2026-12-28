@@ -894,6 +894,7 @@ class EveryAlert(unittest.TestCase):
             "watch.finished_again": self.research_waits,
             "watch.look": self.skipped,
             "watch.run_waits": self.waits_for_the_vault,
+            "watch.tell_left_alone": self.left_alone,
             "watch.tell_not_again": self.not_again,
             "watch.tell_run_stopped": self.watcher.tell_run_stopped,
             "watch.tell_settings_wrong": self.settings_wrong,
@@ -1042,6 +1043,10 @@ class EveryAlert(unittest.TestCase):
                 mock.patch.object(self.watcher, "daily_run"),  # else, after 07:00, a real one holds the mark of `hung`
             ):
                 self.watcher.look()
+
+    def left_alone(self) -> None:
+        with mock.patch.object(roles, "left_alone", return_value=[ROLE]):
+            self.watcher.tell_left_alone()
 
     def waits_for_the_vault(self) -> None:
         for away in self.of_the_vault():

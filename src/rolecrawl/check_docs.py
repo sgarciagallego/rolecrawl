@@ -233,12 +233,15 @@ def drafted(folder: Path) -> bool:
 
 
 def stop_if_not_drafted(name: str) -> None:
-    """Stop with what to run when `name` is a role on the board, or more than one, with no documents yet."""
+    """Stop with what to do when `name` is a role on the board, or more than one, with no documents yet."""
     try:
-        board = sorted(p.parent.name for p in roles.index_notes(_cfg) if name.lower() in p.parent.name.lower())
+        every = roles.index_notes(_cfg, every=True)
+        board = sorted(p.parent.name for p in every if name.lower() in p.parent.name.lower())
     except OSError:  # the vault is away: the documents can be outside it, so what is said of them stands
         return
     board = [r for r in board if r.lower() == name.lower()] or board
+    if len(board) == 1 and not roles.is_utf8(Path(board[0])):
+        raise SystemExit(roles.why_left_alone(board[0]))
     if len(board) == 1:
         raise SystemExit(
             f"{board[0]} has no CV or cover letter yet. To have them written, run {files.program()} draft {files.argument(board[0])}."

@@ -105,6 +105,7 @@ class Board:
     named: dict[str, list[str]] = field(default_factory=dict)  # the cards at each status
     slips: dict[str, str] = field(default_factory=dict)  # the status of each card that no column shows
     cloud: int = 0  # notes only in the cloud, which are left there
+    left_alone: list[str] = field(default_factory=list)  # roles in a folder whose name no note can hold
     drafting_since: datetime | None = None
 
     def waiting(self, label: str = "") -> int:
@@ -896,6 +897,7 @@ def card_problems(cards: Board) -> list[Problem]:
         more = f" {len(slips) - 1} more cards are on none either." if len(slips) > 1 else ""
         what = said[0] + ("" if said[0].endswith("?") else ".") + more
         found.append(Problem("On no column", what, "Correct the status in the note."))
+    found += [Problem("Left alone", *in_two(roles.why_left_alone(name))) for name in cards.left_alone]
     if cards.cloud:
         found.append(Problem("Only in the cloud", *cloud(cards.cloud)))
     return found
@@ -932,7 +934,7 @@ def cloud(n: int) -> tuple[str, str]:
 
 def board(cfg: Config) -> Board:
     """Every card, by its status now. A note that cannot be read is left out, as `watch.log` names it."""
-    found = Board()
+    found = Board(left_alone=roles.left_alone(cfg))
     at: dict[str, list[str]] = {}
     for index in roles.index_notes(cfg):
         if files.in_cloud(index):

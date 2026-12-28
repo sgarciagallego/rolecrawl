@@ -416,7 +416,7 @@ def shared_warning(path: Path) -> str | None:
 def utf8_safe(text: str) -> str:
     """`text` as UTF-8 can hold it: half of a surrogate pair becomes its escape, such as "\\udce9". The rest is the same.
 
-    On Linux the name of a folder can hold one, when it is not UTF-8. So can what someone typed as an escape in a note.
+    On Linux the name of a folder can hold one, when it is not UTF-8.
     """
     return text.encode("utf-8", "backslashreplace").decode("utf-8")
 

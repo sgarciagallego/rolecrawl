@@ -110,6 +110,11 @@ body: text
             with self.subTest(value):
                 self.assertFalse(yaml_text.is_empty(f"---\napplied:{value}\nrole: x\n---\n", "applied"))
 
+    def test_half_of_an_emoji_typed_as_an_escape_is_a_question_mark_and_both_halves_are_the_emoji(self) -> None:
+        self.assertEqual(read(r' "\ud800 Chef"'), "? Chef")
+        self.assertEqual(read(r' "Chef \U0000DE00"'), "Chef ?")
+        self.assertEqual(read(r' "\ud83d\ude00 Chef"'), "😀 Chef")
+
     def test_a_form_that_cannot_be_read_for_certain_is_none(self) -> None:
         for value in (
             " {why: braille}",

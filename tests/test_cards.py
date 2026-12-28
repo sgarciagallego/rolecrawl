@@ -7,15 +7,14 @@ import shutil
 import tempfile
 import time
 import unittest
-from concurrent.futures import wait
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cards, draft, files, names, saved_files, watch
+from rolecrawl import cards, draft, files, names, saved_files, sent, watch
 
-from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, own_state_folder
+from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, needs_names_not_in_utf8, own_state_folder
 
 
 class WhatIsKnownOfACard(unittest.TestCase):
@@ -222,6 +221,10 @@ class ATitleWithHalfAnEmoji(Board):
         """Two roles at Ready to apply with a draft: any other, and this one, known by its company and job title."""
         return self.role("Ready to apply"), self.role("Ready to apply", "Zed, Chef", role=r'"\\ud800 Chef"', advert="")
 
+    def as_obsidian_does(self, note: str) -> str:
+        """It leaves the quotes round a text that needs an escape."""
+        return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
+
     def test_every_role_is_known_also_after_a_restart(self) -> None:
         there = self.there()
         self.wait(20)
@@ -235,11 +238,8 @@ class ATitleWithHalfAnEmoji(Board):
         self.alert.assert_not_called()
 
     def test_a_card_moved_back_has_its_draft_put_in_the_bin(self) -> None:
-        def as_obsidian_does(note: str) -> str:  # it leaves the quotes round a text that needs an escape
-            return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
-
         for index in self.there():
-            self.moved_back(index, "Shortlisted", as_obsidian_does)
+            self.moved_back(index, "Shortlisted", self.as_obsidian_does)
             self.assertEqual(self.documents(index), [])
             self.assertEqual(self.in_bin(index.parent.name), {"CV and cover letter": DRAFTED})
         self.alert.assert_not_called()
@@ -255,32 +255,43 @@ class ATitleWithHalfAnEmoji(Board):
             self.assertEqual(self.documents(index), DRAFTED)
         self.alert.assert_not_called()
 
+    def test_its_company_is_researched_again(self) -> None:
+        index = self.role("Shortlisted", "Zed, Chef", documents=False, role=r'"\\ud800 Chef"')
+        self.moved_back(index, "To add", self.as_obsidian_does)
+        self.claude.assert_called_once()
+        self.assertEqual(self.status(index), "Shortlisted")
+        self.alert.assert_not_called()
+
+    def test_what_you_sent_goes_to_the_bin_when_its_days_are_over(self) -> None:
+        self.cfg["keep_sent_days"] = 30
+        there = [
+            self.role("Rejected", n, role=r, advert="", applied="2025-01-02")
+            for n, r in (("Acme, Cook", "Cook"), ("Zed, Chef", r'"\\ud800 Chef"'))
+        ]
+        self.now += 400 * 86400
+        for _ in range(3):
+            self.now += 86400
+            sent.put_away(self.cfg)
+        for index in there:
+            self.assertEqual(self.documents(index), [])
+            self.assertEqual(self.in_bin(index.parent.name), {"Sent CV and cover letter": DRAFTED})
+
 
 class AFolderWhoseNameIsNotUtf8(Board):
     """No note can hold the name, so its card is left alone and the watcher says so. No other card is worse off."""
 
     def setUp(self) -> None:
-        any_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "any"
-        any_folder.mkdir()
-        named_not_in_utf8(self, any_folder)  # skips each test where the system refuses the name
+        needs_names_not_in_utf8(self)
         super().setUp()
 
-    def look(self) -> None:
-        self.clean = self.watcher.look()  # not for as long as a card is skipped
-        self.watcher.add_pool.submit(int).result()
-        wait(self.watcher.drafting.values())
-
-    def named(self, status: str, documents: bool = True) -> Path:
-        """A role with this name, and an advert of its own."""
-        index = self.role(status, "Zed, Chef", documents, advert="https://jobs.example.com/zed/1")
-        return named_not_in_utf8(self, index.parent) / index.name
-
-    def assert_skipped(self) -> None:
-        self.assertFalse(self.clean)
-        self.assertEqual({call.args[1] for call in self.alert.call_args_list}, {names.ALERT + names.SKIPPING})
+    def assert_told(self) -> None:
+        """You were told once what to do, however often the watcher has looked, and however often it was moved."""
+        [told] = self.alert.call_args_list
+        self.assertEqual(told.args[1], names.ALERT + names.SKIPPING)
+        self.assertIn("Rename the folder", told.args[2])
 
     def test_every_other_role_stays_known_after_a_restart_and_its_card_is_acted_on(self) -> None:
-        self.named("Ready to apply")
+        self.role_not_in_utf8("Ready to apply")
         other = self.role("Ready to apply")
         # One whose folder is away for now, with an answer of the AI's and the day of a move that wait for it
         away = cards.Card("Applied", self.now, "", link="https://jobs.example.com/bolt/1", applied="2026-12-20")
@@ -288,7 +299,7 @@ class AFolderWhoseNameIsNotUtf8(Board):
         cards.answered("Bolt, Engineer", {"research": NEW})
         for _ in range(2):
             self.wait(20)
-            self.assert_skipped()
+            self.assert_told()
             known = cards.known(other.parent.name)
             assert known is not None
             self.assertEqual(known.status, "Ready to apply")
@@ -296,6 +307,7 @@ class AFolderWhoseNameIsNotUtf8(Board):
             self.assertEqual(cards.again("Bolt, Engineer"), (False, {"research": NEW}))
             cards._read.clear()
             self.watcher = self.start()
+            self.alert.reset_mock()  # a watcher that starts tells you again
         self.moved_back(other, "Shortlisted")
         self.assertEqual(self.documents(other), [])
         self.assertEqual(self.in_bin(other.parent.name), {"CV and cover letter": DRAFTED})
@@ -308,17 +320,18 @@ class AFolderWhoseNameIsNotUtf8(Board):
             ("Ready to apply", "Shortlisted"),
             ("Ready to apply", "To add"),
             ("Ready to apply", "Not applying"),
+            ("Ready to apply", "Applied"),
             ("Shortlisted", "To add"),
             ("Shortlisted", "To draft"),
             ("Shortlisted", "Not applying"),
         ):
             with self.subTest(f"{was} to {to}"):
-                index = self.named(was, documents=was == "Ready to apply")
+                index = self.role_not_in_utf8(was, documents=was == "Ready to apply")
                 self.wait(6)
                 self.drag(index, to)
                 before = files_of(index)
                 self.wait(MINUTE + 10)
-                self.assert_skipped()
+                self.assert_told()
                 self.assertEqual(files_of(index), before)
                 self.assertEqual(self.in_bin(index.parent.name), {})
                 shutil.rmtree(index.parent)
@@ -330,15 +343,14 @@ class AFolderWhoseNameIsNotUtf8(Board):
         self.alert.assert_not_called()
         index = named_not_in_utf8(self, index.parent) / index.name
         self.wait(6)
-        self.assert_skipped()
+        self.assert_told()
         index = index.parent.rename(index.parent.with_name("Café, Chef")) / index.name
         self.moved_back(index, "Shortlisted")
-        self.assertTrue(self.clean)
         self.assertEqual(self.in_bin("Café, Chef"), {"CV and cover letter": DRAFTED})
 
     def test_no_status_is_set_there(self) -> None:
         cards.told("Bolt, Engineer", "Shortlisted", "")
-        index = self.named("Shortlisted")
+        index = self.role_not_in_utf8("Shortlisted")
         before = index.read_bytes()
         with self.assertRaises(UnicodeEncodeError):
             draft.set_status(index, "Drafting", only_from="Shortlisted")

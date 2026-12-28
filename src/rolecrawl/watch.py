@@ -200,6 +200,11 @@ VAULT_WENT = Reason(
 # same limit as TimeoutStartSec in systemd/rolecrawl.service.
 RUN_LIMIT = HUNG_AFTER
 AHEAD = 60.0  # a file's time further ahead of the clock than this was set by a clock that was wrong
+LEFT_ALONE = Reason(  # in fixed words, as no property can hold the name
+    "Your tracker has this role already, in a folder whose name is not UTF-8 text, so rolecrawl leaves it alone. Rename "
+    "that folder, in Roles/ or Archive/. You can delete this card.",
+    "the role is there already, in a folder whose name is not UTF-8 text. Rename that folder.",
+)
 BUSY_TOO_LONG = Reason(
     "Another rolecrawl process held the shared files for too long, three times in a row. Check for a run that "
     f"has hung, and that the state folder is on a local disk, not a network drive. Then move the card back into {TO_ADD}.",
@@ -243,6 +248,7 @@ class Watcher:
 
     away_since: float | None = None  # since when, by self.clock, the vault has been away
     told_waiting = ""  # the run you were last told waits for the vault
+    left_alone: Collection[str] = ()  # the roles you were told are left alone, as their folder needs another name
 
     def __init__(self, cfg: Config, runs: bool = False, read: SettingsFiles | None = None) -> None:
         self.cfg, self.runs = cfg, runs
@@ -422,6 +428,7 @@ class Watcher:
                     )
                     log.exception("cannot act on %s, and every other card is still handled. %s", name, why)
                     notify.send(self.cfg, names.ALERT + names.SKIPPING, short(why))
+        self.tell_left_alone()
         on_board = {roles.name_of(index) for index in roles.index_notes(self.cfg)}
         for name in set(self.held) - on_board:  # gone from Roles/ some other way: a new role of its name waits afresh
             self.let_go(name)
@@ -440,6 +447,20 @@ class Watcher:
         self.empty_bin()
         self.show()
         return clean
+
+    @property
+    def read_all(self) -> bool:
+        """Whether the last look read every card. The next watcher keeps the draft of one that may have moved unseen."""
+        return not (self.for_init or self.skipped or self.left_alone)
+
+    def tell_left_alone(self) -> None:
+        """One alert for each role that is left alone, as its folder needs another name. It counts for no card unread."""
+        there = roles.left_alone(self.cfg)
+        for name in (name for name in there if name not in self.left_alone):
+            why = roles.why_left_alone(name)
+            log.warning("%s", why)
+            notify.send(self.cfg, names.ALERT + names.SKIPPING, short(why))
+        self.left_alone = there
 
     def run_waits(self, away: roles.VaultAwayError) -> None:
         """Alert, once for each run that is due, when the vault has been away for AWAY_FOR.
@@ -2082,12 +2103,7 @@ def add_card(
         log.exception("adding %s stopped", stub.name)
         return end(stub, ADD_FAILED, UNEXPECTED)
     if r.outcome in (add.ADDED, add.TRACKED) and r.index is not None:
-        link = roles.index_link(cfg, r.index)
-        if r.problem:  # it may be about another job, so the card stays on the board and says what to do
-            why = Reason(f"{r.problem} The link in {names.ADDED_LINK.key} opens the role it has.", short(r.problem))
-            return end(stub, ADD_FAILED, why, {names.ADDED_LINK.key: link})
-        spend(r.index)
-        return end(stub, ADDED, f"{r.outcome}: {r.index.parent.name}", {names.ADDED_LINK.key: link})
+        return end_as_tracked(cfg, stub, r, r.index, spend)
     problem = r.problem or UNEXPECTED
     if text_helps(r.read) and not card.text:
         # pasting the text of a page nobody could read gets round it
@@ -2095,6 +2111,18 @@ def add_card(
     elif r.read == Outcome.UNREACHED:
         problem = Reason(problem + ONCE_REACHED, short(problem))
     return end(stub, ADD_FAILED, problem)
+
+
+def end_as_tracked(cfg: Config, stub: Path, r: add.Result, index: Path, spend: Callable[[Path], None]) -> AddEnded:
+    """Link a card to the role that the tracker has for it, and say what to do when that is not all there is to it."""
+    if not roles.is_utf8(index.parent):
+        return end(stub, ADD_FAILED, LEFT_ALONE)
+    link = roles.index_link(cfg, index)
+    if r.problem:  # it may be about another job, so the card stays on the board and says what to do
+        why = Reason(f"{r.problem} The link in {names.ADDED_LINK.key} opens the role it has.", short(r.problem))
+        return end(stub, ADD_FAILED, why, {names.ADDED_LINK.key: link})
+    spend(index)
+    return end(stub, ADDED, f"{r.outcome}: {index.parent.name}", {names.ADDED_LINK.key: link})
 
 
 def try_again(stub: Path, e: StateBusyError | roles.VaultAwayError, last: bool) -> AddEnded:
@@ -2159,7 +2187,7 @@ def beat(runs: bool, looked: float = 0.0) -> None:
     """Record that the watcher is alive, for a container's health check, and whether it starts the runs (`runs`).
 
     schedule.watcher_runs reads the second line, for schedule --show. `looked` is when every card was last read, for
-    the next watcher (last_look): 0 when some were not.
+    the next watcher (last_look): 0 when some were not, a role that is left alone included.
     """
     now = datetime.now().isoformat(timespec="seconds")
     line = f"looked={datetime.fromtimestamp(looked).astimezone().isoformat()}\n" if looked else ""
@@ -2287,9 +2315,8 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             return
         # Alive means the board is being read: a watcher that fails every look must show as unhealthy.
         if clean and time.time() - last_beat > 30:
-            read_all = not watcher.for_init and not watcher.skipped
             try:
-                beat(runs, looked=time.time() if read_all else 0.0)
+                beat(runs, looked=time.time() if watcher.read_all else 0.0)
                 last_beat, beat_refused = time.time(), False
             except OSError as e:  # a full disk above all: the cards are still acted on, and the next look tries again
                 if not beat_refused:

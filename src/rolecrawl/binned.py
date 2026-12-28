@@ -919,7 +919,7 @@ def old_drafts(cfg: Config) -> list[Path]:
         old
         for home in homes
         for role in _folders(home)
-        if _real_folder(role / OLD)
+        if roles.is_utf8(role) and _real_folder(role / OLD)
         for old in _folders(role / OLD)
         if _binned_on(old.name) and _written(old)
     ]

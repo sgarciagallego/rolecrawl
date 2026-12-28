@@ -29,7 +29,7 @@ from rolecrawl import (
 )
 from rolecrawl.index_note import Role
 
-from .support import CFG, own_state_folder
+from .support import CFG, named_not_in_utf8, needs_names_not_in_utf8, own_state_folder
 
 APPLIED = date(2027, 1, 10)
 OVER = APPLIED + timedelta(days=365)
@@ -424,6 +424,30 @@ class ASharedFolder(Sent):
         self.look(OVER + timedelta(days=2))
         self.assertEqual(self.in_bin(), [DRAFTED])
 
+    def test_it_stays_when_it_may_be_that_of_a_role_left_alone_as_its_folder_is_not_named_in_utf8(self) -> None:
+        needs_names_not_in_utf8(self)
+        self.role("Not applying", name="Acme (2027-03-01)", archived=True, documents=False)
+        # Its own days are over too, and its Log could not say so. Nor that you applied and moved the card back
+        for status, applied in (("Interviewing", f"{APPLIED}"), ("Rejected", f"{APPLIED}"), ("Ready to apply", "")):
+            with self.subTest(status):
+                odd = named_not_in_utf8(self, self.role(status, applied=applied))
+                before = (odd / "Index.md").read_bytes()
+                with self.assertLogs("bin", "WARNING") as logs:
+                    self.look_twice()
+                self.assertIn(r"Acme stays, as it may be that of Caf\udce9, Chef, which has none", logs.output[0])
+                self.assertEqual((self.here(self.docs), self.in_bin()), (DRAFTED, []))
+                self.assertEqual({p.name: p.read_bytes() for p in odd.iterdir()}, {"Index.md": before})
+                self.alert.assert_not_called()
+                shutil.rmtree(odd)
+
+    def test_it_stays_when_a_role_left_alone_has_the_same_folder_for_its_documents(self) -> None:
+        self.role("Rejected")
+        odd = named_not_in_utf8(self, self.role("Rejected", name="Zed", documents=False))
+        (self.cfg["apps_dir"] / odd.name).symlink_to(self.docs, target_is_directory=True)
+        self.look_twice()
+        self.assertEqual((self.here(self.docs), self.in_bin()), (DRAFTED, []))
+        self.assertEqual([p.name for p in odd.iterdir()], ["Index.md"])
+
     def test_a_card_you_moved_back_after_you_applied_counts_as_one_you_applied_for(self) -> None:
         self.role("Not applying", archived=True)
         self.role("Shortlisted", name="Acme Ltd", documents=False)
@@ -713,6 +737,32 @@ class AfterAStop(Sent):
                         shutil.rmtree(documents_dir)
                     self.cfg["roles_dir"].mkdir(parents=True)
                     saved_files.saved(binned.LOOKS).unlink()
+
+    def test_a_role_left_alone_meanwhile_keeps_them_in_the_bin_until_its_folder_has_another_name(self) -> None:
+        needs_names_not_in_utf8(self)
+        for documents_dir in (None, self.root.parent / "Applications"):
+            with self.subTest(documents_dir=documents_dir):
+                self.cfg["apps_dir"] = documents_dir
+                folder = self.role()
+                self.stopped(binned, "_move", 2)
+                self.move_card(folder, "Interviewing")
+                odd = named_not_in_utf8(self, folder)
+                there = sorted(p.name for p in odd.iterdir())
+                for day in (2, 40, 41, 42):
+                    with self.assertLogs("bin", "WARNING") as logs:
+                        self.look(self.later(day))
+                    self.assertIn(r"rolecrawl leaves Caf\udce9, Chef alone", logs.output[0])
+                    self.empty(self.later(day))
+                self.assertEqual(
+                    ([len(item) for item in self.in_bin()], sorted(p.name for p in odd.iterdir())), ([2], there)
+                )
+                renamed = odd.rename(odd.with_name("Acme Ltd"))
+                self.look(self.later(43))
+                self.assertEqual(self.here(documents_dir / "Acme" if documents_dir else renamed), DRAFTED)
+                self.assertEqual(self.in_bin(), [])
+                shutil.rmtree(self.root)
+                self.cfg["roles_dir"].mkdir(parents=True)
+                saved_files.saved(binned.LOOKS).unlink()
 
     def test_two_roles_of_one_name_and_one_advert_are_told_apart_by_the_folder(self) -> None:
         folder = self.role()
