@@ -63,22 +63,28 @@ salary_floor = 45000
 
 ## Contract, part-time or internship work
 
-rolecrawl looks for permanent work until you say otherwise.
+rolecrawl looks for permanent, full-time work until you say otherwise.
 
-1. List every kind that you would take: `"permanent"`, `"fixed-term"`, `"contract"`, `"part-time"` or `"internship"`. Beside `"part-time"`, name a kind of contract too:
-
-   ```toml
-   employment_types = ["permanent", "part-time"]
-   ```
-
-   Full-time jobs then stay as well. To have part-time work alone, tell the AI in your own words:
+1. List every kind that you would take: `"permanent"`, `"fixed-term"`, `"contract"` or `"internship"`:
 
    ```toml
-   employment = "part-time only, 25 hours a week at most"
+   employment_types = ["permanent", "contract"]
    ```
 
-2. Run `rolecrawl init`. It names each word of yours that still drops such work, like `contract*` in `title_exclude`, and offers to take it out.
-3. Run `rolecrawl run`.
+2. Say the hours that you would work, `"full-time"`, `"part-time"` or `"either"`:
+
+   ```toml
+   hours = "part-time"
+   ```
+
+   For a limit, tell the AI in your own words:
+
+   ```toml
+   employment = "25 hours a week at most"
+   ```
+
+3. Run `rolecrawl init`. It names each word of yours that still drops such work, like `contract*` in `title_exclude`, and offers to take it out.
+4. Run `rolecrawl run`.
 
 Adverts that a rule dropped before are read again if they are still open. One that your AI assistant turned down is not, unless its text changes.
 

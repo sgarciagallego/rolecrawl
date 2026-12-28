@@ -478,6 +478,7 @@ class EverythingThatMatched(unittest.TestCase):
         ],  # the place alone
         "locations_blocked": lambda now, words: [e for e in now if e not in words] or ["Nowhere"],
         "employment_types": lambda now, words: [*now, *words],
+        "hours": lambda *_: "either",
         "advert_must_mention": lambda *_: [],
         "salary_floor": lambda *_: 0,
         "off_stack_must_haves": lambda now, words: [e for e in now if e not in words],
@@ -503,6 +504,27 @@ class EverythingThatMatched(unittest.TestCase):
                 left = {(b.setting, b.words) for b in broken(dict(job), Rules(new))}
                 with self.subTest(way=way, over=over, loc=job["loc"], text=text, named=named):
                     self.assertLessEqual(left, {(b.setting, b.words) for b in named if not b.setting})
+
+    def test_the_kind_and_the_hours_are_both_named_when_both_leave_it_out(self) -> None:
+        for hours, field, text, named in (
+            ("part-time", "Full-time contract", "", {"employment_types": ("contract",), "hours": ("full-time",)}),
+            ("part-time", "fulltime_fixed_term", "", {"employment_types": ("fixed-term",), "hours": ("full-time",)}),
+            ("full-time", "Part-time, Contract", "", {"employment_types": ("contract",), "hours": ("part-time",)}),
+            (
+                "full-time",
+                "",
+                "This is a contract role. It is a part-time position.",
+                {"employment_types": ("contract",), "hours": ("part-time",)},
+            ),
+            ("", "Part-time, Contract", "", {"employment_types": ("contract", "part-time")}),
+        ):
+            with self.subTest(hours=hours, field=field):
+                cfg = CFG | {"hours": hours}
+                job = listing(employment=field, text=f"React. Fully remote. {text}")
+                found = broken(dict(job), Rules(cfg))
+                self.assertEqual({b.setting: b.words for b in found}, named)
+                new = cfg | {b.setting: self.CHANGES[b.setting](cfg[b.setting], b.words) for b in found}
+                self.assertEqual(broken(dict(job), Rules(new)), [])
 
     def test_every_golden_advert_breaks_first_the_rule_it_is_dropped_for(self) -> None:
         for case in GOLDEN:
@@ -1083,6 +1105,85 @@ EMPLOYMENT_CASES: list[tuple[str, str, bool, bool]] = [
     ("field and text", "Full-time, Contract // A contract role.", True, True),
     ("field and text", "Full-time // A contract role.", True, True),
 ]
+
+
+class Hours(unittest.TestCase):
+    """An advert is dropped for its hours only when it surely has none that you take."""
+
+    TEXT = "Fully remote. React and TypeScript. "
+
+    def broken(self, hours: str, kinds: tuple[str, ...] = ("permanent",), **over: Any) -> list[tuple[str, ...]]:
+        cfg = CFG | {"hours": hours, "employment_types": list(kinds), "title_exclude": [], "core_title_exclude": []}
+        found = broken(listing(**({"employment": "", "text": self.TEXT} | over)), Rules(cfg))
+        return [(b.setting, *b.words) for b in found]
+
+    def test_each_choice_drops_the_other_hours_and_either_drops_none(self) -> None:
+        full, part = [("hours", "full-time")], [("hours", "part-time")]
+        for field, for_full, for_part in (
+            ("FullTime", [], full),
+            ("Full-time, Permanent", [], full),
+            ("fulltime_permanent", [], full),
+            ("Temps plein", [], full),
+            ("Part-time", part, []),
+            ("parttime_permanent", part, []),
+            ("Temps partiel", part, []),
+            ("Full-time / Part-time", [], []),
+            ("Full or part time", [], []),
+            ("Full-time, Job share", [], []),
+            ("Part or full-time", [], []),
+            ("Part/full-time", [], []),
+            ("Temps plein ou partiel", [], []),
+            ("Permanent", [], []),
+            ("", [], []),
+        ):
+            with self.subTest(field):
+                self.assertEqual(self.broken("full-time", employment=field), for_full)
+                self.assertEqual(self.broken("part-time", employment=field), for_part)
+                self.assertEqual(self.broken("either", employment=field), [])
+
+    def test_the_board_says_full_time_but_the_text_offers_fewer_hours(self) -> None:
+        for said in (
+            *("Part-time considered.", "Open to part time.", "We welcome a job share.", "Reduced hours are fine."),
+            *(
+                "Open to part- or full-time applicants.",
+                "Less than full time is fine.",
+                "Reduced working hours possible.",
+            ),
+            *("Vollzeit, auch in Teilzeit möglich.", "Teilzeitstelle.", "Mi-temps possible.", "Ook in deeltijd."),
+            *("Posible a tiempo parcial.", "Media jornada.", "A tempo parcial.", "Anche a tempo parziale."),
+            *("Deltid er muligt.", "Możliwa praca na część etatu.", "Praca w niepełnym wymiarze godzin."),
+        ):
+            with self.subTest(said):
+                self.assertEqual(self.broken("part-time", employment="FullTime", text=self.TEXT + said), [])
+        for said in ("", "A full-time role.", "Share your job history."):
+            with self.subTest(said):
+                self.assertEqual(
+                    self.broken("part-time", employment="FullTime", text=self.TEXT + said), [("hours", "full-time")]
+                )
+
+    def test_a_title_that_says_part_time_is_left_for_the_ai(self) -> None:
+        title = "Frontend Engineer (Part-time, 20h)"
+        self.assertEqual(self.broken("part-time", employment="Full-time", title=title), [])
+
+    def test_full_time_in_the_text_alone_is_left_for_the_ai(self) -> None:
+        self.assertEqual(self.broken("part-time", text=self.TEXT + "This is a full-time role."), [])
+
+    def test_part_time_in_the_text_is_enough_for_someone_who_works_full_time(self) -> None:
+        text = self.TEXT + "A part-time role."
+        self.assertEqual(self.broken("full-time", text=text), [("hours", "part-time")])
+        self.assertEqual(self.broken("part-time", text=text), [])
+
+    def test_the_kind_of_contract_counts_whatever_the_hours(self) -> None:
+        for hours in ("full-time", "part-time", "either"):
+            with self.subTest(hours):
+                self.assertEqual(self.broken(hours, employment="Contract"), [("employment_types", "contract")])
+                self.assertEqual(self.broken(hours, ("contract",), employment="Contract"), [])
+
+    def test_hours_decides_over_part_time_among_the_kinds(self) -> None:
+        kinds = ("permanent", "part-time")
+        self.assertEqual(self.broken("part-time", kinds, employment="FullTime"), [("hours", "full-time")])
+        self.assertEqual(self.broken("", kinds, employment="FullTime"), [])
+        self.assertEqual(self.broken("", employment="Part-time"), [("employment_types", "part-time")])
 
 
 class EmploymentTypes(unittest.TestCase):

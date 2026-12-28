@@ -38,6 +38,37 @@ class GoldenReview(unittest.TestCase):
                 self.assertEqual(v.get("decision"), job["expect"], f"{v.get('skills_fit')}: {v.get('reason')}")
 
 
+@unittest.skipUnless(os.environ.get("ROLECRAWL_REVIEW"), "set ROLECRAWL_REVIEW=1 to ask Claude")
+class GoldenHours(unittest.TestCase):
+    """The AI's verdict on one advert that suits the fictional user, by the hours it asks for and the ones you take."""
+
+    def setUp(self) -> None:
+        self.enterContext(ai_allowed())
+        self.enterContext(NETWORK.let_through())
+
+    def test_an_advert_is_judged_by_the_hours_you_take(self) -> None:
+        from rolecrawl.review import review
+
+        (advert,) = (c["job"] for c in GOLDEN if c["job"]["co"] == "clickhouse")
+        part, full = "This is a part-time role of 20 hours a week.", "This is a full-time role of 40 hours a week."
+        cfg = CFG | {"evidence_file": str(EVIDENCE), "employment_types": ["permanent"], "employment": ""}
+        for hours, said, expected in (
+            ("part-time", part, "include"),
+            ("part-time", full, "exclude"),
+            ("part-time", "", "include"),  # it does not say, so you can ask
+            ("full-time", part, "exclude"),
+            ("full-time", full, "include"),
+            ("either", part, "include"),
+            ("either", full, "include"),
+        ):
+            (job,) = review(
+                [advert | {"employment": "", "text": f"{advert['text']}\n\n{said}"}], cfg | {"hours": hours}
+            )
+            with self.subTest(hours, advert=said):
+                v = job["verdict"]
+                self.assertEqual(v.get("decision"), expected, f"{v.get('employment')}: {v.get('reason')}")
+
+
 class GoldenCasesStayFictional(unittest.TestCase):
     """The golden cases are judged against the fictional user, whoever runs them. Claude is faked here."""
 
@@ -441,6 +472,24 @@ class EmploymentTerms(unittest.TestCase):
         ):
             with self.subTest(kinds, own=own):
                 self.assertEqual(employment_terms({"employment_types": kinds, "employment": own}), sent)
+
+    def test_the_ai_is_told_the_hours_in_one_phrase(self) -> None:
+        from rolecrawl.review import employment_terms
+        from rolecrawl.settings import OLD_EMPLOYMENT
+
+        for hours, kinds, own, sent in (
+            ("part-time", ["permanent"], "", "permanent, part-time only"),
+            ("full-time", ["permanent", "contract"], "", "permanent or contract, full-time only"),
+            ("either", ["permanent"], "", "permanent, full-time or part-time"),
+            ("part-time", ["permanent", "part-time"], "", "permanent, part-time only"),
+            ("part-time", ["permanent"], "25 hours at most", "permanent, part-time only; 25 hours at most"),
+            ("full-time", ["permanent"], OLD_EMPLOYMENT[0], OLD_EMPLOYMENT[0]),
+            ("either", ["permanent"], OLD_EMPLOYMENT[0], f"permanent, full-time or part-time; {OLD_EMPLOYMENT[0]}"),
+        ):
+            with self.subTest(hours, kinds=kinds, own=own):
+                self.assertEqual(employment_terms({"hours": hours, "employment_types": kinds, "employment": own}), sent)
+        unset = {"hours": "part-time", "employment_types": ["permanent"], "employment_unset": True}
+        self.assertEqual(employment_terms(unset | {"employment": "any contract"}), "part-time only; any contract")
 
     def test_a_file_without_employment_types_sends_your_own_words_alone(self) -> None:
         from rolecrawl import settings

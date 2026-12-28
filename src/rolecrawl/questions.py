@@ -44,7 +44,7 @@ CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and neve
 BY_HAND = (
     *("home", "elevator_pitch", "personal_values", "personal_interests", "right_to_work", "doc_bans", "locale"),
     *("writing_guides", "tracker_folder", "evidence_file", "master_cv", "documents_dir", "run_days", "run_times"),
-    "max_calls_per_day",
+    *("max_calls_per_day", "hours"),
 )
 
 
@@ -368,25 +368,29 @@ def ways_line(s: Setup) -> str:
     return text
 
 
-def kinds(answer: str) -> list[str]:
+def kinds(answer: str, of: tuple[str, ...]) -> list[str]:
     """The kinds of employment, with a kind of contract among them."""
-    if (chosen := answers.options(answer, KINDS)) == ["part-time"]:
+    if "part-time" not in of and "part-time" in settings.kinds_named(settings.plain(answer)):
+        raise ValueError("The hours setting in config.toml says that. Pick only the kinds of contract, such as 1, 3.")
+    if (chosen := answers.options(answer, of)) == ["part-time"]:
         raise ValueError("Part-time says the hours. Pick the kind of contract too, such as 1, 4.")
     return chosen
 
 
 def ask_kinds(s: Setup) -> None:
-    asking.explain(
-        rows=(
-            "Permanent",
-            "Fixed-term: an employee until an end date",
-            "Contract: freelance, or paid by the day",
-            "Part-time",
-            "Internship",
-        )
+    rows = {
+        "permanent": "Permanent",
+        "fixed-term": "Fixed-term: an employee until an end date",
+        "contract": "Contract: freelance, or paid by the day",
+        "part-time": "Part-time",
+        "internship": "Internship",
+    }
+    of = tuple(k for k in KINDS if k != "part-time" or not s.have.get("hours"))  # which says the hours by itself
+    asking.explain(rows=tuple(rows[k] for k in of))
+    now = numbers(s.have.get("employment_types") or ["permanent"], of)
+    s.have["employment_types"] = asking.ask(
+        "Which kinds of job would you take?", now, partial(kinds, of=of), hint=SEVERAL
     )
-    now = numbers(s.have.get("employment_types") or ["permanent"], KINDS)
-    s.have["employment_types"] = asking.ask("Which kinds of job would you take?", now, kinds, hint=SEVERAL)
 
 
 # A word that by itself finds other jobs too, and two that it finds.

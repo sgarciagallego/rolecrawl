@@ -470,6 +470,90 @@ class Settings(unittest.TestCase):
                 self.assertIn(said, "".join(settings.problems(CFG_RAW | {"employment_types": value})))
         self.assertEqual(settings.problems(CFG_RAW | {"employment_types": ["contract", "part-time"]}), [])
 
+    def test_hours_names_its_choices_and_a_mistake_beside_part_time(self) -> None:
+        self.assertEqual(settings.SETTINGS["hours"].default, "")
+        both = {"employment_types": ["permanent", "part-time"]}
+        for more, said in (
+            ({"hours": "part time"}, "did you mean 'part-time'?"),
+            ({"hours": "20"}, "use one of: 'full-time', 'part-time', 'either'"),
+            ({"hours": ["part-time"]}, "It takes one, without the brackets: hours = 'part-time'"),
+            ({"hours": ["part-time", "full-time"]}, "is not an option"),
+            ({"hours": 20}, "use one of: 'full-time', 'part-time', 'either'"),
+            (both | {"hours": "full-time"}, 'Take that out, or use "either"'),
+        ):
+            with self.subTest(more):
+                self.assertIn(said, "".join(settings.problems(CFG_RAW | more)))
+        for more in ({"hours": ""}, {"hours": "part-time"}, both | {"hours": "either"}, both | {"hours": "part-time"}):
+            with self.subTest(more):
+                self.assertEqual(settings.problems(CFG_RAW | more), [])
+
+    def test_the_hours_you_take_come_from_the_kinds_until_you_set_them(self) -> None:
+        full, part = {"full-time"}, {"part-time"}
+        for more, taken, kinds in (
+            ({}, full, ["permanent"]),
+            ({"employment_types": ["part-time", "contract"]}, full | part, ["part-time", "contract"]),
+            ({"hours": "part-time"}, part, ["permanent", "part-time"]),
+            ({"hours": "either", "employment_types": ["contract"]}, full | part, ["contract", "part-time"]),
+            ({"hours": "full-time", "employment_types": ["contract", "permanent"]}, full, ["contract", "permanent"]),
+        ):
+            with self.subTest(more):
+                self.assertEqual(settings.hours_taken(more), taken)
+                self.assertEqual(settings.employment_taken(more), kinds)
+
+    def test_an_entry_against_your_hours_names_hours(self) -> None:
+        for mine, found in (
+            (
+                {"hours": "part-time", "title_exclude": ["part time"]},
+                ("remove", "though the hours setting accepts it", "take it out"),
+            ),
+            (
+                {"hours": "either", "employment": "full-time only"},
+                ("edit", "though the hours setting accepts it", "change it in"),
+            ),
+            (
+                {"hours": "full-time", "employment": "permanent or part-time", "employment_types": ["permanent"]},
+                ("unlisted", "but the hours setting leaves part-time work out", 'set hours to "either"'),
+            ),
+            (
+                {"hours": "full-time", "employment": "part-time only"},
+                ("edit", "so full-time work is still left out", "change it in"),
+            ),
+            (
+                {"hours": "either", "employment": "part-time only, 25 hours a week at most"},
+                ("edit", "so full-time work is still left out, though the hours setting accepts it", "change it in"),
+            ),
+            ({"hours": "either", "never": ["full-time"]}, ("remove", "so full-time work is still left out", "take it")),
+            (
+                {"hours": "full-time", "title_exclude": ["re:full.?time lead|full time"]},
+                ("edit", "full-time", "change"),
+            ),
+            ({"hours": "either", "employment": "no full-time work"}, ("edit", "so full-time work is", "change it in")),
+            (
+                {"hours": "part-time", "employment": "permanent, full-time", "employment_types": ["permanent"]},
+                ("unlisted", "but the hours setting leaves full-time work out", 'set hours to "either"'),
+            ),
+            ({"hours": "part-time", "employment": "full-time only"}, ("edit", "so part-time work is", "change it in")),
+            (
+                {"employment_types": ["permanent"], "employment": "permanent or part-time"},
+                ("unlisted", "but employment_types leaves part-time work out", "add part-time to employment_types"),
+            ),
+        ):
+            with self.subTest(mine):
+                (o,) = settings.overlaps(mine)
+                self.assertEqual(o.how, found[0])
+                self.assertIn(found[1], settings_file.overlap_text(o))
+                self.assertIn(found[2], settings_file.overlap_hint(o))
+        agreeing: tuple[dict[str, Any], ...] = (
+            {"never": ["full-time"]},  # nothing is said of full-time while hours is empty
+            {"employment": "part-time only", "employment_types": ["permanent", "part-time"]},
+            {"hours": "part-time", "never": ["full-time"], "employment": "part-time only"},
+            {"hours": "full-time", "never": ["part-time"], "employment": "full-time only"},
+            {"hours": "either", "employment": "full-time or part-time"},
+        )
+        for each in agreeing:
+            with self.subTest(each):
+                self.assertEqual(settings.overlaps(each), [])
+
     @staticmethod
     def against(accepted: list[str], **mine: Any) -> list[tuple[str, str, bool]]:
         return [(o.entry, o.kind, o.how == "remove") for o in settings.overlaps({"employment_types": accepted} | mine)]

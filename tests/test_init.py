@@ -330,6 +330,16 @@ class EntriesAgainstYourEmployment(SettingsStep):
         self.assertEqual((now["never"], now["employment"]), (["gambling"], ""))
         self.assert_original_kept()
 
+    def test_an_entry_against_your_hours_is_offered_too(self) -> None:
+        mine = self.MINE | {"hours": "part-time", "title_exclude": ["lead", "part time"], "never": [], "employment": ""}
+        said = self.run_setup(mine, False)
+        self.assertIn(
+            'title_exclude has "part time", so part-time work is still left out, though the hours setting accepts it',
+            said,
+        )
+        now = files.read_toml(self.path)
+        self.assertEqual((now["title_exclude"], now["hours"]), (["lead"], "part-time"))
+
     def test_without_a_yes_they_stay_and_still_drop_adverts(self) -> None:
         with mock.patch.object(init, "yes", return_value=False):
             self.run_setup(self.MINE, False)

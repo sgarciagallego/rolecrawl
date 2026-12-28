@@ -31,6 +31,7 @@ WORDING: dict[tuple[str, str], str] = {
     ("", ""): "it is closed to people where you live: its location is {words}",
     ("restricted elsewhere", ""): "it is closed to people where you live: it says {words}",
     ("", "employment_types"): "it is {words} work, which your {employment_types} leave out",
+    ("", "hours"): "it is {words} work, which your {hours} setting leaves out",
     ("", "advert_must_mention"): "it mentions none of your {advert_must_mention}",
     ("", "salary_floor"): "its pay, {words}, is under your {salary_floor}",
     ("", "off_stack_must_haves"): "it requires {words}, and {max_off_stack_terms} allows fewer of your "
@@ -46,7 +47,12 @@ WITHOUT_WORDS: dict[str, str] = {
     "salary_floor": "its pay is under your {salary_floor}",
     "": "it gives no location",
 }
-UNMARKED = ("employment_types", "office_days_max", "work_setup")  # what matched is one of a few words, so no quotes
+UNMARKED = (
+    "employment_types",
+    "hours",
+    "office_days_max",
+    "work_setup",
+)  # what matched is one of a few words, so no quotes
 
 
 def both(items: list[str]) -> str:

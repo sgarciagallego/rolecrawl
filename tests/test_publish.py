@@ -996,6 +996,15 @@ class CheckTheRules(unittest.TestCase):
         self.assertIn("change every setting its line names, in `config.toml`", text)
         self.assertIn('add "<link>"`', text)
 
+    def test_a_role_left_out_for_its_hours_says_so(self) -> None:
+        log: list[dict[str, Any]] = []
+        job = listing(employment="FullTime")
+        gate.gate([job], CFG | {"hours": "part-time"}, set(), set(), log)
+        self.assertIn("it is full-time work, which your `hours` setting leaves out", self.said(log, [listing(), job]))
+        self.assertIn(
+            "its hours", publish.left_out_for(["it is full-time work, which your `hours` setting leaves out"])
+        )
+
     def test_a_role_that_no_change_would_let_through_is_left_out_unless_that_is_why_it_was_dropped(self) -> None:
         log: list[dict[str, Any]] = []
         jobs = [

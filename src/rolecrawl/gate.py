@@ -17,11 +17,28 @@ from typing import Any
 
 from . import figures, places
 from .listings import Job, key
-from .settings import NEVER, each_regex, kinds_named, matcher, plain, title_matcher, words_regex
+from .settings import (
+    FULL_TIME,
+    NEVER,
+    each_regex,
+    employment_taken,
+    hours_taken,
+    kinds_named,
+    matcher,
+    plain,
+    title_matcher,
+    words_regex,
+)
 from .settings_file import Config
 
-# Full-time in plain() words. "Full or part time" is both.
-FULL_TIME = re.compile(r"\bfull(?: ?time| (?:or |and |\| )?part ?time)\b|\btemps (?:plein|complet)\b")
+# Other ways to name part-time work in plain() words, in the languages of the countries that rolecrawl knows. They only
+# ever keep an advert, so each may be read loosely.
+FEWER_HOURS = re.compile(
+    r"\bpart (?:or |and |\| )?full ?time\b|\bjob ?shar(?:e|es|ing)\b|\breduced (?:working )?hours\b"
+    r"|\bless than full ?time\b|\btemps (?:plein|complet) (?:ou |et |\| )?partiel\b|\bmi temps\b"
+    r"|\bteilzeit|\bdeltid|\bdeeltijd|\b(?:tiempo|jornada|tempo) (?:parcial|parziale)\b|\bmedia jornada\b"
+    r"|\bmeio período\b|\bniepełn\w+ (?:etat|wymiar)|\b(?:część|pół) etatu\b"
+)
 # Other words that a job board's field has for permanent. Outside it, "unlimited" is mostly about holiday.
 ALSO_PERMANENT = re.compile(r"\b(?:perm|unlimited|indefinite|open ended)\b")
 # The one way an advert's text names this job's terms for sure: a kind just before a word for the job, or its IR35
@@ -194,7 +211,8 @@ class Rules:
         self.currency, self.usd, self.floor = home["currency"], places.rates(c), places.floor(c)
         self.us_based, self.us_hours = home["code"] == "US", home["region"] == "North America"
         self.work_setup = set(c["work_setup"])
-        self.employment = set(c["employment_types"])
+        self.employment, self.hours = set(employment_taken(c)), hours_taken(c)
+        self.hours_set = bool(c["hours"])  # else employment_types says them
         self.commutable = towns_matcher(c["commutable"])
         self.office_days_max = c["office_days_max"]
         ok = c.get("locations_ok") or places.locations_ok(home)
@@ -555,23 +573,43 @@ def other_employment(j: Job, accepted: set[str]) -> set[str]:
     """
     field, text = ALSO_PERMANENT.sub("permanent", plain(j["employment"])), j["text"]
     named = kinds_named(field)
-    if "part-time" in named and "part-time" not in accepted and not FULL_TIME.search(field):
-        return {"part-time"}
     kinds = named - {"part-time"}
+    hours = set() if FULL_TIME.search(field) else named - kinds - accepted
     if kinds & accepted or fixed_term_contract(kinds, accepted):
-        return set()
+        return hours
     a_choice = any(FULL_TIME.search(part) and not kinds_named(part) for part in re.split(r" \| | or ", field))
     if "permanent" in kinds or (kinds and not a_choice):
-        return kinds
+        return kinds | hours
     if "permanent" in accepted and "permanent" in text.lower():
-        return set()
+        return hours
     said = (
         m["kind"] or "contract" for m in TERMS.finditer(text) if not REFUSED.search(text, m.start() - 70, m.start())
     )
     named = {kind for words in said for kind in kinds_named(plain(words))}
     if "part-time" in named and FULL_TIME.search(f"{field} | {plain(text)}"):
         named.remove("part-time")
-    return set() if named & accepted or fixed_term_contract(named, accepted) else named
+    return hours if named & accepted or fixed_term_contract(named, accepted) else named | hours
+
+
+def full_time_alone(j: Job) -> bool:
+    """Whether the job board calls it full-time, and nothing in the advert names fewer hours.
+
+    When its title or its text does, as in "part-time considered", the AI judges it.
+    """
+    field = plain(j["employment"])
+    if not FULL_TIME.search(field):
+        return False
+    said = f"{field} | {plain(j['title'])} | {plain(j['text'])}"
+    return "part-time" not in kinds_named(said) and not FEWER_HOURS.search(said)
+
+
+def employment_broken(j: Job, r: Rules) -> list[Broken]:
+    """What leaves an advert out for its kind of employment and for its hours, each under the setting that says so."""
+    kinds, hours = other_employment(j, r.employment), set[str]()
+    if r.hours_set:
+        hours = {"full-time"} if "full-time" not in r.hours and full_time_alone(j) else kinds & {"part-time"}
+    found = {"employment_types": kinds - hours, "hours": hours}
+    return [Broken("employment type", by, tuple(sorted(words))) for by, words in found.items() if words]
 
 
 def fixed_term_contract(named: set[str], accepted: set[str]) -> bool:
@@ -641,9 +679,9 @@ def each_broken(j: Job, r: Rules, check_location: bool = True) -> Iterator[list[
     if check_location and (rule := location_reason(j, r)):
         passes = False
         yield place_broken(rule, j, r)
-    if kinds := other_employment(j, r.employment):
+    if found := employment_broken(j, r):
         passes = False
-        yield [Broken("employment type", "employment_types", tuple(sorted(kinds)))]
+        yield found
     if said := restricted_elsewhere(text, r):
         passes = False
         own = r.blocked_by_you(said)
