@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cli, draft, files, restore, roles, ui, vault_files
+from rolecrawl import cli, draft, files, restore, roles, ui, unfinished_notes, vault_files
 
-from .support import CFG, TEST_CONFIG, held_files, vault_hashes
+from .support import CFG, TEST_CONFIG, drive_that_goes, held_files, own_state_folder, vault_hashes
 
 
 class Restore(unittest.TestCase):
@@ -122,6 +122,21 @@ class AStopAtTheMove(unittest.TestCase):
             restore.restore(self.cfg, "acme")
         return stop.exception, " ".join(err.getvalue().split())
 
+    def command(self, move: Any) -> tuple[object, str]:
+        """The exit code of the command, and what it says, with `move` in the place of roles.move."""
+        err, settings = io.StringIO(), self.root / "config.toml"
+        files.write_text(settings, f"vault = {files.toml_value(str(self.root))}\n")
+        with (
+            mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(settings)}),
+            mock.patch.object(restore, "config", return_value=self.cfg),
+            mock.patch.object(roles, "move", side_effect=move),
+            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            contextlib.redirect_stderr(err),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            cli.main(["restore", "acme"])
+        return stop.exception.code, " ".join(err.getvalue().split())
+
     def refused(self, code: int) -> OSError:
         """The error of a rename, which names the folder in Archive whichever of the two folders is at fault."""
         return OSError(code, os.strerror(code), str(self.index.parent), None, str(self.on_board.parent))
@@ -195,6 +210,92 @@ class AStopAtTheMove(unittest.TestCase):
                 self.assertIn('Set it to "Rejected" yourself', said)
                 self.assertIn(ui.short(self.index), said)
 
+    def first_write_cut(self, leaves: str, stop: BaseException, **put_back: Any) -> str:
+        """What a restore says whose first write leaves this much of the note and raises `stop`, which it ends with."""
+        write = files.write_text
+        write(self.index, self.NOTE)
+
+        def cut(path: Path, *args: Any, **flush: Any) -> None:
+            if path != self.index:
+                return write(path, *args, **flush)
+            path.write_bytes(leaves.encode())
+            raise stop
+
+        with (
+            mock.patch.object(files, "write_text", side_effect=cut),
+            mock.patch.object(files, "put_back", **put_back),
+        ):
+            raised, said = self.stop(None, type(stop))
+        self.assertIs(raised, stop)
+        return said
+
+    def test_a_first_write_that_was_cut_off_names_the_status_that_the_next_command_writes_over(self) -> None:
+        state, written = own_state_folder(self), self.NOTE.replace("Rejected", "Shortlisted")
+        for stop in (OSError(errno.ENOSPC, "No space left on device"), KeyboardInterrupt()):
+            for before in ("---", "status", "listed", "applied"):
+                with self.subTest(before, stop=type(stop).__name__):
+                    with self.assertLogs("rolecrawl", "ERROR"):
+                        said = self.first_write_cut(written[: written.index(before)], stop, return_value=False)
+                    self.assertIn('Set it to "Rejected" yourself', said)
+                    self.assertIn(ui.short(self.index), said)
+                    [copy] = (state / vault_files.WRITING).iterdir()
+                    unfinished_notes._finish(copy, self.root)
+                    self.assertEqual(self.index.read_text(encoding="utf-8"), written)
+
+    def test_a_first_write_that_failed_and_was_undone_leaves_nothing_to_say(self) -> None:
+        for stop in (OSError(errno.ENOSPC, "No space left on device"), KeyboardInterrupt()):
+            with self.subTest(type(stop).__name__):
+                self.assertEqual(self.first_write_cut("", stop, wraps=files.put_back), "")
+                self.assertEqual(self.index.read_text(encoding="utf-8"), self.NOTE)
+
+    def test_a_status_goes_back_as_it_was_written_beside_what_you_type_meanwhile(self) -> None:
+        for lines in (
+            "status: Rejected # after the call",
+            'status: "Rejected"  # after the call',
+            "status: 'Rejected'",
+            "status: Rejected",
+            "status:\n  - Rejected",
+            "status:\n  - Rejected\n  # after the call",
+        ):
+            for typed in ("", "\nA line you type meanwhile.\n"):
+                with self.subTest(lines, typed=typed):
+                    note = self.NOTE.replace('status: "Rejected"', lines)
+                    files.write_text(self.index, note)
+
+                    def as_you_type(*_: Path, typed: str = typed) -> None:
+                        with self.index.open("a", encoding="utf-8") as f:
+                            f.write(typed)
+                        raise self.refused(errno.EACCES)
+
+                    _, said = self.stop(as_you_type)
+                    self.assertEqual(self.index.read_text(encoding="utf-8"), note + typed)
+                    self.assertEqual(said, "")
+
+    def test_a_status_to_set_by_hand_is_named_without_the_comment_beside_it(self) -> None:
+        for line in ("status: Rejected # after the call", 'status: "Rejected" # after the call'):
+            with self.subTest(line):
+                files.write_text(self.index, self.NOTE.replace('status: "Rejected"', line))
+                write = mock.Mock(side_effect=[mock.DEFAULT, self.refused(errno.EIO)], wraps=vault_files.write_note)
+                with mock.patch.object(vault_files, "write_note", write):
+                    _, said = self.stop(self.refused(errno.EACCES))
+                self.assertIn('Set it to "Rejected" yourself', said)
+
+    def test_a_drive_that_drops_out_during_the_move_ends_with_what_to_do_and_names_the_status(self) -> None:
+        for code in (errno.ESTALE, errno.ENOTCONN, errno.ENODEV):
+            with self.subTest(errno.errorcode[code]), drive_that_goes(self.root, code) as go:
+                files.write_text(self.index, self.NOTE)
+
+                def gone(*_: Path, code: int = code, go: Any = go) -> None:
+                    go()
+                    raise self.refused(code)
+
+                exit_code, said = self.command(gone)
+                self.assertEqual(exit_code, 1, said)
+                self.assertIn("Acme could not be moved from", said)
+                self.assertTrue(said.endswith(f"Then run {files.program()} restore again."), said)
+                self.assertIn(f'could not be put back ({os.strerror(code)}). Set it to "Rejected" yourself', said)
+                self.assertNotIn("a bug", said)
+
     def test_a_status_you_changed_in_the_archived_note_meanwhile_is_never_written_over(self) -> None:
         yours = self.NOTE.replace("Rejected", "Interviewing")
 
@@ -222,8 +323,6 @@ class AStopAtTheMove(unittest.TestCase):
         self.assertIn("already has Acme, so the archived one cannot be restored over it.", str(meanwhile))
 
     def test_the_command_says_what_to_do_about_a_refused_move_and_never_calls_it_a_bug(self) -> None:
-        settings = self.root / "config.toml"
-        files.write_text(settings, f"vault = {files.toml_value(str(self.root))}\n")
         yours = "Acme could not be moved from"
         for e, code, what in (
             (self.refused(errno.EACCES), 1, yours),
@@ -237,18 +336,8 @@ class AStopAtTheMove(unittest.TestCase):
             (KeyboardInterrupt(), 130, "Stopped."),
         ):
             with self.subTest(repr(e)):
-                err = io.StringIO()
-                with (
-                    mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(settings)}),
-                    mock.patch.object(restore, "config", return_value=self.cfg),
-                    mock.patch.object(roles, "move", side_effect=e),
-                    mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
-                    contextlib.redirect_stderr(err),
-                    self.assertRaises(SystemExit) as stop,
-                ):
-                    cli.main(["restore", "acme"])
-                said = " ".join(err.getvalue().split())
-                self.assertEqual(stop.exception.code, code, said)
+                exit_code, said = self.command(e)
+                self.assertEqual(exit_code, code, said)
                 self.assertIn(what, said)
                 self.assertNotIn("a bug", said)
 

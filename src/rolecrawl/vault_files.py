@@ -93,11 +93,7 @@ def write_note(path: Path, text: str, was: bytes | None = ANY) -> None:
     with saved_files.note_lock():
         old = path.read_bytes() if path.exists() else None
         copy = _saved_text(path)
-        if copy.exists() and (left := Saved.read(copy)) and old not in (left.old, left.new):
-            # The caller read a note that was cut off, so its text lacks what the saved one has.
-            raise OSError(
-                errno.EBUSY, "an earlier write of this note was cut off, and has to be finished first", str(path)
-            )
+        stop_if_cut(path, old)  # the caller's text would lack what the saved one has
         files.write_private(copy, json.dumps(Saved(path.absolute(), old, new).kept()))
         # As late as can be: saving the copy takes milliseconds, and a save by you or a sync tool fits in them.
         if was is not ANY and (path.read_bytes() if path.exists() else None) != was:
@@ -113,6 +109,16 @@ def write_note(path: Path, text: str, was: bytes | None = ANY) -> None:
                 _log.error("%s may be cut short: the disk refused its text back. rolecrawl will write it again", path)
             raise
         _forget(copy)
+
+
+def stop_if_cut(note: Path, now: bytes | None) -> None:
+    """Raise OSError when an earlier write left a note cut short, and `now` is what it holds.
+
+    Its text is still in the state folder then, and unfinished_notes.finish_writes makes the note whole from that.
+    """
+    copy = _saved_text(note)
+    if copy.exists() and (left := Saved.read(copy)) and now not in (left.old, left.new):
+        raise OSError(errno.EBUSY, "an earlier write of this note was cut off, and has to be finished first", str(note))
 
 
 def write_together(notes: Sequence[tuple[Path, str, bytes | None]]) -> None:
