@@ -4,6 +4,14 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.21.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.2...v5.21.0) (2026-12-28)
+
+
+### Added
+
+* **init:** call the folder that a new setup makes in your vault Rolecrawl ([#627](https://github.com/sgarciagallego/rolecrawl/issues/627)) ([05a558a](https://github.com/sgarciagallego/rolecrawl/commit/05a558ac87a894d07ec1e786b72347873c86cba3))
+* **init:** open a first setup with a heron that catches a fish ([#626](https://github.com/sgarciagallego/rolecrawl/issues/626)) ([e0aece0](https://github.com/sgarciagallego/rolecrawl/commit/e0aece07161f63bd5f3a1b881490c9176ab5a0a7))
+
 ## [5.20.2](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.1...v5.20.2) (2026-12-28)
 
 
