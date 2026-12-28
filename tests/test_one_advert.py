@@ -682,6 +682,147 @@ class OneAdvertFromItsPage(unittest.TestCase):
         self.assertEqual(set(one_advert.REFUSED), set(web.Refusal))
 
 
+EMBEDDED = "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"
+
+
+class AGreenhouseEmbedLink(unittest.TestCase):
+    """Greenhouse's embed links name the company and the job in their query alone."""
+
+    def postings(self) -> dict[str, Any]:
+        return two_postings("greenhouse", *GIVEN["greenhouse"][1:])
+
+    def test_it_is_read_from_the_companys_job_board_by_the_number_in_its_token(self) -> None:
+        for given in (
+            EMBEDDED,
+            f"{EMBEDDED}&gh_src=8a7b6c5d1&utm_source=x#app",
+            "https://BOARDS.greenhouse.io/embed/job_app/?token=4012345&for=acme",
+            "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=4012345",
+            "https://job-boards.eu.greenhouse.io/embed/job_app?for=acme&token=4012345",
+        ):
+            with self.subTest(given):
+                found, asked, fetch = read_advert(given, self.postings())
+                self.assertEqual((found.outcome, found.route), (one_advert.Outcome.FOUND, one_advert.Route.BOARD))
+                assert found.job is not None
+                self.assertEqual((found.job["title"], found.job["url"]), ("Frontend Engineer", GIVEN["greenhouse"][1]))
+                self.assertEqual(found.board, {"ats": "greenhouse", "slug": "acme"})
+                self.assertEqual(asked, list(self.postings()))
+                fetch.assert_not_called()
+
+    def test_the_page_is_read_when_the_job_board_lacks_the_advert_and_the_company_is_still_named(self) -> None:
+        gone = EMBEDDED.replace("4012345", "4999999")
+        found, _, fetch = read_advert(gone, self.postings(), ld_json({"title": "Web Developer"}))
+        fetch.assert_called_once_with(gone)
+        self.assertEqual((found.route, found.board), (one_advert.Route.CAREERS, {"ats": "greenhouse", "slug": "acme"}))
+        assert found.job is not None
+        self.assertEqual(found.job["url"], gone)
+
+    def test_digits_in_the_companys_name_are_no_number_of_a_job(self) -> None:
+        self.assertEqual(one_advert.posting_ids(EMBEDDED.replace("acme", "acme123456")), {"4012345"})
+
+    def test_a_token_names_a_job_in_those_links_alone(self) -> None:
+        self.assertEqual(one_advert.posting_ids("https://acme.example/jobs/1?token=4012345&for=acme"), set())
+
+    def test_one_that_names_no_company_is_read_from_its_page(self) -> None:
+        given = "https://boards.greenhouse.io/embed/job_app?token=4012345"
+        found, asked, _ = read_advert(given, self.postings(), ld_json({"title": "Frontend Engineer"}))
+        self.assertEqual((found.route, found.board, asked), (one_advert.Route.CAREERS, None, []))
+
+    def test_pasted_text_for_one_names_the_company_and_keeps_what_names_the_job(self) -> None:
+        found, _, _ = read_advert(f"{EMBEDDED}&gh_src=8a7b6c5d1", {}, text="Frontend Engineer")
+        assert found.job is not None
+        self.assertEqual((found.job["co"], found.job["url"]), ("acme", EMBEDDED))
+        self.assertEqual(found.board, {"ats": "greenhouse", "slug": "acme"})
+
+
+CAREERS = "https://acme.example/careers"
+NONE_GIVEN = None  # for a posting that gives no address of its own
+
+
+class SeveralJobsAtOnePage(unittest.TestCase):
+    """Jobs whose addresses differ in what follows the path alone, as on a site that names each by a number there."""
+
+    def taken(self, given: str, *addresses: str | None) -> int | None:
+        """The number of the posting that is taken for the link `given`, among some with these addresses, or None."""
+        postings = [{"title": f"Job {n}", "description": f"Words {n}", "url": a} for n, a in enumerate(addresses)]
+        found, _, _ = read_advert(CAREERS + given, {}, ld_json(*postings))
+        if found.job is None:
+            self.assertEqual(found.outcome, one_advert.Outcome.NO_POSTING)
+            return None
+        self.assertEqual(len(found.others), 1)  # no other job is one of its entries, so none is judged in its place
+        return int(found.job["title"].removeprefix("Job "))
+
+    def test_the_one_with_the_query_of_your_link_is_taken(self) -> None:
+        one, two = f"{CAREERS}?id=1", f"{CAREERS}?id=2"
+        for given, addresses, taken in (
+            ("?id=1", (one, two), 0),
+            ("?id=2", (one, two), 1),
+            ("/?id=2", ("?id=1", "?id=2"), 1),
+            ("?lang=en&id=2", (f"{one}&lang=en", f"{two}&lang=en"), 1),
+            ("?4711", ("?4710", "?4711"), 1),
+            ("#job-2", ("#job-1", "#job-2"), 1),
+            ("?id=1", (CAREERS, one, two), 1),
+            ("?id=2", (NONE_GIVEN, two), 1),
+        ):
+            with self.subTest(given, addresses=addresses):
+                self.assertEqual(self.taken(given, *addresses), taken)
+
+    def test_the_one_with_no_address_is_taken_when_the_others_give_another(self) -> None:
+        for given, others in (
+            ("", ["?id=2"]),
+            ("", ["#x"]),
+            ("?id=1", ["?id=2", "?id=3"]),
+            ("?utm_source=x", ["?id=2"]),
+            ("?id=1&campaign=x", ["?id=2"]),
+        ):
+            with self.subTest(given, others=others):
+                self.assertEqual(self.taken(given, *others, NONE_GIVEN), len(others))
+
+    def test_what_only_says_where_you_came_from_makes_no_difference(self) -> None:
+        for name in ("utm_source", "UTM_campaign", "gh_src", "ref", "source", "src", "lever-source[]", "gclid"):
+            with self.subTest(name):
+                self.assertEqual(self.taken(f"?id=2&{name}=a", "?id=1", "?id=2"), 1)
+                self.assertEqual(self.taken("?id=2", f"?{name}=b&id=1", f"?{name}=b&id=2"), 1)
+                self.assertEqual(self.taken(f"?{name}=a", f"?{name}=b", "?id=2"), 0)
+                self.assertIsNone(self.taken(f"?{name}=a", f"?{name}=a", f"?{name}=b"))
+
+    def test_a_name_that_no_posting_there_has_makes_no_difference_either(self) -> None:
+        self.assertEqual(self.taken("?id=2&campaign=x", "?id=1", "?id=2"), 1)
+
+    def test_none_is_taken_when_your_link_names_another_job_or_two_could_be_it(self) -> None:
+        for given, addresses in (
+            ("", ("?id=1", "?id=2")),
+            ("?id=3", ("?id=1", "?id=2")),
+            ("?id=3", (CAREERS, "?id=1", "?id=2")),  # the first is no more yours than the others
+            ("?id=1", ("?id=1", "?id=1")),
+            ("?id=1", (NONE_GIVEN, NONE_GIVEN, "?id=2")),
+            ("?id=1", (NONE_GIVEN, CAREERS)),
+            ("?id=1&lang=en", (NONE_GIVEN, "?lang=en")),  # it does not say which name is the job's
+        ):
+            with self.subTest(given, addresses=addresses):
+                self.assertIsNone(self.taken(given, *addresses))
+
+    def test_a_link_that_was_read_before_gives_the_same_advert_still(self) -> None:
+        for given, addresses, taken in (
+            ("?lang=en", ("?lang=de", "/jobs/2"), 0),  # the only one at that page
+            ("?job=1", (CAREERS, "/jobs/2"), 0),
+            ("?id=1", (NONE_GIVEN, "/jobs/2"), 0),
+        ):
+            with self.subTest(given, addresses=addresses):
+                self.assertEqual(self.taken(given, *addresses), taken)
+
+    def test_one_job_in_several_places_is_still_one_whatever_follows_its_address(self) -> None:
+        job = {"title": "Frontend Engineer", "description": "React."}
+        there = [
+            job | {"url": f"?place={n}", "jobLocation": {"address": town}} for n, town in enumerate(("Ayr", "Bath"))
+        ]
+        other = {"title": "Other", "url": "?place=2"}
+        for given, page in (("", there), ("?place=1", there), ("?place=1", [*there, other])):
+            with self.subTest(given, postings=len(page)):
+                found, _, _ = read_advert(CAREERS + given, {}, ld_json(*page))
+                assert found.job is not None
+                self.assertEqual((found.job["loc"], len(found.others)), ("Ayr; Bath", 2))
+
+
 PASTED_FROM = "https://acme.example/jobs/1"
 
 

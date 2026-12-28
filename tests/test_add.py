@@ -645,6 +645,44 @@ class Duplicates(Added):
         self.tracked_role(advert="https://elsewhere.example/9")
         self.assertEqual(self.add_advert().outcome, add.TRACKED)
 
+    def test_a_role_with_a_greenhouse_embed_link_is_known_with_and_without_what_follows_the_number_of_the_job(
+        self,
+    ) -> None:
+        embed = "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"
+        links = (embed, f"{embed}&gh_src=8a7b6c5d1", f"{embed}&utm_source=x#app")
+        found = board_advert("https://boards.greenhouse.io/acme/jobs/4012345")
+        for had in links:  # as versions up to 5.20.1 wrote it, whole
+            index = self.tracked_role(advert=had, company="Acme Widgets Ltd")
+            for given in links:
+                with self.subTest(had, given=given):
+                    self.adverts[given] = found
+                    r = self.add_advert(given)
+                    self.assertEqual((r.outcome, r.index), (add.TRACKED, index))
+                    self.assertEqual(add.added_before(self.cfg, given, "Another name").index, index)
+            index.unlink()
+            index.parent.rmdir()
+        another = f"{embed}0"
+        self.tracked_role(advert=embed, company="Acme Widgets Ltd")
+        self.adverts[another] = board_advert("https://boards.greenhouse.io/acme/jobs/40123450", title="Web Developer")
+        self.assertEqual(self.add_advert(another).outcome, add.ADDED)
+
+    def test_a_role_on_a_job_board_is_known_whatever_follows_its_link(self) -> None:
+        lever = "https://jobs.lever.co/acme/0b6e3a2c-1111-4c3d-9e8f-123456789abc"
+        index = self.tracked_role(advert=lever, company="Acme Widgets Ltd")
+        for given in (lever, f"{lever}?lever-source=LinkedIn", f"{lever}/?utm_source=x#apply"):
+            with self.subTest(given), mock.patch.object(one_advert, "advert", REAL_ADVERT):
+                r = self.add_advert(given, text=f"Frontend Engineer\n{TEXT}")
+                self.assertEqual((r.outcome, r.index), (add.TRACKED, index))
+
+    def test_another_job_at_the_same_page_of_a_site_is_another_role(self) -> None:
+        page = "https://acme.example/careers"
+        self.tracked_role(advert=f"{page}?id=1", company="Acme Widgets Ltd")
+        for given in (f"{page}?id=2", page):
+            with self.subTest(given):
+                self.assertIsNone(add.with_link(self.cfg, {given}))
+        self.adverts[f"{page}?id=2"] = page_advert(f"{page}?id=2", title="Web Developer")
+        self.assertEqual(self.add_advert(f"{page}?id=2").outcome, add.ADDED)
+
     def test_an_archived_role_is_tracked_and_the_command_names_restore(self) -> None:
         self.tracked_role(folder="Archive")
         code, out, err = self.command(BOARD_URL)
@@ -809,6 +847,21 @@ class Companies(Added):
         self.add_advert()
         self.add_advert("https://jobs.ashbyhq.com/acme/3333-4444")
         self.assertEqual(self.companies(), [{"ats": "ashby", "slug": "acme"}])
+
+    def test_the_company_in_a_greenhouse_embed_link_is_followed(self) -> None:
+        posting = {"title": "Frontend Engineer", "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345"}
+        for text in ("", f"Frontend Engineer\n{TEXT}"):
+            with (
+                self.subTest(pasted=bool(text)),
+                mock.patch.object(one_advert, "advert", REAL_ADVERT),
+                mock.patch.object(web, "get", return_value=json.dumps({"jobs": [posting | {"content": TEXT}]})),
+                mock.patch.object(web, "fetch", side_effect=AssertionError("the page was asked for")),
+            ):
+                r = self.add_advert("https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345", text=text)
+                self.assertEqual(r.outcome, add.TRACKED if text else add.ADDED)
+                self.assertEqual(self.companies(), [{"ats": "greenhouse", "slug": "acme"}])
+                if not text:
+                    self.assertNotIn("`watchlist`", self.to_check(r))
 
     def test_a_careers_page_adds_no_company_and_suggests_watchlist(self) -> None:
         self.adverts[PAGE_URL] = page_advert()

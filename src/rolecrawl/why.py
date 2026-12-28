@@ -130,10 +130,11 @@ def in_words(asked: str, company: str, title: str) -> int:
 def address(link: str) -> tuple[str, str]:
     """A link's page and its query, without what only says where you came from. The query can be what names the job."""
     try:
-        query = [(k, v) for k, v in parse.parse_qsl(parse.urlsplit(link.strip()).query) if not k.startswith("utm_")]
+        said = parse.parse_qsl(parse.urlsplit(link.strip()).query)
         page = one_advert.normalised(link).partition("?")[0]
     except ValueError:  # no address at all, such as http://[
         return link, ""
+    query = [(k, v) for k, v in said if not one_advert.CAME_FROM.fullmatch(k)]
     return page.partition("://")[2], parse.urlencode(sorted(query))
 
 

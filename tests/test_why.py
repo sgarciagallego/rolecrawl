@@ -620,6 +620,27 @@ class WhatIsAskedFor(Fixture):
             with self.subTest(link):
                 self.assertIn("Nothing is known", self.nothing(link))
 
+    def test_what_only_says_where_you_came_from_makes_no_difference(self) -> None:
+        posts = [
+            self.advert(co=co, url=f"https://news.example.com/item?id={n}&ref=a", n=n)
+            for n, co in ((1, "Jura"), (2, "Kelp"))
+        ]
+        self.run_of(*posts)
+        for end in ("", "&ref=b", "&gh_src=8a7b6c5d1", "&source=mail"):
+            with self.subTest(end):
+                said = self.why(f"https://news.example.com/item?id=2{end}")
+                self.assertIn("Kelp", said)
+                self.assertNotIn("Jura", said)
+
+    def test_a_greenhouse_embed_link_is_known_by_the_number_of_its_job(self) -> None:
+        self.run_of(
+            self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"),
+            self.advert(co="Kelp", url="https://boards.greenhouse.io/kelp/jobs/4012346"),
+        )
+        said = self.why("https://boards.greenhouse.io/embed/job_app?for=jura&token=4012345&gh_src=8a7b6c5d1")
+        self.assertIn("Jura", said)
+        self.assertNotIn("Kelp", said)
+
     def test_a_number_that_a_whole_site_shares_names_no_job(self) -> None:
         self.run_of(self.advert(url="https://jobs.example.com/123456/999991"))
         self.assertIn("Nothing is known", self.nothing("https://jobs.example.com/123456/888881"))
