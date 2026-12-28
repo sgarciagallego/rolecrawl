@@ -371,6 +371,28 @@ class TheDayYouApplied(Board):
                     self.assertEqual(self.ready(name=index.parent.name), index)
                 self.assertEqual(self.back_to_applied(index), "")
 
+    def test_nor_does_one_whose_notes_a_sync_tool_brings_while_it_is_written(self) -> None:
+        real = vault_files.write_note
+        for note in (roles.AD, roles.PREPARATION):
+            with self.subTest(note):
+                self.at(10)
+                index = self.ready("Applied", f"Acme, {note}")
+                aside = index.parent.rename(self.root / f"aside {note}")
+                (aside / index.name).unlink()
+                self.wait(6)
+
+                def write(path: Path, *args: Any, note: str = note, aside: Path = aside) -> None:
+                    if path.stem == note and not path.exists():
+                        shutil.copytree(aside, path.parent, dirs_exist_ok=True)
+                    real(path, *args)
+
+                with (
+                    mock.patch.object(vault_files, "write_note", side_effect=write),
+                    self.assertLogs("rolecrawl.publish", "WARNING"),
+                ):
+                    self.assertEqual(self.ready(name=index.parent.name), index)
+                self.assertEqual(self.back_to_applied(index), "")
+
     def test_one_that_lost_its_index_and_was_never_in_applied_is_dated(self) -> None:
         index = self.ready()
         index.unlink()

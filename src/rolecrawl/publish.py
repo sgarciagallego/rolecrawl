@@ -533,12 +533,13 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
         roles.PREPARATION: layout.preparation_note(),
     }
     as_it_was = cards.as_known(name)
-    if any((folder / f"{note}.md").exists() for note in notes):
-        cards.lost_its_index(name)
-    else:  # before the first note: when this write is cut off, the next one finds what it said
-        cards.added(name)
+    if not any((folder / f"{note}.md").exists() for note in notes):
+        cards.added(name)  # before the first note: when this write is cut off, the next one finds what it said
     written = {note: text for note, text in notes.items() if _made(folder / f"{note}.md", text)}
     kept = notes.keys() - written.keys()
+    if kept:  # this role may have a past, also when a sync tool brought its notes only now
+        as_it_was()
+        cards.lost_its_index(name)
     text = roles.with_sections(top, index_body(job, roles.link(cfg, name, roles.APPLICATION, roles.APPLICATION)))
     cards.told(name, status, text)
     if not _made(index, text):
