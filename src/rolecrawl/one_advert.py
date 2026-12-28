@@ -247,7 +247,8 @@ def _from_page(url: str, company: str) -> Advert:
     entries = entries_of(chosen, jobs)
     # The markup's own url is untrusted. One that is not in full gives way to yours, as some sites give every job that of
     # the page that lists them. Where it told which of several postings is at your link, it is the one a run finds
-    told = len(jobs) > 1 and is_web(chosen["url"]) and normalised(chosen["url"]) == normalised(url)
+    several = len({(j["title"], j["text"]) for j in jobs}) > 1  # one job can be there once for each of its places
+    told = several and is_web(chosen["url"]) and normalised(chosen["url"]) == normalised(url)
     if not (chosen["url"] in in_full or told) or job_feeds.keeps_link(url):
         for j in (chosen, *entries):
             j["url"] = url.strip()

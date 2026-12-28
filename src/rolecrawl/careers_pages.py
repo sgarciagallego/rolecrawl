@@ -21,9 +21,9 @@ log = logging.getLogger(__name__)
 SCRIPT = re.compile(r"(?i)<script([^>]*)>")
 LD_JSON = re.compile(r'(?is).type=["\']application/ld\+json["\']')
 HREF = re.compile(r'(?i)href=["\']([^"\'#]*)["\']')
-# What stands where an address should and is none: a site or an email without its scheme, or a template's empty value.
-# A file beside the page, such as 1.html, looks like a site, so it is not read as an address either
-NO_ADDRESS = re.compile(r"(?i)[^/?#]*\w\.\w|(?:undefined|null)(?![^/?#])")
+# What stands where an address should and is none: a site or an email without its scheme, one with a slip in its scheme,
+# or a template's empty value or gap. A file beside the page, such as 1.html, looks like a site, so it counts as none too
+NO_ADDRESS = re.compile(r"(?i)[^/?#]*\w\.\w|(?:undefined|null|none|false|n/a|https?)(?![^/?#])|[^?#]*[\[\]{}]")
 JOB_PATH = re.compile(r"(?is)/(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
 
 
@@ -170,7 +170,7 @@ def posting_job(p: dict[str, Any], page_url: str, company: str, answered: str = 
 
 
 def only_job(p: dict[str, Any], page_url: str, company: str, answered: str) -> Job:
-    """The one JobPosting on a job's own page. The link that led there stays, unless the posting names a site itself.
+    """A JobPosting on a page with no other job. The link that led there stays, unless the posting names a site itself.
 
     Some sites give every job the relative address of the page that lists them, which would make them all one advert.
     """
@@ -212,9 +212,9 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
         if found.refused in {Refusal.ROBOTS, *web.FOR_NOW} and closed not in web.FOR_NOW:
             closed = found.refused
         postings = job_postings(found.body or "")
-        read = partial(
-            only_job if len(postings) == 1 else posting_job, page_url=link, company=company, answered=found.url
-        )
+        # A job can be there once for each of its places
+        alone = len({(str(p.get("title")), str(p.get("description"))) for p in postings}) == 1
+        read = partial(only_job if alone else posting_job, page_url=link, company=company, answered=found.url)
         jobs += sources.read_each(postings, read)
     if closed:
         raise sources.SourceDownError(url, jobs, closed)

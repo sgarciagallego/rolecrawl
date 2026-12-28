@@ -229,6 +229,17 @@ class Addresses(unittest.TestCase):
             ):
                 self.assertEqual([j["url"] for j in careers_pages.careers_page(PAGE, "Acme")], expected)
 
+    def test_a_job_marked_up_once_for_each_place_is_still_alone_on_its_page(self) -> None:
+        job = {"title": "Engineer", "description": "React.", "url": "/careers"}
+        body = ld_json(job | {"jobLocation": place("GB")}, job | {"jobLocation": place("DE", "Berlin")})
+        with (
+            mock.patch.object(web, "get", return_value='<a href="/careers/1">A</a><a href="/careers/2">B</a>'),
+            mock.patch.object(web, "allowed", return_value=True),
+            mock.patch.object(web, "fetch", return_value=web.Fetched(body)),
+        ):
+            jobs = careers_pages.careers_page(PAGE, "Acme")
+        self.assertEqual([j["url"] for j in jobs], [f"{PAGE}/1"] * 2 + [f"{PAGE}/2"] * 2)
+
     def test_a_relative_address_on_a_jobs_own_page_is_joined_to_the_page_that_answered(self) -> None:
         body = ld_json({"title": "Engineer", "url": "/jobs/1"}, {"title": "Designer"})
         answer = web.Fetched(body, url="https://careers.acme.example/openings/1")
@@ -268,6 +279,13 @@ class Addresses(unittest.TestCase):
             "undefined",
             "null",
             "undefined/jobs/1",
+            "None",
+            "N/A",
+            "false",
+            "[object Object]",
+            "{{ job.url }}",
+            "/jobs/{id}",
+            "https//acme.example/jobs/1",
         ):
             with self.subTest(odd):
                 self.assertEqual(read(url=odd)["url"], odd)

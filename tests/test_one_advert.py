@@ -601,6 +601,15 @@ class OneAdvertFromItsPage(unittest.TestCase):
             ("Frontend Engineer", "https://acme.example/jobs/frontend"),  # as a run names it
         )
 
+    def test_your_link_stays_when_one_job_is_marked_up_once_for_each_place(self) -> None:
+        job = {"title": "Frontend Engineer", "description": "React.", "url": "/careers"}
+        page = ld_json(job | {"jobLocation": {"address": "London"}}, job | {"jobLocation": {"address": "Berlin"}})
+        given = "https://acme.example/careers?job=2"
+        found, _, _ = read_advert(given, {}, page)
+        assert found.job is not None
+        self.assertEqual((found.job["url"], found.job["loc"]), (given, "London; Berlin"))
+        self.assertEqual({j["url"] for j in found.others}, {given})
+
     def test_your_link_stays_when_the_markup_gives_no_full_address(self) -> None:
         for given, led_to, own in (
             ("https://acme.example/careers/1", "https://careers.acme.example/1", "/jobs/1"),
