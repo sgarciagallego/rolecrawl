@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 import tempfile
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import files, restructure, roles, ui, vault_files
+from rolecrawl import files, restructure, roles, ui, vault_files, yaml_text
 
 from .support import CFG, named_not_in_utf8
 
@@ -22,6 +23,7 @@ advert: "https://example.com/1"
 source: "ashby"
 remote: "Unclear"
 employment: "Not stated"
+pay_advertised: "£70,000"
 skills_fit: "Medium"
 mission: "Low"
 status: Applied
@@ -130,6 +132,19 @@ How big is the team?
 
 - https://example.org/blog
 """
+DOCUMENTS = """---
+tags:
+  - job-documents
+---
+
+# Acme, Frontend Engineer: application documents
+
+Folder: [/home/sam/Applications/Acme, Frontend Engineer](<file:///home/sam/Applications/Acme%2C%20Frontend%20Engineer>)
+
+- [Sam - Acme.pdf](<file:///home/sam/Applications/Acme%2C%20Frontend%20Engineer/Sam%20-%20Acme.pdf>)
+
+Written by the pipeline: edits here are replaced. Put notes in Index instead.
+"""
 
 
 class OlderRoleFolders(unittest.TestCase):
@@ -140,7 +155,7 @@ class OlderRoleFolders(unittest.TestCase):
         self.backups = Path(self.tmp.name) / "backups"  # outside the vault, as the real one is
         self.folder = vault / "J" / "Roles" / "Acme, Frontend Engineer"
         self.folder.mkdir(parents=True)
-        for name, text in (("Index", INDEX), ("Ad", AD), ("Research", RESEARCH), ("Application Documents", "old")):
+        for name, text in (("Index", INDEX), ("Ad", AD), ("Research", RESEARCH), ("Application Documents", DOCUMENTS)):
             (self.folder / f"{name}.md").write_text(text, encoding="utf-8")
         (vault / "Daily.md").write_text("[[J/Roles/Acme, Frontend Engineer/Research|Acme research]]", encoding="utf-8")
         self.vault = vault
@@ -213,6 +228,61 @@ class OlderRoleFolders(unittest.TestCase):
         self.assertIn("copied: 2026-12-18", ad)
         self.assertNotIn("**Location:**", ad)
         self.assertTrue(ad.rstrip().endswith("We build widgets.\n\n---\n\nNot a rule, part of the advert."))
+
+    def test_a_line_above_the_advert_goes_only_when_the_index_says_the_same(self) -> None:
+        """What version 3 wrote in both notes: the job board's word for the employment, and the one of two in its review."""
+        board = ["Full-time", "FullTime", "FULL_TIME", "Full Time, Permanent", "permanent", "fulltime_permanent"]
+        board += ["Contract", "Regular Full Time (Salary)", "FULL_TIME, CONTRACTOR", "TEMPORARY", "fulltime_fixed_term"]
+        board += ["Permanent, Contract", "Full or part time", "intern part-time", "PER_DIEM", "Employee", "Freelance"]
+        board += ["Vollzeit/Teilzeit", "Temps plein", "Voltijd", "Heltid", "Jornada completa", "Tempo pieno"]
+        for ours, index in (
+            ("- **Location:** Remote (Remote)\n- **Pay:** £70,000 ", INDEX),
+            ("- **Location:** Remote (Remote)", INDEX.replace("£70,000", "")),
+            ("- **Location:** not given\n- **Pay:** £70,000", INDEX.replace("Remote (Remote)", "no location given")),
+            *(
+                (f"- **Location:** Remote (Remote)\n- **Pay:** £70,000\n- **Employment:** {kind}", INDEX.replace("Not stated", said))
+                for kind, said in itertools.product(board, ("Permanent full-time", "Not stated"))
+            ),
+            ("- **Location:** Remote (Remote)\n- **Pay:** 5\\6 \"net\"", INDEX.replace("£70,000", '5\\\\6 \\"net\\"')),
+        ):  # fmt: skip
+            with self.subTest(ours, employment=yaml_text.frontmatter(index, "employment")):
+                self.start_again(
+                    Index=index, Ad=AD.replace("- **Location:** Remote (Remote)\n- **Pay:** £70,000", ours)
+                )
+                notes = self.convert()
+                self.assertIn("\n# Acme: Frontend Engineer\n\nWe build widgets.", notes["Ad"])
+                self.assertNotIn("Listed as", notes["Index"])
+
+    def test_a_word_that_you_added_to_a_line_above_the_advert_is_kept_where_you_typed_it(self) -> None:
+        said = [
+            f"- **Pay:** £70,000\n- **Employment:** {words}\n"
+            for words in (
+                "Permanent, they said so by phone",
+                "Full-time, 4 days a week",
+                "Contract until June",
+                "Not full-time",
+            )
+        ]
+        for note, older, typed in (
+            *(("Ad", "- **Pay:** £70,000\n", words) for words in said),
+            ("Ad", "- **Pay:** £70,000", "- **Pay:** £70,000 and a bonus"),
+            ("Ad", "- **Location:** Remote (Remote)", "- **Location:** Remote (Remote), York once a month"),
+            ("Index", "- **Listed as:** Remote (Remote)", "- **Listed as:** Remote (Remote), York once a month"),
+        ):
+            with self.subTest(typed):
+                self.start_again(**{note: {"Index": INDEX, "Ad": AD}[note].replace(older, typed, 1)})
+                notes = self.convert()
+                self.assertEqual(notes[note].count(typed.strip()), 1)
+                self.assertEqual("".join(notes.values()).count(typed.strip()), 1)
+                self.assertEqual(self.convert(), notes)
+        self.start_again(Index=INDEX.replace("Listed as:** ", "Listed as:** Mine: "))
+        (self.folder / "Ad.md").unlink()  # nothing says whose the line is
+        self.assertIn("- **Listed as:** Mine: Remote", self.convert()["Index"])
+
+    def test_the_notes_that_go_are_not_listed_as_documents(self) -> None:
+        application = self.convert()["Application"]
+        for gone in ("Research.md", "Application Documents.md"):
+            self.assertNotIn(gone, application)
 
     def test_research_is_split_between_the_company_and_the_application(self) -> None:
         notes = self.convert()
@@ -308,7 +378,8 @@ class OlderRoleFolders(unittest.TestCase):
         """The older role as it was, with these notes in its folder too."""
         shutil.rmtree(self.folder)
         self.folder.mkdir()
-        for name, text in ({"Index": INDEX, "Ad": AD, "Research": RESEARCH} | there).items():
+        older = {"Index": INDEX, "Ad": AD, "Research": RESEARCH, "Application Documents": DOCUMENTS}
+        for name, text in (older | there).items():
             files.write_text(self.folder / f"{name}.md", text)
 
     def as_it_is_written(self, note: str, once: Callable[[Path], object]) -> Any:
@@ -454,3 +525,211 @@ class OlderRoleFolders(unittest.TestCase):
                         with self.as_it_is_written(stopped_at, stop), self.assertRaises(KeyboardInterrupt):
                             self.convert()
                         self.assertEqual(self.convert(), whole)
+
+    def test_a_line_that_you_typed_in_an_older_note_is_once_in_the_new_ones(self) -> None:
+        links = "- [[J/Roles/Acme, Frontend Engineer/Research|Company research]]"
+        found = "\n### Eligibility and pay\n\n"
+        for note, older, typed, now, kept in (
+            ("Index", f"{links}\n", f"{links}\nMine.\n", "Index", "\n### In this folder\n\nMine."),
+            ("Index", links, f"- [[Sam]]\n{links} Mine.", "Index", f"- [[Sam]]\n{links} Mine.".replace("Research", "Company")),
+            ("Index", "- **Note:**", "Mine.\n\n  1. More\n- **Note:**", "Index", f"{found}Mine.\n\n  1. More"),
+            ("Index", "\n## What they do", "Mine.\n\n## What they do", "Index", f"{found}Mine."),
+            ("Index", "## What", "## Summary\n\nMine.\n\n## What", "Index", "\n### Summary\n\nMine."),
+            ("Index", "## Why", "## Fit\n\nMine.\n\n## Why", "Index", "\n### Fit\n\nMine."),
+            ("Index", "## Gaps and", "## Gaps\n\nMine.\n\n## Gaps and", "Index", "\n### Gaps\n\nMine."),
+            ("Index", 'mission: "Low"', 'mission: "Mine."', "Index", '\n### mission\n\n"Mine."'),
+            ("Index", 'mission: "Low"', "mission: # Mine.\n- Low", "Index", "\n### mission\n\n# Mine.\n- Low"),
+            ("Index", 'mission: "Low"', "mission:\n# Mine.\n- Low", "Index", "\nvalues:\n# Mine.\nstatus: Applied"),
+            ("Index", "## Cover", "## mission\n\nMine.\n\n## Cover", "Index", "\n### mission\n\nMine."),
+            ("Index", 'remote: "Unclear"', "remote: UK # Mine.", "Index", "\n### remote\n\nUK # Mine."),
+            ("Ad", "\n---\n\nWe", "- **Asked:** Mine.\n\n---\n\nWe", "Ad", "- **Asked:** Mine.\n\n---\n\nWe build"),
+            ("Ad", "- **Pay:**", "- **Pay:** Mine.\n- **Pay:**", "Ad", "- **Pay:** Mine.\n- **Pay:** £70,000\n\n---"),
+            ("Ad", "tags:", "rating: Mine.\ntags:", "Ad", "\ncopied: 2026-12-18\nrating: Mine.\n---\n\n# Acme"),
+            ("Ad", "tags:", "source: Mine.\ntags:", "Ad", "\ncopied: 2026-12-18\nsource: Mine.\n---\n\n# Acme"),
+            ("Ad", "  - job-advert", "  - job-advert\n  - Mine.", "Ad", "\ncopied: 2026-12-18\ntags:\n  - Mine.\n---\n"),
+            ("Ad", "2026-12-18.", "2026-12-18. Mine.", "Ad", "copied 2026-12-18. Mine."),
+            ("Application Documents", "\nWritten", "Mine.\n\nWritten", "Application", "> Mine."),
+            ("Application Documents", "\nWritten", "- [CV](<file:///home/sam/Mine.pdf>)\n\nWritten", "Application", "/Mine.pdf>)"),
+            ("Application Documents", "tags:", "rating: Mine.\ntags:", "Application", "> rating: Mine."),
+            ("Application Documents", DOCUMENTS, "Mine.\n\n- More.\n", "Application", "> Mine.\n>\n> - More."),
+        ):  # fmt: skip
+            text = {"Index": INDEX, "Ad": AD, "Application Documents": DOCUMENTS}[note]
+            self.assertIn(older, text)
+            with self.subTest(note, typed=typed):
+                self.start_again()
+                plain = self.convert()
+                self.start_again(**{note: text.replace(older, typed, 1)})
+                notes = self.convert()
+                self.assertIn(kept, notes[now])
+                self.assertEqual("".join(notes.values()).count("Mine."), 1)
+                self.assertEqual(
+                    {n: x for n, x in notes.items() if n != now}, {n: x for n, x in plain.items() if n != now}
+                )
+                other = {"remote": "location:", "source": "source:"}.get(typed.partition(":")[0], "none")
+                for line in plain[now].splitlines():
+                    self.assertTrue(line in notes[now] or line.startswith(other), line)
+                self.assertEqual(self.convert(), notes)
+                self.assertEqual(self.converted, 0)
+
+    def test_what_you_typed_in_an_older_index_stays_there_once_a_sync_tool_brings_research_back(self) -> None:
+        self.start_again(Index=INDEX + "Mine.\n")
+        first = self.convert()["Index"]
+        files.write_text(self.folder / "Research.md", RESEARCH)
+        self.assertEqual(self.convert()["Index"], first)
+
+    def test_a_property_that_runs_over_several_lines_is_read_whole_and_leaves_none_behind(self) -> None:
+        lists = INDEX.replace('remote: "Unclear"', "remote:\n- UK\n- Ireland").replace(
+            'mission: "Low"', "mission:\n- Low"
+        )
+        self.start_again(Index=lists.replace("posted: 2026-12-01", "posted:\n  - 2026-12-01"))
+        head = self.convert()["Index"].split("\n---\n")[0]
+        self.assertIn('\nlocation: "Remote, UK; Ireland"\nemployment: "Not stated"\n', head)
+        self.assertIn("\nvalues:\nstatus: Applied\nposted:\n  - 2026-12-01\ncloses:", head)
+
+    def test_a_line_that_you_typed_twice_in_research_is_there_twice_and_a_source_once(self) -> None:
+        code = "```sh\nls\n```"
+        mine = f"## Mine\n\nRemote?\n\nNo\n\nHybrid?\n\nNo\n\n{code}\n\nThen\n\n{code}\n"
+        light, _, deep = RESEARCH.partition("<!-- deep research -->")
+        twice = "- https://example.org/about\n"
+        once = f"No\n\n{code}\n"
+        for what, research in (
+            ("at the end", f"{RESEARCH}{twice}\n{mine}"),
+            ("at the end of the light research", f"{light}{twice}\n{mine}"),
+            ("above the deep research", f"{light}{twice}\n{mine}\n<!-- deep research -->{deep}"),
+            ("in two places", f"{RESEARCH.replace('### The', f'{once}### The', 1)}{twice}\n{once}"),
+            ("in a part of it", f"{RESEARCH.replace('A longer', mine.partition(chr(10))[2] + 'A longer', 1)}{twice}"),
+        ):
+            with self.subTest(what):
+                self.start_again(Research=research)
+                company = self.convert()["Company"]
+                lines = [line.lstrip("> ") for line in company.splitlines()]
+                self.assertEqual([lines.count(x) for x in ("No", "ls", "```sh", "```")], [2, 2, 2, 2])
+                self.assertEqual(lines.count("- https://example.org/about"), 1)
+
+    def in_todays_format(self) -> dict[str, str]:
+        """The role moved here, and then to the headings that every note has now."""
+        from rolecrawl import headings, reformat
+
+        self.convert()
+        with mock.patch.object(reformat, "SETTLE", 0), mock.patch.object(headings, "being_drafted", return_value=False):
+            reformat.move(self.cfg, self.folder, with_ai=False)
+        return {p.stem: files.note_text(p) for p in self.folder.glob("*.md")}
+
+    def test_what_preparation_has_is_not_added_to_application_when_research_comes_back(self) -> None:
+        table = "| Must-have | Evidence | Strength |\n|---|---|---|\n| React | Built Acme's shop | Strong |"
+        deep = f"### Must-haves against the evidence\n\n{table}\n\n#### Nice to have\n\nNo\n\nNo\n\n### Sources"
+        research = RESEARCH.replace("### Sources", deep)
+        for back, added in ((research, ""), (research.replace("How big is", "Mine.\n\nHow big is"), "Mine.")):
+            with self.subTest(added):
+                self.start_again(Research=research)
+                now = self.in_todays_format()
+                self.assertIn("Built Acme's shop", now["Preparation"])
+                files.write_text(self.folder / "Research.md", back)
+                files.write_text(self.folder / "Application Documents.md", DOCUMENTS)
+                notes = self.convert()
+                if added:
+                    kept = f"{self.earlier(now['Application'])}\n\n### Questions to ask them\n\nMine."
+                    self.assertEqual(self.earlier(notes["Application"]), kept)
+                    notes["Application"] = now["Application"]
+                self.assertEqual(notes, now)
+                (self.folder / "Application.md").unlink()
+                files.write_text(self.folder / "Research.md", back)
+                again = self.convert()["Application"]
+                self.assertNotIn("Built Acme's shop", again)
+                self.assertEqual("Mine." in again, bool(added))
+
+    def test_a_role_folder_with_no_index_is_left_as_it_is_and_every_other_role_is_moved(self) -> None:
+        for name in ("Aaa, Chef", "Zed, Chef"):
+            shutil.copytree(self.folder, self.folder.with_name(name))
+        left = self.folder.with_name("Aaa, Chef")
+        (left / "Index.md").unlink()
+        files.write_text(left / "Mine.md", "[[J/Roles/Acme, Frontend Engineer/Research|Acme]]")
+        files.write_text(self.vault / "Daily.md", "[[J/Roles/Aaa, Chef/Research]] [[J/Roles/Zed, Chef/Research]]")
+        before = {p.name: p.read_bytes() for p in left.iterdir()}
+        self.assertEqual(restructure.without_index(self.cfg), [left])
+        self.convert()
+        self.assertEqual(self.converted, 2)
+        self.assertEqual({p.name: p.read_bytes() for p in left.iterdir()}, before)
+        self.assertEqual(
+            files.note_text(self.vault / "Daily.md"), "[[J/Roles/Aaa, Chef/Research]] [[J/Roles/Zed, Chef/Company]]"
+        )
+        self.assertEqual(restructure.pending(self.cfg), [])  # so no command waits for init
+        files.write_text(left / "Index.md", INDEX)
+        self.assertEqual((restructure.without_index(self.cfg), restructure.pending(self.cfg)), ([], [left]))
+        self.convert()
+        self.assertEqual(files.note_text(left / "Mine.md"), "[[J/Roles/Acme, Frontend Engineer/Company|Acme]]")
+        self.assertIn("[[J/Roles/Aaa, Chef/Company]]", files.note_text(self.vault / "Daily.md"))
+
+    def test_a_link_to_a_note_of_your_own_in_a_folder_of_the_role_stays(self) -> None:
+        mine = "[[J/Roles/Acme, Frontend Engineer/Mine/Research]]"
+        files.write_text(self.vault / "Daily.md", mine)
+        self.convert()
+        self.assertEqual(files.note_text(self.vault / "Daily.md"), mine)
+
+    def test_an_application_documents_note_that_you_save_as_it_is_read_waits_for_the_next_init(self) -> None:
+        def save(_: Path) -> None:
+            files.write_text(self.folder / "Application Documents.md", f"{DOCUMENTS}\nMine.\n")
+
+        self.start_again()
+        with self.as_it_is_written("Index", save):
+            self.assertIn("Mine.", self.convert()["Application Documents"])
+        notes = self.convert()
+        self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
+        self.assertEqual(self.earlier(notes["Application"]), "Mine.")
+
+    def test_a_stop_at_any_change_of_a_file_ends_with_the_same_notes_and_nothing_twice(self) -> None:
+        twice = "\n## Mine\n\nNo\n\nNo\n\n```sh\nls\n```\n\n```sh\nls\n```\n"
+        typed = {
+            "Index": f"{INDEX}Mine.\n".replace("- **Note:**", "Mine too.\n- **Note:**").replace(
+                "(Remote)", "(Remote), York"
+            ),
+            "Ad": AD.replace("\n---\n\nWe", "- **Asked:** Mine.\n\n---\n\nWe", 1),
+            "Research": RESEARCH + twice,
+            "Application Documents": f"{DOCUMENTS}\nNo\n\nNo\n",
+        }
+        mine = "## Mission\n\nTheirs, as I see it.\n\nNo\n"
+        write_text: Callable[..., Any] = files.write_text
+        remove: Callable[..., Any] = Path.unlink
+
+        def stops_at(n: int, after: bool) -> Any:
+            """Everything stops at the n-th file of the vault to be written or taken away: just before, or just after."""
+            at = [0]
+
+            def counted(do: Callable[..., Any]) -> Callable[..., Any]:
+                def one(path: Path, *args: Any, **kwargs: Any) -> Any:
+                    at[0] += path.is_relative_to(self.vault)
+                    now = path.is_relative_to(self.vault) and at[0] == n
+                    if now and not after:
+                        raise KeyboardInterrupt
+                    done = do(path, *args, **kwargs)
+                    if now:
+                        raise KeyboardInterrupt
+                    return done
+
+                return one
+
+            return (
+                mock.patch.object(files, "write_text", counted(write_text)),
+                mock.patch.object(Path, "unlink", counted(remove)),
+            )
+
+        for there in ({}, {"Company": mine, "Application": mine}):
+            self.start_again(**typed, **there)
+            whole = self.convert()
+            for after in (False, True):
+                stopped, n = True, 0
+                while stopped:
+                    n += 1
+                    with self.subTest(there=[*there], n=n, after=after):
+                        self.start_again(**typed, **there)
+                        files.write_text(self.vault / "Daily.md", "[[J/Roles/Acme, Frontend Engineer/Research]]")
+                        write, unlink = stops_at(n, after)
+                        with write, unlink:
+                            try:
+                                self.convert()
+                                stopped = False
+                            except KeyboardInterrupt:
+                                pass
+                        self.assertEqual(self.convert(), whole)
+                        self.assertIn("/Company]]", files.note_text(self.vault / "Daily.md"))
+                self.assertEqual(n, 9)  # two notes whose links change, four written, two taken away, and no stop

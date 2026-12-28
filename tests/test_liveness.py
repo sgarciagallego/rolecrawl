@@ -40,7 +40,18 @@ class Notes(unittest.TestCase):
             ("status:\n  - To draft\n    or not", ""),
             ("status:\n  - To draft\n- Applied", ""),
             ("status:\n  - To draft\n\n# my own words", "To draft"),  # below the list, where set_field leaves them
-            ("status:\n- To draft", ""),  # not as Obsidian writes it, and set_field would leave the item behind
+            ("status:\n- To draft", "To draft"),  # as another editor or a sync tool can write it, with the same limits
+            ('status: \n-   "To draft"  ', "To draft"),
+            ("status:\n- To draft\n- Applied", ""),
+            ("status:\n- To draft\n-", ""),
+            ("status:\n- To draft\n\n- Applied", ""),
+            ("status:\n- To draft\n# or\n- Applied", ""),
+            ("status:\n- To draft\n  # my own words", ""),
+            ("status:\n- To draft\n  or not", ""),
+            ("status:\n# my own words\n- To draft", ""),
+            ("status:\n- To draft\n\n# my own words", "To draft"),
+            ("status:\n-To draft", ""),  # no list
+            ("status:\n-", ""),
             ("status:\ntags:\n  - To draft", ""),
             ("status:", ""),
         ):
@@ -48,7 +59,8 @@ class Notes(unittest.TestCase):
                 with self.subTest(lines, after=after):
                     text = f"---\ncompany: Acme\n{lines}{after}\n---\n\n- Offer\n"
                     self.assertEqual(yaml_text.frontmatter(text, "status"), status)
-        self.assertEqual(yaml_text.frontmatter("---\ntags:\n  - job-role\n---\n", "tags"), "")
+        for item in ("  - job-role", "- job-role"):
+            self.assertEqual(yaml_text.frontmatter(f"---\ntags:\n{item}\n---\n", "tags"), "")
         note = "---\nstatus:\n  - To draft\nadvert:\n---\n"
         self.assertEqual(yaml_text.set_field(note, "status", "Drafting"), '---\nstatus: "Drafting"\nadvert:\n---\n')
 

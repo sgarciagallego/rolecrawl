@@ -40,7 +40,7 @@ from . import (
 )
 from . import notify as alerts
 from .changes import set_aside
-from .listings import Job, key
+from .listings import ONLY_C, Job, key, key_before, whole_title
 from .liveness import EMPLOYER_PAGE, FOUND_ON, employer_page
 from .notify import desktop
 from .saved_files import locked, note_lock, today
@@ -107,7 +107,7 @@ def tracked_as(cfg: Config, job: Job, addresses: tuple[str, ...] = ()) -> Path |
         links = {r.get(names.ADVERT.key), employer_page(r.text)}
         if links & wanted or key({"co": r.get("company"), "title": r.get("role")}) in wanted:
             return r.index
-    same_name: Path = cfg["roles_dir"] / note_name(job) / f"{roles.INDEX}.md"
+    same_name = folder_of(job, cfg) / f"{roles.INDEX}.md"
     return same_name if same_name.exists() else None
 
 
@@ -172,6 +172,62 @@ def website_of(job: Job) -> str:
 def note_name(job: Job) -> str:
     """The role's folder name: "Company, Title - Location" (see roles.folder_name)."""
     return roles.folder_name(company_of(job), job["title"], roles.where_label((job.get("verdict") or {}).get("remote")))
+
+
+# A letter in a title that is no language, though it looks like one: "m/f/d", "H/F" and the C of Objective-C
+_NO_LANGUAGE = re.compile(r"(?i)\b[dfhimvwx](?:\s*[/|]\s*[dfhimvwx*](?!\w))+|\bobjective[ -]c\b")
+
+
+def folder_of(job: Job, cfg: Config) -> Path:
+    """The folder that a role's notes are in, or go in: the one of its name, on the board.
+
+    No name can hold a "#", so "C# Engineer" and "C Engineer" have the same one. The second of them gets a 2 after it,
+    and keeps that when the first is gone. An Index says for certain whose a folder is. With none, as when a first write
+    was cut off, the Ad is a hint (_ad_is_of).
+    """
+    first: Path = cfg["roles_dir"] / note_name(job)
+    if {ONLY_C, "f"}.isdisjoint(whole_title(_NO_LANGUAGE.sub(" ", job["title"]).replace("#", "")).split()):
+        return first  # no other title has this name
+    second = first.with_name(f"{first.name} 2")
+    here, archived = (
+        [_is_of(home / folder.name, job["title"]) for folder in (first, second)]
+        for home in (cfg["roles_dir"], roles.archive_dir(cfg))
+    )
+    for there in (here, archived):
+        for n, folder in enumerate((first, second)):
+            if there[n] and here[n] is not False:
+                return folder
+    if False in (here[0], archived[0]) and here[1] is not False:
+        return second
+    if False in (here[1], archived[1]) or any((folder / f"{roles.INDEX}.md").exists() for folder in (first, second)):
+        return first
+    in_first, in_second = (_ad_is_of(folder, job) for folder in (first, second))
+    return second if in_first is False or (in_second and not in_first) else first
+
+
+def _is_of(folder: Path, title: str) -> bool | None:
+    """Whether a folder's Index is of this title, or of the other that has its name. None when of neither, or with none."""
+    index = folder / f"{roles.INDEX}.md"
+    if not index.exists():
+        return None
+    mine, there = {"co": "", "title": title}, {"co": "", "title": frontmatter(files.read_note(index), "role")}
+    return key(there) == key(mine) if key_before(there) == key_before(mine) else None
+
+
+def _ad_is_of(folder: Path, job: Job) -> bool | None:
+    """Whether a folder's Ad seems to be of this role, by a link that both have or by its text. None when it has none.
+
+    The same role can come from another feed, or straight from the employer, so one link that differs shows nothing. The
+    texts are compared with their signs, as two adverts of one employer can differ in "C#" and "C" alone.
+    """
+    ad = folder / f"{roles.AD}.md"
+    if not ad.exists():
+        return None
+    note = files.read_note(ad)
+    links = {frontmatter(note, name) for name in (names.ADVERT.key, "found_on")} - {""}
+    if links & {job["url"], job.get("via_url"), job.get("employer_page")}:
+        return True
+    return bool(job["text"].strip()) and roles.ad_text(note).split() == roles.ad_text(roles.ad_note(job)).split()
 
 
 _WAY_OF_WORKING = re.compile(
@@ -494,8 +550,8 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
     write was cut off. Each note that is there stays as it is, and only the missing ones are written. The Index is
     the last, so until a role is whole the next try goes on with it.
     """
-    name = note_name(job)
-    folder: Path = cfg["roles_dir"] / name
+    folder = folder_of(job, cfg)
+    name = folder.name
     # Windows with long paths off: stop before any write, never with half a folder written
     files.stop_if_too_long([folder / f"{note}.md" for note in roles.NOTES])
     v, p = job["verdict"], job["pay_info"]
@@ -822,7 +878,7 @@ def role_link(cfg: Config, job: Job, added: Collection[str]) -> str:
 
     `added` names the roles that the run has just added, as tracked_as reads every note on the board to find one.
     """
-    if (name := note_name(job)) in added:
+    if (name := folder_of(job, cfg).name) in added:
         return company_link(cfg, name)
     if index := tracked_as(cfg, job):
         return company_link(cfg, roles.name_of(index))

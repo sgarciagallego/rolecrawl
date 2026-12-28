@@ -354,6 +354,31 @@ class ReadByTheAI(Fixture):
         self.assertIn("What it read was at another link: https://jobs.example.com/jura/000001", said)
         self.assertNotIn("until its text changes", said)  # a run looks for changes by the link alone
 
+    def test_an_advert_whose_title_has_another_sign_is_told_of_by_itself(self) -> None:
+        sharp = self.advert(n=1, title="C# Frontend Engineer")
+        self.judged(sharp, day="2026-12-03")
+        plus = self.advert(n=2, title="C++ Frontend Engineer")
+        self.run_of(plus)
+        self.seen = [listings.key(sharp)]
+        said = self.why("https://jobs.example.com/jura/000002")
+        self.assertIn("The AI has not read it.", said)
+        self.assertNotIn("before", said)
+        self.seen = [listings.key_before(sharp)]  # as 5.20.1 saved it, with no way to tell which of the two it was
+        said = self.why("https://jobs.example.com/jura/000002")
+        self.assertIn("The AI has read an advert of this company and title before, so a run passes over it.", said)
+        self.assertIn("What it read was at another link: https://jobs.example.com/jura/000001", said)
+
+    def test_the_verdict_of_the_very_title_is_told_before_that_of_one_with_another_sign(self) -> None:
+        sharp, plus = (self.advert(n=n, title=f"{c} Frontend Engineer") for n, c in ((1, "C#"), (2, "C++")))
+        self.judged(sharp, day="2026-12-03")
+        self.judged(plus, day="2026-12-05")
+        again = self.advert(n=3, title="C# Frontend Engineer")
+        self.run_of(again)
+        self.seen = [listings.key(sharp), listings.key(plus)]
+        said = self.why("https://jobs.example.com/jura/000003")
+        self.assertIn("The AI read it on 3 December", said)
+        self.assertIn("What it read was at another link: https://jobs.example.com/jura/000001", said)
+
     def test_an_advert_seen_before_whose_verdict_is_gone_says_so_much(self) -> None:
         advert = self.advert()
         self.seen = [advert["url"]]

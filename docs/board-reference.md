@@ -131,7 +131,11 @@ A minute after it is Added, the card goes to [the bin](undo.md#the-bin). One tha
 
 ## Role notes
 
-Each role is a folder in `Roles/`, named "Company, Role - Location". The location is your country, your region or Worldwide, and is left out when the advert gives none or the job's title has it. In the folder are five notes, and each answers one question:
+Each role is a folder in `Roles/`, named "Company, Role - Location". The location is your country, your region or Worldwide, and is left out when the advert gives none or the job's title has it.
+
+No folder's name can hold a `#`, so "C# Engineer" and "C Engineer" at one company come out the same. The second of them gets a 2 after its name.
+
+In the folder are five notes, and each answers one question:
 
 | Note | The question | Its parts, in order |
 |---|---|---|

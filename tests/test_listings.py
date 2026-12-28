@@ -84,6 +84,75 @@ class Cleaning(unittest.TestCase):
         )
 
 
+class TitlesThatDifferInASign(unittest.TestCase):
+    """C, C++ and C# are three languages, and the key of a title without one of them is what it always was."""
+
+    def title(self, title: str, before: bool = False) -> str:
+        return (listings.key_before if before else key)({"co": "Acme", "title": title}).removeprefix("acme|")
+
+    def test_each_language_has_a_key_of_its_own_however_its_name_is_written(self) -> None:
+        for known_as, *titles in (
+            ("(c) engineer", "C Engineer", "C, Engineer", "C Engineer (UK)"),
+            ("c++ engineer", "C++ Engineer", "C ++ Engineer", "c++ Engineer (m/f/d)", "C++-Engineer"),
+            ("c# engineer", "C# Engineer", "C # Engineer", "C-Sharp Engineer", "C Sharp Engineer", "CSharp Engineer"),
+            ("f# engineer", "F# Engineer", "F-Sharp Engineer"),
+            ("c# net engineer", "C#/.NET Engineer", "C# / .NET Engineer", "C#.NET Engineer", "C#, .Net Engineer"),
+            ("(c) c++ engineer", "C/C++ Engineer", "C & C++ Engineer", "C / C++ Engineer"),
+            ("c++ 17 engineer", "C++17 Engineer", "C++ 17 Engineer"),
+            # The sign of music, the full width that a Japanese keyboard types, and more or other spaces before a sign
+            ("c# engineer", "C♯ Engineer", "C＃ Engineer", "C  # Engineer", "C\u00a0# Engineer", "C ♯ Engineer"),
+            ("c# engineer", "C  Sharp Engineer", "C\u00a0Sharp Engineer"),
+            ("c++ engineer", "C＋＋ Engineer", "C  ++ Engineer", "C\u00a0++ Engineer", "C\u202f＋＋ Engineer"),
+            ("f# engineer", "F♯ Engineer", "F＃ Engineer", "F\u00a0# Engineer"),
+        ):
+            for title in titles:
+                with self.subTest(title):
+                    self.assertEqual(self.title(title), known_as)
+
+    def test_a_title_with_no_such_language_keeps_the_very_key_it_had(self) -> None:
+        for title, known_as in (
+            ("Frontend Engineer (Remote)", "frontend engineer"),
+            ("Research & Development Engineer", "research development engineer"),
+            ("Front-End / Back-End Developer", "front end back end developer"),
+            ("CI/CD Engineer #1234", "ci cd engineer 1234"),
+            ("Software Engineer m/f/d", "software engineer m f d"),
+            ("Engineer + Team Lead", "engineer team lead"),
+            ("Grade A++ Baker", "grade a baker"),
+            ("IC#4 Engineer", "ic 4 engineer"),
+            ("A♯ Piano Teacher ＋ Choir", "a piano teacher choir"),
+            ("Sharp Minds Tutor", "sharp minds tutor"),
+            ("Germany", "germany"),  # nothing but a place
+            ("営業", "営業"),  # nothing from a to z
+            ("", ""),
+            ("Senior " * 12, ("senior " * 12)[:60]),
+        ):
+            with self.subTest(title):
+                self.assertEqual(self.title(title), known_as)
+                self.assertEqual(self.title(title, before=True), known_as)
+
+    def test_the_key_of_earlier_versions_is_the_same_for_every_language_with_that_letter(self) -> None:
+        for title in (
+            "C Engineer",
+            "C++ Engineer",
+            "C# Engineer (Remote)",
+            "C # Engineer",
+            "C♯ Engineer",
+            "C  ＋＋ Engineer",
+        ):
+            with self.subTest(title):
+                self.assertEqual(self.title(title, before=True), "c engineer")
+        self.assertEqual(self.title("C-Sharp Engineer", before=True), "c sharp engineer")
+
+    def test_a_number_after_a_letter_and_a_sign_names_no_language(self) -> None:
+        for sign in (" #", "  #", "\u00a0#", " ＃"):
+            with self.subTest(sign):
+                self.assertEqual(self.title(f"Site Manager, Building C{sign}1234"), "site manager building (c) 1234")
+
+    def test_a_sign_past_the_part_of_a_title_that_is_compared_changes_nothing(self) -> None:
+        long = "Senior Principal Software Development Engineer in Test and Tools"
+        self.assertEqual(self.title(f"{long}, C++"), self.title(f"{long}, C#"))
+
+
 class PostingDates(unittest.TestCase):
     """Every listing's date is an ISO date, whatever form its source writes it in, or '' when unreadable."""
 

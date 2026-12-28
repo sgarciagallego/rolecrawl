@@ -140,9 +140,9 @@ def _as_json(m: re.Match[str]) -> str:
 # A status that Obsidian saved as a list of one, as it does for a card you drag where `status` counts as a list
 # (board-and-watcher.md, What the board relies on in Obsidian). With two there is no telling which you meant, so nothing
 # more may be in the list, whatever blank lines and comments come before it. A comment of yours in it counts as more:
-# set_field would take it away with the list.
+# set_field would take it away with the list. The item can be at the margin too, as other editors write it.
 LIST_OF_ONE = re.compile(
-    r"""^status:[ \t]*\n[ \t]+-[ \t]+"?(.*?)"?[ \t]*$(?!(?:\n[ \t]*(?:#.*)?)*\n(?:[ \t]+\S|-))""", re.M
+    r"""^status:[ \t]*\n[ \t]*-[ \t]+"?(.*?)"?[ \t]*$(?!(?:\n[ \t]*(?:#.*)?)*\n(?:[ \t]+\S|-))""", re.M
 )
 
 
@@ -156,23 +156,47 @@ def frontmatter(text: str, field: str) -> str:
 
 
 def _whole(field: str) -> str:
-    """The pattern of a property's lines. The indented ones below it are part of it, as when an editor wrapped the value."""
-    return rf"(?m)^{field}:.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*$"
+    """The pattern of a property's lines: its own, and those below that are part of it.
+
+    Those are the indented ones, as when an editor wrapped the value. With nothing on its own line it can also be a
+    list at the margin, in which blank lines and comments may stand between the items.
+    """
+    wrapped = r"[ \t]+\S.*"
+    between = r"\n(?:[ \t]*\n|#.*\n)*"
+    listed = rf"[ \t]*(?:#.*)?(?={between}-(?:\s|\Z))(?:{between}(?:-(?:[ \t].*)?|{wrapped})$)+"
+    return rf"(?m)^{field}:(?:{listed}|.*(?:\n(?:[ \t]*\n)*{wrapped})*$)"
+
+
+def whole(text: str, field: str) -> str:
+    """A property as it is written, with every line that is part of it, or "" when it is not there."""
+    found = re.search(_whole(field), text.partition("\n---")[0])
+    return found[0] if found else ""
 
 
 def set_field(text: str, field: str, value: str | bool | date) -> str:
-    """Set one frontmatter property, adding it if missing. Booleans and dates are written bare, text quoted."""
+    """Set one frontmatter property, adding it if missing. Booleans and dates are written bare, text quoted.
+
+    All its lines go, as those left would join the new one. Comments at the margin are words of yours, so they stay.
+    """
     head, sep, body = text.partition("\n---")
     line = f"{field}: {str(value).lower()}" if isinstance(value, bool | date) else f'{field}: "{value}"'
-    if re.search(_whole(field), head):  # all its lines, as those left would join the new one
-        head = re.sub(_whole(field), lambda _: line, head)
+    if re.search(_whole(field), head):
+        head = re.sub(_whole(field), lambda m: "\n".join([line, *_at_the_margin(m[0])]), head)
     else:
         head += "\n" + line
     return head + sep + body
 
 
+def _at_the_margin(lines: str) -> list[str]:
+    """The comments between the items of a list at the margin."""
+    return [line for line in lines.split("\n") if line.startswith("#")]
+
+
 def as_in(before: str, text: str, field: str) -> str:
-    """`text` with a property as it is written in `before`: with its own quotes, lines and any comment beside it."""
-    was = re.search(_whole(field), before.partition("\n---")[0])
+    """`text` with a property as it is written in `before`: with its own quotes, lines and any comment beside it.
+
+    set_field has made `text` from it, so a comment at the margin is there already.
+    """
+    was = "\n".join(line for line in whole(before, field).split("\n") if not line.startswith("#"))
     head, sep, body = text.partition("\n---")
-    return (re.sub(_whole(field), lambda _: was[0], head) if was else head) + sep + body
+    return (re.sub(_whole(field), lambda _: was, head) if was else head) + sep + body

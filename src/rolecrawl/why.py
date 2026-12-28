@@ -46,7 +46,7 @@ from . import (
     ui,
     yaml_text,
 )
-from .listings import Job, key
+from .listings import Job, key, key_before
 from .run import FIT_RANK, watchlist_boards
 from .saved_files import LISTINGS, REVIEWS
 from .settings import SETTINGS
@@ -457,7 +457,7 @@ class Teller:
             return ""
         if set(links_of(s.job)) & self.seen:
             return "The AI has read it before, so a run passes over it until its text changes."
-        if key(s.job) in self.seen:
+        if not self.seen.isdisjoint((key(s.job), key_before(s.job))):
             return "The AI has read an advert of this company and title before, so a run passes over it."
         return ""
 
@@ -567,12 +567,14 @@ class Teller:
         return bool(changes.flag_edited([dict(a) for a in copies], self.seen, dict(self.prints)))
 
     def judged_before(self, j: Job) -> Saved | None:
-        """The last verdict on this job, by its link or by its company and title."""
+        """The last verdict on this job, by its link or by its company and title.
+
+        By the key that a run knows it by, which can be the one of up to 5.20.1.
+        """
+        links, its = {address(link) for link in links_of(j)}, key if key(j) in self.seen else key_before
         for day, path in self.days.reviews.items():
             for old in read_list(path):
-                if {address(link) for link in links_of(old)} & {address(link) for link in links_of(j)} or key(
-                    old
-                ) == key(j):
+                if {address(link) for link in links_of(old)} & links or its(old) == its(j):
                     return Saved(day, old, verdict=old.get("verdict") or {})
         return None
 

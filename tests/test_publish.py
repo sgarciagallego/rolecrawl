@@ -593,6 +593,226 @@ class Publishing(unittest.TestCase):
                 self.assertIsNone(publish.publish(job, self.cfg))
             self.assertIn(f"already has a role with {why}", logged.output[0])
 
+    def signed(self, title: str, **more: object) -> dict[str, Any]:
+        """A reviewed role of its own link with this title."""
+        return reviewed(title=title, url=f"https://jobs.example/{title}", **more)
+
+    def without_its_log(self) -> None:
+        """What publish logs, such as that it kept notes that were there, has tests of its own."""
+        quiet = logging.NullHandler()
+        publish.log.addHandler(quiet)
+        self.addCleanup(publish.log.removeHandler, quiet)
+
+    def test_titles_that_differ_in_a_sign_are_each_a_role_with_notes_of_its_own(self) -> None:
+        for order in itertools.permutations(("C Engineer", "C++ Engineer", "C# Engineer")):
+            with self.subTest(order), tempfile.TemporaryDirectory() as tmp:
+                cfg = self.cfg | {"tracker_dir": Path(tmp), "roles_dir": Path(tmp) / "Roles"}
+                cfg["roles_dir"].mkdir()
+                added = {title: publish.publish(self.signed(title), cfg) for title in order}
+                self.assertEqual(len({*added.values()} - {None}), 3)
+                self.assertEqual({r.get("role") for r in publish.tracked_roles(cfg)}, set(order))
+                for title, index in added.items():
+                    assert index is not None
+                    self.assertIn(f"/{index.parent.name}/{roles.AD}|", index.read_text(encoding="utf-8"))
+                    self.assertEqual(publish.tracked_as(cfg, self.signed(title)), index)
+                    link = publish.role_link(cfg, self.signed(title), {i.parent.name for i in added.values() if i})
+                    self.assertIn(f"/{index.parent.name}/{roles.INDEX}|", link)
+                    # At another link, and under the name that another job board has for the company
+                    for again in ({"url": "https://feed.example/1"}, {"url": "https://feed.example/2", "co": "acmehq"}):
+                        with self.assertLogs("rolecrawl.publish", "INFO"):
+                            self.assertIsNone(publish.publish(self.signed(title) | again, cfg))
+                        self.assertEqual(publish.tracked_as(cfg, self.signed(title) | again), index)
+
+    def test_a_role_never_gets_the_name_that_one_with_another_sign_has_in_archive(self) -> None:
+        sharp = publish.publish(self.signed("C# Engineer"), self.cfg)
+        assert sharp is not None
+        self.assertEqual(sharp.parent.name, "Acme, C Engineer - UK")  # as it was, since a name cannot hold the sign
+        roles.archive(self.cfg, sharp.parent)
+        plain = publish.publish(self.signed("C Engineer"), self.cfg)
+        assert plain is not None
+        self.assertEqual(plain.parent.name, "Acme, C Engineer - UK 2")
+
+    def test_a_write_that_was_cut_off_never_gives_its_folder_to_a_title_with_another_sign(self) -> None:
+        self.without_its_log()
+        real = vault_files.write_note
+        sharp, plain = (
+            self.signed("C# Engineer", text="They write C#."),
+            self.signed("C Engineer", text="They write C."),
+        )
+        for first, second in ((sharp, plain), (plain, sharp)):
+            for stopped_at in (roles.COMPANY, roles.APPLICATION, roles.PREPARATION, roles.INDEX):
+                with self.subTest(first["title"], stopped_at=stopped_at), tempfile.TemporaryDirectory() as tmp:
+                    cfg = self.cfg | {"tracker_dir": Path(tmp), "roles_dir": Path(tmp) / "Roles"}
+                    cfg["roles_dir"].mkdir()
+
+                    def write(path: Path, *args: Any, stopped_at: str = stopped_at) -> None:
+                        if path.stem == stopped_at:
+                            raise OSError(errno.ENOSPC, "No space left on device")
+                        real(path, *args)
+
+                    with mock.patch.object(vault_files, "write_note", side_effect=write), self.assertRaises(OSError):
+                        publish.publish(first, cfg)
+                    other = publish.publish(second, cfg)
+                    again = publish.publish(first, cfg)  # the next run goes on where it stopped
+                    assert other is not None
+                    assert again is not None
+                    self.assertEqual(again.parent.name, "Acme, C Engineer - UK")
+                    self.assertEqual(other.parent.name, "Acme, C Engineer - UK 2")
+                    for job, index in ((first, again), (second, other)):
+                        ad = index.with_name(f"{roles.AD}.md").read_text(encoding="utf-8")
+                        self.assertIn(f'advert: "{job["url"]}"', ad)
+                        self.assertIn(job["text"], ad)
+                        self.assertIn(f'role: "{job["title"]}"', index.read_text(encoding="utf-8"))
+
+    def test_an_index_says_for_certain_whose_a_shared_folder_is_and_the_link_in_an_ad_is_a_hint(self) -> None:
+        """The two folders of a name, X and X 2, each with nothing, an Ad or an Index, on the board or in Archive."""
+        self.without_its_log()
+        this, other = self.signed("C# Engineer"), self.signed("C Engineer")
+        nothing = ("", "")
+        states = [
+            nothing,
+            *itertools.product(("our Ad", "another Ad", "our Index", "their Index"), ("Roles", "Archive")),
+        ]
+        for job, twin in ((this, other), (other, this)):
+            for x, x2 in itertools.product(states, repeat=2):
+                with self.subTest(job["title"], x=x, x2=x2), tempfile.TemporaryDirectory() as tmp:
+                    cfg = self.cfg | {"tracker_dir": Path(tmp), "roles_dir": Path(tmp) / "Roles"}
+                    first = cfg["roles_dir"] / "Acme, C Engineer - UK"
+                    second = first.with_name(f"{first.name} 2")
+                    cfg["roles_dir"].mkdir()
+                    for folder, (what, home) in ((first, x), (second, x2)):
+                        if not what:
+                            continue
+                        there = Path(tmp) / home / folder.name
+                        there.mkdir(parents=True)
+                        # The Ad beside an Index is always of another link, as the Index alone has to settle it
+                        link = job["url"] if what == "our Ad" else "https://feed.example/7"
+                        (there / "Ad.md").write_text(f'---\nadvert: "{link}"\n---\n', encoding="utf-8")
+                        if "Index" in what:
+                            title = job["title"] if what == "our Index" else twin["title"]
+                            text = f'---\ncompany: "Acme Ltd"\nrole: "{title}"\n---\n'
+                            (there / "Index.md").write_text(text, encoding="utf-8")
+                    ours = [("our Index", home) for home in ("Roles", "Archive")]
+                    if x in ours or x2 in ours:
+                        wanted = first if x in ours and (x == ours[0] or x2 != ours[0]) else second
+                    elif x[0] == "their Index" and x2 != ("their Index", "Roles"):
+                        wanted = second
+                    elif x2[0] == "their Index":
+                        wanted = first
+                    elif x2 == ("our Ad", "Roles"):
+                        wanted = first if x == x2 else second
+                    else:
+                        wanted = second if x == ("another Ad", "Roles") else first
+                    self.assertEqual(publish.folder_of(job, cfg), wanted)
+                    if x == x2 == ("their Index", "Roles"):  # as no write of rolecrawl's leaves them
+                        continue
+                    before = (wanted / "Index.md").exists()
+                    self.assertEqual(before, ours[0] in (x, x2))
+                    index = publish.write_note(job, cfg)
+                    self.assertEqual(index, None if before else wanted / "Index.md")
+                    self.assertIn(f'role: "{job["title"]}"', (wanted / "Index.md").read_text(encoding="utf-8"))
+
+    def test_a_folder_on_the_board_that_is_the_other_title_s_is_never_the_one_that_a_role_had_in_archive(self) -> None:
+        for title, twin in (("C# Engineer", "C Engineer"), ("C Engineer", "C# Engineer")):
+            with self.subTest(title):
+                shutil.rmtree(self.cfg["roles_dir"].parent / "Archive", ignore_errors=True)
+                shutil.rmtree(self.cfg["roles_dir"], ignore_errors=True)
+                was = publish.write_note(self.signed(title), self.cfg)
+                assert was is not None
+                roles.archive(self.cfg, was.parent)
+                other = publish.write_note(self.signed(twin), self.cfg)
+                assert other is not None
+                other.parent.rename(was.parent)  # you gave it the name that is free now
+                again = publish.write_note(self.signed(title), self.cfg)
+                assert again is not None
+                self.assertEqual(again.parent.name, "Acme, C Engineer - UK 2")
+
+    def test_the_link_of_a_feed_or_of_the_employer_s_page_tells_that_an_ad_is_of_the_same_role(self) -> None:
+        job = self.signed("C# Engineer") | {
+            "via_url": "https://feed.example/1",
+            "employer_page": "https://acme.example/1",
+        }
+        folder = self.cfg["roles_dir"] / publish.note_name(job)
+        folder.mkdir(parents=True)
+        for link in (job["url"], job["via_url"], job["employer_page"]):
+            with self.subTest(link):
+                (folder / "Ad.md").write_text(f'---\nadvert: "{link}"\n---\n', encoding="utf-8")
+                self.assertEqual(publish.folder_of(job, self.cfg), folder)
+
+    def test_a_first_write_that_was_cut_off_goes_on_when_the_role_comes_from_somewhere_else(self) -> None:
+        """Its Ad names the feed too, and holds the employer's words whichever link it has."""
+        feed, employer = "https://feed.example/1", "https://jobs.example/1"
+        both = self.signed("C# Engineer") | {"url": employer, "via_url": feed}
+        from_feed = self.signed("C# Engineer", text="The feed's own words.") | {"url": feed}
+        kept_link = self.signed("C# Engineer") | {"url": feed}
+        from_employer = self.signed("C# Engineer") | {"url": employer}
+        another = self.signed("C Engineer", text="They write C.")
+        folder = self.cfg["roles_dir"] / publish.note_name(both)
+        for was, now in ((both, from_feed), (kept_link, from_employer)):
+            with self.subTest(was["url"]):
+                shutil.rmtree(self.cfg["roles_dir"], ignore_errors=True)
+                folder.mkdir(parents=True)
+                (folder / "Ad.md").write_text(roles.ad_note(was), encoding="utf-8")
+                self.assertEqual(publish.folder_of(now, self.cfg), folder)
+                self.assertEqual(publish.folder_of(another, self.cfg).name, f"{folder.name} 2")
+        (folder / "Ad.md").write_text('---\nadvert: "https://feed.example/7"\n---\n', encoding="utf-8")
+        nothing = self.signed("C# Engineer", text="")
+        self.assertEqual(publish.folder_of(nothing, self.cfg).name, f"{folder.name} 2", "no words are not the same")
+
+    def test_a_title_that_shares_its_folder_s_name_with_no_other_always_has_that_folder(self) -> None:
+        """Only "#" is taken out of a name. The other ways to write C#, and the signs of C++, stay in it."""
+        alone = ["C++ Engineer", "C ++ Engineer", "C＋＋ Engineer", "C♯ Engineer", "C＃ Engineer", "C-Sharp Engineer"]
+        alone += ["CSharp Engineer", "Engineer (C#)", "Engineer (C++)", "Frontend Engineer"]
+        alone += ["Engineer m/f/d", "Engineer F/M/X", "Engineer H/F", "Engineer w | m | d", "Objective-C Engineer"]
+        shared = [
+            "C Engineer",
+            "C# Engineer",
+            "C  # Engineer",
+            "C\u00a0# Engineer",
+            "C#/.NET Engineer",
+            "C/.NET Engineer",
+        ]
+        shared += ["C#/C++ Engineer", "C/C++ Engineer", "F# Engineer", "F Engineer", "C Engineer m/f/d"]
+        for title in (*alone, *shared):
+            job = self.signed(title)
+            folder = self.cfg["roles_dir"] / publish.note_name(job)
+            second = folder.with_name(f"{folder.name} 2")
+            shutil.rmtree(self.cfg["roles_dir"], ignore_errors=True)
+            folder.mkdir(parents=True)
+            with self.subTest(title):
+                (folder / "Ad.md").write_text('---\nadvert: "https://feed.example/7"\n---\n', encoding="utf-8")
+                self.assertEqual(publish.folder_of(job, self.cfg), folder if title in alone else second)
+                # A title that you changed yourself is no other role's: the folder is known by its name, as any is
+                (folder / "Index.md").write_text('---\nrole: "A title of mine"\n---\n', encoding="utf-8")
+                self.assertEqual(publish.folder_of(job, self.cfg), folder)
+        for title, twin in (("F Engineer", "F# Engineer"), ("C#/C++ Engineer", "C/C++ Engineer")):
+            for one, two in ((title, twin), (twin, title)):
+                with self.subTest(one, beside=two):
+                    shutil.rmtree(self.cfg["roles_dir"])
+                    self.cfg["roles_dir"].mkdir()
+                    added = [publish.publish(self.signed(t), self.cfg) for t in (two, one)]
+                    self.assertEqual(len({*added} - {None}), 2)
+
+    def test_a_role_with_a_2_after_its_name_gets_no_second_folder_once_the_other_is_gone(self) -> None:
+        for gone in ("deleted", "renamed", "archived"):
+            with self.subTest(gone), tempfile.TemporaryDirectory() as tmp:
+                cfg = self.cfg | {"tracker_dir": Path(tmp), "roles_dir": Path(tmp) / "Roles"}
+                cfg["roles_dir"].mkdir()
+                sharp, plain = (publish.publish(self.signed(t), cfg) for t in ("C# Engineer", "C Engineer"))
+                assert sharp is not None
+                assert plain is not None
+                if gone == "deleted":
+                    shutil.rmtree(sharp.parent)
+                elif gone == "renamed":
+                    sharp.parent.rename(sharp.parent.with_name("Acme, the C# one"))
+                else:
+                    roles.archive(cfg, sharp.parent)
+                again = self.signed("C Engineer") | {"url": "https://feed.example/2", "co": "acmehq"}
+                self.assertEqual(publish.tracked_as(cfg, again), plain)
+                with self.assertLogs("rolecrawl.publish", "INFO"):
+                    self.assertIsNone(publish.publish(again, cfg))
+                self.assertFalse(sharp.parent.exists())
+
     def test_the_review_s_name_is_taken_when_the_board_s_id_starts_with_it(self) -> None:
         for co, claimed, name in [
             ("acmehq", "Acme", "Acme"),
