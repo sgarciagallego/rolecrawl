@@ -55,7 +55,9 @@ class OnPages(Session):
                 os.environ.pop(name, None)
         if fresh and self.first:
             self.path.unlink(missing_ok=True)
-        pressed = keys("".join(typed).replace("CV\n", f"{self.file.as_posix()}\n", 1))
+        pressed = list[str]()
+        for one in typed:
+            pressed += [one] if isinstance(one, Pasted) else keys(one.replace("CV\n", f"{self.file.as_posix()}\n"))
         self.window, said, self.ended = Window(pressed, *size), io.StringIO(), ""
         with (
             mock.patch.object(wizard, "Screen", return_value=contextlib.nullcontext(self.window)),
@@ -262,6 +264,9 @@ class BothWays(OnPages):
             (america, "Town and Country, MO", ["Town and Country, MO"]),
             ("Canada", "Toronto, Laval, Quebec", ["Toronto, ON", "Laval, QC"]),
             (america, "Buffalo, New York, NY", ["Buffalo, NY", "New York City, NY"]),
+            (america, "Los Angeles, Ontario, CA", ["Los Angeles, CA", "Ontario, CA"]),
+            (america, "Toledo, Oregon, OH", ["Toledo, OH", "Oregon, OH"]),
+            (america, "Truth or Consequences, NM", ["Truth or Consequences, NM"]),
             (america, "Yonkers, NY, New York, NY", ["Yonkers, NY", "New York City, NY"]),
             (america, "Yonkers, New York", ["Yonkers, NY", "New York City, NY"]),
             (america, "Seattle, Washington, DC", ["Seattle, WA", "Washington, DC"]),
@@ -293,6 +298,25 @@ class BothWays(OnPages):
                 self.here.return_value = country
                 self.type("CV\n", "\n Nurse\n", " \u2193 \n", f"{typed}\n", "\n" * 6)
                 self.assertEqual((self.ended, self.set()["commutable"]), ("", towns), self.window.last())
+
+    def test_a_town_that_was_not_ticked_is_as_it_was_once_the_row_means_another(self) -> None:
+        self.file.write_text(CV.replace("Valencia", "Bangor BT20 4AA"), encoding="utf-8")
+        self.here.return_value = "United Kingdom"
+        page = self.page("CV\n", "\n\n", " \u2193 \n", " \u2193Bangor, Wales,")
+        self.assertIn("\u25a1 Bangor\n\u25a0 Bangor (Gwynedd)", page)
+
+    def test_a_state_after_a_pasted_town_that_is_on_no_map_is_no_answer_of_its_own(self) -> None:
+        start = ["CV\n", "\n\n", " \u2193 \n"]
+        for country, pasted, left_out, listed in (
+            ("United Kingdom", "Bangor, Llanfoo, Wales, York,", "Llanfoo", ["Bangor", "York"]),
+            ("United States", "Boston, MA, Smallvillage, MA, Salem, MA,", "Smallvillage", ["Boston, MA", "Salem, MA"]),
+        ):
+            with self.subTest(pasted):
+                self.here.return_value = country
+                page = self.page(*start, Pasted(pasted))
+                self.assertIn(f"Not added: {left_out}. Type each one to see why.", page)
+                self.assertEqual(re.findall("\u25a0 (.+)", page), listed)
+                self.assertIn(f"\u25a0 {left_out}", self.page(*start, Pasted(pasted), f"{left_out},,"))
 
     def test_a_town_that_was_kept_once_is_not_asked_about_again(self) -> None:
         page = self.page("CV\n", "\n\n", " \u2193 \n", "Corkk,,Galway,")

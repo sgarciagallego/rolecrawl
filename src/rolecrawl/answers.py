@@ -439,14 +439,14 @@ def towns(answer: str, known: Known | None = None) -> list[str]:
     given: set[str] = set()  # the countries that what followed it can stand in, once something did
     for n, (name, quoted) in enumerate(entries):
         after = entries[n + 1][0] if n + 1 < len(entries) else ""
-        by_itself = bool(known and after and known.name(name) and known.within(name, after))  # "New York, NY"
+        by_itself = bool(known and after and not quoted and known.within(name, after))  # "New York, NY", "Ontario, CA"
         if known and last and not quoted and not by_itself and (there := known.within(last, name)):
             found[-1], beside, last = there, last, ""  # "Portland, Maine" is no name of the one in Oregon
             given = places.area(name)[0]
             continue
         last = name
         listed = known.name(name) if known else ""
-        homes, whole = (set(), False) if quoted or listed else places.area(name)
+        homes, whole = (set(), False) if quoted or listed or by_itself else places.area(name)
         # After "Leeds, England" the UK is the same place still, and Wales or Ireland is another.
         if beside and homes and (not given or (whole and homes & given)):
             if not given:

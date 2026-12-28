@@ -361,6 +361,16 @@ class Pick(Page):
 
 
 @dataclass
+class SoFar:
+    """What the commas in the box of a Tick have ended, as long as nothing else has: "Leeds, UK" is read together."""
+
+    typed: str = ""
+    names: list[str] = field(default_factory=list)  # that it gave
+    ticked: dict[str, bool] = field(default_factory=dict)  # and whether it put each on the list too
+    left_off: set[str] = field(default_factory=set)  # what a paste gave that is on no map
+
+
+@dataclass
 class Tick(Page):
     """Check boxes. With `named`, the last row is a box, and what is typed there becomes a check box too.
 
@@ -386,7 +396,7 @@ class Tick(Page):
         self.moved = False
         self.knows = False  # they have used Space here, or were told about it
         self.listed = {alike(o.value): o.value for o in self.options}
-        self.row_so_far, self.of_row, self.new_of_row = "", list[str](), list[str]()  # what the last comma ended
+        self.so_far = SoFar()
         self.ends.had = [*self.listed.values()]
         if not self.options and not self.named:
             raise ValueError(f"the page {self.tag} has nothing to tick")
@@ -488,8 +498,13 @@ class Tick(Page):
             typed, self.doubted = self.typed.text.strip(), ""  # twice in one paste is not the same answer given again
             try:
                 self.add(key)
-            except ValueError:
+            except ValueError as e:
                 left_out.append(typed)
+                if isinstance(e, DoubtError) and key == "," and self.as_one:  # "MA" still says where "Smallville" is
+                    self.so_far.left_off |= {alike(name) for name in e.names if name not in self.so_far.names}
+                    self.so_far.typed, self.so_far.names = self.whole_row(typed), list(e.names)
+                else:
+                    self.end_row()
                 self.typed.clear()
 
         def insert(piece: str) -> None:  # as when it is typed, no space starts an answer
@@ -518,43 +533,53 @@ class Tick(Page):
             self.typed.clear()
             self.end_row()
             return
-        whole = f"{self.row_so_far}, {text}" if self.row_so_far else text
+        if alike(text) in self.so_far.left_off:  # typed again, to see why
+            self.end_row()
+        whole = self.whole_row(text)
         try:
-            names = self.named(whole, self.of_row)
+            names = self.named(whole, self.so_far.names)
         except DoubtError as e:
             if text != self.doubted:
                 self.doubted = text
-                raise ValueError(str(e).replace("{key}", "the comma" if key == "," else key.title())) from None
+                why = str(e).replace("{key}", "the comma" if key == "," else key.title())
+                raise DoubtError(why, e.names) from None
             names = e.names
         except ValueError:
-            if not self.row_so_far:
+            if not self.so_far.typed:
                 raise
             self.end_row()  # it says nothing of what is before it, so it is read by itself
             self.add(key)
             return
-        self.leave_out([name for name in self.new_of_row if name not in names])  # "Bangor, Wales" is another Bangor
-        for name in names:
-            if (same := alike(name)) not in self.listed:
+        meant = {alike(name): name for name in names if alike(name) not in self.so_far.left_off}
+        self.take_back([same for same in self.so_far.ticked if same not in meant])  # "Bangor, Wales" is another Bangor
+        for same, name in meant.items():
+            if same not in self.listed:
                 self.listed[same] = name
                 self.options = [*self.options, Option(name, name)]
-                self.new_of_row.append(name)
+                self.so_far.ticked[same] = True
+            elif self.listed[same] not in self.ticked:
+                self.so_far.ticked[same] = False
             self.ticked.add(self.listed[same])
         self.ends.had = [*self.listed.values()]
         self.typed.clear()
-        self.row_so_far, self.of_row = whole, list(names)
+        self.so_far.typed, self.so_far.names = whole, list(names)
         if key != "," or not self.as_one:
             self.end_row()
 
-    def end_row(self) -> None:
-        self.row_so_far, self.of_row, self.new_of_row = "", [], []
+    def whole_row(self, text: str) -> str:
+        return f"{self.so_far.typed}, {text}" if self.so_far.typed else text
 
-    def leave_out(self, names: list[str]) -> None:
-        """Take these off the list, as what followed them says that they were not meant."""
-        for name in names:
-            del self.listed[alike(name)]
-            self.ticked.discard(name)
-            self.new_of_row.remove(name)
-        self.options = [o for o in self.options if o.value not in names]
+    def end_row(self) -> None:
+        """Start afresh: what is typed next says nothing of what is above it."""
+        self.so_far = SoFar()
+
+    def take_back(self, names: list[str]) -> None:
+        """Leave these as they were before the row, as what followed them says that they were not meant."""
+        for same in names:
+            self.ticked.discard(self.listed[same])
+            if self.so_far.ticked.pop(same):
+                del self.listed[same]
+        self.options = [o for o in self.options if alike(o.value) in self.listed]
 
     def kept(self) -> list[str]:
         """The answers so far, with one that is half typed when it is no mistake."""

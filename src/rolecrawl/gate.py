@@ -500,7 +500,7 @@ def remote_reason(j: Job, r: Rules) -> str | None:
     """Why a role doesn't pass as remote from where you live, or None if it does."""
     loc, text = j["loc"], j["text"]
     plainly_remote = says_remote(text, r.remote_here)
-    if not r.location_ok.search(loc) and may_be_remote(loc, plainly_remote, r):
+    if not r.location_ok.search(loc) and may_be_remote(loc, plainly_remote, r, j.get("based", "")):
         return None
     # The advert's own words on who may apply win over its location, for a role that is plainly remote.
     if not ((plainly_remote or REMOTE_PLACE.search(loc)) and open_to_you(text, r)):
@@ -528,7 +528,7 @@ def reads_remote(j: Job, plainly_remote: bool) -> bool:
     return any(said in words for said in REMOTE_ANYWHERE)
 
 
-def may_be_remote(loc: str, plainly_remote: bool, r: Rules) -> bool:
+def may_be_remote(loc: str, plainly_remote: bool, r: Rules, based: str = "") -> bool:
     """Whether a location with no accepted place in it can still be a remote role for you: "Perth, WA" or "Leipzig".
 
     The advert has to say plainly that it is remote, and the place must not be known to be abroad. where_doubt then
@@ -536,7 +536,7 @@ def may_be_remote(loc: str, plainly_remote: bool, r: Rules) -> bool:
     """
     if r.own_places or not (plainly_remote or REMOTE_PLACE.search(loc)):
         return False
-    return in_your_country(loc, r) or unknown_place(loc, r) or (bool(loc.strip()) and not names_a_place(loc))
+    return in_your_country(loc, r, based) or unknown_place(loc, r) or (bool(loc.strip()) and not names_a_place(loc))
 
 
 def in_reach(loc: str, r: Rules, based: str = "") -> bool:
@@ -657,7 +657,7 @@ def fixed_term_contract(named: set[str], accepted: set[str]) -> bool:
 
 def advert_pay(j: Job, r: Rules) -> figures.Reading:
     """What the advert says it pays. A plain "$" is your own dollar when the role is in your own country."""
-    return figures.read(j, r.currency, r.usd, own_dollar=in_your_country(j.get("loc", ""), r))
+    return figures.read(j, r.currency, r.usd, own_dollar=in_your_country(j.get("loc", ""), r, j.get("based", "")))
 
 
 def asked_for(text: str, r: Rules) -> tuple[list[str], int | None]:

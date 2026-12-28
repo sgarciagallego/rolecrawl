@@ -586,8 +586,8 @@ class Known:
         return (self.map.called(town) or typed) if self.map and town and whole else ""
 
     def as_one(self, typed: str) -> str:
-        """An answer with each town that has an "and" in its own name put in quotes, as it is one."""
-        if not self.map or " and " not in typed.casefold():
+        """An answer with each town that has an "and" or an "or" in its own name put in quotes, as it is one."""
+        if not self.map or not re.search(r"\s(?:and|or)\s", typed, re.I):
             return typed
         listed = "|".join(re.escape(name) for name in self.names if " and " in name)
         ones = f"(?:{listed})(?!\\w)|" if listed else ""
