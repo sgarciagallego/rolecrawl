@@ -331,12 +331,48 @@ class OlderRoleFolders(unittest.TestCase):
             self.assertIn("A line of mine.", self.convert()["Research"])
         self.assertEqual([d.name for d in restructure.pending(self.cfg)], [self.folder.name])
         notes = self.convert()
-        self.assertIn("A line of mine.", self.earlier(notes["Company"]))
+        kept = "### The company\n\nA longer profile of Acme.\n\n### Sources\n\nA line of mine."
+        self.assertEqual(self.earlier(notes["Company"]), kept)  # and what the note had already is not added again
         self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
 
     def earlier(self, note: str) -> str:
         """What a note keeps under Earlier research."""
         return roles.in_earlier(roles.sections(note)[1].get(roles.EARLIER, ""))[0]
+
+    def test_each_line_of_research_that_has_no_place_in_the_new_notes_is_under_earlier_research(self) -> None:
+        light = RESEARCH.partition("<!-- deep research -->")[0]
+        table = "## Mine\n\n| Asked | Answer |\n|---|---|\n| Pay | Good |"
+        for what, research, kept in (
+            ("below the sources", f"{light}\nA line of mine.\n", "A line of mine."),
+            ("a section above the deep research", RESEARCH.replace("<!-- deep", f"{table}\n\n<!-- deep"), table),
+            ("above the first point", light.replace("- **What", "A line of mine.\n\n- **What", 1), "A line of mine."),
+            ("above the first part of the deep research", RESEARCH.replace("### The", "Mine.\n\n### The", 1), "Mine."),
+            ("a property", light.replace("tags:", "rating: 4\ntags:", 1), "rating: 4"),
+            ("a note of your own", "# My title\n\nA line of mine.\n", "# My title\n\nA line of mine."),
+            ("one that opens with a line across", "---\nA line of mine.\n", "A line of mine."),
+            (
+                "beside the date",
+                light.replace("rely on.\n", "rely on. Mine.\n", 1),
+                "Researched 2026-12-18 by Claude with web search. Check anything you'll rely on. Mine.",
+            ),
+        ):
+            with self.subTest(what):
+                self.start_again(Research=research)
+                notes = self.convert()
+                profile = "### The company\n\nA longer profile of Acme.\n\n" if "### The company" in research else ""
+                self.assertEqual(self.earlier(notes["Company"]), profile + kept)
+                self.assertEqual(sorted(notes), ["Ad", "Application", "Company", "Index"])
+
+    def test_a_note_with_nothing_researched_in_it_says_that_and_nothing_of_the_older_form_is_kept(self) -> None:
+        form = "---\ntags:\n  - job-research\n---\n\n# Acme: company research\n\n"
+        never = f'{form}Not researched yet. Run `./scout research "Acme"` before you apply.\n'
+        for research, kept in ((never, ""), ("A line of mine.\n", "A line of mine.")):
+            with self.subTest(research):
+                self.start_again(Research=research)
+                company = self.convert()["Company"]
+                self.assertIn(roles.NOT_RESEARCHED, company)
+                self.assertNotIn("Quick research", company)
+                self.assertEqual(self.earlier(company), kept)
 
     def test_research_for_a_note_that_is_there_already_is_kept_under_earlier_research(self) -> None:
         mine = "---\nmine: 1\n---\n\nMy own words.\n\n## Mission\n\nTheirs, as I see it.\n"
@@ -379,14 +415,25 @@ class OlderRoleFolders(unittest.TestCase):
         def stop(_: Path) -> None:
             raise KeyboardInterrupt
 
-        older = {"Research": RESEARCH.replace("**Red flags:** Not found", "**Red flags:** None found.")}
         mine = "## Mission\n\nTheirs, as I see it.\n"
-        for there in ({}, {"Company": mine, "Application": mine}):
-            self.start_again(**older, **there)
-            whole = self.convert()
-            for stopped_at in ("Application", "Ad", "Index"):
-                with self.subTest(stopped_at, there=[*there]):
-                    self.start_again(**older, **there)
-                    with self.as_it_is_written(stopped_at, stop), self.assertRaises(KeyboardInterrupt):
-                        self.convert()
-                    self.assertEqual(self.convert(), whole)
+        for what, research in (
+            ("as it was", RESEARCH.replace("**Red flags:** Not found", "**Red flags:** None found.")),
+            ("a section of yours at the end", f"{RESEARCH}\n## Mine\n\nWords of mine.\n"),
+            ("spaces at the end of a line", RESEARCH.replace("A longer", "Words of mine. \nA longer", 1)),
+            (
+                "spaces in a line for each note",
+                RESEARCH.replace("for every", "for  \nevery").replace("How", "Now? \nHow"),
+            ),
+            ("a quote", RESEARCH.replace("A longer", "> Words of mine.\n>\n> More.\n\nA longer", 1)),
+            ("a line in no part of it", RESEARCH.replace("<!-- deep", "## Mine\n\nWords of mine. \n\n<!-- deep")),
+        ):
+            for there in ({}, {"Company": mine}, {"Application": mine}, {"Company": mine, "Application": mine}):
+                self.start_again(Research=research, **there)
+                whole = self.convert()
+                self.assertEqual("".join(whole.values()).count("Words of mine."), research.count("Words of mine."))
+                for stopped_at in ("Company", "Application", "Ad", "Index"):
+                    with self.subTest(what, stopped_at=stopped_at, there=[*there]):
+                        self.start_again(Research=research, **there)
+                        with self.as_it_is_written(stopped_at, stop), self.assertRaises(KeyboardInterrupt):
+                            self.convert()
+                        self.assertEqual(self.convert(), whole)

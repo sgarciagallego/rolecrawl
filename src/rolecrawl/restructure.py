@@ -12,7 +12,8 @@ For each role folder still in the older layout:
 - Ad.md: the location, pay and employment lines go (they're properties of Index), and the
   source line becomes properties. The advert text is kept word for word.
 - Research.md becomes Company.md (the company) and Application.md (what the letter needs). What it
-  has for one of them that is there already goes in that note, under Earlier research.
+  has for one of them that is there already goes in that note, under Earlier research. So does any
+  line that has no place in either, in Company.md.
 - Application Documents.md goes: Application.md lists the documents.
 
 The whole Roles folder is copied to backups/restructure-roles-<date>/ in your data folder
@@ -59,6 +60,14 @@ OLD_LABELS = {
     "What engineers say": "What employees say",
 }
 STAMP = re.compile(r"(?m)^Researched (\d{4}-\d{2}-\d{2}) by Claude.*\n?")
+# The lines that rolecrawl put around the research in a Research note. Any other is research, or yours.
+RESEARCH_FORM = re.compile(
+    r"""(?m)^(?:---|tags:|[ ]*- job-research|# .*: company research|## (?:Overview|In depth)|Sources:"""
+    rf"""|{DEEP_START}|Not researched yet\. Run `\./(?:scout|rolecrawl) research ".*"` before you apply\."""
+    r"""|Researched [\d-]+ by Claude with web search\. Check anything you'll rely on"""
+    r"""(?:, and confirm the reasons to want the job before they're used)?\.)[ \t]*$"""
+)
+_NO_WORDS = re.compile(r"[\s|:`~=*_+#>-]*")  # a blank line, or one that only gives form, as the rule of a table does
 
 
 def old_layout(folder: Path, skip_cloud: bool = False) -> bool:
@@ -189,8 +198,28 @@ def new_ad(text: str, index: str) -> str:
     return "\n".join([*head, body, ""])
 
 
+def lines_not_in(there: str, text: str) -> str:
+    """The lines of `text` that `there` has not, whatever spaces and quote marks stand around them. "" when it has all.
+
+    A line without words goes with the one above it.
+    """
+
+    def words(line: str) -> str:
+        return " ".join(line.lstrip("> \t").split())
+
+    has, out, new = {words(line) for line in there.splitlines()}, [], False
+    for line in text.splitlines():
+        new = new if _NO_WORDS.fullmatch(line) else words(line) not in has
+        if new:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
 def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]:
-    """An older Research.md as (Company sections, Application sections, depth, date researched)."""
+    """An older Research.md as (Company sections, Application sections, depth, date researched).
+
+    Each line that has no place in a section is in Company's EARLIER, so none is lost when Research goes.
+    """
     body = text.partition("\n---\n")[2] if text.startswith("---\n") else text
     stamp = STAMP.search(body)
     body = STAMP.sub("", body).replace(
@@ -202,10 +231,11 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
     company: dict[str, str] = {}
     overview = roles.sections(light_md)[1].get("Overview", "")
     points, _, listed = overview.partition("Sources:")
-    earlier = []
+    earlier, placed = [], []
     # Each point runs from its bold label to the next one, so a point that is itself a list stays whole.
     for m in re.finditer(r"(?ms)^- \*\*(.+?):\*\* (.*?)(?=^- \*\*.+?:\*\* |\Z)", points):
         heading, found = OLD_LABELS.get(m.group(1), m.group(1)), m.group(2).strip()
+        placed.append(m.group())
         if heading not in roles.COMPANY_SECTIONS:
             earlier.append(f"### {m.group(1)}\n\n{found}")
         elif found != roles.NOT_FOUND:
@@ -215,6 +245,7 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
     parts = re.split(r"(?m)^### +(.+?) *$", deep_md.replace("## In depth", ""))
     for heading, raw in zip(parts[1::2], parts[2::2], strict=True):
         part = raw.strip()
+        placed.append(f"### {heading}\n{raw}")
         if heading == "Sources":
             sources += [line for line in part.splitlines() if line.strip()]
         elif heading in DEEP_TO_APPLICATION:
@@ -224,24 +255,26 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
             earlier.append(f"### {heading}\n\n{part}")
     if sources:
         company["Sources"] = "\n".join(dict.fromkeys(sources))
+    depth = "deep" if deep_md.strip() else ("light" if company or earlier else "")
+    if rest := lines_not_in("\n".join([*placed, *sources]), RESEARCH_FORM.sub("", text)):
+        earlier.append(rest)
     if earlier:
         company[roles.EARLIER] = "\n\n".join(earlier)
-    depth = "deep" if deep_md.strip() else ("light" if company else "")
     return company, application, depth, stamp.group(1) if stamp else ""
 
 
 def with_older(note: str, found: dict[str, str]) -> str:
-    """A note that was there already, with what the older Research has for it under EARLIER, but for what it has itself.
+    """A note that was there already, with the lines that the older Research has for it, and it has not, under EARLIER.
 
-    It has all of that itself when init was stopped partway, and the note is one that it had written.
+    It has all of them when init was stopped partway, and the note is one that it had written.
     """
-    top, body = roles.sections(note)
-    earlier, parts = body.get(roles.EARLIER, ""), []
+    parts = []
     for heading, text in found.items():
-        part = text if heading == roles.EARLIER else f"### {heading}\n\n{text}"
-        if not (roles.nothing(text) or text in body.get(heading, "") or part in roles.in_earlier(earlier)[0]):
-            parts.append(part)
-    return roles.with_sections(top, body | {roles.EARLIER: roles.with_earlier(earlier, parts)}) if parts else note
+        if not roles.nothing(new := lines_not_in(note, text)):
+            parts.append(new if heading == roles.EARLIER else f"### {heading}\n\n{new}")
+    top, body = roles.sections(note)
+    earlier = roles.with_earlier(body.get(roles.EARLIER, ""), parts)
+    return roles.with_sections(top, body | {roles.EARLIER: earlier}) if parts else note
 
 
 def convert(folder: Path, cfg: Config) -> None:
