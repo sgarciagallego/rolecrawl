@@ -211,7 +211,7 @@ SETTINGS: dict[str, Setting] = {
     ),
     # Files and folders
     "vault": S("path", REQUIRED, "your Obsidian vault, or any folder for the notes"),
-    "tracker_folder": S("text", "Job search", "the tracker's folder inside the vault: Roles/ and Runs/ go in it"),
+    "tracker_folder": S("text", "Rolecrawl", "the tracker's folder inside the vault: Roles/ and Runs/ go in it"),
     "evidence_file": S("path", REQUIRED, "Evidence.md: what the AI checks your skills against"),
     "master_cv": S("path", "", "your full master CV as an HTML file, which tailored CVs start from; drafting needs it"),
     "secrets_file": S(
@@ -1130,21 +1130,41 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
     c = resolve(with_defaults(keep_old_tracker(raw)))
     # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
     c["employment_unset"] = "employment_types" not in raw
+    c["tracker_unset"] = "tracker_folder" not in raw  # so the watcher looks for the board again (Watcher.find_board)
     # Which of LOOK the file has: with none, a master CV with styles of its own prints as it always did.
     c["look_set"] = tuple(k for k in LOOK if k in raw)
     return c
 
 
-# The tracker folder's default before version 5, from the project's old name.
-OLD_TRACKER_FOLDER = "Job Scout"
+# The tracker folder's earlier defaults: the project's old name before version 5, and then this until decision 0092.
+EARLIER_TRACKER_FOLDERS = ("Job Scout", "Job search")
+
+
+def is_there(folder: Path) -> bool:
+    """Whether this folder is there. Before Python 3.14, a drive that stopped answering raises instead of saying no."""
+    try:
+        return folder.is_dir()
+    except OSError:
+        return False
 
 
 def keep_old_tracker(raw: dict[str, Any]) -> dict[str, Any]:
-    """Keep the tracker where it is for a config that relied on the old default and already has a tracker there."""
+    """Keep the tracker where it is for a config that relied on an earlier default and already has a tracker there."""
     vault = raw.get("vault")
-    if "tracker_folder" not in raw and vault and (Path(str(vault)).expanduser() / OLD_TRACKER_FOLDER).is_dir():
-        return raw | {"tracker_folder": OLD_TRACKER_FOLDER}
-    return raw
+    if "tracker_folder" in raw or not vault:
+        return raw
+    at = Path(str(vault)).expanduser()
+    if is_there(at / SETTINGS["tracker_folder"].default / "Roles"):  # renamed since, and a sync can leave the old one
+        return raw
+    earlier = next((name for name in EARLIER_TRACKER_FOLDERS if is_there(at / name)), None)
+    return raw | {"tracker_folder": earlier} if earlier else raw
+
+
+def new_tracker_folder(vault: str) -> str:
+    """The tracker's folder for a first setup in this vault: one that has roles already, so that nobody gets a second."""
+    default: str = SETTINGS["tracker_folder"].default
+    names = (default, *reversed(EARLIER_TRACKER_FOLDERS))
+    return next((name for name in names if is_there(Path(vault).expanduser() / name / "Roles")), default)
 
 
 # ---------- writing config.toml and its schema ----------

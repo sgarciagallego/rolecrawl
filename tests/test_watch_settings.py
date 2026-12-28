@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import re
+import shutil
 import tempfile
 import threading
 from collections.abc import Callable
@@ -27,6 +28,7 @@ from rolecrawl import (
     pay,
     places,
     roles,
+    settings,
     settings_file,
     status,
     towns,
@@ -374,6 +376,30 @@ class SettingsThatChange(Board):
                 with contextlib.suppress(roles.VaultAwayError):
                     self.watcher.look()
         self.assertEqual(self.watcher.cfg["vault"], other)
+
+    def test_a_board_under_an_earlier_name_is_found_once_the_vault_is_back(self) -> None:
+        """A watcher that started without the vault could not see which folder it has (decision 0092)."""
+        vault = Path(self.enterContext(tempfile.TemporaryDirectory())) / "Notes"
+        unset = {"vault": str(vault), "tracker_unset": True, "tracker_folder": "Rolecrawl"}
+        for known in (True, False):
+            with self.subTest(known=known), mock.patch("rolecrawl.cards.any_known", return_value=known):
+                self.watcher.cfg = self.cfg | unset | settings.board_in({"vault": str(vault)})
+                with self.assertRaises(roles.VaultAwayError):
+                    self.watcher.look()
+                (vault / "Job search" / "Roles").mkdir(parents=True)
+                self.watcher.look()
+                self.assertEqual(self.watcher.cfg["tracker_folder"], "Job search")
+                self.assertEqual(self.watcher.cfg["roles_dir"], vault / "Job search" / "Roles")
+                self.assertFalse((vault / "Rolecrawl").exists())
+                shutil.rmtree(vault)
+
+    def test_a_folder_that_config_toml_names_is_never_changed_for_another(self) -> None:
+        vault = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (vault / "Job search" / "Roles").mkdir(parents=True)
+        named = {"vault": str(vault), "tracker_unset": False, "tracker_folder": "Rolecrawl"}
+        self.watcher.cfg = self.cfg | named | settings.tracker_folders(str(vault), "Rolecrawl")
+        self.watcher.find_board()
+        self.assertEqual(self.watcher.cfg["roles_dir"], vault / "Rolecrawl" / "Roles")
 
     def test_a_config_that_goes_away_keeps_the_settings_from_before(self) -> None:
         self.file.unlink()

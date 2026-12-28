@@ -706,6 +706,9 @@ def take_folder(s: Setup, answer: str) -> str:
         raise ValueError(f"{there} is a file. Give a folder.")
     if not os.access(there, os.W_OK | os.X_OK):
         raise ValueError(f"Nothing can be saved in {there}. Give a folder that is not locked.")
+    board = at / tracker_folder(s.have | {"vault": path})
+    if files.own_folder(board):
+        raise ValueError(f"Your notes would go in {ui.short(board)}, in rolecrawl's own folder. Give another folder.")
     return path
 
 
@@ -733,7 +736,15 @@ def ask_notes(s: Setup) -> None:
 
 
 def notes_line(s: Setup) -> str:
-    return ui.short(Path(s.have["vault"]).expanduser() / (s.have.get("tracker_folder") or "Job search"))
+    if s.before:  # as every command finds it
+        return ui.short(settings.board_in(s.have)["tracker_dir"])
+    return ui.short(Path(s.have["vault"]).expanduser() / tracker_folder(s.have))
+
+
+def tracker_folder(have: dict[str, Any]) -> str:
+    """The folder in the vault for the board and all else. Nobody is asked for its name (decision 0092)."""
+    named: str | None = have.get("tracker_folder")
+    return settings.new_tracker_folder(str(have.get("vault") or new_folder())) if named is None else named
 
 
 def vaults() -> list[Path]:
@@ -992,12 +1003,13 @@ def new(have: dict[str, Any]) -> dict[str, Any]:
     """A first config.toml with these answers, and the default of everything else in it."""
     # In the vault, where you find them and can correct them in Obsidian. A setup that exists keeps them where they are.
     # An AI is tried before the folder is known.
-    files_go = f"{str(have.get('vault') or new_folder()).rstrip('/')}/{have.get('tracker_folder') or 'Job search'}"
+    tracker = tracker_folder(have)
+    files_go = f"{str(have.get('vault') or new_folder()).rstrip('/')}/{tracker}".rstrip("/")
     return {
         **unasked(have),
         **files.read_toml(files.SHIPPED / "config.example.toml"),
         **{"home": "", "currency": "", "salary_floor": 0, "strengths": [], "ai_provider": "claude-code"},
-        **{"tracker_folder": "Job search", "run_days": "daily", "run_times": ["07:00"], "keep_sent_days": SENT_DAYS},
+        **{"tracker_folder": tracker, "run_days": "daily", "run_times": ["07:00"], "keep_sent_days": SENT_DAYS},
         **{"evidence_file": f"{files_go}/Evidence.md", "master_cv": f"{files_go}/Master CV.html"},
         **followed({}, have),
     }

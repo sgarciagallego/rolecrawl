@@ -23,7 +23,7 @@ To check it at any time, run `rolecrawl status`. Beside "Watcher", it says wheth
 
 ## Go through new matches
 
-1. In Obsidian, open `Tracker`, in the folder `Job search`. New matches are under **Shortlisted**, which can be off to the right.
+1. In Obsidian, open `Tracker`, in the folder `Rolecrawl`. New matches are under **Shortlisted**, which can be off to the right.
 2. Read a card. [**Skills**](how-it-works.md#what-the-ratings-mean) says how well you can do the job, and **Values** how well the company suits [what you value](applications.md#sound-like-you).
 3. Click its title. The note says why the job fits, where you fall short and what to check.
 4. If you want the job, type why in `motivation`, near the top of the note. One rough sentence is enough.

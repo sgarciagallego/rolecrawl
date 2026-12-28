@@ -120,8 +120,19 @@ class FirstSetup(OnPages):
         self.assertEqual(
             (now["applicant_name"], now["country"], now["job_titles"]), ("Marta Ruiz", "Ireland", ["Staff Nurse"])
         )
-        self.assertEqual((now["evidence_file"], now["ai_provider"]), ("~/Notes/Job search/Evidence.md", "claude-code"))
+        self.assertEqual((now["evidence_file"], now["ai_provider"]), ("~/Notes/Rolecrawl/Evidence.md", "claude-code"))
         self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
+
+    def test_a_vault_that_has_a_board_already_gets_no_second_one(self) -> None:
+        notes = self.root / "home" / "Notes"
+        for there, folder in (("Job search", "Rolecrawl"), ("Job search/Roles", "Job search")):
+            with self.subTest(there):
+                (notes / there).mkdir(parents=True)
+                self.type("CV\n", "\n" * 6)
+                now = self.set()
+                self.assertEqual((self.ended, now["tracker_folder"]), ("", folder))
+                self.assertEqual(now["evidence_file"], f"~/Notes/{folder}/Evidence.md")
+                self.assertEqual(now["master_cv"], f"~/Notes/{folder}/Master CV.html")
 
     def test_the_last_page_says_that_enter_searches(self) -> None:
         self.assertIn("Step 7 of 7 • Enter Search for jobs", self.page("CV\n", "\n" * 5))
@@ -937,6 +948,16 @@ class Hostile(OnPages):
         ):
             with self.subTest(typed.name):
                 self.assertIn(said, self.page(*start, "↓", f"{typed}\n").replace("\n", " "))
+
+    def test_a_vault_that_would_put_the_notes_in_rolecrawls_own_folder_is_refused(self) -> None:
+        clone = self.root / "code" / "Rolecrawl"
+        clone.mkdir(parents=True)
+        (clone / "rolecrawl").touch()
+        with mock.patch.object(files, "ROOT", clone):
+            for typed in (clone.parent, clone, clone / "Notes"):
+                with self.subTest(typed):
+                    page = self.page("CV\n", "\n" * 5, "↓", f"{typed}\n").replace("\n", " ")
+                    self.assertIn("own folder. Give another folder.", " ".join(page.split()))
 
     def test_a_window_too_low_for_a_page_still_takes_every_answer(self) -> None:
         for size in ((80, 12), (40, 10), (30, 8)):

@@ -387,6 +387,7 @@ class Watcher:
         board with no card, or each card would fail by itself.
         """
         self.new_settings()  # first, as they may name another vault than one that cannot be listed
+        self.find_board()
         self.queued = False
         finish_writes()  # a note this watcher or another program left cut short is whole before it is read
         try:
@@ -544,7 +545,18 @@ class Watcher:
             for module, made in tables:
                 vars(module).update(made)
             towns.forget()  # what it worked out from places.toml
+            log.info("Your settings changed, and are in use from now on.")
             self.use(cfg)
+
+    def find_board(self) -> None:
+        """Use the board under an earlier name of its folder, once it is there and config.toml does not name one.
+
+        The settings may have been read while the vault was away, when that folder could not be seen (decision 0092).
+        """
+        if self.cfg.get("tracker_unset") and self.cfg["tracker_folder"] == settings.SETTINGS["tracker_folder"].default:
+            kept = settings.keep_old_tracker({"vault": self.cfg["vault"]})
+            if "tracker_folder" in kept:
+                self.use(self.cfg | kept | settings.board_in(kept))
 
     def keys_now(self) -> dict[str, str]:
         """Take the keys that the key file has now, and return them. Nothing that it holds is logged."""
@@ -559,7 +571,6 @@ class Watcher:
         keep_settings(cfg)
         for module in (wanted_jobs, check_docs, verify_claims):
             module.forget_settings()
-        log.info("Your settings changed, and are in use from now on.")
         if cfg.get("draft_workers") != before.get("draft_workers"):
             self.pool.shutdown(wait=False)  # it has no work
             self.pool = draft_pool(cfg)

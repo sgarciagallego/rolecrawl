@@ -201,7 +201,7 @@ Two others are worth a look when they last for days:
 ### The board is empty
 
 - **No run has added a job yet:** find out [why it added none](#a-run-added-no-roles-or-not-the-one-you-expected), or start one with `rolecrawl run`.
-- **You see a list of files:** open `Tracker.base`, in the folder `Job search`, and choose its **Pipeline** view. It needs Obsidian 1.14 or later.
+- **You see a list of files:** open `Tracker.base`, in the folder `Rolecrawl`, and choose its **Pipeline** view. It needs Obsidian 1.14 or later.
 - **You renamed the tracker's folder, or one above it:** see [Rename or move the tracker folder](operations.md#rename-or-move-the-tracker-folder).
 - **Obsidian has another folder open:** open the vault that `vault` names in `config.toml`.
 - **The cards are there without colours:** turn the `job-tracker` CSS snippet off and on, in Obsidian's Appearance settings.

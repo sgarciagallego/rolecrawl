@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -622,25 +621,6 @@ class Paths(Refusals):
         self.assertIn("is a file", self.refused(answers.folder, str(self.root / "a")))
         self.assertEqual(answers.folder("~/Not there yet"), "~/Not there yet")
 
-    def test_the_trackers_folder_is_one_inside_the_vault(self) -> None:
-        for typed, inside in (
-            ("Job search", "Job search"),
-            ("Work/Jobs/", "Work/Jobs"),
-            ("~/Notes/Work/Jobs", "Work/Jobs"),  # a full path to a folder that is inside it
-        ):
-            with self.subTest(typed):
-                self.assertEqual(answers.inside(typed, "~/Notes"), inside)
-        for typed in ("~/Documents/Jobs", "/Jobs", "../Jobs", "~/Notes", "none"):
-            with self.subTest(typed):
-                self.assertIn("such as Job search", self.refused(lambda a: answers.inside(a, "~/Notes"), typed))
-
-    def test_a_backslash_in_the_trackers_folder_is_the_shells_or_on_windows_a_folder_inside_another(self) -> None:
-        with mock.patch.object(sys, "platform", "linux"):
-            self.assertEqual(answers.inside(r"Job\ search", "~/Notes"), "Job search")
-            self.assertIn("such as Job search", self.refused(lambda a: answers.inside(a, "~/Notes"), r"Work\Jobs"))
-        with mock.patch.object(sys, "platform", "win32"):
-            self.assertEqual(answers.inside(r"Work\Jobs", "~/Notes"), "Work/Jobs")
-
     @posix_only("Windows makes a path of any name")
     def test_the_home_folder_of_nobody_here_is_refused_with_the_path_probably_meant(self) -> None:
         for read in (
@@ -648,7 +628,6 @@ class Paths(Refusals):
             answers.evidence,
             answers.master_cv,
             answers.existing_files,
-            lambda a: answers.inside(a, "~/Notes"),
         ):
             self.refused(read, "~nobody-called-this/cv.html")
         said = self.refused(answers.folder, "~nobody-called-this/Jobs")

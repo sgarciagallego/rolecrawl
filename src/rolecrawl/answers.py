@@ -823,22 +823,6 @@ def folder(answer: str) -> str:
     return text
 
 
-def inside(answer: str, vault: str) -> str:
-    """The tracker's folder, as a path inside `vault`. A full path is taken when it leads there."""
-    text = answer.strip().strip("'\"")
-    text = text.replace("\\", "/") if sys.platform == "win32" else text.replace("\\ ", " ")
-    if settings.absolute_text(text):
-        with contextlib.suppress(ValueError):
-            text = on_disk(text).relative_to(on_disk(vault)).as_posix()
-    text = text.removeprefix("./").rstrip("/")
-    wrong = text.casefold() in (*NOTHING, *ui.YES, ".") or text[0] in "/~" or ".." in text.split("/")
-    if wrong or re.search(r"[:\\]", text):
-        raise ValueError(
-            f"{answer!r} is not a folder inside {ui.short(on_disk(vault))}. Type its name, such as Job search."
-        )
-    return text
-
-
 def evidence(answer: str) -> str:
     """The path of Evidence.md, from the folder it goes in or from the path of a Markdown file itself."""
     text = path(answer)

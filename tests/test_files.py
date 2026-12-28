@@ -233,6 +233,21 @@ print(json.dumps(out))
 """
 
 
+class OwnFolder(unittest.TestCase):
+    """files.own_folder, which keeps your files out of rolecrawl's own."""
+
+    def test_a_clone_is_known_by_every_name_the_system_takes_for_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "rolecrawl"
+            clone.mkdir()
+            (clone / "rolecrawl").touch()
+            ignores_case = (Path(tmp) / "Rolecrawl").exists()  # as macOS and Windows usually do
+            with mock.patch.object(files, "ROOT", clone):
+                self.assertTrue(files.own_folder(clone / "Notes" / "Roles"))
+                self.assertFalse(files.own_folder(Path(tmp) / "Notes"))
+                self.assertEqual(files.own_folder(Path(tmp) / "Rolecrawl" / "Roles"), ignores_case)
+
+
 class StandardFolders(unittest.TestCase):
     """files.app_dir: the XDG layout on Linux and macOS, Windows' known folders there (decision 0012)."""
 

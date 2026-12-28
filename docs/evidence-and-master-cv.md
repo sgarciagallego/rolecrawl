@@ -9,7 +9,7 @@ Fill in two files once, and every rating, CV and letter is made from them. Your 
 
 ## Before you begin
 
-`rolecrawl init` makes both files, in `Job search` in your vault, beside the board. A setup from before version 5.20.0 has them in `Career` in your home folder.
+`rolecrawl init` makes both files, in `Rolecrawl` in your vault, beside the board. A setup from before version 5.20.0 has them in `Career` in your home folder.
 
 | File | What it is | When to fill it in |
 |---|---|---|

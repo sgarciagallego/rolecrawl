@@ -54,7 +54,7 @@ For research, move the card into **To add** once more. [How the watcher tells](d
 
 ## The bin
 
-Your files wait in a folder called `.bin`, and are deleted for good after 30 days. It is in the tracker's folder, `Notes/Job search/` by default, or in `documents_dir` when you set that. These go there:
+Your files wait in a folder called `.bin`, and are deleted for good after 30 days. It is in the tracker's folder, `Notes/Rolecrawl/` by default, or in `documents_dir` when you set that. These go there:
 
 - **An earlier draft,** once the AI has written both new documents. If the new draft stops before that, it stays.
 - **What a card you moved back had made for it,** and the draft of a role you turned down.

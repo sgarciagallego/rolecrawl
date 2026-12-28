@@ -463,6 +463,9 @@ class NobodyToAsk(unittest.TestCase):
         self.assertEqual(settings.problems(got), [])
         self.assertEqual((got["applicant_name"], got["country"]), ("Alex Example", "United Kingdom"))
         self.assertEqual(got["strengths"], got["job_titles"])
+        self.assertEqual(got["tracker_folder"], "Rolecrawl")
+        self.assertEqual(got["evidence_file"], f"{got['vault']}/Rolecrawl/Evidence.md")
+        self.assertEqual(got["master_cv"], f"{got['vault']}/Rolecrawl/Master CV.html")
 
     @posix_only("Windows has no such list of accounts")
     def test_only_a_persons_full_name_on_the_account_is_offered(self) -> None:

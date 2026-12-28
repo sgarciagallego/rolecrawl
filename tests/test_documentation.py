@@ -493,8 +493,8 @@ PLACE = re.compile(r"\[Guides\]\(README\.md\) › \[([^\]]+)\]\(README\.md#([a-z
 # about the folders beside compose.yaml, which it names itself.
 PLACES = {
     "config.toml": ("~/.config/rolecrawl/", "%APPDATA%\\rolecrawl\\"),
-    "Evidence.md": ("`Job search`",),
-    "Master CV.html": ("`Job search`",),
+    "Evidence.md": ("`Rolecrawl`",),
+    "Master CV.html": ("`Rolecrawl`",),
 }
 
 
@@ -592,7 +592,7 @@ class Guides(unittest.TestCase):
             ("Open `config.toml`, in `~/.config/rolecrawl/`.", ["%APPDATA%"]),
             (f"Open `config.toml`, in {both}.", []),
             (f"Settings are in {both}.\n\n## Next\n\nOpen `config.toml`.", []),
-            ("Open `Evidence.md`.", ["`Job search`"]),
+            ("Open `Evidence.md`.", ["`Rolecrawl`"]),
         ):
             with self.subTest(words):
                 problems = unplaced_files(self.PAGE.replace("Words.", words))

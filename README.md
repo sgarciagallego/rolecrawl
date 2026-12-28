@@ -131,9 +131,9 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 
    Your last answer starts a search. That takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
 
-5. **Open the board.** Install [Obsidian](https://obsidian.md), choose **Open folder as vault**, and pick `Notes` in your home folder, or the folder you chose. Then open `Tracker` in `Job search`, and scroll right to **Shortlisted**. For colour, turn on `job-tracker` in Settings, Appearance, CSS snippets.
+5. **Open the board.** Install [Obsidian](https://obsidian.md), choose **Open folder as vault**, and pick `Notes` in your home folder, or the folder you chose. Then open `Tracker` in `Rolecrawl`, and scroll right to **Shortlisted**. For colour, turn on `job-tracker` in Settings, Appearance, CSS snippets.
 
-6. **Correct your evidence.** `Evidence.md`, also in `Job search`, has the words of your CV. The AI rates every advert against it, so [add what your CV leaves out](docs/evidence-and-master-cv.md).
+6. **Correct your evidence.** `Evidence.md`, also in `Rolecrawl`, has the words of your CV. The AI rates every advert against it, so [add what your CV leaves out](docs/evidence-and-master-cv.md).
 
 `rolecrawl status` says what needs you, and `rolecrawl doctor` what does not work. [Fixing problems](docs/troubleshooting.md) has more.
 

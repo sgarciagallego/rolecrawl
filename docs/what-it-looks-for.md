@@ -172,7 +172,7 @@ A job board whose slug is wrong is under Sources in the run note, as giving no a
 | No work of a kind you object to, such as gambling | Set `never = ["gambling", "defence"]`. The AI then leaves it out, whatever the title |
 | Only the jobs that fit your skills best | Set `tracker_min_fit = "High"`. Medium fits then stay off the board |
 | Ratings that go by what you do best | Run `rolecrawl init --only skills`, and name your strengths |
-| What you have never done to count against a job | List it under "Known gaps" in [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Job search` |
+| What you have never done to count against a job | List it under "Known gaps" in [`Evidence.md`](evidence-and-master-cv.md#your-evidence), in `Rolecrawl` |
 | A rule of your own for the ratings | Write it in [your own copy of `review.md`](customising.md#change-a-prompt) |
 
 [Looking back](look-back.md#calibration) compares the ratings with what you decided, so you can see which of these you need.
