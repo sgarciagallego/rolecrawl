@@ -21,6 +21,7 @@ def restore(cfg: Config, name: str) -> Path:
         raise _taken(target)
     index = folder / f"{roles.INDEX}.md"
     text = files.note_text(index)
+    vault_files.stop_if_cut(index, vault_files.held(index))  # it has no status to go by then
     was = yaml_text.frontmatter(text, "status")
     try:  # out of Archive, nothing else says that you may have applied for it
         binned.mark_restored(cfg, folder)
@@ -49,7 +50,8 @@ def _taken(target: Path) -> SystemExit:
 
 
 def _has_moved(folder: Path, target: Path) -> bool:
-    return files.is_there(target) and not files.is_there(folder)
+    # In this order, as Windows can say "not found" for a drive that has gone: the target is not found either then
+    return files.is_gone(folder) and files.is_there(target)
 
 
 def _move_back(folder: Path, target: Path) -> None:
@@ -90,10 +92,14 @@ def _put_back(index: Path, before: str, target: Path) -> None:
             vault_files.stop_if_cut(index, vault_files.held(index))
     except (OSError, SystemExit, KeyboardInterrupt) as e:
         why = f" ({e.strerror})" if isinstance(e, OSError) and e.strerror else ""
-        ui.warn(
-            f"The status that {index.parent.name} had in Archive could not be put back{why}. "
-            f'Set it to "{yaml_text.read(before, "status") or was}" yourself, in {ui.short(index)}.'
-        )
+        by_hand = f'to "{yaml_text.read(before, "status") or was}" yourself, in {ui.short(index)}.'
+        todo = f"Set it {by_hand}"
+        if vault_files.is_unfinished(index):  # finish_writes leaves a note alone that you changed since
+            todo = (
+                f"Its note was cut short, so run {files.program()} restore again before you edit it. That makes the "
+                f"note whole first. If the role is still in Archive after that, set its status {by_hand}"
+            )
+        ui.warn(f"The status that {index.parent.name} had in Archive could not be put back{why}. {todo}")
 
 
 def main() -> None:

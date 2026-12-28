@@ -6,6 +6,7 @@ import contextlib
 import errno
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -124,18 +125,21 @@ class AStopAtTheMove(unittest.TestCase):
 
     def command(self, move: Any) -> tuple[object, str]:
         """The exit code of the command, and what it says, with `move` in the place of roles.move."""
-        err, settings = io.StringIO(), self.root / "config.toml"
-        files.write_text(settings, f"vault = {files.toml_value(str(self.root))}\n")
+        err, settings, code = io.StringIO(), self.root / "config.toml", None
+        vault, tracker = files.toml_value(str(self.root.parent)), files.toml_value(self.root.name)
+        files.write_text(settings, f"vault = {vault}\ntracker_folder = {tracker}\n")
         with (
             mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(settings)}),
             mock.patch.object(restore, "config", return_value=self.cfg),
             mock.patch.object(roles, "move", side_effect=move),
             mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
             contextlib.redirect_stderr(err),
-            self.assertRaises(SystemExit) as stop,
         ):
-            cli.main(["restore", "acme"])
-        return stop.exception.code, " ".join(err.getvalue().split())
+            try:
+                cli.main(["restore", "acme"])
+            except SystemExit as e:
+                code = e.code
+        return code, " ".join(err.getvalue().split())
 
     def refused(self, code: int) -> OSError:
         """The error of a rename, which names the folder in Archive whichever of the two folders is at fault."""
@@ -236,11 +240,57 @@ class AStopAtTheMove(unittest.TestCase):
                 with self.subTest(before, stop=type(stop).__name__):
                     with self.assertLogs("rolecrawl", "ERROR"):
                         said = self.first_write_cut(written[: written.index(before)], stop, return_value=False)
-                    self.assertIn('Set it to "Rejected" yourself', said)
-                    self.assertIn(ui.short(self.index), said)
+                    self.assert_says_how_to_finish(said)
                     [copy] = (state / vault_files.WRITING).iterdir()
                     unfinished_notes._finish(copy, self.root)
                     self.assertEqual(self.index.read_text(encoding="utf-8"), written)
+
+    def assert_says_how_to_finish(self, said: str) -> None:
+        """What you type in a note that is cut short keeps rolecrawl from making it whole, so that comes first."""
+        self.assertIn(f"cut short, so run {files.program()} restore again before you edit it", said)
+        self.assertIn('set its status to "Rejected" yourself', said)
+        self.assertIn(ui.short(self.index), said)
+
+    def test_a_status_whose_write_back_was_cut_off_says_to_finish_the_note_first(self) -> None:
+        own_state_folder(self)
+        write, full = files.write_text, OSError(errno.ENOSPC, "No space left on device")
+
+        def cut(path: Path, text: str, **flush: Any) -> None:
+            if path != self.index or "Shortlisted" in text:
+                return write(path, text, **flush)
+            path.write_bytes(text[:20].encode())
+            raise full
+
+        with (
+            mock.patch.object(files, "write_text", side_effect=cut),
+            mock.patch.object(files, "put_back", return_value=False),
+            self.assertLogs("rolecrawl", "ERROR"),
+        ):
+            _, said = self.stop(self.refused(errno.EACCES))
+        self.assertIn("could not be put back (No space left on device)", said)
+        self.assert_says_how_to_finish(said)
+
+    def test_the_command_that_a_cut_note_is_to_be_finished_with_makes_it_whole_and_restores_the_role(self) -> None:
+        own_state_folder(self)
+        with self.assertLogs("rolecrawl", "ERROR"):
+            self.first_write_cut("---\ncomp", KeyboardInterrupt(), return_value=False)
+        exit_code, said = self.command(roles.move)
+        self.assertIsNone(exit_code, said)
+        self.assertIn("Restored Acme", said)
+        self.assertEqual(self.on_board.read_text(encoding="utf-8"), self.NOTE.replace("Rejected", "Shortlisted"))
+
+    def test_an_index_that_is_cut_short_already_stops_a_restore_before_anything_changes(self) -> None:
+        state = own_state_folder(self)
+        for leaves in ("", "---\ncomp", self.NOTE[: self.NOTE.index("applied")]):
+            with self.subTest(leaves):
+                shutil.rmtree(state / vault_files.WRITING, ignore_errors=True)
+                with self.assertLogs("rolecrawl", "ERROR"):
+                    self.first_write_cut(leaves, KeyboardInterrupt(), return_value=False)
+                before = vault_hashes(self.root) | vault_hashes(state)
+                raised, said = self.stop(None, OSError)
+                self.assertIn("has to be finished first", str(raised))
+                self.assertEqual(said, "")
+                self.assertEqual(vault_hashes(self.root) | vault_hashes(state), before)
 
     def test_a_first_write_that_failed_and_was_undone_leaves_nothing_to_say(self) -> None:
         for stop in (OSError(errno.ENOSPC, "No space left on device"), KeyboardInterrupt()):
@@ -295,6 +345,20 @@ class AStopAtTheMove(unittest.TestCase):
                 self.assertTrue(said.endswith(f"Then run {files.program()} restore again."), said)
                 self.assertIn(f'could not be put back ({os.strerror(code)}). Set it to "Rejected" yourself', said)
                 self.assertNotIn("a bug", said)
+
+    def test_a_drive_that_drops_out_between_two_looks_at_the_folders_is_never_a_restore_that_worked(self) -> None:
+        for code in (errno.ESTALE, errno.ENOENT):  # the second is what Windows can say for a drive that has gone
+            for looks in range(6):
+                with self.subTest(errno.errorcode[code], looks=looks), drive_that_goes(self.root, code) as go:
+                    files.write_text(self.index, self.NOTE)
+
+                    def made_by_a_sync_tool(_: Path, target: Path, looks: int = looks, go: Any = go) -> None:
+                        target.mkdir()
+                        go(looks)
+                        raise self.refused(errno.ESTALE)
+
+                    self.stop(made_by_a_sync_tool)
+                self.on_board.parent.rmdir()
 
     def test_a_status_you_changed_in_the_archived_note_meanwhile_is_never_written_over(self) -> None:
         yours = self.NOTE.replace("Rejected", "Interviewing")

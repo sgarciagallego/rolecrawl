@@ -121,6 +121,11 @@ def stop_if_cut(note: Path, now: bytes | None) -> None:
         raise OSError(errno.EBUSY, "an earlier write of this note was cut off, and has to be finished first", str(note))
 
 
+def is_unfinished(note: Path) -> bool:
+    """Whether a write that failed may have left a note cut short: its text stays saved then, for the next command."""
+    return files.is_there(_saved_text(note))
+
+
 def write_together(notes: Sequence[tuple[Path, str, bytes | None]]) -> None:
     """Write several notes of a role so that all of them have their new text or none does, whatever stops it.
 
