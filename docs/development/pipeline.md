@@ -291,7 +291,7 @@ The note stores the range as numbers (`pay_min`, `pay_max`), says where it came 
 
 Each new eligible role at or above `tracker_min_fit` is researched first. The research looks for where the employer hires, on its own careers page and on the same role elsewhere. That is often where "US only" is written. A role it finds closed to your country is left out, and listed in the run note with the finding.
 
-Every other role gets its own folder in `Roles/` (see [Role folders](board-and-watcher.md#role-folders)), with status Shortlisted. Folders that already exist are never overwritten. If the vault has gone since the run began, no folder is made in its place, and the next run reviews those roles again. If it goes after the last role, the run stops without its note. Then:
+Every other role gets its own folder in `Roles/` (see [Role folders](board-and-watcher.md#role-folders)), with status Shortlisted. A folder that has an `Index` is left as it is. One without keeps every note it has, and gets only those it lacks. If the vault has gone since the run began, no folder is made in its place, and the next run reviews those roles again. If it goes after the last role, the run stops without its note. Then:
 
 - Each role's **Application** note gets the documents saved for it since.
 - The **run note** is written, and a **desktop notification** is sent on Linux and macOS. A run that added roles, and that nobody watched, tells `notify_url` how many.

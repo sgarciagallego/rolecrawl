@@ -6,6 +6,7 @@ import contextlib
 import csv
 import errno
 import io
+import logging
 import os
 import re
 import shutil
@@ -310,18 +311,73 @@ class TheDayYouApplied(Board):
         self.assertEqual(self.ready(), index)
         self.assertEqual(self.back_to_applied(index), "2026-12-13")
 
+    def test_a_new_role_with_the_name_of_an_archived_one_is_dated_too_when_its_first_write_was_cut_off(self) -> None:
+        real = vault_files.write_note
+        for stopped_at in (roles.AD, roles.COMPANY, roles.APPLICATION, roles.PREPARATION, roles.INDEX):
+            for known in (True, False):
+                with self.subTest(stopped_at, known=known):
+                    self.at(10)
+                    name = f"Acme, {stopped_at} {known}"
+                    older = self.role("Applied", name, False, False, advert='"https://jobs.example.com/acme/older"')
+                    self.moved_back(older, "Not applying")
+                    self.assertFalse(older.exists())
+                    if not known:  # cards.json says nothing of the older one, and Archive has its name
+                        saved_files.saved(cards.CARDS).unlink()
+
+                    def write(path: Path, *args: Any, stopped_at: str = stopped_at) -> None:
+                        if path.stem == stopped_at:
+                            raise OSError(errno.ENOSPC, "No space left on device")
+                        real(path, *args)
+
+                    with mock.patch.object(vault_files, "write_note", side_effect=write), self.assertRaises(OSError):
+                        self.ready(name=name)
+                    self.watcher.pruned = None  # the next run is a day later
+                    self.wait(6)
+                    logging.getLogger("rolecrawl.publish").addHandler(quiet := logging.NullHandler())
+                    index = self.ready(name=name)
+                    logging.getLogger("rolecrawl.publish").removeHandler(quiet)
+                    self.assertEqual(self.back_to_applied(index), "2026-12-13")
+
     def test_nor_does_one_that_lost_its_index_after_you_applied_and_was_added_again(self) -> None:
-        for known in (True, False):
-            with self.subTest(known=known):
+        for went_in, known in (("Applied", True), ("Ready to apply", True), ("Applied", False)):
+            with self.subTest(went_in, known=known):
                 self.at(10)
-                index = self.ready("Applied", f"Acme, {known}")
+                index = self.ready("Applied", f"Acme, {went_in} {known}")
+                self.drag(index, went_in)
+                self.wait(MINUTE * 2)
                 index.unlink()
                 self.wait(6)
-                if not known:  # the watcher has forgotten the card, as it does each day with one that is gone
+                if known:  # what is kept of its card is enough, as when its mark could not be written
+                    (index.parent / ".applied").unlink()
+                else:  # the watcher has forgotten the card, as it does each day with one that is gone
                     saved_files.saved(cards.CARDS).unlink()
                 with self.assertLogs("rolecrawl.publish", "WARNING"):
                     self.assertEqual(self.ready(name=index.parent.name), index)
                 self.assertEqual(self.back_to_applied(index), "")
+
+    def test_nor_does_one_whose_date_went_with_its_index_after_the_card_moved_back(self) -> None:
+        for to in ("Ready to apply", "Shortlisted"):
+            with self.subTest(to):
+                self.at(10)
+                index = self.ready(name=f"Acme, {to}")
+                self.drag(index, "Applied")
+                self.wait(MINUTE * 2)
+                self.assertEqual(self.applied(index), "2026-12-10")
+                self.drag(index, to)
+                self.wait(MINUTE * 2)
+                index.unlink()
+                self.wait(6)
+                with self.assertLogs("rolecrawl.publish", "WARNING"):
+                    self.assertEqual(self.ready(name=index.parent.name), index)
+                self.assertEqual(self.back_to_applied(index), "")
+
+    def test_one_that_lost_its_index_and_was_never_in_applied_is_dated(self) -> None:
+        index = self.ready()
+        index.unlink()
+        self.wait(6)
+        with self.assertLogs("rolecrawl.publish", "WARNING"):
+            self.assertEqual(self.ready(), index)
+        self.assertEqual(self.back_to_applied(index), "2026-12-13")
 
     def test_nor_does_one_that_rolecrawl_moved_on_before_the_watcher_saw_it_in_applied(self) -> None:
         index = self.ready()

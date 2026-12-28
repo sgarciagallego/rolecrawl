@@ -728,16 +728,18 @@ class NotesWithNoIndex(unittest.TestCase):
                 self.assertEqual(list((self.state / vault_files.WRITING).iterdir()), [])
 
     def test_an_index_that_arrives_just_before_it_is_written_is_kept_and_the_role_is_refused(self) -> None:
-        self.start_again(roles.COMPANY)
-        name = self.folder.name
-        cards.keep(name, cards.Card(names.APPLIED, 1.0, "rest", link="https://example.com/1"))
-        before = saved_files.load_state(cards.CARDS, {})
-        with self.arrives_as_it_is_written(roles.INDEX), self.assertLogs("rolecrawl.publish", "INFO") as logged:
-            self.assertIsNone(publish.publish(reviewed(), self.cfg))
-        self.assertEqual(self.index.read_bytes(), b"Index from your phone")
-        self.assertIn("already has a role with its folder's name", logged.output[-1])
-        self.assertEqual(len(logged.output), 1)  # and none that the card starts anywhere
-        self.assertEqual(saved_files.load_state(cards.CARDS, {}), before)  # where the card was is still known
+        for there in ((), (roles.COMPANY,), self.NOTES):
+            with self.subTest(there):
+                self.start_again(*there)
+                name = self.folder.name
+                cards.keep(name, cards.Card(names.APPLIED, 1.0, "rest", link="https://example.com/1", undated=True))
+                before = saved_files.load_state(cards.CARDS, {})
+                with self.arrives_as_it_is_written(roles.INDEX), self.assertLogs("rolecrawl.publish", "INFO") as logged:
+                    self.assertIsNone(publish.publish(reviewed(), self.cfg))
+                self.assertEqual(self.index.read_bytes(), b"Index from your phone")
+                self.assertIn("already has a role with its folder's name", logged.output[-1])
+                self.assertEqual(len(logged.output), 1)  # and none that the card starts anywhere
+                self.assertEqual(saved_files.load_state(cards.CARDS, {}), before)  # where the card was is still known
 
     def test_a_folder_with_an_index_is_refused_and_nothing_is_written_in_it(self) -> None:
         self.start_again(roles.COMPANY)
