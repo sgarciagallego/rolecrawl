@@ -14,7 +14,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -425,6 +425,24 @@ def no_town(s: Setup, typed: str) -> tuple[str, bool]:
     return f"\u201c{typed}\u201d is not on the map of {answers.the(known.country)}.{nearest}", False
 
 
+def no_towns(s: Setup, names: Iterable[str]) -> dict[str, str]:
+    """Those of these names that may be no town, each with why. A stop when one surely is none."""
+    found = {}
+    for name in names:
+        why, surely = no_town(s, name)
+        if surely:
+            raise ValueError(why)
+        if why:
+            found[name] = why
+    return found
+
+
+def to_keep(doubts: dict[str, str], how: str) -> str:
+    """Why these may be a slip, and how to keep them. Each is named, as one that is not would be kept unseen."""
+    them = f"\u201c{next(iter(doubts))}\u201d" if len(doubts) == 1 else "them"
+    return f"{' '.join(doubts.values())} To keep {them}, {how}."
+
+
 def ask_towns(s: Setup) -> None:
     if not in_an_office(s):
         return
@@ -436,11 +454,9 @@ def ask_towns(s: Setup) -> None:
     def read(typed: str) -> list[str]:
         nonlocal doubted
         chosen = list(dict.fromkeys(answers.towns(typed, known)))
-        for name in chosen:
-            why, surely = no_town(s, name)
-            if why and (surely or typed != doubted):
-                doubted = typed
-                raise ValueError(why if surely else f"{why} To keep \u201c{name}\u201d, type the same again.")
+        if (doubts := no_towns(s, chosen)) and typed != doubted:
+            doubted = typed
+            raise ValueError(to_keep(doubts, "type the same again"))
         return chosen
 
     shown, reader = asking.as_it_is(s.have.get("commutable") or [], read)

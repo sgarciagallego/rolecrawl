@@ -24,6 +24,7 @@ WINDOW = 9  # how many options show at once
 LISTED = 7  # how many suggestions do
 SPACE = "{} is not selected. Press Space to select it, or Enter to go on without it."
 NAMED = 3  # how many lines of a paste that were left out are named
+MOST_PASTED = 200  # pieces of a paste: "Austin, TX, USA" is three. More is the wrong clipboard, and would take minutes
 
 
 class DoubtError(ValueError):
@@ -369,6 +370,12 @@ class SoFar:
     ticked: dict[str, bool] = field(default_factory=dict)  # and whether it put each on the list too
     left_off: set[str] = field(default_factory=set)  # what a paste gave that is on no map
 
+    def whole(self, text: str) -> str:
+        return f"{self.typed}, {text}" if self.typed else text
+
+    def goes_on(self, text: str, names: Sequence[str]) -> None:
+        self.typed, self.names = self.whole(text), list(names)
+
 
 @dataclass
 class Tick(Page):
@@ -492,6 +499,8 @@ class Tick(Page):
         """Each line and each comma ends an answer. One that is refused is left out, and the others go on after it."""
         if not self.named:
             return
+        if sum(bool(piece.strip()) for piece in text.replace("\n", ",").replace(";", ",").split(",")) > MOST_PASTED:
+            raise ValueError("This list is too long. Paste a part of it.")
         self.at, left_out = len(self.options), []
 
         def take(key: str) -> None:
@@ -501,8 +510,9 @@ class Tick(Page):
             except ValueError as e:
                 left_out.append(typed)
                 if isinstance(e, DoubtError) and key == "," and self.as_one:  # "MA" still says where "Smallville" is
-                    self.so_far.left_off |= {alike(name) for name in e.names if name not in self.so_far.names}
-                    self.so_far.typed, self.so_far.names = self.whole_row(typed), list(e.names)
+                    off = [typed, *(name for name in e.names if name not in self.so_far.names)]
+                    self.so_far.left_off |= set(map(alike, off))
+                    self.so_far.goes_on(typed, e.names)
                 else:
                     self.end_row()
                 self.typed.clear()
@@ -535,9 +545,8 @@ class Tick(Page):
             return
         if alike(text) in self.so_far.left_off:  # typed again, to see why
             self.end_row()
-        whole = self.whole_row(text)
         try:
-            names = self.named(whole, self.so_far.names)
+            names = self.named(self.so_far.whole(text), self.so_far.names)
         except DoubtError as e:
             if text != self.doubted:
                 self.doubted = text
@@ -562,12 +571,9 @@ class Tick(Page):
             self.ticked.add(self.listed[same])
         self.ends.had = [*self.listed.values()]
         self.typed.clear()
-        self.so_far.typed, self.so_far.names = whole, list(names)
+        self.so_far.goes_on(text, names)
         if key != "," or not self.as_one:
             self.end_row()
-
-    def whole_row(self, text: str) -> str:
-        return f"{self.so_far.typed}, {text}" if self.so_far.typed else text
 
     def end_row(self) -> None:
         """Start afresh: what is typed next says nothing of what is above it."""
@@ -575,6 +581,8 @@ class Tick(Page):
 
     def take_back(self, names: list[str]) -> None:
         """Leave these as they were before the row, as what followed them says that they were not meant."""
+        if not names:
+            return
         for same in names:
             self.ticked.discard(self.listed[same])
             if self.so_far.ticked.pop(same):

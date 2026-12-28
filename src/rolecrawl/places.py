@@ -95,7 +95,8 @@ def area(name: str) -> tuple[set[str], bool]:
     """
     text = name.strip().lower()
     text = text.removeprefix("the ")
-    whole = {n for n in COUNTRIES if n == find_country(text)} | {n for n in ELSEWHERE if n.lower() == text}
+    named = find_country(text)
+    whole = ({named} if named else set()) | {n for n in ELSEWHERE if n.lower() == text}
     if text in {n.lower() for n in NO_TOWN}:
         whole |= {n for n, entry in COUNTRIES.items() if text in {p.lower() for p in entry["places"]}}
     is_part = text in {n.lower() for n in PARTS}

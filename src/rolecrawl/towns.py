@@ -259,7 +259,7 @@ class Reach:
         found = {name: self.middles(name) for name in middle}
         self.unknown = [name for name, its in found.items() if not its]  # those on no map, so with nothing around them
         self.towns: dict[Town, tuple[float, Town]] = {}  # each within reach, with the nearest of `middle` and how far
-        for town in self.map.towns if self.map else ():
+        for town in self.map.towns if self.map and any(found.values()) else ():
             near = [m for its in found.values() for m in its if abs(town.north - m.north) * 110 <= distance]
             how_far, nearest = min(((apart(town, m), m) for m in near), default=(distance + 1, town))
             if how_far <= distance:
@@ -612,8 +612,12 @@ class Known:
 
     def joins(self, typed: str) -> bool:
         """Whether a comma after this belongs to the name, as in "Portland, OR"."""
-        start = alike(typed) + ","
-        return any(alike(name).startswith(start) for name in self.names)
+        return alike(typed) in self.before_a_comma
+
+    @cached_property
+    def before_a_comma(self) -> frozenset[str]:
+        """What stands before each comma in a town's name. Worked out once, as a paste asks for it at every comma."""
+        return frozenset(name[: m.start()] for name in map(alike, self.names) for m in re.finditer(",", name))
 
     def closest(self, typed: str) -> str:
         """The town whose name is most like this one, or "" when none is."""
