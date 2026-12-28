@@ -623,6 +623,41 @@ class Publishing(unittest.TestCase):
         self.assertIn("|Acme]] (ashby) and Nowhere, Tester (ashby). Look for the employer's own advert first.", note)
         self.assertNotIn("acmehq", note)
 
+    def test_the_run_note_reads_no_note_to_link_a_role_that_the_run_has_just_added(self) -> None:
+        before = self.cfg["roles_dir"] / "Acme Labs, Frontend Engineer - UK" / "Index.md"
+        before.parent.mkdir(parents=True)
+        files.write_text(
+            before, '---\ncompany: "Acme Labs"\nrole: "Frontend Engineer"\nadvert: "https://a.example"\n---\n'
+        )
+        new, older = reviewed(co="zenith", url="https://z.example"), reviewed(co="acme", url="https://a.example")
+        new["verdict"]["company_name"] = "Zenith"
+        added = publish.publish(new, self.cfg)
+        assert added is not None
+        cfg = self.cfg | {"runs_dir": self.cfg["tracker_dir"]}
+        for board_only, reads, links in (
+            ([new], 0, "|Zenith]] (ashby). Look"),
+            (
+                [new, older],
+                1,
+                "|Zenith]] (ashby) and [[Job Search/Roles/Acme Labs, Frontend Engineer - UK/Index|Acme Labs]]",
+            ),
+        ):
+            stats = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}, "board_only": board_only}
+            with self.subTest(reads=reads), mock.patch.object(files, "read_note", wraps=files.read_note) as read:
+                note = publish.write_run_note(cfg, stats, [added], [], started=STARTED)
+                self.assertEqual(read.call_count, reads)
+                self.assertIn(links, note.read_text(encoding="utf-8"))
+
+    def test_an_index_opens_with_a_link_to_each_of_the_role_s_other_notes(self) -> None:
+        cfg = self.cfg | {"roles_folder": "Job search/Roles"}
+        self.assertEqual(
+            publish.index_links(reviewed(), cfg, "Acme, Engineer"),
+            "[[Job search/Roles/Acme, Engineer/Application|Application]] · "
+            "[[Job search/Roles/Acme, Engineer/Preparation|Preparation]] · "
+            "[[Job search/Roles/Acme, Engineer/Company|Company]] · "
+            "[[Job search/Roles/Acme, Engineer/Ad|Advert]]",
+        )
+
     def test_the_run_note_names_a_watchlist_page_it_skipped(self) -> None:
         cfg = self.cfg | {"runs_dir": self.cfg["tracker_dir"]}
         cfg |= {"watchlist": [{"name": "Edge", "careers_url": "https://www.linkedin.com/company/edge"}]}

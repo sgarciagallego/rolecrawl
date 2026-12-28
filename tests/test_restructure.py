@@ -195,6 +195,13 @@ class OlderRoleFolders(unittest.TestCase):
         self.assertNotIn("Listed as", index)
         self.assertNotIn("In this folder", index)
 
+    def test_index_links_the_role_s_other_notes(self) -> None:
+        links = (
+            "[[J/Roles/Acme, Frontend Engineer/Ad|Advert]] · [[J/Roles/Acme, Frontend Engineer/Company|Company]] · "
+            "[[J/Roles/Acme, Frontend Engineer/Application|Application]]"
+        )
+        self.assertIn(f"\n# Acme: Frontend Engineer\n\n{links}\n\n## Summary\n", self.convert()["Index"])
+
     def test_a_section_you_wrote_moves_under_my_notes_untouched(self) -> None:
         index = self.convert()["Index"]
         mine = index.split("## My notes")[1]

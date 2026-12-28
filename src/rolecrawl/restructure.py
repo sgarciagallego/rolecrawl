@@ -253,7 +253,7 @@ def convert(folder: Path, cfg: Config) -> None:
     index_path = folder / f"{roles.INDEX}.md"
     index = files.note_text(index_path)
     links = " · ".join(
-        f"[[{cfg['roles_folder']}/{name}/{note}|{label}]]"
+        roles.link(cfg, name, note, label)
         for note, label in ((roles.AD, "Advert"), (roles.COMPANY, "Company"), (roles.APPLICATION, "Application"))
     )
     research = folder / f"{OLD_RESEARCH}.md"
