@@ -11,6 +11,8 @@ Use this for any change that writes, moves or deletes a note or file in the user
   Source: project rule, AGENTS.md's Gotchas: the user may be editing the same note on another device.
 - [ ] **A new note is written once, with everything it needs.** It is never written and then updated seconds later. Research runs before a role's notes are saved for this reason.
   Source: project rule, [The pipeline](../pipeline.md#company-research). Two writes to one note within seconds can leave a sync tool with a conflict.
+- [ ] **A role's note that is to be made is written with `was=None`,** so one that is there by then stays as it is. It can be the user's, or one that a sync tool has just brought.
+  Source: project rule, the docstring of `vault_files.write_note`.
 - [ ] **A note read before a long wait (the AI, the network) is read again just before it is written.** Only the fields the work owns are changed in that fresh text. A change to many notes at once does the same for each one.
   Source: project rule, [decision 0002](../decisions/0002-how-notes-in-the-vault-are-written.md). Research can take 25 minutes. Writing back a note read before it would undo a card moved meanwhile.
 - [ ] **A note that may be open is changed through `vault_files.change_note`.** It reads the note, works out the new text and looks again just before it writes. A save by the user in between is read and kept.
