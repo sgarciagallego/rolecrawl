@@ -27,10 +27,14 @@ NAMED = 3  # how many lines of a paste that were left out are named
 
 
 class DoubtError(ValueError):
-    """For `named` of a Tick: why an answer may be a slip. The same one given again is taken.
+    """For `named` of a Tick: why an answer may be a slip. The same one given again is taken, as `names` has it.
 
     {key} in it stands for the key to press again.
     """
+
+    def __init__(self, why: str, names: Sequence[str]) -> None:
+        super().__init__(why)
+        self.names = names
 
 
 class Body(NamedTuple):
@@ -365,9 +369,8 @@ class Tick(Page):
 
     options: Sequence[Option] = ()
     start: Sequence[str] = ()  # the values that are ticked
-    named: Callable[[str], str] | None = (
-        None  # what was typed, as it is listed. ValueError or DoubtError when it is not
-    )
+    # What was typed, as it is listed: one name, or several. ValueError or DoubtError when it is not.
+    named: Callable[[str], Sequence[str]] | None = None
     joins: Callable[[str], bool] = lambda _: False  # whether a comma after this belongs to it, as in "Portland, OR"
     other: str = ""  # what the box is called
     another: str = ""  # and what it is called once something is listed above it, when that differs
@@ -505,22 +508,23 @@ class Tick(Page):
             raise ValueError(f"Not added: {', '.join(left_out[:NAMED])}{more}. Type each one to see why.")
 
     def add(self, key: str) -> None:
-        """Make what is in the box a check box that is ticked, or tick the one that says the same."""
+        """Make each name in the box a check box that is ticked, or tick the one that says the same."""
         text = " ".join(self.typed.text.split())
         if not text or not self.named:
             self.typed.clear()
             return
         try:
-            name = self.named(text)
+            names = self.named(text)
         except DoubtError as e:
             if text != self.doubted:
                 self.doubted = text
                 raise ValueError(str(e).replace("{key}", "the comma" if key == "," else key.title())) from None
-            name = text
-        if (same := alike(name)) not in self.listed:
-            self.listed[same] = name
-            self.options = [*self.options, Option(name, name)]
-        self.ticked.add(self.listed[same])
+            names = e.names
+        for name in names:
+            if (same := alike(name)) not in self.listed:
+                self.listed[same] = name
+                self.options = [*self.options, Option(name, name)]
+            self.ticked.add(self.listed[same])
         self.ends.had = [*self.listed.values()]
         self.typed.clear()
 

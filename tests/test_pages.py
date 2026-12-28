@@ -49,12 +49,12 @@ def a_file(answer: str) -> str:
     return answer
 
 
-def a_place(typed: str) -> str:
+def a_place(typed: str) -> list[str]:
     if typed.isdecimal():
         raise ValueError("A distance is not a place.")
     if found := next((p for p in PLACES if alike(typed) in (alike(p), alike(p.split(",")[0]))), ""):
-        return found
-    raise DoubtError(f"{typed} is not a place we know. Check it, or press {{key}} again to keep it.")
+        return [found]
+    raise DoubtError(f"{typed} is not a place we know. Check it, or press {{key}} again to keep it.", [typed])
 
 
 def file(**more: Any) -> Line:
@@ -65,7 +65,7 @@ def titles(*on_the_cv: str, **more: Any) -> Tick:
     known = {alike(t): t for t in TITLES}
     fields: dict[str, Any] = {
         "start": on_the_cv[:1],
-        "named": lambda typed: known.get(alike(typed), typed),
+        "named": lambda typed: [known.get(alike(typed), typed)],
         "ends": Words(TITLES, 3),
         "other": "Other:",
         "example": "Data Engineer",

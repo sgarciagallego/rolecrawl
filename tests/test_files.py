@@ -1632,7 +1632,6 @@ class Encoding(unittest.TestCase):
             "init.your_settings": "a copy of config.json, from an older version",
             "init.save": "config.toml",
             "init.rewrite": "config.toml",
-            "init.copy_templates": "a new Evidence.md and master CV",
             "init.offer_labels": "the backups folder",
             "init.rename_column": "the backups folder",
             "init.offer_board_folder": "the backups folder",

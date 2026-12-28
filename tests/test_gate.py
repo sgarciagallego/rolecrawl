@@ -1353,6 +1353,26 @@ class CommuteDistance(unittest.TestCase):
         self.assertFalse(self.passes("Bradford (Hybrid)", commute_distance=""))
         self.assertTrue(self.passes("Leeds (Hybrid)", commute_distance=""))
 
+    def test_without_it_a_town_still_counts_by_all_its_names(self) -> None:
+        """Setup writes each town as the map lists it, and adverts call it what they like."""
+        for country, town, same, other in (
+            ("United States", "Boston, MA", "Boston, Massachusetts, United States", "Boston, NY"),
+            ("United States", "Portland, ME", "Portland, Maine", "Portland, OR"),
+            ("Germany", "Köln", "Cologne", "Bonn"),
+            ("Germany", "Frankfurt am Main", "Frankfurt, Germany", "Frankfurt (Oder)"),
+            ("Spain", "Sevilla", "Seville", "Madrid"),
+        ):
+            yours: dict[str, Any] = {"country": country, "commutable": [town], "home": town, "commute_distance": ""}
+            with self.subTest(town):
+                self.assertTrue(self.passes(f"{same} (Hybrid)", **yours))
+                self.assertTrue(self.passes(f"{town} (Hybrid)", **yours))
+                self.assertFalse(self.passes(f"{other} (Hybrid)", **yours))
+
+    def test_where_you_live_is_known_by_the_town_alone(self) -> None:
+        rules = Rules(self.CFG | {"country": "United States", "commutable": ["Boston, MA"], "home": "Boston, MA"})
+        self.assertTrue(rules.near.search("You live in Boston."))
+        self.assertTrue(rules.home_town.search("Boston"))
+
     def test_a_name_you_gave_counts_wherever_it_stands_as_before(self) -> None:
         for commute_distance in ("", "10 miles"):
             with self.subTest(commute_distance):

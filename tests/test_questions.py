@@ -378,6 +378,13 @@ class StoppedSetup(Session):
         self.assertEqual((self.set()["country"], self.set()["work_setup"]), ("Spain", ["hybrid"]))
         self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
 
+    def test_the_way_of_asking_is_in_the_command_to_go_on_with(self) -> None:
+        said = io.StringIO()
+        setup = questions.Setup(have={"country": "Spain"}, options=" --plain")
+        with contextlib.redirect_stderr(said), contextlib.suppress(KeyboardInterrupt), setup.keeping():
+            raise KeyboardInterrupt
+        self.assertIn(f"To continue where you stopped, run {files.program()} init --plain.", said.getvalue())
+
     def test_the_cv_is_read_again_and_asked_for_when_it_has_gone(self) -> None:
         typed = {questions.WHERE_CV: [str(self.cv)]}
         self.answer(typed, stop_at=COUNTRY)

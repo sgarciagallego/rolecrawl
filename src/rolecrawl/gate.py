@@ -231,7 +231,7 @@ class Rules:
         self.employment, self.hours = set(employment_taken(c)), hours_taken(c)
         self.hours_set = bool(c["hours"])  # else employment_types says them
         self.commutable = towns_matcher(c["commutable"])
-        self.around = towns.reach(c)  # the towns that commute_distance adds
+        self.around = towns.reach(c) or towns.themselves(c)  # by all their names, with what commute_distance adds
         self.office_days_max = c["office_days_max"]
         ok = c.get("locations_ok") or places.locations_ok(home)
         # A list of your own says exactly what counts, so nothing is read more loosely around it. The built-in
@@ -244,9 +244,11 @@ class Rules:
         self.location_blocked = places.place_pattern(blocked)
         self.reachable = places.reachable(home, states=not self.own_places)
         self.elsewhere = places.place_pattern(places.elsewhere(home))
-        self.near = towns_matcher([p for p in (c["home"], *c["commutable"]) if p.strip()])
+        # By the town's name alone too: "you live in Boston" is said of "Boston, MA".
+        near = [p for p in (c["home"], *c["commutable"]) if p.strip()]
+        self.near = towns_matcher([*near, *towns.alone(near)])
         self.home = places.place_pattern(home["places"]) if self.own_places else places.at_home(home)
-        self.home_town = towns_matcher([c["home"]] if c["home"].strip() else [])
+        self.home_town = towns_matcher([c["home"], *towns.alone([c["home"]])] if c["home"].strip() else [])
         self.own_code = places.state_code(places.own_codes(home))
         self.other_code = places.state_code(places.other_codes(home))
         self.country_named = places.place_pattern([home["name"], home["short"]], longer=places.beyond(home))

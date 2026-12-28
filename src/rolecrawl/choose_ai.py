@@ -122,9 +122,9 @@ def label(row: ai.Provider) -> str:
 
 def how_to_sign_in(row: ai.Provider) -> str:
     """What to do about an AI that is signed out, beside an open page of setup."""
-    if systems.in_image() and row.sign_in_server:
-        return f"To fix it, {ai.sign_in(row)}."
-    return row.sign_in_short.replace(" on the computer with rolecrawl", " in another window")
+    if systems.in_image() and row.sign_in_server:  # a container has only the variables that it was started with
+        return f"To fix it, press Ctrl+C, and {ai.sign_in(row)}. Then run {files.program()} init again."
+    return row.sign_in_short.replace(" on the computer with rolecrawl", " in another window") + " Then press Enter."
 
 
 def about(row: ai.Provider, is_ready: bool) -> str:

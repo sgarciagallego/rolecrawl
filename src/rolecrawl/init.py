@@ -249,16 +249,17 @@ def point_schema(path: Path) -> None:
 
 
 def your_settings(
-    d: bool, given: questions.Given | None = None, pages: bool = False
+    d: bool, given: questions.Given | None = None, pages: bool = False, options: str = ""
 ) -> tuple[dict[str, Any], bool, questions.Given | None]:
     """Your checked settings, written when anything changed, whether they existed before, and the CV you gave.
 
-    With `pages`, each question has a page of its own (wizard.py). Otherwise it is asked line by line.
+    With `pages`, each question has a page of its own (wizard.py). Otherwise it is asked line by line. `options` are
+    those of init to give again when setup ends early.
     """
     path = settings_file.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
     legacy = not path.exists() and LEGACY_CONFIG.exists() and "ROLECRAWL_CONFIG" not in os.environ
     if not path.exists() and not legacy:
-        return first_settings(path, d, given, pages)
+        return first_settings(path, d, given, pages, options)
     if legacy:
         ui.say()
         ui.say(
@@ -276,7 +277,7 @@ def your_settings(
         if d:
             show_settings(held, path)
     raw, changes, whole = existing_config(held, d)
-    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=systems.hint)
+    setup = None if d else questions.Setup(have=dict(raw), before=raw, how_to_install=systems.hint, options=options)
     if setup:
         with setup.keeping():
             fill_gaps(setup, pages)
@@ -287,7 +288,9 @@ def your_settings(
         with setup.keeping():
             wizard.again(setup) if pages else questions.again(setup)
         wizard.say_what_is_left(setup)
-        changes = changed(raw, questions.followed(raw | changes, setup.have))
+        # The old answers, with only what they lacked: a setup that goes on has new ones in `changes` as well.
+        old = raw | {name: value for name, value in changes.items() if not raw.get(name)}
+        changes = changed(raw, questions.followed(old, setup.have))
     changes |= offer_overlaps(raw | changes, d)
     changes |= offer_sent_days(raw | changes, d)
     raw |= changes
@@ -310,7 +313,7 @@ def your_settings(
 
 
 def first_settings(
-    path: Path, d: bool, given: questions.Given | None, pages: bool = False
+    path: Path, d: bool, given: questions.Given | None, pages: bool = False, options: str = ""
 ) -> tuple[dict[str, Any], bool, questions.Given | None]:
     """The first config.toml: from the questions, or about a made-up person with --defaults."""
     # Tried before the first question, in the nearest folder there is, so nobody answers them all for nothing.
@@ -319,7 +322,7 @@ def first_settings(
         raw = questions.defaults()
         write(path, raw, {}, whole=True)
     else:
-        setup = questions.Setup(have={}, how_to_install=systems.hint, cv=given)
+        setup = questions.Setup(have={}, how_to_install=systems.hint, cv=given, options=options)
         with setup.keeping():
             wizard.first(setup) if pages else questions.first_setup(setup)
             raw = questions.new(setup.have)
@@ -339,12 +342,8 @@ def first_settings(
 
 def fill_gaps(setup: questions.Setup, pages: bool) -> None:
     """Ask for what the settings lack, on pages or line by line, going on from a setup that was stopped."""
-    if pages:
-        setup.go_on()
-        wizard.fill_gaps(setup)
-    else:
-        setup.say_going_on()
-        questions.fill_gaps(setup)
+    setup.say_going_on()
+    wizard.fill_gaps(setup) if pages else questions.fill_gaps(setup)
 
 
 def changed(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
@@ -561,7 +560,7 @@ def main() -> None:
         take_cv(settings_file.config(), given)
         return
     move_renamed_folders(d or args.force)  # first: your config.toml may be in one of them
-    raw, existed, given = your_settings(d, given, pages)
+    raw, existed, given = your_settings(d, given, pages, " --plain" if args.plain else "")
     first = pages and not existed
     with ui.hushed() if first else nullcontext():  # what went well needs no line there
         cfg, problems, carried_on = put_in_place(args, raw, existed, given)
@@ -827,10 +826,10 @@ def copy_templates(cfg: dict[str, Any]) -> list[str]:
             continue
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(files.find(template), target)
+            text = files.read_text(files.find(template))
             if target == master_page:  # in the language of your letters, for screen readers and the claim check
-                page, given = target.read_text(encoding="utf-8"), theme.language(cfg)
-                files.write_text(target, page.replace('<html lang="en">', f'<html lang="{given}">', 1))
+                text = text.replace('<html lang="en">', f'<html lang="{theme.language(cfg)}">', 1)
+            vault_files.write_note(target, text)  # a new setup keeps both in the vault
             ui.ok(f"Created {ui.short(target)}", f"fill this in {when}")
         except OSError as e:
             # A read-only folder, as a container's profile mount can be: say where to put it instead.

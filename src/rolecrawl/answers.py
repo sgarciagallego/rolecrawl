@@ -14,11 +14,14 @@ import sys
 from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 from . import figures, files, job_boards, places, settings, sites, ui
+
+if TYPE_CHECKING:
+    from .towns import Known
 
 # Answers that say there is nothing to give. An optional question is left empty, and one that needs an answer comes again.
 NOTHING = (
@@ -414,23 +417,34 @@ def nearby(home: str) -> str:
     return home
 
 
-def towns(answer: str) -> list[str]:
-    """The places you could travel to, as commutable takes them.
+def towns(answer: str, known: Known | None = None) -> list[str]:
+    """The places you could travel to, as commutable takes them. With the towns of your country, each as they list it.
 
     A town with its country or state after it is one place, as it is written in an address: with "UK" beside "Leeds",
     every office in the country would be within reach. A country typed by itself stays: it can be meant.
     """
     joined = re.compile(r"\s(?:and|&)\s", re.I)
-    text = CAPITAL.sub("DC, D.C.", answer)
+    text = answer if known and known.within("Washington", "DC") else CAPITAL.sub("DC, D.C.", answer)
+    text = known.as_one(text) if known else text
     for (before, _), (entry, whole) in [] if _asks_nothing(answer) else pairwise(_entries(text)):
-        if not whole and (plain := _without_home(before, joined.split(entry))):
+        first, *more = joined.split(entry)
+        if known and more and not whole and known.within(before, first):
+            raise ValueError(f"{entry!r} would be looked for as one name. Type {', '.join([before, first, *more])}.")
+        if not whole and (plain := _without_home(before, [first, *more])):
             raise ValueError(f"{entry!r} would be looked for as one name. Type {plain}.")
     entries = [] if _asks_nothing(answer) else _looked_for(text, joined, r"\s+or\s+|\s*/\s*")
     found: list[str] = []
     beside = ""  # the town just read, which a country or state can follow
+    last = ""  # the entry before this one, whatever it is: Ontario is a town too in "Ontario, CA"
     given: set[str] = set()  # the countries that what followed it can stand in, once something did
     for name, quoted in entries:
-        homes, whole = (set(), False) if quoted else places.area(name)
+        if known and last and not quoted and (there := known.within(last, name)):
+            found[-1], beside, last = there, last, ""  # "Portland, Maine" is no name of the one in Oregon
+            given = places.area(name)[0]
+            continue
+        last = name
+        listed = known.name(name) if known else ""
+        homes, whole = (set(), False) if quoted or listed else places.area(name)
         # After "Leeds, England" the UK is the same place still, and Wales or Ireland is another.
         if beside and homes and (not given or (whole and homes & given)):
             if not given:
@@ -438,7 +452,8 @@ def towns(answer: str) -> list[str]:
             given = homes & given or homes
             continue
         beside, given = "" if homes else name, set()
-        found.append(name if quoted else _alone(name))
+        alone = name if quoted else _alone(name)
+        found.append(listed or (known.name(alone) if known else "") or alone)
     if not found:
         raise ValueError("Type at least one, such as Leeds or Munich.")
     checked: list[str] = setting("commutable", found)

@@ -175,6 +175,17 @@ class FirstSetup(OnPages):
             "'Corkk' is not on rolecrawl's map of your country", self.said + str(settings.corrections(self.set()))
         )
 
+    def test_a_distance_is_no_town_however_often_enter_is_pressed(self) -> None:
+        page = self.page("CV\n", "\n\n", " ↓ \n", "10 miles\n\n\n")
+        self.assertIn("Only the town goes here. The next question asks how far.", page)
+
+    def test_a_whole_country_is_taken_when_enter_is_pressed_again(self) -> None:
+        start = ["CV\n", "\n\n", " ↓ \n"]
+        page = self.page(*start, "Ireland\n").replace("\n", " ")
+        self.assertIn("Every office in Ireland then counts as within reach. To keep “Ireland”, press Enter", page)
+        self.type(*start, "Ireland\n\n", "\n" * 6)
+        self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Ireland"]))
+
     def test_a_city_that_is_a_country_needs_no_town(self) -> None:
         self.here.return_value = "Singapore"
         page = self.page("CV\n", "\n\n", " ↓ \n")
@@ -230,6 +241,41 @@ class BothWays(OnPages):
                 self.answer({questions.WHERE_CV: [str(self.file)]} | typed)
                 self.assertEqual(self.set(), pages)
 
+    def test_towns_are_read_alike_with_the_state_or_country_after_them(self) -> None:
+        """A comma parts a town from its country as well, so each part is read after the one before it."""
+        america, britain = "United States", "United Kingdom"
+        for country, typed, towns in (
+            (britain, "Leeds, UK", ["Leeds"]),
+            (britain, "Leeds, England, UK, York", ["Leeds", "York"]),
+            ("Ireland", "Cork, Ireland", ["Cork"]),
+            (america, "Portland, Maine", ["Portland, ME"]),
+            (america, "Boston, MA, USA", ["Boston, MA"]),
+            (america, "Austin, Dallas, Houston", ["Austin, TX", "Dallas, TX", "Houston, TX"]),
+            (america, "Boston, New York", ["Boston, MA", "New York City, NY"]),
+            (america, "Buffalo, New York", ["Buffalo, NY"]),
+            (america, "Ontario, CA", ["Ontario, CA"]),
+            (america, "Washington, D.C., Boston", ["Washington, DC", "Boston, MA"]),
+            (america, "Town and Country, MO", ["Town and Country, MO"]),
+            ("Canada", "Toronto, Laval, Quebec", ["Toronto, ON", "Laval, QC"]),
+        ):
+            with self.subTest(typed):
+                self.here.return_value = country
+                self.type("CV\n", "\n Nurse\n", " ↓ \n", f"{typed}\n", "\n" * 6)
+                self.assertEqual((self.ended, self.set()["commutable"]), ("", towns), self.window.last())
+                self.path.unlink()
+                self.answer({questions.WHERE_CV: [str(self.file)], questions.WORK: ["2"], questions.TOWNS: [typed]})
+                self.assertEqual(self.set()["commutable"], towns)
+
+    def test_two_titles_with_an_and_between_them_are_no_one_title(self) -> None:
+        page = self.page("CV\n", "\n", "Nurse and Midwife\n").replace("\n", " ")
+        self.assertIn("would be looked for as one name. If it is more than one, type Nurse, Midwife.", page)
+        known = next(title for title in questions.known_titles() if " and " in title)
+        self.type("CV\n", "\n", f"{known.lower()}\n", "\n" * 6)
+        self.assertEqual((self.ended, self.set()["job_titles"]), ("", ["Staff Nurse", known]))
+        self.path.unlink()
+        self.answer({questions.WHERE_CV: [str(self.file)], questions.JOBS: [known]})
+        self.assertEqual(self.set()["job_titles"], [known])
+
 
 class GoingBack(OnPages):
     def test_esc_returns_to_the_question_before_with_its_answer_and_takes_it_off_the_screen(self) -> None:
@@ -251,6 +297,15 @@ class GoingBack(OnPages):
         self.assertEqual((self.ended, now["work_setup"]), ("", ["remote"]))
         self.assertNotIn("commute_distance", {k for k, v in now.items() if v})
 
+    def test_a_limit_of_office_days_goes_once_it_says_nothing(self) -> None:
+        start = ["CV\n", "\n\n", " ↓ \n", "Cork\n", "\n", "↓↓\n"]
+        self.type(*start, "\n" * 3)
+        self.assertEqual((self.ended, self.set()["office_days_max"]), ("", 3))
+        self.type(*start, "!!!!", "↓↓ \n", "\n" * 5)  # on-site too, so any number of days
+        now = self.set()
+        self.assertEqual((self.ended, now["work_setup"]), ("", ["hybrid", "on-site"]))
+        self.assertNotEqual(now.get("office_days_max"), 3)
+
     def test_another_country_takes_the_towns_of_the_one_before_with_it(self) -> None:
         start = ["CV\n", "\n\n", " ↓ \n", "Cork\n"]
         page = self.page(*start, "!!!!", "Spain\n", "\n\n")
@@ -266,6 +321,26 @@ class GoingBack(OnPages):
 
 
 class Stopped(OnPages):
+    def test_one_stopped_at_the_check_line_by_line_does_not_search_by_itself(self) -> None:
+        said = self.answer({questions.WHERE_CV: [str(self.file)]}, stop_at="Is this right?")
+        self.assertIn("To continue where you stopped, run", said)
+        page = self.page("", fresh=False)
+        self.assertIn("Enter Search for jobs", page)
+        self.assertFalse(self.path.exists())
+        self.type("\n", fresh=False)
+        self.assertEqual((self.ended, self.set()["job_titles"]), ("", ["Staff Nurse"]))
+
+    def test_a_name_that_was_not_given_yet_is_asked_for_in_both_ways(self) -> None:
+        self.account.return_value = ""
+        self.file.write_text("Cared for two patients each shift.\n" * 5, encoding="utf-8")
+        given = {questions.WHERE_CV: [str(self.file)], questions.JOBS: ["Nurse"]}
+        self.answer(given, stop_at=questions.YOUR_NAME)
+        self.assertIn(questions.YOUR_NAME, self.page("\n", fresh=False))
+        self.answer(given, stop_at=questions.YOUR_NAME)
+        self.answer(given | {questions.YOUR_NAME: ["Jo Lee"]})
+        self.assertIn(questions.YOUR_NAME, self.questions())
+        self.assertEqual(self.set()["applicant_name"], "Jo Lee")
+
     ALL: ClassVar[list[str]] = ["CV\n", "\n", "\n", " ↓ \n", "Cork\n", "\n", "\n", "\n", "\n", "\n"]
 
     def test_wherever_it_is_stopped_it_goes_on_there_and_ends_the_same(self) -> None:
@@ -358,6 +433,16 @@ class TheAi(OnPages):
         with mock.patch.object(choose_ai, "not_ready", return_value=lacks):
             page = self.page(*self.START, self.pick("claude-code")).replace("\n", " ")
         self.assertRegex(page, r"▶ Claude Code is signed out\. .+\. Then press Enter\.")
+
+    def test_in_a_container_a_token_needs_setup_to_start_again(self) -> None:
+        lacks = ("Claude Code is signed out", "to fix it, sign in")
+        with (
+            mock.patch.object(choose_ai, "not_ready", return_value=lacks),
+            mock.patch("rolecrawl.systems.in_image", return_value=True),
+        ):
+            page = self.page(*self.START, self.pick("claude-code")).replace("\n", " ")
+        self.assertRegex(page, r"press Ctrl\+C, .+CLAUDE_CODE_OAUTH_TOKEN.+ Then run .+ init again\.")
+        self.assertNotIn("Then press Enter.", page)
 
     def test_a_key_is_asked_for_tried_and_saved_and_never_shown(self) -> None:
         page = self.page(*self.START, self.pick("gemini"))
@@ -489,11 +574,51 @@ class SetUpAlready(OnPages):
         page = self.page("Job titles")
         self.assertIn(titles[-1], page.replace("\n", " "))
 
+    def test_a_change_from_a_setup_that_was_stopped_is_no_change_of_nothing(self) -> None:
+        self.type("Job titles\n", " Chef\n", CTRL_C)
+        page = self.page("", fresh=False)
+        self.assertIn("Going on from the setup you stopped", self.said)
+        self.assertIn("● Save the changes", page)
+        self.type("\n", fresh=False)
+        now = self.set()
+        self.assertEqual((self.ended, now["job_titles"]), ("", ["midwife", "Chef"]))
+        # What was written by hand stays, and what followed from the old titles follows from the new ones.
+        self.assertEqual((now["search_terms"], now["field"]), (self.old["search_terms"], self.old["field"]))
+
+    def test_what_followed_from_the_old_titles_follows_from_new_ones_after_a_stop(self) -> None:
+        followed = questions.worked_out(self.old)
+        text = files.set_toml(self.path.read_text(encoding="utf-8"), followed)
+        self.path.write_text(text or "", encoding="utf-8")
+        self.type("Job titles\n", " Chef\n", CTRL_C)
+        self.type("\n", fresh=False)
+        now = self.set()
+        self.assertEqual((now["search_terms"], now["field"]), (["midwife", "Chef"], "midwife, Chef"))
+
+    def test_your_own_model_is_there_again_after_a_look_at_another_ai(self) -> None:
+        text = files.set_toml(self.path.read_text(encoding="utf-8"), {"review_model": "opus"})
+        self.path.write_text(text or "", encoding="utf-8")
+        before = self.path.read_bytes()
+        self.states = {"claude-code": "ready", "codex": "here", "gemini": "here"}
+        lacks = {"codex": ("Codex is signed out", "to fix it, sign in")}
+        with mock.patch.object(choose_ai, "not_ready", side_effect=lambda row: lacks.get(row.name, ("", ""))):
+            for look in ("Codex\nClaude Code\n", "Gemini\n!Claude Code\n"):
+                with self.subTest(look):
+                    self.type("The AI\n", look, "Change nothing\n")
+                    self.assertEqual((self.ended, self.path.read_bytes()), ("", before))
+                    self.assertNotIn("does not have", self.said)
+
+    def test_a_city_that_is_a_country_leaves_your_places_across_the_border(self) -> None:
+        new = {"country": "Singapore", "commutable": ["Singapore", "Johor Bahru"], "work_setup": ["hybrid"]}
+        text = files.set_toml(self.path.read_text(encoding="utf-8"), new)
+        self.path.write_text(text or "", encoding="utf-8")
+        self.type("How you want\n", "\n\n", "Save\n")
+        self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Singapore", "Johor Bahru"]))
+
     def test_what_an_older_file_lacks_is_asked_first(self) -> None:
         text = re.sub(r"(?m)^work_setup = .*\n", "", self.path.read_text(encoding="utf-8"))
         self.path.write_text(text, encoding="utf-8")
         self.assertIn("How do you want to work?", self.page(""))
-        self.type("\n", "Change nothing\n")
+        self.type("\n", "Save the changes\n")
         self.assertEqual((self.ended, self.set()["work_setup"]), ("", ["remote"]))
 
 

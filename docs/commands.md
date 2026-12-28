@@ -54,7 +54,7 @@ What it makes goes into a new folder, `~/rolecrawl-demo`, or `/documents/rolecra
 
 The first setup asks [these questions](install.md#what-setup-asks), one to a page, and then looks for jobs. It needs your CV.
 
-Nothing is written before the last answer. If setup ends early, the next `rolecrawl init` goes on where it was.
+Your settings are written after the last answer. If setup ends early, the next `rolecrawl init` goes on where it was. An API key goes into [the key file](files.md#the-key-file) as soon as the AI accepts it.
 
 Once you are set up, it lists your answers. Choose the one to change, and then "Save the changes".
 
@@ -68,7 +68,7 @@ A key that you type for `--only ai` is hidden, and saved in [the key file](files
 
 Each question is a line of its own, and nothing on the screen is drawn again. Enter takes the answer in brackets, and `back` goes to the question before. For several from a list, type their numbers, as in `1, 4`.
 
-Then you see every answer, where typing a line's number changes it. Nothing is written until you accept them, and it asks before it searches.
+Then you see every answer, where typing a line's number changes it. Your settings are written once you accept them, and it asks before it searches.
 
 Setup asks this way without the option too: on Windows, with the variable [`ACCESSIBLE`](#what-a-command-prints-and-asks), and in a terminal that cannot show the pages.
 

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import contextlib
 import copy
-import itertools
 import json
 import os
 import re
@@ -99,6 +98,8 @@ class Setup:
     cv: Given | None = None
     name_from: str = ""  # what your name rests on, when you did not type it
     said: list[str] = field(default_factory=list)  # what a page could not say, for when the pages are done
+    of_ai: list[str] = field(default_factory=list)  # the same about the AI, until another one is picked
+    options: str = ""  # those of init to give again when it goes on, such as " --plain"
     checking: bool = False  # the page to check is on the screen, and a line of it is being changed
     answered: list[str] = field(default_factory=list)  # the steps that need no asking again
     key_for: str = ""  # the AI whose key was given on a page, or is needed there
@@ -150,8 +151,7 @@ class Setup:
                 self.cv = the_cv(self, source)
             except ValueError:  # it has gone since, so it is asked for again
                 self.answered = [label for label in answered if label != CV_STEP.label]
-        if self.cv and self.before == {}:  # given with --from, or before setup was stopped
-            self.answered = [*dict.fromkeys([CV_STEP.label, *self.answered])]
+        cv_is_enough(self)
         return True
 
     def say_going_on(self) -> None:
@@ -171,7 +171,7 @@ class Setup:
             elif why := self.keep():  # once more: a disk that was full at an answer may have room now
                 ui.warn(f"Your answers could not be kept ({why}), and nothing was changed")
             else:
-                again = f"{files.program()} init{f' --only {self.part}' if self.part else ''}"
+                again = f"{files.program()} init{f' --only {self.part}' if self.part else ''}{self.options}"
                 ui.say(f"Setup cancelled. To continue where you stopped, run {again}.")
             raise
 
@@ -254,6 +254,13 @@ def ask_cv(s: Setup) -> None:
     known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
     tools = f", {known} {'tool' if known == 1 else 'tools'} it knows" if known else ""
     ui.ok(f"Read {given.path.name}", f"{cv.words(given.lines):,} words{tools}")
+
+
+def cv_is_enough(s: Setup) -> None:
+    """Take the CV as answered in a first setup: with --from, or before setup was stopped. The name goes with it."""
+    s.answered = [label for label in s.answered if label != CV_STEP.label or s.before]
+    if s.cv and not s.before and (s.name_from == "you" or found_name(s)):
+        s.answered = [CV_STEP.label, *s.answered]
 
 
 def find_name(s: Setup) -> None:
@@ -400,6 +407,12 @@ def take_towns(s: Setup, chosen: list[str]) -> None:
     s.have["commutable"] = chosen
 
 
+def take_the_city(s: Setup) -> None:
+    """Where a country is one city, it is within reach. Places of yours across the border stay."""
+    if not s.have.get("commutable"):
+        take_towns(s, [known_towns(s).country])
+
+
 def no_town(s: Setup, typed: str) -> tuple[str, bool]:
     """Why this may be no town, or "", and whether it surely is none. A small village can be right, so it can be kept."""
     known = known_towns(s)
@@ -416,23 +429,18 @@ def ask_towns(s: Setup) -> None:
         return
     known, doubted = known_towns(s), ""
     if known.one_city:
-        take_towns(s, [known.country])
+        take_the_city(s)
         return
 
     def read(typed: str) -> list[str]:
         nonlocal doubted
-        # A town and its state is one name, which a comma would part: it is put in quotes, as a person can write it.
-        parts = [part.strip() for part in typed.split(",") if part.strip()]
-        pairs = [f"{a}, {b}" for a, b in itertools.pairwise(parts) if f"{a}, {b}" in known.names]
-        for pair in pairs:
-            typed = re.sub(re.escape(pair).replace(",\\ ", r"\s*,\s*"), f'"{pair}"', typed)
-        chosen = [known.name(name) or name for name in answers.towns(typed)]
+        chosen = list(dict.fromkeys(answers.towns(typed, known)))
         for name in chosen:
             why, surely = no_town(s, name)
             if why and (surely or typed != doubted):
                 doubted = typed
                 raise ValueError(why if surely else f"{why} To keep \u201c{name}\u201d, type the same again.")
-        return list(dict.fromkeys(chosen))
+        return chosen
 
     shown, reader = asking.as_it_is(s.have.get("commutable") or [], read)
     take_towns(s, asking.ask(TOWNS, shown or likely_town(s), reader, hint=COMMAS))
@@ -608,9 +616,22 @@ def cv_titles(s: Setup) -> list[str]:
     return cv.titles(s.cv.lines) if s.cv else []
 
 
+def known_titles() -> list[str]:
+    """Job titles that Tab can complete (data/job-titles.txt)."""
+    lines = files.read_text(files.SHIPPED / "data/job-titles.txt").splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def titles(typed: str) -> list[str]:
+    """The job titles in an answer. One that is known is one title, also with an "and" in it."""
+    title = " ".join(typed.split())
+    known = title.casefold() in map(str.casefold, known_titles())
+    return answers.titles(f'"{title}"' if known else typed)
+
+
 def ask_titles(s: Setup) -> None:
     now, found = s.have.get("job_titles") or [], cv_titles(s)
-    shown, reader = asking.as_it_is(now or found[:1], answers.titles)
+    shown, reader = asking.as_it_is(now or found[:1], titles)
     also = f" On your CV: {', '.join(found)}." if len(found) > 1 and not now else ""
     s.have["job_titles"] = asking.ask(JOBS, shown, reader, hint=f"Few words find more. {COMMAS}{also}")
     for title in s.have["job_titles"]:
@@ -763,8 +784,7 @@ PAGE = (CV_STEP, NAME, COUNTRY, TITLES, FIELD, WAYS, CONTRACT, TIME, AI, NOTES) 
 def steps_of(s: Setup) -> list[Step]:
     """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready."""
     steps = [step for step in EIGHT if step is not AI or choose_ai.ready() != ["claude-code"]]
-    if s.cv:  # given with --from, or before setup was stopped
-        s.answered = [*dict.fromkeys([CV_STEP.label, *s.answered])]
+    cv_is_enough(s)
     return steps
 
 

@@ -437,6 +437,8 @@ class Middle(unittest.TestCase):
         for more in ({}, {"commute_distance": ""}, {"commute_distance": "10 miles", "country": "Norway"}):
             with self.subTest(more):
                 self.assertIsNone(towns.reach(cfg | more))
+        self.assertIsNone(towns.themselves({"country": "Norway", "commutable": ["Oslo"]}))
+        self.assertIsNone(towns.themselves({"country": "United Kingdom", "commutable": []}))
 
     def test_most_names_are_used_once_so_a_town_can_be_picked_by_name(self) -> None:
         for entry in places.COUNTRIES.values():

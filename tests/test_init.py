@@ -883,6 +883,7 @@ class SetupHarness:
             "flat_notes": (roles, t.fake("flat_notes", self.flat)),
             "command": (files, mock.Mock(side_effect=lambda *a: (["rolecrawl", *a], {}))),
             "make_dir": (files, t.fake("make_dir")),
+            "write_note": (vault_files, mock.Mock(side_effect=files.write_text)),  # its state folder is not made here
             "temporary_copy": (schedule, mock.Mock(return_value=self.temporary)),
             "retired": (schedule, t.fake("schedule.retired", self.retired)),
             "was_on": (schedule, t.fake("schedule.was_on", self.was_on)),
@@ -1042,9 +1043,8 @@ class SetupSteps(Steps):
     def test_setup_given_your_cv_starts_evidence_from_it_in_place_of_the_template(self) -> None:
         source = Path(self.enterContext(tempfile.TemporaryDirectory()), "CV.txt")
         source.write_text("Led 4 people at Acme in Berlin.\n" * 6, encoding="utf-8")
-        with mock.patch.object(vault_files, "write_note", files.write_text):  # its state folder is not made here
-            given = questions.Given(source, cv.read(source))
-            s = self.setup("--defaults", "--from", str(source), given=given)
+        given = questions.Given(source, cv.read(source))
+        s = self.setup("--defaults", "--from", str(source), given=given)
         self.assertIsNone(s.stop)
         self.assertIn("Led 4 people at Acme", (s.home / "Notes/Evidence.md").read_text(encoding="utf-8"))
         self.assertIn(CREATED[1], s.trace.events)
@@ -1084,7 +1084,7 @@ class SetupSteps(Steps):
         fakes["load"].assert_called_once_with({"raw": True})
         fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)
         fakes["move_renamed_folders"].assert_called_once_with(True)
-        fakes["your_settings"].assert_called_once_with(True, None, False)
+        fakes["your_settings"].assert_called_once_with(True, None, False, "")
         fakes["move_saved_files"].assert_called_once_with(True)
         fakes["convert_role_notes"].assert_called_once_with(s.cfg, True, False)  # --defaults, without --force
         fakes["rename_statuses"].assert_called_once_with(s.cfg, True, False)
@@ -1547,7 +1547,7 @@ class AfterThePages(Steps):
         )
         self.assertEqual(s.made(), MADE)  # what went well is made, and not told
         fakes = s.fakes  # type: ignore[attr-defined]
-        fakes["your_settings"].assert_called_once_with(False, None, True)
+        fakes["your_settings"].assert_called_once_with(False, None, True, "")
         fakes["at_the_end_of_init"].assert_called_once_with(s.cfg, only_wrong=True)
 
     def test_an_ai_that_cannot_rate_starts_no_download(self) -> None:
@@ -1592,7 +1592,8 @@ class AfterThePages(Steps):
             with self.subTest(options=options, usable=usable), mock.patch.object(screen, "usable", return_value=usable):
                 with mock.patch.object(init, "search_at_once", return_value=True):
                     s = self.setup(*options)
-                s.fakes["your_settings"].assert_called_once_with(False, None, pages)  # type: ignore[attr-defined]
+                again = "".join(f" {option}" for option in options)  # what to give again when it is stopped
+                s.fakes["your_settings"].assert_called_once_with(False, None, pages, again)  # type: ignore[attr-defined]
                 self.assertEqual("print Set up rolecrawl" in s.trace.events, not pages)
                 self.assertEqual("call first_look" in s.trace.events, not pages)
 

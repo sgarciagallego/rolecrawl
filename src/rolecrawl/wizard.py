@@ -97,20 +97,12 @@ def country_page(q: Question, s: Setup, was: Any) -> Page:
 # ---------- the jobs ----------
 
 
-def known_titles() -> list[str]:
-    """Job titles that Tab can complete (data/job-titles.txt)."""
-    lines = files.read_text(files.SHIPPED / "data/job-titles.txt").splitlines()
-    return [line for line in lines if line and not line.startswith("#")]
-
-
 def titles_page(q: Question, s: Setup, was: Any) -> Page:
-    found, known = questions.cv_titles(s), known_titles()
-    spelt = {title.casefold(): title for title in known}
+    found, known = questions.cv_titles(s), questions.known_titles()
+    spelt = {title.casefold(): title for title in known}  # as most adverts spell it
 
-    def named(typed: str) -> str:
-        """One title, as config.toml takes it."""
-        (title,) = answers.setting("job_titles", [spelt.get(typed.casefold(), typed)])
-        return str(title)
+    def named(typed: str) -> list[str]:
+        return [spelt.get(title.casefold(), title) for title in questions.titles(typed)]
 
     def read(chosen: list[str]) -> None:
         s.have["job_titles"] = at_least_one(chosen, "Add at least one job title.")
@@ -133,10 +125,6 @@ def titles_page(q: Question, s: Setup, was: Any) -> Page:
 def ways_page(q: Question, s: Setup, was: Any) -> Page:
     def read(chosen: list[str]) -> None:
         s.have["work_setup"] = at_least_one(chosen, PICK_ONE)
-        if not questions.in_an_office(s):
-            questions.no_distance(s)
-        if not questions.limits_days(s):
-            questions.no_days(s)
 
     start = was if was is not None else s.have.get("work_setup") or ["remote"]
     return Tick(q.tag, q.label, read, options=rows(questions.WAYS_ROWS), start=start)
@@ -151,27 +139,28 @@ def asks_towns(s: Setup) -> bool:
         return False
     known = questions.known_towns(s)
     if known.one_city:
-        questions.take_towns(s, [known.country])
+        questions.take_the_city(s)
     return not known.one_city
 
 
 def towns_page(q: Question, s: Setup, was: Any) -> Page:
     known, of_cv = questions.known_towns(s), questions.likely_town(s)
+    last = ""  # the town typed before this one, as a comma parts "Leeds, UK" too
 
-    def named(typed: str) -> str:
-        if name := known.name(typed):
-            return name
-        why, surely = questions.no_town(s, typed)
-        if surely:
-            raise ValueError(why)
-        if why:
-            raise DoubtError(f"{why} {KEEP.format(typed)}")
-        return typed
+    def named(typed: str) -> list[str]:
+        nonlocal last
+        names = answers.towns(f'"{last}", {typed}' if last else typed, known)
+        for name in names:
+            why, surely = questions.no_town(s, name)
+            if surely:
+                raise ValueError(why)
+            if why := why or ("" if name == last else answers.reach([name])):
+                raise DoubtError(f"{why} {KEEP.format(name)}", names)
+        last = "" if answers.reach(names[-1:]) else names[-1]
+        return names
 
     def read(chosen: list[str]) -> None:
         questions.take_towns(s, at_least_one(chosen, "Add at least one town."))
-        if wide := answers.reach(chosen):
-            s.said.append(wide)
 
     offered = [known.name(of_cv) or of_cv] if of_cv else []
     start = was if was is not None else s.have.get("commutable") or offered
@@ -206,6 +195,12 @@ def asks_distance(s: Setup) -> bool:
     if not asked:
         questions.no_distance(s)
     return asked
+
+
+def asks_days(s: Setup) -> bool:
+    if not questions.limits_days(s):
+        questions.no_days(s)
+    return questions.limits_days(s)
 
 
 def days_page(q: Question, s: Setup, was: Any) -> Page:
@@ -247,7 +242,14 @@ def ai_page(q: Question, s: Setup, was: Any) -> Page:
         for row, _ in usable
     ]
     start = was or now or next((row.name for row, how in usable if how == "ready"), "")
-    return Pick(q.tag, q.label, partial(take_ai, s, now), options=options, start=start, wait=ai_wait)
+    take = partial(take_ai, s, now, of_the_ai(s.have))
+    return Pick(q.tag, q.label, take, options=options, start=start, wait=ai_wait)
+
+
+def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
+    """The settings that only one AI may have: its name, address and models."""
+    names = ("ai_provider", "claude_backend", "ai_url", *(model for _, model in ai.STEPS.values()))
+    return {name: have[name] for name in names if name in have}
 
 
 def ai_wait(name: str) -> str:
@@ -265,19 +267,27 @@ def needs_a_key(row: ai.Provider) -> bool:
     return choose_ai.needs_key(row) and not choose_ai.has_key(row)
 
 
-def take_ai(s: Setup, now: str, name: str) -> None:
-    """The AI that was picked, once it can work or the next page asks for what it lacks."""
+def take_ai(s: Setup, now: str, held: dict[str, Any], name: str) -> None:
+    """The AI that was picked, once it can work or the next page asks for what it lacks.
+
+    `now` did the work when the page opened, with the settings in `held`. Any other pick starts from config.toml, so
+    that your own model and address are there again after a look at another AI.
+    """
     row = ai.PROVIDERS[name]
-    url = s.have.get("ai_url") if name == now else ""
-    s.said += choose_ai.use(s.have, row)
+    held = held if name == now else of_the_ai(s.before)
+    same = bool(held.get("ai_provider") or held.get("claude_backend")) and ai.named(held)[1] == name
+    for setting in of_the_ai(s.have):
+        del s.have[setting]
+    s.have |= held
+    s.of_ai = choose_ai.use(s.have, row)
     if row.own_server:
-        s.have["ai_url"] = url or choose_ai.server_url(row)
-        if name != now:
+        s.have["ai_url"] = (held.get("ai_url") if same else "") or choose_ai.server_url(row)
+        if not same:
             s.have["review_model"] = ""
     if row.program_name:
         lacks, _ = choose_ai.not_ready(row)
         if lacks:
-            raise ValueError(f"{lacks}. {choose_ai.how_to_sign_in(row)} Then press Enter.")
+            raise ValueError(f"{lacks}. {choose_ai.how_to_sign_in(row)}")
         if name == "claude-code":
             return
     if not needs_a_key(row) and not asks_model(s):
@@ -298,9 +308,9 @@ def try_it(s: Setup, row: ai.Provider, given: str = "") -> None:
         s.doubted = (row.name, given)
         raise ValueError(f"{choose_ai.title(row)} did not answer. {why} To go on with it, press Enter again.")
     if why:
-        s.said.append(f"{choose_ai.title(row)} did not answer. {why}")
+        s.of_ai.append(f"{choose_ai.title(row)} did not answer. {why}")
     elif row.billed and not s.have.get("monthly_budget"):
-        s.said.append("To stop the AI at an amount each month, set monthly_budget in config.toml.")
+        s.of_ai.append("To stop the AI at an amount each month, set monthly_budget in config.toml.")
 
 
 def asks_model(s: Setup) -> bool:
@@ -343,7 +353,7 @@ def key_page(q: Question, s: Setup, was: Any) -> Page:  # noqa: ARG001, half a k
         s.key_for = row.name
         try_it(s, row, key)
         if why := choose_ai.save_key(row, key):
-            s.said.append(f"{why}. Put {row.keys[0]}=<key> there.")
+            s.of_ai.append(f"{why}. Put {row.keys[0]}=<key> there.")
 
     hint = f"Get one at {row.key_page.removeprefix('https://')}." if row.key_page else ""
     return Line(q.tag, q.called(s), read, hint=hint, secret=True, wait=lambda typed: trying(row) if typed else "")
@@ -438,7 +448,7 @@ QUESTIONS = (
         questions.DAYS,
         days_page,
         lambda s: questions.DAYS_ROWS.get(s.have.get("office_days_max", 5), ""),
-        questions.limits_days,
+        asks_days,
     ),
     Question(
         questions.CONTRACT,
@@ -536,8 +546,8 @@ def first(s: Setup) -> None:
     """The questions of a first setup. Every answer stays on the screen, so there is no page to check them on."""
     steps = questions.steps_of(s)
     s.go_on()
-    if s.cv and s.name_from != "you" and not questions.found_name(s):  # given with --from, and it names nobody
-        s.answered = [label for label in s.answered if label != questions.CV_STEP.label]
+    # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
+    s.answered = [label for label in s.answered if label != steps[-1].label]
     with Screen() as screen:
         screen.leave([f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"])
         go_through(screen, s, of_steps(steps), SEARCH)
@@ -558,11 +568,11 @@ def fill_gaps(s: Setup) -> None:
 
 def again(s: Setup) -> None:
     """Your answers as a list, for someone who is set up already, until nothing more is to be changed."""
-    before, at, config = copy.deepcopy(s.have), "", ui.short(settings_file.config_path())
+    at, config = "", ui.short(settings_file.config_path())
     done = "Every other setting is in {}."
     with Screen() as screen:
         while True:
-            changed = s.have != before or s.cv is not None
+            changed = s.have != s.before or s.cv is not None
             first_row = Option("", "Save the changes" if changed else "Change nothing", note=done.format(config))
             lines = [(step.label, f"{step.label}: {step.line(s) or 'nothing yet'}") for step in questions.PAGE]
             room = screen.width - INDENT - 2
@@ -577,17 +587,17 @@ def again(s: Setup) -> None:
 
 def change(screen: Screen, s: Setup, step: Step) -> None:
     """Ask one step again, in the place of the list. Esc on its first page leaves its answer as it was."""
-    was = copy.deepcopy(s.have), s.cv, s.name_from, list(s.said)
+    was = copy.deepcopy(s.have), s.cv, s.name_from, list(s.said), list(s.of_ai)
     s.answered = [label for label in s.answered if label != step.label]
     try:
         for lines in reversed(go_through(screen, s, of_steps([step]), back=True)):
             screen.take_back(lines)
     except BackError:
-        s.have, s.cv, s.name_from, s.said = was
+        s.have, s.cv, s.name_from, s.said, s.of_ai = was
         s.keep()
 
 
 def say_what_is_left(s: Setup) -> None:
     """What the pages could not say while they were open, each once."""
-    for text in dict.fromkeys(s.said):
+    for text in dict.fromkeys([*s.said, *s.of_ai]):
         ui.say(text)
