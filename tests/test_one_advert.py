@@ -825,7 +825,15 @@ class OneAdvertNeverFetched(unittest.TestCase):
         self.assertEqual((found.outcome, found.job), (one_advert.Outcome.EMPTY_TEXT, None))
 
     def test_an_address_that_is_not_http_or_https_is_its_own_outcome(self) -> None:
-        for url in ("ftp://acme.example/jobs", "file:///etc/passwd", "acme.example/jobs", ""):
+        signed_in = "https://me:pw@acme.example:8443/jobs"
+        for url in (
+            "ftp://acme.example/jobs",
+            "file:///etc/passwd",
+            "acme.example/jobs",
+            "",
+            signed_in,
+            "https://[acme.example/jobs",
+        ):
             with self.subTest(url):
                 found, asked, fetch = read_advert(url, {}, text="Frontend Engineer")
                 self.assertEqual((found.outcome, asked), (one_advert.Outcome.BAD_ADDRESS, []))

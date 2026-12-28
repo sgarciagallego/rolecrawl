@@ -224,11 +224,13 @@ class Alerts(unittest.TestCase):
             "https://hc.example:s3cret/x",
             "https://hc.example/s3 cret",
             "https:///s3cret",
+            "https://s3cret@hc.example/x",
+            "https://me:s3cret@hc.example:8443/x",
         ):
             raw = files.read_toml(TEST_CONFIG) | {"notify_url": url, "heartbeat_url": url}
             with (
                 self.subTest(url),
-                mock.patch("urllib.request.urlopen") as opened,
+                mock.patch("urllib.request.urlopen", side_effect=OSError) as opened,
                 mock.patch("shutil.which", return_value=None),
                 self.assertLogs("notify", "WARNING") as logs,
             ):
@@ -240,7 +242,7 @@ class Alerts(unittest.TestCase):
             self.assertEqual(settings.problems(raw), [])
             self.assertEqual([s.split(":")[0] for s in said], ["notify_url", "heartbeat_url"])
             self.assertNotIn("cret", " ".join(said + logs.output))
-        for url in ("http://[::1]:8123/x", "https://user:pw@ntfy.example/topic?a=b"):
+        for url in ("http://[::1]:8123/x", "https://ntfy.example/@topic?by=me:pw@ntfy.example"):
             self.assertEqual(settings.address_fault(url), "")
 
     def test_a_space_or_a_new_line_after_an_address_stops_nothing(self) -> None:

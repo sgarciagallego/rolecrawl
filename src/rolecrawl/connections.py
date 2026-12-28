@@ -160,7 +160,10 @@ def connect_public(
 
 def got_through(url: str) -> bool:
     """Whether this process ever made a connection to the site of an address, whatever the site then answered."""
-    return (urllib.parse.urlsplit(url).hostname or "") in _connected
+    try:
+        return (urllib.parse.urlsplit(url).hostname or "") in _connected
+    except ValueError:  # no address at all, such as https://[acme.example
+        return False
 
 
 class _Answer(http.client.HTTPResponse):

@@ -8,9 +8,7 @@ sent back to the AI; a tracked role whose advert changes gets an `advert_changed
 
 from __future__ import annotations
 
-import urllib.parse as up
-
-from . import names, roles
+from . import names, roles, sites
 from .job_boards import job_ids
 from .listings import FEEDS, Job, fingerprint
 from .saved_files import load_state, today, update_state
@@ -139,10 +137,10 @@ def mark_tracked(cfg: Config, jobs: list[Job], fps: dict[str, dict[str, str]]) -
         if frontmatter(text, "status") in SKIP_STATUS:
             continue
         url = frontmatter(text, names.ADVERT.key)
-        copies, site = by_url.get(url, []), up.urlsplit(url).netloc
+        copies, site = by_url.get(url, []), sites.host_of(url)
         # A feed's link to the employer's address can have more behind it. A number can be another job's on another site
         same_id = [j for i in sorted(job_ids(url)) for j in by_id.get(i, [])]
-        copies = [*copies, *(j for j in same_id if not copies or up.urlsplit(j["url"]).netloc == site)]
+        copies = [*copies, *(j for j in same_id if not copies or sites.host_of(j["url"]) == site)]
         if not copies:
             continue
         slot = f"tracked:{roles.name_of(p)}"

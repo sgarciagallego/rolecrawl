@@ -12,7 +12,7 @@ from typing import Any
 
 from . import listings, sources, web
 from .listings import Job
-from .sites import never_read, without_own_port
+from .sites import host_of, never_read, without_own_port
 from .web import Refusal
 
 log = logging.getLogger(__name__)
@@ -135,11 +135,14 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
     jobs = sources.read_each(job_postings(html), lambda p: posting_job(p, url, company))
     if jobs:
         return jobs
-    host = up.urlsplit(url).netloc
+    host = host_of(url)
     links = []
     for href in job_links(html):
-        link = without_own_port(up.urljoin(url, href))
-        if up.urlsplit(link).netloc == host and link.rstrip("/") != url.rstrip("/") and link not in links:
+        try:
+            link = without_own_port(up.urljoin(url, href))
+        except ValueError:  # such as https://[acme.example: one bad link never costs the page
+            continue
+        if host_of(link) == host and link.rstrip("/") != url.rstrip("/") and link not in links:
             links.append(link)
     closed: Refusal | None = None
     for link in links[:max_pages]:

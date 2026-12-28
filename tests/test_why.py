@@ -697,6 +697,14 @@ class WhatIsAskedFor(Fixture):
         self.run_of(self.advert(url="--draft", title="Junior Frontend Engineer"))
         self.assertNotIn(" add ", self.why("Jura"))
 
+    def test_a_link_that_cannot_be_opened_still_finds_its_advert(self) -> None:
+        link = "https://me@jura.example/jobs/1"
+        self.run_of(self.advert(url=link, title="Junior Frontend Engineer"))
+        said = self.why(link)
+        self.assertIn("Junior Frontend Engineer", said)
+        self.assertNotIn(" add ", said)
+        self.assertNotIn(" add https", self.nothing("https://me@jura.example/jobs/2"))
+
     def test_no_control_character_of_a_stranger_reaches_the_terminal(self) -> None:
         bad = "\x1b[2J\x07\x9b"
         for n in (1, 9):  # told in full, then a line for each

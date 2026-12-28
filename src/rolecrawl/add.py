@@ -68,8 +68,8 @@ BACK = f"move the card back into {names.TO_ADD}"
 PASTE_IT = f"Paste the advert's text into the card, then move it back into {names.TO_ADD}."
 READ_PROBLEMS = {
     Outcome.BAD_ADDRESS: Reason(
-        "The link is not a web link. Give one that starts with https:// or http://.",
-        f"its link has to start with https:// or http://. Correct it, then {BACK}.",
+        "The link is not a plain web link. Give one that starts with https:// or http://, with no name or password in it.",
+        f"its link has to start with https:// or http://, with no name or password in it. Correct it, then {BACK}.",
     ),
     Outcome.NEVER_READ: Reason(
         "The link is to a site rolecrawl never reads, as its terms ban automated reading.",

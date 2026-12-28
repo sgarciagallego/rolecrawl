@@ -206,7 +206,7 @@ rolecrawl often runs on a home network. A fetch to an address a site chose can r
 
 | Mitigation | Where |
 |---|---|
-| Only http and https are fetched, and only from a host that is written plainly. One that hides its port, such as `%3A443` or `:+443`, is refused | `sites.is_web`, in `web.get` and `direct.status` |
+| Only http and https are fetched, and only from a host that is written plainly. One that hides its port, such as `%3A443` or `:+443`, is refused. So is one with a sign-in before it, such as `name:password@`, which would reach the log | `sites.is_web`, in `web.get` and `direct.status` |
 | Only public addresses are connected to. Refused are private, loopback, link-local, shared (`100.64.0.0/10`), multicast, unspecified and reserved addresses. So are NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`) and 6to4 (`2002::/16`), which can stand for a private one | `connections.is_public` (`TRANSLATED`) |
 | This computer's own addresses are refused, public ones too. So is its IPv6 network, where each device can have a public address: every one whose first 64 bits are the same | `connections.is_at_home` |
 | The ports of other services, such as 22 for SSH and 25 for email, are never connected to. Browsers refuse the same ones ([Fetch](https://fetch.spec.whatwg.org/#port-blocking)). Nor is a port over 65535, as a system can read 65558 as 22 | `connections.REFUSED_PORTS`, in `connections.connect_public` |

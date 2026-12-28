@@ -97,7 +97,7 @@ class Asked:
     def __init__(self, text: str) -> None:
         self.text = " ".join(text.split())
         bare = re.fullmatch(r"[\w-]+(\.[\w-]+)+/\S*", self.text)
-        self.link = f"https://{self.text}" if bare else self.text if sites.is_web(self.text) else ""
+        self.link = f"https://{self.text}" if bare else self.text if re.match("(?i)https?://", self.text) else ""
 
     def fits(self, company: str, title: str = "", links: tuple[str, ...] = ()) -> int:
         """How well an advert fits: BY_LINK, BY_COMPANY or BY_WORDS of its company and title, or 0 for not at all.
@@ -772,7 +772,7 @@ def never_seen(cfg: Config, asked: Asked, days: Days) -> str:
             f"{said}rolecrawl never reads that site. To add this one, give its link on the employer's own site: "
             f"{me} add <link>"
         )
-    if asked.link:
+    if sites.is_web(asked.link):
         return f"{said}To add this one: {me} add {typed(asked.link)}"
     add_one = f"To add one advert: {me} add <link>"
     if boards := boards_read(cfg, asked):

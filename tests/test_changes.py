@@ -24,6 +24,12 @@ def tracked(copies: list[dict[str, Any]], url: str, fps: dict[str, Any]) -> list
 
 
 class EditDetection(unittest.TestCase):
+    def test_an_advert_link_that_cannot_be_read_stops_no_run(self) -> None:
+        copy = listing(url="https://acme.example/jobs/12345", text="Build.")
+        for url in ("https://[acme.example/jobs/12345", "https://acme.example]/jobs/12345"):
+            with self.subTest(url):
+                self.assertEqual(tracked([copy], url, {}), [])
+
     def test_first_sight_records_without_flagging(self) -> None:
         fps: dict[str, Any] = {}
         self.assertEqual(changes.flag_edited([listing()], {"https://example.com/1"}, fps), [])

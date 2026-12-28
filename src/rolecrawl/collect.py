@@ -16,7 +16,6 @@ import logging
 import math
 import sys
 import time
-import urllib.parse as up
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
@@ -27,6 +26,7 @@ from . import (
     job_feeds,
     names,
     pace,
+    sites,
     sources,
     ui,
     wanted_jobs,
@@ -99,14 +99,14 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
             out, ok, why = e.jobs, False, str(e.why)  # the pages read before it stopped are kept
             if e.why == Refusal.ODD:
                 log.warning("could not read %s: its answer was in a form rolecrawl does not know", name(t))
-            refused_by[name(t)] = pace.refused_by() | {up.urlsplit(str(e)).netloc.lower()}
+            refused_by[name(t)] = pace.refused_by() | {sites.host_of(str(e))}
             if not got_through(str(e)):
                 unreached.add(name(t))
         except Exception:  # noqa: BLE001 - one bad source never stops the run
             if not isinstance(t[1], dict) or readable(t[1]):  # ats.board has said why another was not asked
                 log.warning("could not read %s: its answer was in a form rolecrawl does not know", name(t))
             out, ok = [], False
-        whole = [j for j in out if j["url"] and j["title"]]
+        whole = [j for j in out if sites.host_of(j["url"]) and j["title"]]
         unasked = why == Refusal.BUSY and web.requests_sent() == sent  # as its site rests since before
         found = {"count": len(out), "ok": ok} | ({"why": why} if why else {}) | ({"asked": False} if unasked else {})
         if pace.had_no_turn():

@@ -18,7 +18,23 @@ def is_web(url: str) -> bool:
     and connections.connect_public refuses anyone else's.
     """
     m = re.match(r"(?i)https?://(?:\[[^\[\]/?#]*\])?([^/?#]*)", url)
-    return bool(m and not _ODD_HOST.search(m[1]))
+    return bool(m and not _ODD_HOST.search(m[1]) and not signed_in(url) and host_of(url))
+
+
+def signed_in(url: str) -> bool:
+    """Whether an address has a sign-in before its host, as https://name:password@x.example/jobs does.
+
+    urllib takes it for a part of the host, so it would reach the log and the saved files as the name of a site.
+    """
+    return bool(re.match(r"(?i)https?://[^/?#]*@", url.strip()))
+
+
+def host_of(url: str) -> str:
+    """The host of an address, with its port, or "" for one that cannot be read, such as https://[acme.example."""
+    try:
+        return urllib.parse.urlsplit(url.strip()).netloc.lower()
+    except ValueError:
+        return ""
 
 
 def without_own_port(url: str) -> str:

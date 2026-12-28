@@ -51,6 +51,7 @@ class OneSite(unittest.TestCase):
             "https://acme.example/jobs/2",
             "/jobs/3",
             "https://acme.example:8443/jobs/4",
+            "https://[acme.example/jobs/5",  # no address at all, which costs none of the others
         ]
         with (
             mock.patch.object(sources, "must", return_value=""),

@@ -90,7 +90,7 @@ from .saved_files import (
 )
 from .settings import ConfigError
 from .settings_file import Config, config, keeps_settings
-from .sites import never_read
+from .sites import never_read, signed_in
 from .status import correct_lists, tell_hung_run, tell_mistaken_lists, trouble, write_status
 from .work_marks import ALREADY_GOING, HUNG_AFTER, end_work, start_work_soon
 
@@ -229,12 +229,12 @@ def network_problem(patient: bool) -> str:
 def watchlist_boards(cfg: Config) -> list[dict[str, str]]:
     """Boards for the companies in config "watchlist", checked every run whatever they use.
 
-    One on a site never read is left out: settings.corrections names it.
+    One on a site never read is left out, and so is one with a sign-in in it: settings.corrections names it.
     """
     out = []
     for w in cfg.get("watchlist", []):
         url = w.get("careers_url", "")
-        if never_read(url):
+        if never_read(url) or signed_in(url):
             continue
         entry = direct.ats_of(url)
         # A board's slug that its ATS could never have is read as the careers page it is, never as a board.

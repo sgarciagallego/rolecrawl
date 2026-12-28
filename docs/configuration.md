@@ -380,7 +380,7 @@ manual_check = [
 ]
 ```
 
-[Add a company or a careers page](what-it-looks-for.md#a-company-or-a-careers-page) says which pages can be read. A `careers_url` on LinkedIn, Indeed, Glassdoor or Levels.fyi is left out with a warning, as rolecrawl never reads those sites.
+[Add a company or a careers page](what-it-looks-for.md#a-company-or-a-careers-page) says which pages can be read. A `careers_url` on LinkedIn, Indeed, Glassdoor or Levels.fyi is left out with a warning, as rolecrawl never reads those sites. So is one with a name or a password before its host, such as `https://name:password@example.com`.
 
 <a id="company-lists"></a>
 
@@ -407,6 +407,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 - **`"new roles"`** is the end of a run, and **`"drafts"`** a draft that you can read.
 - **With `[]`,** nothing tells you that a run stopped. On Linux, systemd still shows its own notice when a scheduled run fails.
 - **`heartbeat_url`** works with a service such as Healthchecks.io, which tells you when the runs themselves stop.
+- **Neither address can hold a sign-in,** such as `https://name:password@your-server`. Nothing is sent to one that does, and each run says so.
 
 <a id="updating-from-an-older-version"></a>
 
