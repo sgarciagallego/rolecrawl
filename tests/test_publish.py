@@ -699,6 +699,8 @@ class Publishing(unittest.TestCase):
                         wanted = second
                     elif x2[0] == "their Index":
                         wanted = first
+                    elif x2 == ("our Ad", "Roles"):
+                        wanted = first if x == x2 else second
                     else:
                         wanted = second if x == ("another Ad", "Roles") else first
                     self.assertEqual(publish.folder_of(job, cfg), wanted)
@@ -737,10 +739,31 @@ class Publishing(unittest.TestCase):
                 (folder / "Ad.md").write_text(f'---\nadvert: "{link}"\n---\n', encoding="utf-8")
                 self.assertEqual(publish.folder_of(job, self.cfg), folder)
 
+    def test_a_first_write_that_was_cut_off_goes_on_when_the_role_comes_from_somewhere_else(self) -> None:
+        """Its Ad names the feed too, and holds the employer's words whichever link it has."""
+        feed, employer = "https://feed.example/1", "https://jobs.example/1"
+        both = self.signed("C# Engineer") | {"url": employer, "via_url": feed}
+        from_feed = self.signed("C# Engineer", text="The feed's own words.") | {"url": feed}
+        kept_link = self.signed("C# Engineer") | {"url": feed}
+        from_employer = self.signed("C# Engineer") | {"url": employer}
+        another = self.signed("C Engineer", text="They write C.")
+        folder = self.cfg["roles_dir"] / publish.note_name(both)
+        for was, now in ((both, from_feed), (kept_link, from_employer)):
+            with self.subTest(was["url"]):
+                shutil.rmtree(self.cfg["roles_dir"], ignore_errors=True)
+                folder.mkdir(parents=True)
+                (folder / "Ad.md").write_text(roles.ad_note(was), encoding="utf-8")
+                self.assertEqual(publish.folder_of(now, self.cfg), folder)
+                self.assertEqual(publish.folder_of(another, self.cfg).name, f"{folder.name} 2")
+        (folder / "Ad.md").write_text('---\nadvert: "https://feed.example/7"\n---\n', encoding="utf-8")
+        nothing = self.signed("C# Engineer", text="")
+        self.assertEqual(publish.folder_of(nothing, self.cfg).name, f"{folder.name} 2", "no words are not the same")
+
     def test_a_title_that_shares_its_folder_s_name_with_no_other_always_has_that_folder(self) -> None:
         """Only "#" is taken out of a name. The other ways to write C#, and the signs of C++, stay in it."""
         alone = ["C++ Engineer", "C ++ Engineer", "C＋＋ Engineer", "C♯ Engineer", "C＃ Engineer", "C-Sharp Engineer"]
         alone += ["CSharp Engineer", "Engineer (C#)", "Engineer (C++)", "Frontend Engineer"]
+        alone += ["Engineer m/f/d", "Engineer F/M/X", "Engineer H/F", "Engineer w | m | d", "Objective-C Engineer"]
         shared = [
             "C Engineer",
             "C# Engineer",
@@ -749,7 +772,7 @@ class Publishing(unittest.TestCase):
             "C#/.NET Engineer",
             "C/.NET Engineer",
         ]
-        shared += ["C#/C++ Engineer", "C/C++ Engineer", "F# Engineer", "F Engineer"]
+        shared += ["C#/C++ Engineer", "C/C++ Engineer", "F# Engineer", "F Engineer", "C Engineer m/f/d"]
         for title in (*alone, *shared):
             job = self.signed(title)
             folder = self.cfg["roles_dir"] / publish.note_name(job)

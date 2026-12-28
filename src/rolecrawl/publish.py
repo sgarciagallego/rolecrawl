@@ -174,15 +174,19 @@ def note_name(job: Job) -> str:
     return roles.folder_name(company_of(job), job["title"], roles.where_label((job.get("verdict") or {}).get("remote")))
 
 
+# A letter in a title that is no language, though it looks like one: "m/f/d", "H/F" and the C of Objective-C
+_NO_LANGUAGE = re.compile(r"(?i)\b[dfhimvwx](?:\s*[/|]\s*[dfhimvwx*](?!\w))+|\bobjective[ -]c\b")
+
+
 def folder_of(job: Job, cfg: Config) -> Path:
     """The folder that a role's notes are in, or go in: the one of its name, on the board.
 
     No name can hold a "#", so "C# Engineer" and "C Engineer" have the same one. The second of them gets a 2 after it,
     and keeps that when the first is gone. An Index says for certain whose a folder is. With none, as when a first write
-    was cut off, the link in the Ad is a hint: the same role can come from another feed.
+    was cut off, the Ad is a hint (_ad_is_of).
     """
     first: Path = cfg["roles_dir"] / note_name(job)
-    if {ONLY_C, "f"}.isdisjoint(whole_title(job["title"].replace("#", "")).split()):
+    if {ONLY_C, "f"}.isdisjoint(whole_title(_NO_LANGUAGE.sub(" ", job["title"]).replace("#", "")).split()):
         return first  # no other title has this name
     second = first.with_name(f"{first.name} 2")
     here, archived = (
@@ -195,11 +199,10 @@ def folder_of(job: Job, cfg: Config) -> Path:
                 return folder
     if False in (here[0], archived[0]) and here[1] is not False:
         return second
-    if False in (here[1], archived[1]) or (first / f"{roles.INDEX}.md").exists():
+    if False in (here[1], archived[1]) or any((folder / f"{roles.INDEX}.md").exists() for folder in (first, second)):
         return first
-    ad = first / f"{roles.AD}.md"
-    link = frontmatter(files.read_note(ad), names.ADVERT.key) if ad.exists() else ""
-    return second if link and link not in (job["url"], job.get("via_url"), job.get("employer_page")) else first
+    in_first, in_second = (_ad_is_of(folder, job) for folder in (first, second))
+    return second if in_first is False or (in_second and not in_first) else first
 
 
 def _is_of(folder: Path, title: str) -> bool | None:
@@ -209,6 +212,22 @@ def _is_of(folder: Path, title: str) -> bool | None:
         return None
     mine, there = {"co": "", "title": title}, {"co": "", "title": frontmatter(files.read_note(index), "role")}
     return key(there) == key(mine) if key_before(there) == key_before(mine) else None
+
+
+def _ad_is_of(folder: Path, job: Job) -> bool | None:
+    """Whether a folder's Ad seems to be of this role, by a link that both have or by its text. None when it has none.
+
+    The same role can come from another feed, or straight from the employer, so one link that differs shows nothing. The
+    texts are compared with their signs, as two adverts of one employer can differ in "C#" and "C" alone.
+    """
+    ad = folder / f"{roles.AD}.md"
+    if not ad.exists():
+        return None
+    note = files.read_note(ad)
+    links = {frontmatter(note, name) for name in (names.ADVERT.key, "found_on")} - {""}
+    if links & {job["url"], job.get("via_url"), job.get("employer_page")}:
+        return True
+    return bool(job["text"].strip()) and roles.ad_text(note).split() == roles.ad_text(roles.ad_note(job)).split()
 
 
 _WAY_OF_WORKING = re.compile(
