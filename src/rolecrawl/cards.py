@@ -355,12 +355,14 @@ def as_known(role: str) -> Callable[[], None]:
 
     Without that, a card you moved at that very moment would look like one you moved back, and its draft would go.
     """
-    entry, lost = _entry(role), _lost.get(role)
+    entry, lost, answer = _entry(role), _lost.get(role), again(role)[1]
+    held = role in _held or answer is not None
 
     def put_back() -> None:
-        if lost is None:
-            _know(role, lambda _: entry)
-        else:  # nothing was known of it, as the file could not be saved
+        if held:  # in memory until it is saved, which may fail once more
+            _held[role] = answer
+        _know(role, lambda _: entry)
+        if lost is not None:  # its last change could not be saved, so what the file says of it is out of date still
             _lost[role] = lost
 
     return put_back

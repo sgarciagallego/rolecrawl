@@ -11,7 +11,9 @@ For each role folder still in the older layout:
   recognise is yours, so it moves under My notes untouched.
 - Ad.md: the location, pay and employment lines go (they're properties of Index), and the
   source line becomes properties. The advert text is kept word for word.
-- Research.md becomes Company.md (the company) and Application.md (what the letter needs).
+- Research.md becomes Company.md (the company) and Application.md (what the letter needs). What it
+  has for one of them that is there already goes in that note, under Earlier research. So does any
+  line that has no place in either, in Company.md.
 - Application Documents.md goes: Application.md lists the documents.
 
 The whole Roles folder is copied to backups/restructure-roles-<date>/ in your data folder
@@ -32,7 +34,7 @@ from pathlib import Path
 from . import binned, files, properties, roles, ui
 from .saved_files import BACKUPS, note_lock
 from .settings_file import Config, config
-from .vault_files import CHANGE_TRIES, NoteChangedError, write_note
+from .vault_files import CHANGE_TRIES, NoteChangedError, change_note, write_note
 from .yaml_text import frontmatter
 
 # Folders in the vault whose Markdown files are not notes of it: a copy in the bin stays as it went there.
@@ -58,6 +60,14 @@ OLD_LABELS = {
     "What engineers say": "What employees say",
 }
 STAMP = re.compile(r"(?m)^Researched (\d{4}-\d{2}-\d{2}) by Claude.*\n?")
+# The lines that rolecrawl put around the research in a Research note. Any other is research, or yours.
+RESEARCH_FORM = re.compile(
+    r"""(?m)^(?:---|tags:|[ ]*- job-research|# .*: company research|## (?:Overview|In depth)|Sources:"""
+    rf"""|{DEEP_START}|Not researched yet\. Run `\./(?:scout|rolecrawl) research ".*"` before you apply\."""
+    r"""|Researched [\d-]+ by Claude with web search\. Check anything you'll rely on"""
+    r"""(?:, and confirm the reasons to want the job before they're used)?\.)[ \t]*$"""
+)
+_NO_WORDS = re.compile(r"[\s|:`~=*_+#>-]*")  # a blank line, or one that only gives form, as the rule of a table does
 
 
 def old_layout(folder: Path, skip_cloud: bool = False) -> bool:
@@ -188,8 +198,28 @@ def new_ad(text: str, index: str) -> str:
     return "\n".join([*head, body, ""])
 
 
+def lines_not_in(there: str, text: str) -> str:
+    """The lines of `text` that `there` has not, whatever spaces and quote marks stand around them. "" when it has all.
+
+    A line without words goes with the one above it.
+    """
+
+    def words(line: str) -> str:
+        return " ".join(line.lstrip("> \t").split())
+
+    has, out, new = {words(line) for line in there.splitlines()}, [], False
+    for line in text.splitlines():
+        new = new if _NO_WORDS.fullmatch(line) else words(line) not in has
+        if new:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
 def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]:
-    """An older Research.md as (Company sections, Application sections, depth, date researched)."""
+    """An older Research.md as (Company sections, Application sections, depth, date researched).
+
+    Each line that has no place in a section is in Company's EARLIER, so none is lost when Research goes.
+    """
     body = text.partition("\n---\n")[2] if text.startswith("---\n") else text
     stamp = STAMP.search(body)
     body = STAMP.sub("", body).replace(
@@ -201,10 +231,11 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
     company: dict[str, str] = {}
     overview = roles.sections(light_md)[1].get("Overview", "")
     points, _, listed = overview.partition("Sources:")
-    earlier = []
+    earlier, placed = [], []
     # Each point runs from its bold label to the next one, so a point that is itself a list stays whole.
     for m in re.finditer(r"(?ms)^- \*\*(.+?):\*\* (.*?)(?=^- \*\*.+?:\*\* |\Z)", points):
         heading, found = OLD_LABELS.get(m.group(1), m.group(1)), m.group(2).strip()
+        placed.append(m.group())
         if heading not in roles.COMPANY_SECTIONS:
             earlier.append(f"### {m.group(1)}\n\n{found}")
         elif found != roles.NOT_FOUND:
@@ -214,6 +245,7 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
     parts = re.split(r"(?m)^### +(.+?) *$", deep_md.replace("## In depth", ""))
     for heading, raw in zip(parts[1::2], parts[2::2], strict=True):
         part = raw.strip()
+        placed.append(f"### {heading}\n{raw}")
         if heading == "Sources":
             sources += [line for line in part.splitlines() if line.strip()]
         elif heading in DEEP_TO_APPLICATION:
@@ -223,47 +255,73 @@ def split_research(text: str) -> tuple[dict[str, str], dict[str, str], str, str]
             earlier.append(f"### {heading}\n\n{part}")
     if sources:
         company["Sources"] = "\n".join(dict.fromkeys(sources))
+    depth = "deep" if deep_md.strip() else ("light" if company or earlier else "")
+    if rest := lines_not_in("\n".join([*placed, *sources]), RESEARCH_FORM.sub("", text)):
+        earlier.append(rest)
     if earlier:
         company[roles.EARLIER] = "\n\n".join(earlier)
-    depth = "deep" if deep_md.strip() else ("light" if company else "")
     return company, application, depth, stamp.group(1) if stamp else ""
 
 
+def with_older(note: str, found: dict[str, str]) -> str:
+    """A note that was there already, with the lines that the older Research has for it, and it has not, under EARLIER.
+
+    It has all of them when init was stopped partway, and the note is one that it had written.
+    """
+    parts = []
+    for heading, text in found.items():
+        if not roles.nothing(new := lines_not_in(note, text)):
+            parts.append(new if heading == roles.EARLIER else f"### {heading}\n\n{new}")
+    top, body = roles.sections(note)
+    earlier = roles.with_earlier(body.get(roles.EARLIER, ""), parts)
+    return roles.with_sections(top, body | {roles.EARLIER: earlier}) if parts else note
+
+
 def convert(folder: Path, cfg: Config) -> None:
-    """Bring one role folder to the current layout: new notes written, then the older ones removed."""
+    """Bring one role folder to the current layout: new notes written, then the older ones removed.
+
+    You can save a note meanwhile. A Research that you did stays, and the next init takes what is new in it.
+    """
     name = folder.name
     index_path = folder / f"{roles.INDEX}.md"
-    index = index_path.read_text(encoding="utf-8")
+    index = files.note_text(index_path)
     links = " · ".join(
-        f"[[{cfg['roles_folder']}/{name}/{note}|{label}]]"
+        roles.link(cfg, name, note, label)
         for note, label in ((roles.AD, "Advert"), (roles.COMPANY, "Company"), (roles.APPLICATION, "Application"))
     )
     research = folder / f"{OLD_RESEARCH}.md"
-    company, application, depth, when = (
-        split_research(research.read_text(encoding="utf-8")) if research.exists() else ({}, {}, "", "")
-    )
+    older = files.note_text(research) if research.exists() else ""
+    company, application, depth, when = split_research(older)
     company_path = folder / f"{roles.COMPANY}.md"
-    if not company_path.exists():
+    if company_path.exists():
+        change_note(company_path, partial(with_older, found=company))
+    else:
         earlier = company.pop(roles.EARLIER, "")
         note = roles.company_note(company, depth, when)
         if depth:  # a note this old is from when Claude was the only AI
             note = note.replace(roles.RESEARCHED[depth], roles.BY_CLAUDE[depth], 1)
         if earlier:
             note += f"\n## {roles.EARLIER}\n\n{roles.with_earlier(earlier)}\n"
-        write_note(company_path, note)
+        write_note(company_path, note, None)
     application_path = folder / f"{roles.APPLICATION}.md"
-    if not application_path.exists():
-        write_note(
-            application_path,
-            roles.log_line(roles.application_note(cfg, name, application), "moved to the current note layout."),
-        )
+    if application_path.exists():
+        change_note(application_path, partial(with_older, found=application))
+    else:
+        note = roles.log_line(roles.application_note(cfg, name, application), "moved to the current note layout.")
+        write_note(application_path, note, None)
+
+    def index_now(text: str) -> str:
+        if OLD_PROPERTIES.search(text.split("\n---", 1)[0]) or "## In this folder" in text:
+            return properties.brought_up(cfg, index_path, new_index(text, links))
+        return text
+
     ad = folder / f"{roles.AD}.md"
-    if ad.exists() and not ad.read_text(encoding="utf-8").startswith("---\nadvert:"):
-        write_note(ad, new_ad(ad.read_text(encoding="utf-8"), index))
-    if OLD_PROPERTIES.search(index.split("\n---", 1)[0]) or "## In this folder" in index:
-        write_note(index_path, properties.brought_up(cfg, index_path, new_index(index, links)))
-    for old in (research, folder / f"{OLD_DOCUMENTS}.md"):
-        old.unlink(missing_ok=True)
+    if ad.exists():
+        change_note(ad, lambda text: text if text.startswith("---\nadvert:") else new_ad(text, index))
+    change_note(index_path, index_now)
+    if research.exists() and files.note_text(research) == older:
+        research.unlink()
+    (folder / f"{OLD_DOCUMENTS}.md").unlink(missing_ok=True)
 
 
 def relinked(note: Path, change: Callable[[str], str], write: bool = True) -> bool:
