@@ -66,7 +66,9 @@ A key that you type for `--only ai` is hidden, and saved in [the key file](files
 
 ### init --plain in detail
 
-Each question is a line of its own, and nothing on the screen is drawn again. Enter takes the answer in brackets, and `back` goes to the question before. For several from a list, type their numbers, as in `1, 4`.
+Each question is a line of its own. Nothing on the screen is drawn again, and the heron at the start is left out.
+
+Enter takes the answer in brackets, and `back` goes to the question before. For several from a list, type their numbers, as in `1, 4`.
 
 Then you see every answer, where typing a line's number changes it. Your settings are written once you accept them, and it asks before it searches.
 

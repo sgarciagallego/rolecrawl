@@ -9,7 +9,22 @@ import unittest
 from unittest import mock
 
 from rolecrawl import colours
-from rolecrawl.colours import CYAN, EASY, EXAMPLE, GREEN, GREY, HERE, READABLE, RED, STEP, YELLOW, Look, codes, contrast
+from rolecrawl.colours import (
+    CYAN,
+    EASY,
+    EXAMPLE,
+    GREEN,
+    GREY,
+    HERE,
+    READABLE,
+    RED,
+    SHADE,
+    STEP,
+    YELLOW,
+    Look,
+    codes,
+    contrast,
+)
 from tests.window import THEMES, said
 
 NAMES = (RED, GREEN, YELLOW, CYAN)
@@ -35,8 +50,8 @@ class Readable(unittest.TestCase):
             self.assertGreaterEqual(contrast(exact(found[name]), (255, 255, 255)), READABLE)
 
     def test_a_colour_that_can_be_read_stays_the_theme_s_own(self) -> None:
-        self.assertEqual(set(codes(said("Catppuccin Mocha"))), {GREY})
-        self.assertEqual(set(codes(said("xterm, dark", palette=False))), {GREY})
+        self.assertEqual(set(codes(said("Catppuccin Mocha"))), {GREY, SHADE})
+        self.assertEqual(set(codes(said("xterm, dark", palette=False))), {GREY, SHADE})
 
     def test_contrast_is_as_wcag_works_it_out(self) -> None:
         self.assertAlmostEqual(contrast((0, 0, 0), (255, 255, 255)), 21)
@@ -65,6 +80,18 @@ class Grey(unittest.TestCase):
                 self.assertEqual(codes(said(theme, own_grey=own))[GREY] == colours.OWN_GREY, used)
 
 
+class Shade(unittest.TestCase):
+    def test_it_is_seen_on_the_background_and_told_from_the_text_in_every_theme(self) -> None:
+        for theme, (text, back, *_) in THEMES.items():
+            with self.subTest(theme):
+                shade = exact(codes(said(theme))[SHADE])
+                self.assertGreater(contrast(shade, back), 1.5)
+                self.assertGreater(contrast(text, shade), 1.5)
+
+    def test_a_terminal_with_only_its_own_colours_gets_none(self) -> None:
+        self.assertNotIn(SHADE, codes(said("Catppuccin Mocha"), colours.NONE))
+
+
 class Answers(unittest.TestCase):
     """What a terminal says, or a part of it, or nonsense."""
 
@@ -90,6 +117,8 @@ class FixedColours(unittest.TestCase):
             for name, code in fixed.items():
                 with self.subTest(theme, colour=name):
                     self.assertRegex(code, r"^38;5;\d+$")
+                    if name == SHADE:  # which is for a picture, and never for words
+                        continue
                     least = min(READABLE, contrast(text, back)) if name == GREY else READABLE
                     self.assertGreaterEqual(contrast(colours.FIXED[int(code.split(";")[2])], back), least)
 

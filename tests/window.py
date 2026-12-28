@@ -1,6 +1,6 @@
 """A terminal for the tests of setup's pages: it gives the keys, and holds what is drawn as a real one would.
 
-It knows the few codes screen.py writes. So a test can look at the whole window after each key, and not only at what
+It knows the few codes that screen.py writes. So a test can look at the whole window after each key, and not only at what
 was sent to it: a line that is left behind, or one that is drawn over the question before, is seen here.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import contextlib
 import re
 from collections.abc import Iterable, Iterator, Mapping
-from itertools import pairwise
+from itertools import chain, pairwise
 
 from rolecrawl.colours import Look
 from rolecrawl.screen import CODE, RESIZED, Pasted, Screen, cells, shown
@@ -47,6 +47,10 @@ class Grid:
                 self.put(letter)
             elif code == "A":
                 self.row = max(self.top, self.row - int(count or 1))
+            elif code == "B":
+                self.row = min(max(self.row, self.top + self.height - 1), self.row + int(count or 1))
+                self.rows += [[] for _ in range(self.row + 1 - len(self.rows))]
+                self.folded += [False for _ in range(self.row + 1 - len(self.folded))]
             elif code == "C":
                 self.column = min(self.columns - 1, self.column + int(count or 1))
             elif code == "J":
@@ -119,27 +123,59 @@ class Window(Screen):
         rows: int = 30,
         look: Look | None = None,
         folds: bool = True,
+        pictures: int = 0,
     ) -> None:
         super().__init__()
-        self.folds = folds
+        self.folds, self.pictures = folds, pictures  # how many more of a film are seen before the first key is pressed
         self.pressed = iter(keys(typed) if isinstance(typed, str) else typed)
         self.grid, self.look = Grid(columns, rows, folds), look or Look()
         self.pages: list[list[str]] = []  # each as it was drawn, with its styles
         self.kept: list[str] = []  # what finished questions left above
+        self.resized_once = False
         self.low = False  # whether a part ever left the window at the top, where no program can take it back
 
     def size(self) -> tuple[int, int]:
         return self.grid.columns, self.grid.height
 
+    def comes(self, seconds: float) -> bool:
+        assert seconds < 3, "the film takes too long"
+        self.pictures -= 1
+        if self.pictures < 0:
+            self.pressed = chain([self.sized(key) for key in [next(self.pressed, "")] if key], self.pressed)
+        return self.pictures < 0
+
+    def moved(self) -> bool:
+        return self.resized_once
+
+    def columns_of(self, sign: str) -> int:
+        return cells(sign)
+
+    def sized(self, key: str) -> str:
+        """The key, or the news of a new size, which the window has before anybody hears of it."""
+        if not (size := SIZE.fullmatch(key)):
+            return key
+        self.resized_once = True
+        self.grid.resize(int(size[1]), int(size[2]))
+        self.kept = self.kept if self.folds else [line[: self.grid.columns] for line in self.kept]
+        self.low = self.low or self.grid.top > 0
+        return RESIZED
+
+    def next_picture(self) -> None:
+        """One more of a film. Only the picture changes, and the cursor is back where it was."""
+        now = [CODE.sub("", line).rstrip() for line in self.film[1][0]]
+        before, at = self.grid.text(), (self.grid.row, self.grid.column)
+        super().next_picture()
+        if self.film:
+            before[: len(now)] = self.kept[: len(now)] = now
+        assert self.grid.text() == before, "more than the picture changed"
+        assert (self.grid.row, self.grid.column) == at, "the cursor is not where it was"
+
     def key(self) -> str:
+        self.play()
         key = next(self.pressed)
         if isinstance(key, Pasted):
             return key
-        if size := SIZE.fullmatch(key):
-            self.grid.resize(int(size[1]), int(size[2]))
-            self.kept = self.kept if self.folds else [line[: self.grid.columns] for line in self.kept]
-            self.low = self.low or self.grid.top > 0
-            return RESIZED
+        key = self.sized(key)
         return key if len(key) > 1 else shown(key)
 
     def write(self, text: str) -> None:

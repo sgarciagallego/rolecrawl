@@ -395,6 +395,8 @@ paths = [
     "src/rolecrawl/asking.py",
     "src/rolecrawl/cli.py",
     "src/rolecrawl/colours.py",
+    "src/rolecrawl/data/heron.txt",
+    "src/rolecrawl/heron.py",
     "src/rolecrawl/names.py",
     "src/rolecrawl/pages.py",
     "src/rolecrawl/screen.py",

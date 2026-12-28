@@ -47,6 +47,12 @@ PAGE = """
 with Screen() as s:
     out.write_text(Line("name", "Your name?").ask(s), encoding="utf-8")
 """
+FILM = """
+film = [(["one", "same"], SECONDS), (["two", "same"], SECONDS), (["three", "same"], SECONDS), (["last", "same"], 0)]
+with Screen() as s:
+    s.begin(["Title"], film, (40, 12))
+    out.write_text(Line("name", "Your name?").ask(s), encoding="utf-8")
+"""
 SHOWN = b"\x1b[?25h"  # the cursor
 PASTE_OFF = b"\x1b[?2004l"
 SOON = 20  # seconds, for a computer that is busy: each wait ends as soon as what it waits for is there, or cannot be
@@ -332,6 +338,92 @@ out.write_text(str(held() == start), encoding="utf-8")
             program.draws(b"Your name?")
             self.assertIn(b"\x1b[1;7;36m name \x1b[0m", program.wrote)
             program.draws(b"\x1b[90mNext\x1b[0m")
+
+    def film(self, seconds: float, before: str = "") -> contextlib.AbstractContextManager[Program]:
+        return self.running(before + FILM.replace("SECONDS", str(seconds)))
+
+    def test_a_film_moves_by_itself_and_only_the_lines_that_differ_are_drawn(self) -> None:
+        with self.film(0.05) as program:
+            program.draws(b"last")
+            self.assertLess(program.wrote.index(b"Your name?"), program.wrote.index(b"two"))
+            self.assertLess(program.wrote.index(b"two"), program.wrote.index(b"three"))
+            self.assertEqual(program.wrote.count(b"same"), 1)
+            program.type("Zoë\r".encode())
+            self.assertEqual(program.end(), 0)
+            self.assertEqual(program.out.read_text(encoding="utf-8"), "Zoë")
+            self.left_as_it_was(program)
+
+    def test_what_is_typed_or_pasted_ends_a_film_and_still_counts(self) -> None:
+        for typed, name in ((b"Zo\r", "Zo"), (b"\x1b[200~Zo\x1b[201~\r", "Zo"), (b"\x1b[Da\r", "a")):
+            with self.subTest(typed), self.film(20) as program:
+                program.draws(b"Your name?")
+                program.type(typed)
+                self.assertEqual(program.end(), 0)
+                self.assertEqual(program.out.read_text(encoding="utf-8"), name)
+                self.assertIn(b"last", program.wrote)
+                self.assertNotIn(b"two", program.wrote)
+
+    def test_a_new_size_stops_a_film_where_it_is_and_the_page_is_drawn_again(self) -> None:
+        import termios
+
+        with self.film(20) as program:
+            program.draws(b"Your name?")
+            termios.tcsetwinsize(program.ours, (28, 70))
+            program.draws(b"Your name?", times=2)
+            program.type(b"Zo\r")
+            self.assertEqual(program.end(), 0)
+            self.assertNotIn(b"last", program.wrote)  # nobody knows which row it is on now
+
+    def test_a_size_that_changed_and_changed_back_stops_a_film_too(self) -> None:
+        import termios
+
+        with self.film(20) as program:
+            program.draws(b"Your name?")
+            for rows, columns in ((20, 50), (30, 80)):
+                termios.tcsetwinsize(program.ours, (rows, columns))
+            program.draws(b"Your name?", times=2)
+            program.type(b"Zo\r")
+            self.assertEqual(program.end(), 0)
+            self.assertNotIn(b"last", program.wrote)
+
+    def test_a_terminal_that_draws_blocks_twice_as_wide_gets_no_film(self) -> None:
+        for column, shown_there in ((3, False), (2, True)):
+            with (
+                self.subTest(column),
+                self.film(0.01, "from rolecrawl import screen\nscreen.ANSWERS = 20\n") as program,
+            ):
+                program.draws(b"\x1b[6n")
+                program.type(b"\x1b[7;%dR" % column + LAST.encode())
+                program.draws(b"Your name?")
+                program.type(b"Zo\r")
+                self.assertEqual(program.end(), 0)
+                self.assertEqual(b"one" in program.wrote, shown_there)
+                self.assertEqual(program.out.read_text(encoding="utf-8"), "Zo")
+
+    def test_a_fault_during_a_film_puts_the_terminal_back(self) -> None:
+        fault = """
+class Screen(Screen):
+    def comes(self, seconds):
+        if len(self.film) == 2:
+            raise SystemExit(7)
+        return super().comes(seconds)
+"""
+        with self.film(0.01, fault) as program:
+            self.assertEqual(program.end(), 7)
+            self.assertIn(b"three", program.wrote)
+            self.left_as_it_was(program)
+
+    def test_a_kill_or_a_closed_window_during_a_film_puts_the_terminal_back(self) -> None:
+        with self.film(20) as program:
+            program.draws(b"Your name?")
+            program.program.send_signal(signal.SIGTERM)
+            self.assertEqual(program.end(), 128 + signal.SIGTERM)
+            self.left_as_it_was(program)
+        with self.film(20) as program:
+            program.draws(b"Your name?")
+            os.close(program.its)
+            os.close(program.ours)
+            self.assertNotEqual(program.program.wait(SOON), 0)
 
 
 class WhereItCanBeUsed(unittest.TestCase):

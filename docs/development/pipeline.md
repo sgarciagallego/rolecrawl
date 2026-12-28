@@ -488,6 +488,7 @@ rolecrawl/                 a clone of the repository
     ui.py             what the commands print: headings, prompts and colour
     screen.py         the terminal as a page of setup uses it: a key at a time in, and lines drawn again in their place
     colours.py        which colours a page is drawn in, so that they can be read in any theme
+    heron.py          the heron above the first question of a first setup, from the frames in data/heron.txt
     typing_box.py     the box to type in on a page, and what Tab completes in it
     log_lines.py      how a log line is written, for a person at a terminal and in a log file
     work_marks.py     which work is going on, or was cut off: a run, the watcher, each draft

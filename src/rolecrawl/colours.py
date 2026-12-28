@@ -22,6 +22,7 @@ BOLD, RED, GREEN, YELLOW, CYAN = ui.BOLD, ui.RED, ui.GREEN, ui.YELLOW, ui.CYAN
 GREY = "grey"  # what matters less: the keys at the foot, and suggestions that are not marked
 EXAMPLE = "example"  # grey and in italics, so that nobody takes it for an answer
 HERE = "here"  # the page you are on: cyan, with the background as its text
+SHADE = "shade"  # halfway between the text and the background: for a picture, and too faint for words
 
 READABLE = 4.5  # https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 EASY = 7.0  # what grey has where there is room: https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html
@@ -89,7 +90,8 @@ def codes(said: str, can: str = EXACT) -> dict[str, str]:
     if not text or not back:
         return {}
     own_grey = found.get(f"4;{NUMBERS[OWN_GREY]}")
-    out = {GREY: grey(text, back, own_grey, can)}
+    half = [round((a + b) / 2) for a, b in zip(text, back, strict=True)]
+    out = {GREY: grey(text, back, own_grey, can), SHADE: drawn(half, back, 1, can)}
     dark = contrast(WHITE, back) > contrast(BLACK, back)
     for code, usual in USUAL.items():
         own = found.get(f"4;{NUMBERS[code]}")
