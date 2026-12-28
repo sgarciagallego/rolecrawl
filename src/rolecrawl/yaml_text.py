@@ -123,9 +123,11 @@ def _quoted(first: str, below: list[str]) -> str | None:
     if not double:
         return m[1].replace("''", "'")
     try:
-        return str(json.loads(f'"{_ESCAPE.sub(_as_json, m[1])}"', strict=False))
+        said = str(json.loads(f'"{_ESCAPE.sub(_as_json, m[1])}"', strict=False))
     except (ValueError, OverflowError):
         return None
+    # Half of an emoji, as an escape can give, is a "?", or no file, bin or AI could be given the text
+    return said.encode("utf-8", "replace").decode("utf-8")
 
 
 def _as_json(m: re.Match[str]) -> str:

@@ -217,6 +217,15 @@ class DraftCase(unittest.TestCase):
         return roles.sections(note)[1][roles.LOG].strip().splitlines()[-1]
 
 
+class ATitleWithHalfAnEmoji(DraftCase):
+    def test_what_the_ai_is_asked_can_be_sent_to_it(self) -> None:
+        self.index.write_text(files.note_text(self.index).replace('"Frontend', r'"\ud800 Frontend'), encoding="utf-8")
+        self.assertTrue(self.run_draft([([], [])]).ok)
+        letter, cv = self.asked[:2]
+        for prompt in (letter, cv):
+            self.assertIn("Job title: ? Frontend Engineer\n", prompt)
+
+
 class TheCommandStops(DraftCase):
     """`draft` typed at a terminal: where its card is left, and what to do, when there is no draft to read."""
 

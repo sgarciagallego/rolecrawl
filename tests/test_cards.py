@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-from rolecrawl import cards, draft, files, names, saved_files, watch
+from rolecrawl import cards, draft, files, names, saved_files, sent, watch
 
 from .support import DRAFTED, LINK, MINUTE, NEW, Board, named_not_in_utf8, own_state_folder
 
@@ -179,6 +179,10 @@ class ATitleWithHalfAnEmoji(Board):
         """Two roles at Ready to apply with a draft: any other, and this one, known by its company and job title."""
         return self.role("Ready to apply"), self.role("Ready to apply", "Zed, Chef", role=r'"\\ud800 Chef"', advert="")
 
+    def as_obsidian_does(self, note: str) -> str:
+        """It leaves the quotes round a text that needs an escape."""
+        return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
+
     def test_every_role_is_known_also_after_a_restart(self) -> None:
         there = self.there()
         self.wait(20)
@@ -192,11 +196,8 @@ class ATitleWithHalfAnEmoji(Board):
         self.alert.assert_not_called()
 
     def test_a_card_moved_back_has_its_draft_put_in_the_bin(self) -> None:
-        def as_obsidian_does(note: str) -> str:  # it leaves the quotes round a text that needs an escape
-            return note.replace(r"role: \ud800 Chef", r'role: "\ud800 Chef"')
-
         for index in self.there():
-            self.moved_back(index, "Shortlisted", as_obsidian_does)
+            self.moved_back(index, "Shortlisted", self.as_obsidian_does)
             self.assertEqual(self.documents(index), [])
             self.assertEqual(self.in_bin(index.parent.name), {"CV and cover letter": DRAFTED})
         self.alert.assert_not_called()
@@ -211,6 +212,27 @@ class ATitleWithHalfAnEmoji(Board):
             self.assertEqual(self.status(index), "Shortlisted")
             self.assertEqual(self.documents(index), DRAFTED)
         self.alert.assert_not_called()
+
+    def test_its_company_is_researched_again(self) -> None:
+        index = self.role("Shortlisted", "Zed, Chef", documents=False, role=r'"\\ud800 Chef"')
+        self.moved_back(index, "To add", self.as_obsidian_does)
+        self.claude.assert_called_once()
+        self.assertEqual(self.status(index), "Shortlisted")
+        self.alert.assert_not_called()
+
+    def test_what_you_sent_goes_to_the_bin_when_its_days_are_over(self) -> None:
+        self.cfg["keep_sent_days"] = 30
+        there = [
+            self.role("Rejected", n, role=r, advert="", applied="2025-01-02")
+            for n, r in (("Acme, Cook", "Cook"), ("Zed, Chef", r'"\\ud800 Chef"'))
+        ]
+        self.now += 400 * 86400
+        for _ in range(3):
+            self.now += 86400
+            sent.put_away(self.cfg)
+        for index in there:
+            self.assertEqual(self.documents(index), [])
+            self.assertEqual(self.in_bin(index.parent.name), {"Sent CV and cover letter": DRAFTED})
 
 
 class AFolderWhoseNameIsNotUtf8(Board):
