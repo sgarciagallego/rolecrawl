@@ -113,13 +113,15 @@ class DirectPostings(unittest.TestCase):
         before: tuple[str, ...] = (),
         listed: tuple[tuple[str, str], ...] = (),
         there: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+        days: int = 0,
     ) -> set[str]:
         """The companies written down as having no job board of their own, after a run with these adverts.
 
         `there` has the titles on each job board that there is: Acme's, with a Data Engineer alone. `listed` are in the
-        list of companies. What was asked for and what was added to that list is in `asked` and `added`.
+        list of companies. `before` were written down so many `days` ago. What was asked for, what was added to that list
+        and how many days ago each company was written down is in `asked`, `added` and `days_ago`.
         """
-        from datetime import date
+        from datetime import date, timedelta
         from unittest import mock
 
         from rolecrawl import direct
@@ -133,7 +135,8 @@ class DirectPostings(unittest.TestCase):
                 raise ValueError(entry)
             return [listing(title=title, url=ASHBY) for title in boards[self.asked[-1]]]
 
-        store: dict[str, Any] = {"direct_misses.json": dict.fromkeys(before, date.today().isoformat())}
+        then = (date.today() - timedelta(days=days)).isoformat()
+        store: dict[str, Any] = {"direct_misses.json": dict.fromkeys(before, then)}
         with (
             mock.patch.object(direct, "load_state", side_effect=store.get),
             mock.patch.object(direct, "save_state", side_effect=store.__setitem__),
@@ -144,53 +147,62 @@ class DirectPostings(unittest.TestCase):
         ):
             direct.resolve(list(jobs), workers=1)
         self.added = [(e["ats"], e["slug"]) for e in added.call_args.args[0]]
-        return set(store["direct_misses.json"])
+        misses = store["direct_misses.json"]
+        self.days_ago = [(date.today() - date.fromisoformat(day)).days for day in misses.values()]
+        return set(misses)
 
-    def test_a_company_whose_job_board_was_found_is_not_written_down_as_one_without(self) -> None:
+    def test_a_company_looked_for_this_week_is_still_looked_for_on_a_job_board_in_your_list(self) -> None:
+        monzo = {("lever", "monzo"): ("Data Engineer",), ("ashby", "monzobank"): ("Data Engineer",)}
+        fits = listing(src="remotive", co="Monzo Bank", title="Data Engineer", url="https://remotive.com/3")
+        for listed, asked, added in (
+            ((("lever", "Monzo"),), [("lever", "monzo")], [("lever", "monzo")]),  # as the board's name is written there
+            (
+                (("greenhouse", "monzo"), ("lever", "monzo")),
+                [("greenhouse", "monzo"), ("lever", "monzo")],
+                [("lever", "monzo")],
+            ),
+            ((("lever", "acme"),), [], []),
+            ((), [], []),
+        ):
+            with self.subTest(listed):
+                written = self.missed(dict(fits), before=("monzo bank",), listed=listed, there=monzo)
+                self.assertEqual((written, self.asked, self.added), ({"monzo bank"}, asked, added))
+
+    def test_a_job_board_in_your_list_can_be_another_companys(self) -> None:
+        fits = listing(src="remotive", co="Mercury", title="Data Engineer", url="https://remotive.com/3")
+        there = {("ashby", "mercury"): ("Chef",), ("lever", "mercury"): ("Data Engineer",)}
+        self.assertEqual(self.missed(dict(fits), listed=(("ashby", "mercury"),), there=there), set())
+        self.assertEqual(self.added, [("lever", "mercury")])
+        # The guess that fits the whole name comes first, in your list or not
+        fits["co"], there = (
+            "Acme Health",
+            {("ashby", "acme"): ("Data Engineer",), ("lever", "acmehealth"): ("Data Engineer",)},
+        )
+        self.assertEqual(self.missed(dict(fits), listed=(("ashby", "acme"),), there=there), set())
+        self.assertEqual(self.added, [("lever", "acmehealth")])
+
+    def test_a_company_is_written_down_when_no_guess_has_the_role_and_for_a_week_from_then(self) -> None:
         there = listing(src="himalayas", co="Acme", title="Data Engineer", url="https://himalayas.app/1")
-        linked = listing(src="himalayas", co="ACME", title="Designer", url="https://jobs.ashbyhq.com/acme/2")
         other = listing(src="remotive", co="Acme", title="Accountant", url="https://remotive.com/2")
-        nobody = listing(src="remotive", co="Bolt", title="Accountant", url="https://remotive.com/3")
-        for jobs, before, written in (
-            ((there, other, nobody), (), {"bolt"}),
-            ((other, there, nobody), (), {"bolt"}),  # whichever is asked for first
-            ((other, linked, nobody), (), {"bolt"}),  # a feed's own link to the job board says so too
-            ((other, linked), ("acme", "bolt"), {"bolt"}),  # and ends what an earlier run wrote down
-            ((other, nobody), (), {"acme", "bolt"}),
-            ((there,), ("acme",), {"acme"}),  # not looked for, as its week is not over
-        ):
-            with self.subTest([j["title"] for j in jobs], before=before):
-                self.assertEqual(self.missed(*(dict(j) for j in jobs), before=before), written)
-
-    def test_a_company_is_looked_for_on_the_job_board_that_an_earlier_run_found(self) -> None:
-        other = listing(src="remotive", co="Acme Ltd", title="Accountant", url="https://remotive.com/2")
-        fits = listing(src="remotive", co="Acme Ltd", title="Data Engineer", url="https://remotive.com/3")
-        for job in (other, fits):
-            with self.subTest(job["title"]):
-                self.assertEqual(self.missed(dict(job), listed=(("ashby", "Acme"),)), set())
-                self.assertEqual(self.asked, [("ashby", "acme")])
-
-    def test_one_that_is_gone_or_may_be_another_companys_changes_nothing(self) -> None:
-        fits = listing(src="remotive", co="Acme Health", title="Data Engineer", url="https://remotive.com/3")
-        own = {("lever", "acme-health"): ("Data Engineer",)}
-        for listed, there in (
-            ((("ashby", "acmehealth"),), own),  # it moved to another platform
-            ((("ashby", "acmehealth"),), own | {("ashby", "acmehealth"): ()}),  # and left an empty one behind
-            ((("ashby", "acme"),), own | {("ashby", "acme"): ("Accountant",)}),  # its first word is another's name
-        ):
-            with self.subTest(listed, there=there):
-                self.assertEqual(self.missed(dict(fits), listed=listed, there=there), set())
-                self.assertEqual(self.added, [("lever", "acme-health")])
-                self.assertEqual(self.missed(dict(fits), listed=listed, there={}), {"acme health"})
+        for jobs in ((there, other), (other, there)):
+            with self.subTest(jobs[0]["title"]):
+                self.assertEqual(self.missed(*map(dict, jobs)), {"acme"})
+                self.assertEqual(self.added, [("ashby", "acme")])  # where the next run looks for the others
+        for days, ago in ((3, 3), (8, 0)):
+            with self.subTest(days=days):
+                self.missed(dict(other), before=("acme",), days=days, listed=(("ashby", "acme"),))
+                self.assertEqual(self.days_ago, [ago])
 
     def test_a_company_whose_posting_is_in_doubt_is_not_written_down_and_its_job_board_is_not_added(self) -> None:
         job = listing(src="remotive", co="Acme", title="Data Engineer", url="https://remotive.com/3")
+        other = listing(src="remotive", co="Acme", title="Accountant", url="https://remotive.com/2")
         for titles in (("Senior Data Engineer",), ("Data Engineer, Platform", "Data Engineer, Growth")):
-            for listed in ((), (("ashby", "acme"),)):
-                with self.subTest(titles, listed=listed):
-                    there = {("ashby", "acme"): titles, ("lever", "acme"): ("Data Engineer",)}
-                    self.assertEqual(self.missed(dict(job), there=there, listed=listed), set())
-                    self.assertEqual((self.asked, self.added), ([("ashby", "acme")], []))
+            there = {("ashby", "acme"): titles, ("lever", "acme"): ("Data Engineer",)}
+            with self.subTest(titles):
+                self.assertEqual(self.missed(dict(job), there=there), set())
+                self.assertEqual((self.asked, self.added), ([("ashby", "acme")], []))
+                self.assertEqual(self.missed(dict(job), dict(other), there=there), set())
+                self.assertEqual(self.missed(dict(other), dict(job), there=there), set())
 
     def test_run_note_text_from_boards_cannot_add_links(self) -> None:
         from rolecrawl.publish import md_text, md_url

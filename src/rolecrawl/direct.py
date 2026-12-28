@@ -14,8 +14,9 @@ tracking system, ATS):
 4. A role with no direct posting keeps the board link and is marked `board_only`.
 
 Failed lookups are cached for a week in direct_misses.json, so the same company
-isn't probed every day. One that a site left out, as it asked for fewer requests, is not. Nor is
-a company whose board is known: it's looked for on that board alone.
+isn't probed every day. One that a site left out, as it asked for fewer requests, is not, nor is
+one where the posting is in doubt. In that week the guesses in companies.json are still asked, so
+the week never hides a role on a board that was found.
 
 To show what the pipeline can't see, a board-only company is also checked against hiring
 platforms the pipeline can't read yet (UNREAD), and every board-only company is kept in
@@ -166,30 +167,25 @@ def own_posting(j: Job, fitting: list[Job]) -> Job | None:
     return next((d for d in meant if d["url"]), None)
 
 
-def find_direct(j: Job, listed: Collection[tuple[str, str]] = ()) -> tuple[Job | None, dict[str, Any] | None]:
-    """The employer's own posting of a board listing, and the company's job board.
+def find_direct(j: Job, among: Collection[tuple[str, str]] | None = None) -> tuple[Job | None, dict[str, Any] | None]:
+    """The employer's own posting of a board listing, and the board it's on. A board alone means that it's in doubt there.
 
-    A board without a posting means that this advert is not on it, or is in doubt there. `listed` are the boards in your
-    list of companies. One named as the whole company is its own, so when that has jobs on it, no other is asked.
+    With `among`, only the boards in it are asked.
     """
-    guesses = [{"ats": ats, "slug": slug} for slug in slug_guesses(j["co"]) for ats in PROBE_ATS]
-    # Not one named as the first word alone: Acme Health is no Acme
-    own = [e for e in guesses if board_key(e) in listed and e["slug"].replace("-", "") == guesses[0]["slug"]]
-    theirs = None
-    for entry in [*own, *(e for e in guesses if e not in own)]:
-        if theirs and entry not in own:
-            break
-        try:
-            jobs = board(entry)
-        except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
-            continue
-        # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
-        if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
-            # The search ends here, in doubt too: the role on a later guess would be another company's.
-            return own_posting(j, fitting), entry
-        if jobs and entry in own:
-            theirs = entry
-    return None, theirs
+    for slug in slug_guesses(j["co"]):
+        for ats in PROBE_ATS:
+            entry = {"ats": ats, "slug": slug}
+            if among is not None and board_key(entry) not in among:
+                continue
+            try:
+                jobs = board(entry)
+            except Exception:  # noqa: BLE001, S112 - a guessed slug that doesn't exist is the normal case
+                continue
+            # Only trust a guessed slug if a title on it fits: "acme" may be another Acme.
+            if fitting := [d for d in jobs or [] if titles_fit(j, d)]:
+                # The search ends here, in doubt too: the role on a later guess would be another company's.
+                return own_posting(j, fitting), entry
+    return None, None
 
 
 def all_asked[T, R](look_up: Callable[[T], R]) -> Callable[[T], tuple[R, bool]]:
@@ -206,13 +202,12 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     """Swap board listings for the employer's posting where there is one, in place (its text alone for KEEPS_LINK).
 
     Returns the listings that are still board-only. Boards found along the way are added
-    to companies.json, but for one where the posting is in doubt: it may be another company's.
+    to companies.json.
     """
     misses: dict[str, str] = load_state("direct_misses.json", {})
     cutoff = (date.today() - timedelta(days=MISS_DAYS)).isoformat()
     misses = {k: v for k, v in misses.items() if v >= cutoff}
     found_boards: list[dict[str, Any]] = []
-    with_a_board: set[str] = set()  # the companies that they are of
     todo = []
     for j in jobs:
         if j["src"] not in listings.FEEDS:
@@ -220,18 +215,18 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
         if entry := ats_of(j["url"]):
             j["via"], j["via_url"], j["direct"] = j["src"], j["url"], True
             found_boards.append(entry)
-            with_a_board.add(j["co"].lower())
-        elif j["co"].lower() in misses:
-            j["board_only"] = True
         else:
             todo.append(j)
 
     listed = {board_key(e) for e in load_companies()}
+
+    def look_up(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
+        return find_direct(j, listed if j["co"].lower() in misses else None)
+
     with ThreadPoolExecutor(workers) as ex:
-        results = list(ex.map(all_asked(lambda j: find_direct(j, listed)), todo))
+        results = list(ex.map(all_asked(look_up), todo))
+    in_doubt = {j["co"].lower() for j, ((match, entry), _) in zip(todo, results, strict=True) if entry and not match}
     for j, ((match, entry), asked) in zip(todo, results, strict=True):
-        if entry:
-            with_a_board.add(j["co"].lower())
         if match and entry:
             found_boards.append(entry)
             log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"])
@@ -253,10 +248,9 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
                 j.update(facts, **via, url=match["url"], src=entry["ats"])
         else:
             j["board_only"] = True
-            if asked:
-                misses[j["co"].lower()] = date.today().isoformat()
-    # One of its adverts can be there and another not, so this waits until each has been looked for
-    save_state("direct_misses.json", {co: day for co, day in misses.items() if co not in with_a_board})
+            if asked and j["co"].lower() not in in_doubt:
+                misses.setdefault(j["co"].lower(), date.today().isoformat())
+    save_state("direct_misses.json", misses)
     add_boards(found_boards)
     only = [j for j in jobs if j.get("board_only")]
     remember_board_only(only, workers)
