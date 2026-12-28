@@ -145,19 +145,56 @@ _PLACE_WORDS = tables(vars(places))["_PLACE_WORDS"]
 FEEDS = {"himalayas", "jobicy", "remotive", "wwr", "remoteok", "arbeitnow", "hn", "workable-search"}
 
 
+# The sign of music, and those of full width that a Japanese keyboard types, as the signs in "C#" and "C++"
+_SIGNS = str.maketrans("♯＃＋", "##+")
+# Ways to write a language that is a letter and a sign, besides "C#": "C-Sharp", "C #", but not the "C #12" of a number
+_SHARP = re.compile(r"\b([cf])(?:(?:\s*|-)sharp\b|\s+#(?!\d))")
+# A word of a title. C++, C# and F# keep their sign, as it is all that tells them from another language. No other word
+# does: "R&D", "CI/CD" and "Front-End" are written in several ways.
+_WORD = re.compile(r"c\s*\+\+|[cf]#|[a-z0-9]+")
+ONLY_C = "(c)"  # the language C in a key, where a "c" of version 5.20.1 or earlier can be any of the three
+
+
+def title_words(text: str | None) -> list[str]:
+    """The words of a title in small letters, with "C ++" as "c++", and "C-Sharp", "C #" or "C♯" as "c#"."""
+    signed = (text or "").lower().translate(_SIGNS)
+    return ["".join(word.split()) for word in _WORD.findall(_SHARP.sub(r"\1#", signed))]
+
+
+def whole_title(title: str | None) -> str:
+    """A title with no capitals, punctuation, brackets or places.
+
+    One made only of place words, or of letters outside a to z, stays as it is, or all such titles would be the same.
+    """
+    return " ".join(ONLY_C if word == "c" else word for word in title_words(_bare(title))) or _plain(title)
+
+
 def key(job: Job) -> str:
     """Company and title, normalised, to catch the same role posted on several boards.
 
     A name made only of place words, or of letters outside a to z, stays as it is: without one, every such employer
-    would share a key.
+    would share a key. It is what is saved of a reviewed advert, so whoever looks for one there asks key_before too.
     """
+    return f"{_plain(job['co'])[:24]}|{whole_title(job['title'])[:60]}"
 
-    def norm(s: str | None) -> str:
-        whole = (s or "").lower()
-        bare = _PLACE_WORDS.sub(" ", re.sub(r"\(.*?\)", " ", whole))
-        return re.sub(r"[^a-z0-9]+", " ", bare).strip() or " ".join(whole.split())
 
-    return f"{norm(job['co'])[:24]}|{norm(job['title'])[:60]}"
+def key_before(job: Job) -> str:
+    """The key as it was up to 5.20.1, the same for "C", "C++" and "C#". It is still in the history of those versions.
+
+    An advert that has it there may be the one that was reviewed, and each review is paid for. For any other title it
+    is `key` itself.
+    """
+    return f"{_plain(job['co'])[:24]}|{_plain(job['title'])[:60]}"
+
+
+def _bare(name: str | None) -> str:
+    """A company or a title in small letters, without what it has in brackets and without its places."""
+    return _PLACE_WORDS.sub(" ", re.sub(r"\(.*?\)", " ", (name or "").lower()))
+
+
+def _plain(name: str | None) -> str:
+    """The letters and digits of a name (_bare), or all of it when nothing of it is left."""
+    return re.sub(r"[^a-z0-9]+", " ", _bare(name)).strip() or " ".join((name or "").lower().split())
 
 
 def with_closing(listing: Job, day: Any) -> Job:

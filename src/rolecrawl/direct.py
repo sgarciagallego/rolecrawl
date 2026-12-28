@@ -39,7 +39,7 @@ from .connections import NO_REDIRECT_OPENER
 from .cv import RANKS
 from .job_boards import add_companies, board_of
 from .job_feeds import KEEPS_LINK
-from .listings import Job, key
+from .listings import Job, title_words
 from .pace import note_refusal, refused_by
 from .saved_files import load_state, save_state
 from .sites import is_web, without_own_port
@@ -132,8 +132,13 @@ def slug_guesses(company: str) -> list[str]:
 
 
 def plain_title(j: Job) -> str:
-    """The title as `listings.key` compares it, with no capitals, punctuation, brackets or places."""
-    return key({"co": "", "title": j["title"]}).removeprefix("|")
+    """The title as `listings.key` compares it, with no capitals, punctuation, brackets or places, and all of it."""
+    return listings.whole_title(j["title"])
+
+
+def in_brackets(j: Job) -> frozenset[str]:
+    """The words that the title has in brackets, which can be the team, the place or the terms."""
+    return frozenset(title_words(" ".join(re.findall(r"\((.*?)\)", j["title"] or ""))))
 
 
 def level(j: Job) -> set[str]:
@@ -152,17 +157,39 @@ def titles_fit(a: Job, b: Job) -> bool:
     return bool(ta and tb) and (f" {ta} " in f" {tb} " or f" {tb} " in f" {ta} ")
 
 
+def told_by_brackets(j: Job, alike: list[Job]) -> list[Job]:
+    """The postings that are the role of `j`, among some whose titles differ in brackets alone. None when in doubt.
+
+    They have the same words there as `j`, and the same title. Failing that, they have those of `j` anywhere, or `j` has
+    theirs, its place included.
+    """
+    if len({in_brackets(d) for d in alike}) < 2:
+        return alike
+    mine, said = in_brackets(j), {*title_words(j["title"]), *title_words(j["loc"])}
+    same_title = plain_title(j) == plain_title(alike[0])
+    found = [d for d in alike if same_title and in_brackets(d) == mine] or [
+        d for d in alike if (mine and mine <= {*title_words(d["title"])}) or (in_brackets(d) and in_brackets(d) <= said)
+    ]
+    return found if len({in_brackets(d) for d in found}) == 1 else []
+
+
+def another_language(a: Job, b: Job) -> bool:
+    """Whether both titles name one of C, C++, C# and F#, in brackets too, and no language in common."""
+    of_a, of_b = ({"c", "c++", "c#", "f#"}.intersection(title_words(j["title"])) for j in (a, b))
+    return bool(of_a and of_b) and of_a.isdisjoint(of_b)
+
+
 def own_posting(j: Job, fitting: list[Job]) -> Job | None:
     """The posting that is the role of `j`, among an employer's with a title that fits, or None when that is in doubt.
 
-    Another level is another role. A posting with the same title rules out those with a longer or a shorter one, even
-    when it is itself at another level or has no link.
+    Another level or another language is another role. A posting with the same title rules out those with a longer or a
+    shorter one, even when it is itself at another level or has no link.
     """
     same = [d for d in fitting if plain_title(d) == plain_title(j)]
     meant = [d for d in same or fitting if level(d) == level(j)]
     if len({plain_title(d) for d in meant}) > 1:
         return None
-    return next((d for d in meant if d["url"]), None)
+    return next((d for d in told_by_brackets(j, meant) if d["url"] and not another_language(j, d)), None)
 
 
 def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:

@@ -24,6 +24,7 @@ from rolecrawl.gate import (
     requirements,
     where_doubt,
 )
+from rolecrawl.listings import key
 from rolecrawl.settings import title_matcher
 
 from .support import CFG, GOLDEN, listing
@@ -91,6 +92,44 @@ class GateRules(unittest.TestCase):
         job = listing()
         self.assertEqual(gate([dict(job)], CFG, {job["url"]}, set())[1], {"already seen": 1})
         self.assertTrue(gate([dict(job, edited=True)], CFG, {job["url"]}, set())[0])
+
+    def test_c_c_plus_plus_and_c_sharp_at_one_company_are_three_roles_in_any_order(self) -> None:
+        cfg = CFG | {"job_titles": ["engineer"], "core_titles": [], "title_exclude": []}
+        titles = ["C Engineer", "C++ Engineer", "C# Engineer"]
+        for order in itertools.permutations(titles):
+            jobs = [listing(title=title, url=f"https://jobs.example/{title}") for title in order]
+            with self.subTest(order):
+                self.assertEqual({j["title"] for j in gate(jobs, cfg, set(), set())[0]}, set(titles))
+                for n, j in enumerate(jobs):  # those before it are reviewed, or on the board already
+                    known = {key(earlier) for earlier in jobs[:n]}
+                    self.assertTrue(gate([dict(j)], cfg, known, set())[0])
+                    self.assertTrue(gate([dict(j)], cfg, set(), known)[0])
+                    again = dict(j, url="https://feed.example/1")
+                    self.assertEqual(gate([again], cfg, {key(j)}, set())[1], {"already seen": 1})
+                    self.assertEqual(gate([again], cfg, set(), {key(j)})[1], {"already seen": 1})
+
+    def test_a_role_that_an_earlier_version_reviewed_is_not_reviewed_again_at_another_link(self) -> None:
+        cfg = CFG | {"job_titles": ["engineer", "developer"], "core_titles": [], "title_exclude": []}
+        for title, saved in (  # each with the key that version 5.20.1 saved for it
+            ("C Engineer", "acme|c engineer"),
+            ("C++ Engineer", "acme|c engineer"),
+            ("C ++ Developer (Remote)", "acme|c developer"),
+            ("C# Engineer", "acme|c engineer"),
+            ("C-Sharp Developer", "acme|c sharp developer"),
+            ("CSharp Developer", "acme|csharp developer"),
+            ("Senior C#/.NET Developer - UK", "acme|senior c net developer"),
+            ("F# Developer", "acme|f developer"),
+            ("Embedded C/C++ Engineer", "acme|embedded c c engineer"),
+            ("Objective-C Developer", "acme|objective c developer"),
+            ("R&D Engineer", "acme|r d engineer"),
+            (
+                "Senior Principal Embedded Software Development Engineer, C++ and Linux",
+                "acme|senior principal embedded software development engineer c an",
+            ),
+        ):
+            with self.subTest(title):
+                self.assertEqual(gate([listing(title=title)], cfg, {saved}, set())[1], {"already seen": 1})
+                self.assertTrue(gate([listing(title=title, edited=True)], cfg, {saved}, set())[0])
 
     def test_remote_in_another_country_drops(self) -> None:
         for loc in [
