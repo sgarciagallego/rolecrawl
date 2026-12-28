@@ -192,7 +192,14 @@ def own_folder(path: Path) -> bool:
 
     def inside(root: Path) -> bool:
         root = root.resolve()
-        return p == root or root in p.parents
+        return p == root or root in p.parents or any(same(q, root) for q in (p, *p.parents))
+
+    def same(one: Path, other: Path) -> bool:
+        """Two names of one folder: on macOS and Windows, Rolecrawl is usually rolecrawl too."""
+        try:
+            return one.samefile(other)
+        except OSError:  # there is no such folder yet
+            return False
 
     return inside(SHIPPED) or ((ROOT / "rolecrawl").is_file() and inside(ROOT))
 

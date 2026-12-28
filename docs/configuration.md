@@ -259,7 +259,7 @@ A path can start with `~`, for your home folder.
 | Key | Default | What it does |
 |---|---|---|
 | `vault` | required | Your Obsidian vault, or any folder for the notes |
-| `tracker_folder` | `Job search` | The folder in the vault for the board and the notes on roles. `/` makes a folder in a folder |
+| `tracker_folder` | `Rolecrawl` | The folder in the vault for the board and the notes on roles. `/` makes a folder in a folder |
 | `evidence_file` | required | `Evidence.md`, which says what you have done. A draft may claim only what is there or in your CV |
 | `master_cv` | none | Your full CV as an HTML file. Every draft starts from a copy, so drafting needs it |
 | `secrets_file` | none | A TOML file of values that belong in the PDF only, such as `password = "..."` |
@@ -270,7 +270,7 @@ A path can start with `~`, for your home folder.
 - **`evidence_file`:** `rolecrawl init --from <your CV>` starts it for you.
 - **`master_cv`:** give its `<html>` tag the language it is in, such as `lang="de"`. [The check](checks.md#the-claim-check) reads numbers by it.
 - **`secrets_file`:** each `[password]` in your HTML becomes that value [in the PDF](application-rules.md#what-a-draft-may-hold). Run `chmod 600` on it, so only you can read it.
-- **`tracker_folder`:** a vault with a `Job Scout` folder, from an older version, goes on using that until you set this.
+- **`tracker_folder`:** a vault with a `Job search` or `Job Scout` folder keeps using it until you set this, or `Rolecrawl` has `Roles` in it.
 - **`tracker_csv_file`:** a full path that ends in `.csv`, outside rolecrawl's own folder ([Export your roles](look-back.md)).
 
 <a id="when-it-runs"></a>

@@ -231,7 +231,7 @@ strengths = ["[Something you're proven at, such as: keeping data pipelines relia
 vault = "~/Notes"
 
 # The tracker's folder inside the vault: Roles/ and Runs/ go in it.
-# tracker_folder = "Job search"
+# tracker_folder = "Rolecrawl"
 
 # Evidence.md: what the AI checks your skills against.
 evidence_file = "~/Career/Evidence.md"

@@ -91,8 +91,9 @@ Obsidian does not tell rolecrawl of the new place, so the board goes empty and t
 1. Stop it with `rolecrawl schedule --off`. On a server, run `docker compose stop`.
 2. Rename or move the folder in Obsidian, and wait until the vault has synced.
 3. Set `vault` and `tracker_folder` in `config.toml` to match.
-4. Run `rolecrawl init`, and say yes when it offers to point the board at the new folder. Views that you changed stay.
-5. Start it with `rolecrawl schedule`, or `docker compose up -d`.
+4. Correct `evidence_file`, `master_cv` and any other path there that is in the old folder. Otherwise the next step makes an empty evidence file.
+5. Run `rolecrawl init`, and say yes when it offers to point the board at the new folder. Views that you changed stay.
+6. Start it with `rolecrawl schedule`, or `docker compose up -d`.
 
 <a id="back-up-and-restore"></a>
 
@@ -122,7 +123,7 @@ On this computer or another:
 
 ## Uninstall
 
-1. To keep your CVs and letters, copy `Roles` and `Archive` out of `Notes/Job search/`. Take `Evidence.md` and `Master CV.html` too.
+1. To keep your CVs and letters, copy `Roles` and `Archive` out of `Notes/Rolecrawl/`. Take `Evidence.md` and `Master CV.html` too.
 2. Stop it with `rolecrawl schedule --off`. On macOS and Windows, this also takes the schedule off the system.
 3. On Linux, delete its service files:
 
@@ -135,7 +136,7 @@ On this computer or another:
 
 What is left is yours, and rolecrawl never deletes it. Delete what you no longer want:
 
-- **Your board, notes, evidence and master CV:** `Job search` in your vault, with `.obsidian/snippets/job-tracker.css` there, and any `Career` in your home folder.
+- **Your board, notes, evidence and master CV:** `Rolecrawl` in your vault, with `.obsidian/snippets/job-tracker.css` there, and any `Career` in your home folder.
 - **Your settings and data:** [rolecrawl's own folders](#rolecrawls-own-folders).
 - **What you added yourself:** [Your files](your-files.md#files-that-you-may-add) lists what that can be.
 

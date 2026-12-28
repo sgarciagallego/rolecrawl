@@ -13,7 +13,7 @@ Unless you chose other places, all of them are in your home folder. So someone e
 
 ```text
 Notes/                     your vault: the folder that you open in Obsidian
-└── Job search/
+└── Rolecrawl/
     ├── Tracker.base       the board
     ├── Roles/             a folder for each job, with its notes, CV and letter
     ├── Evidence.md        what you have done, which every rating and letter rests on
@@ -23,6 +23,8 @@ Notes/                     your vault: the folder that you open in Obsidian
 ├── config.toml            every setting
 └── env                    the key of your AI, if it needs one
 ```
+
+An earlier setup can have `Job search` in place of `Rolecrawl`, and goes on using it. To give it the new name, [rename the folder](operations.md#rename-or-move-the-tracker-folder).
 
 A setup from before version 5.20.0 has `Evidence.md`, `Master CV.html` and `fonts` in `Career`, in your home folder. They can stay there.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import errno
 import json
 import os
 import re
@@ -441,7 +442,7 @@ class Settings(unittest.TestCase):
             (("Job Scout/Roles",), "Diary/Runs", None, "Job Scout"),
             (("Job Scout/Roles", "Diary/Roles"), "Diary/Runs", None, "Job Scout"),
             (("Job search/Roles", "Diary/Roles"), "Diary/Runs", None, "Job search"),
-            (("Diary/Runs",), "Diary/Runs", None, "Job search"),
+            (("Diary/Runs",), "Diary/Runs", None, "Rolecrawl"),
         ):
             with self.subTest(folders), tempfile.TemporaryDirectory() as vault:
                 for folder in folders:
@@ -869,20 +870,57 @@ class SettingPlacement(unittest.TestCase):
 
 
 class TrackerFolder(unittest.TestCase):
-    def test_an_existing_tracker_under_the_old_default_stays_where_it_is(self) -> None:
-        import tempfile
-        from pathlib import Path
+    """Its default was "Job Scout" before version 5, and then "Job search" until decision 0092."""
 
-        from rolecrawl import settings
+    def setUp(self) -> None:
+        self.vault = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
-        with tempfile.TemporaryDirectory() as vault:
-            self.assertEqual(settings.keep_old_tracker({"vault": vault}), {"vault": vault})
-            (Path(vault) / "Job Scout").mkdir()
-            self.assertEqual(settings.keep_old_tracker({"vault": vault})["tracker_folder"], "Job Scout")
-            self.assertEqual(
-                settings.keep_old_tracker({"vault": vault, "tracker_folder": "Mine"})["tracker_folder"], "Mine"
-            )
-        self.assertEqual(settings.SETTINGS["tracker_folder"].default, "Job search")
+    def kept(self, **more: str) -> str | None:
+        """Where the board of a config.toml is that does not say it, or None for the default."""
+        found: str | None = settings.keep_old_tracker({"vault": str(self.vault), **more}).get("tracker_folder")
+        return found
+
+    def test_the_default_says_whose_folder_it_is(self) -> None:
+        self.assertEqual(settings.SETTINGS["tracker_folder"].default, "Rolecrawl")
+        self.assertIsNone(self.kept())
+
+    def test_an_existing_tracker_under_an_old_default_stays_where_it_is(self) -> None:
+        for name in ("Job search", "Job Scout"):
+            with self.subTest(name):
+                (self.vault / name).mkdir()
+                self.assertEqual(self.kept(), name)
+                self.assertEqual(self.kept(tracker_folder="Mine"), "Mine")
+                self.assertEqual(settings.board_in({"vault": str(self.vault)})["tracker_dir"], self.vault / name)
+
+    def test_a_folder_that_was_renamed_is_used_though_a_sync_left_the_old_one(self) -> None:
+        (self.vault / "Job search").mkdir()
+        (self.vault / "Rolecrawl" / "Roles").mkdir(parents=True)
+        self.assertIsNone(self.kept())
+
+    def test_a_drive_that_stopped_answering_is_a_vault_without_a_folder(self) -> None:
+        with mock.patch.object(Path, "is_dir", side_effect=OSError(errno.EIO, "no")):
+            self.assertIsNone(self.kept())
+            self.assertEqual(settings.new_tracker_folder(str(self.vault)), "Rolecrawl")
+
+    def test_a_folder_of_your_own_with_the_new_name_moves_no_board(self) -> None:
+        (self.vault / "Job search" / "Roles").mkdir(parents=True)
+        (self.vault / "Rolecrawl").mkdir()
+        self.assertEqual(self.kept(), "Job search")
+
+    def test_a_first_setup_goes_on_with_the_roles_that_are_there(self) -> None:
+        def chosen() -> str:
+            return settings.new_tracker_folder(str(self.vault))
+
+        self.assertEqual(chosen(), "Rolecrawl")
+        (self.vault / "Job Scout" / "Roles").mkdir(parents=True)
+        self.assertEqual(chosen(), "Job Scout")
+        (self.vault / "Job Scout" / "Roles").rmdir()
+        (self.vault / "Job search").mkdir()  # one of your own, which is left alone
+        self.assertEqual(chosen(), "Rolecrawl")
+        (self.vault / "Job search" / "Roles").mkdir()
+        self.assertEqual(chosen(), "Job search")
+        (self.vault / "Rolecrawl" / "Roles").mkdir(parents=True)
+        self.assertEqual(chosen(), "Rolecrawl")
 
 
 class PathsOnWindows(unittest.TestCase):

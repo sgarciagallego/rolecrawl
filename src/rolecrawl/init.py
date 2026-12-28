@@ -124,6 +124,15 @@ def offer_sent_days(raw: dict[str, Any], d: bool) -> dict[str, Any]:
     return {"keep_sent_days": days}
 
 
+def name_the_folder(raw: dict[str, Any]) -> dict[str, Any]:
+    """The tracker_folder of a setup that has its board in an earlier default and does not say so (decision 0092).
+
+    Written down, the board stays there on another computer too, before the vault has synced.
+    """
+    kept = settings.keep_old_tracker(raw)
+    return {} if "tracker_folder" in raw or "tracker_folder" not in kept else {"tracker_folder": kept["tracker_folder"]}
+
+
 def say_example(raw: dict[str, Any]) -> None:
     """Say that the settings are still about the made-up person, for as long as the name is theirs."""
     if raw.get("applicant_name") == questions.EXAMPLE_NAME:
@@ -291,6 +300,7 @@ def your_settings(
         changes = changed(raw, questions.followed(old, setup.have))
     changes |= offer_overlaps(raw | changes, d)
     changes |= offer_sent_days(raw | changes, d)
+    changes |= name_the_folder(raw | changes)
     raw |= changes
     if legacy or changes or whole:
         ui.say()

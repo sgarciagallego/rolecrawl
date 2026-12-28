@@ -155,6 +155,22 @@ class WhatYouSent(SettingsStep):
         self.assertNotIn("keep_sent_days", files.read_toml(self.path))
 
 
+class TheFolderOfTheBoard(SettingsStep):
+    """A config.toml that names no tracker_folder, from when the default was another (decision 0092)."""
+
+    def test_the_folder_that_is_used_is_shown_and_written_down(self) -> None:
+        for folder in ("Job search", ""):
+            for d in (True, False):
+                with self.subTest(folder, d=d), tempfile.TemporaryDirectory() as vault:
+                    (Path(vault) / folder).mkdir(exist_ok=True)
+                    old = files.read_toml(TEST_CONFIG) | {"vault": vault}
+                    old.pop("tracker_folder", None)
+                    self.run_setup(old, d)
+                    self.assertEqual(files.read_toml(self.path).get("tracker_folder", ""), folder)
+                    shown = questions.notes_line(questions.Setup(have=dict(old), before=old))
+                    self.assertEqual(Path(shown).name, folder or "Rolecrawl")
+
+
 class PlacesWithNobodyToAsk(SettingsStep):
     """--defaults on settings that take hybrid roles and name no place to travel to."""
 
