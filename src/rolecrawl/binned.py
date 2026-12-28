@@ -97,7 +97,7 @@ def folder(cfg: Config) -> Path:
 def where(cfg: Config, path: Path) -> str:
     """A path to show in a note or a file: from the vault's top folder, or from your home folder."""
     vault = Path(cfg["vault"])
-    return files.utf8_safe(path.relative_to(vault).as_posix() if path.is_relative_to(vault) else ui.short(path))
+    return path.relative_to(vault).as_posix() if path.is_relative_to(vault) else ui.short(path)
 
 
 # ---------- putting something in ----------
@@ -123,10 +123,7 @@ def put(
     """
     role, when, called = home.name, now(), _names(old)
     until, reason, sure = _until(cfg, when, _clock_is_behind(old, when))
-    # The role's folder can have a name that is not UTF-8, which stop_if_too_long cannot measure as it is. Before a draft
-    # or new research, that stop is wanted: no note can hold the name, so what the AI is paid for would be lost.
-    shown = [Path(files.utf8_safe(str(p))) for p in paths(cfg, home, what, list(called.values()))]
-    files.stop_if_too_long(shown, to_shorten(cfg))
+    files.stop_if_too_long(paths(cfg, home, what, list(called.values())), to_shorten(cfg))
     item = _new_folder([folder(cfg), folder(cfg) / role], files.safe_name(f"{when:{STAMP}} {what}"))
     about = [
         what,
@@ -162,13 +159,8 @@ def _to_delete(item: Path) -> list[str]:
     return [
         "",
         "rolecrawl deletes only the files listed here, and only while this folder keeps its name.",
-        _own_name(item),
+        f"{_FOLDER}{item.parent.name}/{item.name}",
     ]
-
-
-def _own_name(item: Path) -> str:
-    """The line in which a folder of the bin says which one it is."""
-    return files.utf8_safe(f"{_FOLDER}{item.parent.name}/{item.name}")
 
 
 def finish(item: Path) -> None:
@@ -753,7 +745,7 @@ def _listed(item: Path) -> set[str] | None:
 
 
 def _names_itself(item: Path) -> bool:
-    return _plain(_own_name(item)) in _list_in(item)
+    return _plain(f"{_FOLDER}{item.parent.name}/{item.name}") in _list_in(item)
 
 
 def _list_in(item: Path) -> list[str]:

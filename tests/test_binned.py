@@ -22,7 +22,6 @@ from .support import (
     PATIENCE,
     held_files,
     index_note,
-    named_not_in_utf8,
     only_in_cloud,
     own_state_folder,
     posix_only,
@@ -484,16 +483,6 @@ class Emptying(BinCase):
         self.assertTrue(item.is_dir())
         for p in item.iterdir():
             os.utime(p, (4_000_000_000, 4_000_000_000))
-        self.look_twice()
-        self.assertFalse(item.exists())
-
-    def test_one_of_a_role_whose_folder_has_a_name_that_is_not_utf8_goes_too(self) -> None:
-        self.docs = named_not_in_utf8(self, self.docs)
-        item = self.put("Alex Example - Acme.pdf")
-        about = (item / binned.ABOUT).read_text(encoding="utf-8")
-        self.assertIn("Job search/Roles/Caf\\udce9, Chef\n", about)
-        self.look(LAST_DAY)
-        self.assertTrue(item.exists())
         self.look_twice()
         self.assertFalse(item.exists())
 
