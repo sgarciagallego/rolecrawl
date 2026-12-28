@@ -86,8 +86,8 @@ def write_note(path: Path, text: str, was: bytes | None = ANY) -> None:
     Writing in place empties the note first. So its text is saved in the state folder before the note is touched. A
     write that fails puts the old text back. One cut off by a stopped program is finished by unfinished_notes.finish_writes.
 
-    `was` is what the note held when `text` was worked out from it. When it holds something else by now, nothing is
-    written, and NoteChangedError says so.
+    `was` is what the note held when `text` was worked out from it: None for one to be made. When it holds something
+    else by now, or one to be made is there, nothing is written, and NoteChangedError says so.
     """
     new = text.encode("utf-8")  # text that UTF-8 cannot hold stops here, with nothing touched
     with saved_files.note_lock():

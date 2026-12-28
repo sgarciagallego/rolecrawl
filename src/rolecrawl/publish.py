@@ -533,9 +533,14 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
         roles.PREPARATION: layout.preparation_note(),
     }
     as_it_was = cards.as_known(name)
-    if not any((folder / f"{note}.md").exists() for note in notes):
-        cards.added(name)  # before the first note: when this write is cut off, the next one finds what it said
-    written = {note: text for note, text in notes.items() if _made(folder / f"{note}.md", text)}
+    try:
+        if not _any_there(folder, notes):
+            cards.added(name)  # before the first note: when this write is cut off, the next one finds what it said
+        written = {note: text for note, text in notes.items() if _made(folder / f"{note}.md", text)}
+    except BaseException:  # Ctrl+C too
+        if not _any_there(folder, notes):  # a sync tool may still bring the folder of a role that had this name
+            as_it_was()
+        raise
     kept = notes.keys() - written.keys()
     if kept:  # this role may have a past, also when a sync tool brought its notes only now
         as_it_was()
@@ -555,6 +560,10 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
             status,
         )
     return index
+
+
+def _any_there(folder: Path, notes: Iterable[str]) -> bool:
+    return any((folder / f"{note}.md").exists() for note in notes)
 
 
 def _made(path: Path, text: str) -> bool:

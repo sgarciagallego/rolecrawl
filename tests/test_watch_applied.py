@@ -314,10 +314,11 @@ class TheDayYouApplied(Board):
     def test_a_new_role_with_the_name_of_an_archived_one_is_dated_too_when_its_first_write_was_cut_off(self) -> None:
         real = vault_files.write_note
         for stopped_at in (roles.AD, roles.COMPANY, roles.APPLICATION, roles.PREPARATION, roles.INDEX):
-            for known in (True, False):
-                with self.subTest(stopped_at, known=known):
+            begun = stopped_at != roles.AD  # only then has cards.json to say that the next try goes on with it
+            for known, can_be_saved in ((True, True), (False, True), *([(True, False)] if begun else [])):
+                with self.subTest(stopped_at, known=known, can_be_saved=can_be_saved):
                     self.at(10)
-                    name = f"Acme, {stopped_at} {known}"
+                    name = f"Acme, {stopped_at} {known} {can_be_saved}"
                     older = self.role("Applied", name, False, False, advert='"https://jobs.example.com/acme/older"')
                     self.moved_back(older, "Not applying")
                     self.assertFalse(older.exists())
@@ -334,7 +335,8 @@ class TheDayYouApplied(Board):
                     self.watcher.pruned = None  # the next run is a day later
                     self.wait(6)
                     logging.getLogger("rolecrawl.publish").addHandler(quiet := logging.NullHandler())
-                    index = self.ready(name=name)
+                    with contextlib.nullcontext() if can_be_saved else self.cannot_be_saved():
+                        index = self.ready(name=name)
                     logging.getLogger("rolecrawl.publish").removeHandler(quiet)
                     self.assertEqual(self.back_to_applied(index), "2026-12-13")
 
@@ -356,15 +358,20 @@ class TheDayYouApplied(Board):
                 self.assertEqual(self.back_to_applied(index), "")
 
     def test_nor_does_one_whose_date_went_with_its_index_after_the_card_moved_back(self) -> None:
-        for to in ("Ready to apply", "Shortlisted"):
-            with self.subTest(to):
+        def without_marks(table: dict[str, Any]) -> dict[str, Any]:
+            return {name: {k: v for k, v in entry.items() if k != "wrote"} for name, entry in table.items()}
+
+        for to, marks in (("Ready to apply", True), ("Shortlisted", True), ("Shortlisted", False)):
+            with self.subTest(to, marks=marks):
                 self.at(10)
-                index = self.ready(name=f"Acme, {to}")
+                index = self.ready(name=f"Acme, {to} {marks}")
                 self.drag(index, "Applied")
                 self.wait(MINUTE * 2)
                 self.assertEqual(self.applied(index), "2026-12-10")
                 self.drag(index, to)
                 self.wait(MINUTE * 2)
+                if not marks:  # a role from before rolecrawl kept what it wrote
+                    saved_files.update_state(cards.CARDS, without_marks, {})
                 index.unlink()
                 self.wait(6)
                 with self.assertLogs("rolecrawl.publish", "WARNING"):
@@ -391,6 +398,76 @@ class TheDayYouApplied(Board):
                     self.assertLogs("rolecrawl.publish", "WARNING"),
                 ):
                     self.assertEqual(self.ready(name=index.parent.name), index)
+                self.assertEqual(self.back_to_applied(index), "")
+
+    def test_nor_does_one_that_was_drafted_again_before_its_index_was_lost(self) -> None:
+        index = self.ready()
+        self.drag(index, "Applied")
+        while not self.applied(index):  # the watcher stops as soon as the date is there, before its next look
+            self.wait(watch.POLL)
+        for was, new in (("Applied", "Drafting"), ("Drafting", "Ready to apply")):  # ./rolecrawl draft
+            self.assertTrue(draft.set_status(index, new, only_from=was))
+        self.assertTrue((index.parent / ".applied").exists())
+        index.unlink()
+        self.watcher = self.start()
+        with self.assertLogs("rolecrawl.publish", "WARNING"):
+            self.assertEqual(self.ready(), index)
+        self.assertEqual(self.back_to_applied(index), "")
+
+    def test_nor_does_one_that_lost_its_index_when_its_card_could_not_be_saved(self) -> None:
+        real = saved_files.update_state
+        for refused in range(1, 5):
+            with self.subTest(refused=refused):
+                self.at(10)
+                index = self.ready(name=f"Acme, {refused}")
+                self.drag(index, "Applied")
+                self.wait(MINUTE * 2)
+                self.drag(index, "Ready to apply")
+                self.wait(MINUTE * 2)
+                index.unlink()
+                full = [OSError(errno.ENOSPC, "No space left on device")] * refused
+
+                def save(*args: Any, full: list[OSError] = full) -> Any:
+                    if full:
+                        raise full.pop()
+                    return real(*args)
+
+                with (
+                    mock.patch.object(saved_files, "update_state", side_effect=save),
+                    self.assertLogs("rolecrawl.publish", "WARNING"),
+                ):
+                    self.assertEqual(self.ready(name=index.parent.name), index)
+                self.assertEqual(full, [])
+                self.assertEqual(self.back_to_applied(index), "")
+
+    def test_nor_does_one_that_lost_its_index_after_a_move_that_could_not_be_saved(self) -> None:
+        index = self.ready()
+        self.drag(index, "Applied")
+        self.wait(MINUTE * 2)
+        with self.cannot_be_saved():
+            self.drag(index, "Ready to apply")
+            self.wait(MINUTE * 2)
+        index.unlink()
+        with self.assertLogs("rolecrawl.publish", "WARNING"):
+            self.assertEqual(self.ready(), index)
+        self.assertEqual(self.back_to_applied(index), "")
+
+    def test_nor_does_one_whose_folder_was_away_when_adding_it_again_failed(self) -> None:
+        for stop in (OSError(errno.ENOSPC, "No space left on device"), KeyboardInterrupt()):
+            with self.subTest(type(stop).__name__):
+                self.at(10)
+                index = self.ready("Applied", f"Acme, {type(stop).__name__}")
+                self.drag(index, "Ready to apply")
+                self.wait(MINUTE * 2)
+                aside = index.parent.rename(self.root / "aside")
+                with (
+                    mock.patch.object(vault_files, "write_note", side_effect=stop),
+                    self.assertRaises(type(stop)),
+                ):
+                    self.ready(name=index.parent.name)
+                index.parent.rmdir()
+                aside.rename(index.parent)  # the sync tool brings it back
+                self.wait(6)
                 self.assertEqual(self.back_to_applied(index), "")
 
     def test_one_that_lost_its_index_and_was_never_in_applied_is_dated(self) -> None:

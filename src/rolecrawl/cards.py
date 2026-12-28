@@ -292,10 +292,17 @@ def added(role: str) -> None:
 def lost_its_index(role: str) -> None:
     """A role whose Index is gone is about to get another. Any date you applied on went with the old one.
 
-    So that its card never left Applied undated is no longer said, and was_there_undated() asks the bin. What added()
-    said of a role whose first write was cut off stays: `applied` is only in what is kept of a card the watcher has read.
+    So that its card never left Applied undated is no longer said, and was_there_undated() asks the bin. When that cannot
+    be saved, it counts as one that did. What added() said of a role whose first write was cut off stays: only one that
+    had an Index has `applied`, from the watcher, or `wrote`.
     """
-    _change(role, lambda kept: _without(kept, "undated") if "applied" in kept and not _was_there(kept) else kept)
+
+    def change(kept: dict[str, Any]) -> dict[str, Any]:
+        had_one = not {"applied", "wrote"}.isdisjoint(kept)
+        return _without(kept, "undated") if had_one and kept.get("undated") is not True else kept
+
+    if not _change(role, change) and change(kept := _entry(role)) != kept:
+        _lost[role] = True
 
 
 def met(role: str, text: str) -> None:
