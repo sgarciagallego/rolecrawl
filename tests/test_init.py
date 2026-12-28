@@ -840,6 +840,7 @@ class SetupHarness:
         notes = home / "Notes"
         self.cfg = CFG | {
             "evidence_file": str(notes / "Evidence.md"),
+            "tracker_dir": notes,
             "roles_dir": notes / "Roles",
             "runs_dir": notes / "Runs",
             "apps_dir": home / "Documents" / "Applications",
@@ -856,7 +857,7 @@ class SetupHarness:
         self.given: questions.Given | None = None  # the CV given to the first question, or with --from
 
     def run(self, *options: str) -> dict[str, mock.Mock]:
-        from rolecrawl import doctor, init, roles, schedule, ui
+        from rolecrawl import doctor, init, roles, schedule, tracker, ui
 
         t = self.trace
 
@@ -864,8 +865,17 @@ class SetupHarness:
             t.events.append(f"ask {question}")
             return default if d else self.answers.get(question, default)
 
+        def make_board() -> None:
+            files.write_text(tracker.base_path(self.cfg), "views:\n")
+
+        def offer_board(*_: Any) -> None:
+            t.events.append("call offer_board")
+            make_board()
+
         def run_command(command: list[str], **_: Any) -> mock.Mock:
             t.events.append(f"call subprocess.run {' '.join(command)}")
+            if "tracker" in command and not self.tracker.returncode:
+                make_board()
             return mock.Mock(returncode=self.migrated) if "migrate" in command else self.tracker
 
         fakes = {
@@ -875,7 +885,8 @@ class SetupHarness:
             "move_saved_files": (init, t.fake("move_saved_files")),
             "convert_role_notes": (init, t.fake("convert_role_notes")),
             "rename_statuses": (init, t.fake("rename_statuses")),
-            "offer_board": (init, t.fake("offer_board")),
+            "offer_board": (init, mock.Mock(side_effect=offer_board)),
+            "offer_status_values": (init, mock.Mock()),
             "at_the_end_of_init": (doctor, t.fake("doctor", list(self.problems))),
             "yes": (init, mock.Mock(side_effect=yes)),
             "load": (settings, t.fake("settings.load", self.cfg)),
@@ -1426,6 +1437,13 @@ class SetupSteps(Steps):
             ],
         )
 
+    def test_a_part_with_no_terminal_says_what_else_to_do(self) -> None:
+        s = self.setup("--only", "jobs", interactive=False)
+        assert s.stop is not None
+        self.assertRegex(
+            str(s.stop.code), r"nothing was changed\. Run rolecrawl init --only jobs in one, or change .+config\.toml"
+        )
+
     def test_setup_with_no_terminal_and_no_defaults_stops_before_doing_anything(self) -> None:
         s = self.setup(interactive=False)
         assert s.stop is not None
@@ -1621,6 +1639,11 @@ class NextSteps(unittest.TestCase):
             init.next_steps(CFG | none | {"master_cv_path": master} | words)
         return " ".join(said.getvalue().split())
 
+    def test_a_board_that_is_not_there_is_made_before_it_is_opened(self) -> None:
+        self.assertIn(
+            f"Run {files.program()} tracker to make the board. Then open Tracker.base in Obsidian", self.said("")
+        )
+
     def test_only_what_is_not_filled_in_yet_is_asked_for(self) -> None:
         blank, page = files.read_text(files.find("templates/master-cv.html")), "<h1>Alex Example</h1>"
         for unfilled in (None, "", blank):
@@ -1694,6 +1717,7 @@ MADE = [
     "Notes/Evidence.md",
     "Notes/Roles",
     "Notes/Runs",
+    "Notes/Tracker.base",
 ]
 
 

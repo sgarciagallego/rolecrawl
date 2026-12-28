@@ -314,6 +314,9 @@ class WhatReadersFound(unittest.TestCase):
             ("United States", "Baltimore", "20 miles", "Washington, District of Columbia, United States", ""),
             ("Switzerland", "Basel", "10 km", "Reinach, Aargau, Switzerland", ""),
             ("Netherlands", "Amsterdam", "25 km", "Haarlem, NY", ""),
+            ("United States", "Vancouver, WA", "20 miles", "Vancouver, BC (Remote)", "United States"),
+            ("United States", "Vancouver, WA", "20 miles", "Vancouver, BC, Canada", "United States"),
+            ("Spain", "Madrid", "30 km", "Getafe, MD, United States", "Spain"),
             ("United States", "Boston", "10 miles", "Boston, Lincolnshire, UK", "Boston, Lincolnshire, UK"),
             ("United States", "Buffalo", "25 miles", "Hamburg, Hamburg, Germany", "Hamburg, Hamburg, Germany"),
         ):

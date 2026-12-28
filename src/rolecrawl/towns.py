@@ -473,9 +473,12 @@ class Reach:
         if or_two and not yours and not any(is_in(said[at].words, one.words) for one in around):
             return []
         # Regions of other countries have codes too: MD is Madrid's in "Getafe, MD, Spain", and NH Haarlem's.
+        # Where every address has a state, a code that is none of yours is abroad: "Vancouver, BC", for an American too.
         a_code = all(len(one.words) <= 3 and not WHOLE.fullmatch(one.words) for one in around)
-        at_home = any(self.country in area(one.words) for one in said[after + 1 :]) or bool(
-            told and told.homes == {self.country}
+        a_code = a_code and self.country not in places.STATE_CODES
+        said_after = [area(one.words) for one in said[after + 1 :] if one.is_area]
+        at_home = any(self.country in countries for countries in said_after) or bool(
+            not said_after and told and told.homes == {self.country}
         )
         return [] if a_code and at_home and not own else None
 
@@ -554,6 +557,9 @@ def forget() -> None:
 # ---------- the towns that setup asks for ----------
 
 
+BOTH = 100  # kilometres: as far as anybody goes to work, so two towns this near can both be meant
+
+
 class Known:
     """The towns of one country, for a question that asks for some of them. With no map of it, every name is taken."""
 
@@ -581,24 +587,28 @@ class Known:
 
     def as_one(self, typed: str) -> str:
         """An answer with each town that has an "and" in its own name put in quotes, as it is one."""
-        if not self.map:
+        if not self.map or " and " not in typed.casefold():
             return typed
         listed = "|".join(re.escape(name) for name in self.names if " and " in name)
         ones = f"(?:{listed})(?!\\w)|" if listed else ""
-        return re.sub(rf"(?<!['\"\u201c\w])(?:{ones}{self.map.with_and.pattern})", r'"\g<0>"', typed, flags=re.I)
+        quoted = r'"[^"]*"|\u201c[^\u201d]*\u201d'
+        found = re.compile(rf"({quoted})|(?<!['\w])(?:{ones}{self.map.with_and.pattern})", re.I)
+        return found.sub(lambda m: m[0] if m[1] else f'"{m[0]}"', typed)
 
     def within(self, town: str, state: str) -> str:
         """The town of this name in the state that is typed after it, as it is listed, or "" when it says no such thing.
 
-        New York is a town too. So it says where another one is only when the largest of that name is there: Buffalo is,
-        and "Boston, New York" is two towns.
+        New York is a town too. It says where another one is only when the largest of that name is there, and so far
+        away that nobody would mean both. So Buffalo is one, and "Boston, New York" and "Yonkers, New York" are two.
         """
         code = self.reach.states.get(alike(state)) or self.reach.states.get(alike(state.replace(".", "")))
         there = self.reach.find(f"{town}, {code}") if self.map and code else None
         if not self.map or not there or there.state != code:
             return ""
-        name = self.map.called(there)
-        return name if len(state) == len(code) or not self.name(state) or name == self.name(town) else ""
+        too = self.reach.find(state) if len(state) != len(code) else None
+        if too and too is not there and (there is not self.reach.find(town) or apart(there, too) <= BOTH):
+            return ""
+        return self.map.called(there)
 
     def joins(self, typed: str) -> bool:
         """Whether a comma after this belongs to the name, as in "Portland, OR"."""

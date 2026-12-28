@@ -86,7 +86,7 @@ In a container, put the file in `profile/` first, and give its name alone.
 
 ### init --defaults in detail
 
-Every setting takes its default, and nothing is scheduled. The name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
+Every setting that you have not set takes its default, and nothing is scheduled. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
 
 It never gives [older roles the same headings](older-roles.md), also with `--force`, as that takes calls to the AI.
 

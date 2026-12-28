@@ -437,8 +437,10 @@ def towns(answer: str, known: Known | None = None) -> list[str]:
     beside = ""  # the town just read, which a country or state can follow
     last = ""  # the entry before this one, whatever it is: Ontario is a town too in "Ontario, CA"
     given: set[str] = set()  # the countries that what followed it can stand in, once something did
-    for name, quoted in entries:
-        if known and last and not quoted and (there := known.within(last, name)):
+    for n, (name, quoted) in enumerate(entries):
+        after = entries[n + 1][0] if n + 1 < len(entries) else ""
+        by_itself = bool(known and after and known.name(name) and known.within(name, after))  # "New York, NY"
+        if known and last and not quoted and not by_itself and (there := known.within(last, name)):
             found[-1], beside, last = there, last, ""  # "Portland, Maine" is no name of the one in Oregon
             given = places.area(name)[0]
             continue
@@ -776,8 +778,9 @@ def path(answer: str) -> str:
     if not settings.absolute_text(text):
         first = re.split(r"[/\\]" if sys.platform == "win32" else "/", text)[0]
         named = re.fullmatch(r"\w[^:$\\]*", first) and first.casefold() not in (*NOTHING, *ANY, *ui.YES)
-        if named and (Path.home() / first).is_dir():
-            return f"~/{text}"
+        with contextlib.suppress(OSError):  # a name too long for a folder's
+            if named and (Path.home() / first).is_dir():
+                return f"~/{text}"
         start = "~ or a drive, such as C:\\" if sys.platform == "win32" else "~ or /"
         near = f" For a new folder in your home folder, type ~/{text}." if named else ""
         raise ValueError(f"{answer!r} is not a full path. Start it with {start}.{near}")
@@ -797,10 +800,25 @@ def on_disk(text: str) -> Path:
         raise ValueError(f"No user here is called {name}. Did you mean ~/{text[1:]}?") from None
 
 
+def looked_up(text: str) -> Path:
+    """Where a path leads, there or not yet. Refused when nobody can tell: a name too long, or a folder not yours to open.
+
+    is_file() and is_dir() stop with an error for those before Python 3.14, and say that nothing is there from then on.
+    """
+    real = on_disk(text)
+    try:
+        real.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        pass
+    except OSError as e:
+        raise ValueError(f"{text} cannot be opened: {e.strerror}. Give another path.") from None
+    return real
+
+
 def folder(answer: str) -> str:
     """A path to a folder, there or not yet."""
     text = path(answer)
-    if on_disk(text).is_file():
+    if looked_up(text).is_file():
         raise ValueError(f"{text} is a file. Give a folder.")
     return text
 
@@ -824,7 +842,7 @@ def inside(answer: str, vault: str) -> str:
 def evidence(answer: str) -> str:
     """The path of Evidence.md, from the folder it goes in or from the path of a Markdown file itself."""
     text = path(answer)
-    real = on_disk(text)
+    real = looked_up(text)
     if not real.is_dir():
         if real.suffix.lower() in (".md", ".markdown"):
             return text
@@ -839,7 +857,7 @@ def master_cv(answer: str) -> str:
     if _empty(answer):
         return ""
     text = path(answer)
-    real = on_disk(text)
+    real = looked_up(text)
     if real.is_dir():
         raise ValueError(f"{text} is a folder. Give the file, such as {text.rstrip('/')}/Master CV.html.")
     if real.suffix.lower() not in HTML:
@@ -853,7 +871,7 @@ def master_cv(answer: str) -> str:
 def existing_files(answer: str) -> list[str]:
     """Paths of files that are there, separated by commas, or nothing."""
     found = [] if _empty(answer) else [path(p) for p in answer.split(",") if p.strip()]
-    if missing := [p for p in found if not on_disk(p).is_file()]:
+    if missing := [p for p in found if not looked_up(p).is_file()]:
         raise ValueError(f"There's no file at {', '.join(missing)}. Correct the path, or leave it out for now.")
     return found
 

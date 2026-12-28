@@ -369,8 +369,10 @@ class Tick(Page):
 
     options: Sequence[Option] = ()
     start: Sequence[str] = ()  # the values that are ticked
-    # What was typed, as it is listed: one name, or several. ValueError or DoubtError when it is not.
-    named: Callable[[str], Sequence[str]] | None = None
+    # What was typed, as it is listed: one name, or several. ValueError or DoubtError when it is not. With `as_one`,
+    # all that is typed between commas is read together as it grows, and the names it gave before come with it.
+    named: Callable[[str, Sequence[str]], Sequence[str]] | None = None
+    as_one: bool = False  # whether what follows a comma can say more of what is before it, as in "Leeds, UK"
     joins: Callable[[str], bool] = lambda _: False  # whether a comma after this belongs to it, as in "Portland, OR"
     other: str = ""  # what the box is called
     another: str = ""  # and what it is called once something is listed above it, when that differs
@@ -384,6 +386,7 @@ class Tick(Page):
         self.moved = False
         self.knows = False  # they have used Space here, or were told about it
         self.listed = {alike(o.value): o.value for o in self.options}
+        self.row_so_far, self.of_row, self.new_of_row = "", list[str](), list[str]()  # what the last comma ended
         self.ends.had = [*self.listed.values()]
         if not self.options and not self.named:
             raise ValueError(f"the page {self.tag} has nothing to tick")
@@ -472,7 +475,8 @@ class Tick(Page):
 
     def ends_here(self) -> bool:
         """Whether a comma where the cursor is ends the answer, rather than being a part of it."""
-        return self.typed.at < len(self.typed.text) or not self.joins(self.typed.text)
+        text = self.typed.text
+        return self.typed.at < len(text) or not (self.joins(text) or text.count('"') % 2)
 
     def paste(self, text: str) -> None:
         """Each line and each comma ends an answer. One that is refused is left out, and the others go on after it."""
@@ -480,10 +484,10 @@ class Tick(Page):
             return
         self.at, left_out = len(self.options), []
 
-        def take() -> None:
+        def take(key: str) -> None:
             typed, self.doubted = self.typed.text.strip(), ""  # twice in one paste is not the same answer given again
             try:
-                self.add("paste")
+                self.add(key)
             except ValueError:
                 left_out.append(typed)
                 self.typed.clear()
@@ -493,12 +497,12 @@ class Tick(Page):
 
         for n, line in enumerate(text.split("\n")):
             if n:
-                take()
+                take("paste")
             first, *others = line.split(",")
             insert(first)
             for piece in others:
                 if self.ends_here():
-                    take()
+                    take(",")
                 else:
                     self.typed.insert(",")
                 insert(piece)
@@ -512,21 +516,45 @@ class Tick(Page):
         text = " ".join(self.typed.text.split())
         if not text or not self.named:
             self.typed.clear()
+            self.end_row()
             return
+        whole = f"{self.row_so_far}, {text}" if self.row_so_far else text
         try:
-            names = self.named(text)
+            names = self.named(whole, self.of_row)
         except DoubtError as e:
             if text != self.doubted:
                 self.doubted = text
                 raise ValueError(str(e).replace("{key}", "the comma" if key == "," else key.title())) from None
             names = e.names
+        except ValueError:
+            if not self.row_so_far:
+                raise
+            self.end_row()  # it says nothing of what is before it, so it is read by itself
+            self.add(key)
+            return
+        self.leave_out([name for name in self.new_of_row if name not in names])  # "Bangor, Wales" is another Bangor
         for name in names:
             if (same := alike(name)) not in self.listed:
                 self.listed[same] = name
                 self.options = [*self.options, Option(name, name)]
+                self.new_of_row.append(name)
             self.ticked.add(self.listed[same])
         self.ends.had = [*self.listed.values()]
         self.typed.clear()
+        self.row_so_far, self.of_row = whole, list(names)
+        if key != "," or not self.as_one:
+            self.end_row()
+
+    def end_row(self) -> None:
+        self.row_so_far, self.of_row, self.new_of_row = "", [], []
+
+    def leave_out(self, names: list[str]) -> None:
+        """Take these off the list, as what followed them says that they were not meant."""
+        for name in names:
+            del self.listed[alike(name)]
+            self.ticked.discard(name)
+            self.new_of_row.remove(name)
+        self.options = [o for o in self.options if o.value not in names]
 
     def kept(self) -> list[str]:
         """The answers so far, with one that is half typed when it is no mistake."""
@@ -551,9 +579,10 @@ class Tick(Page):
         count = len(self.options) + bool(self.named)
         if not self.typed.text:
             self.at, self.moved = (self.at + (-1 if key == "up" else 1)) % count, True
+            self.end_row()
             return
         self.add(key)  # down is to the next empty box, and up to the row above the one that was typed in
-        self.at = max(self.at - 1, 0) if key == "up" else len(self.options)
+        self.at = max(min(self.at, len(self.options)) - 1, 0) if key == "up" else len(self.options)
 
     def answer(self) -> list[str]:
         return [o.value for o in self.options if o.value in self.ticked]

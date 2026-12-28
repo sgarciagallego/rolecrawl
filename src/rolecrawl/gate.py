@@ -244,11 +244,11 @@ class Rules:
         self.location_blocked = places.place_pattern(blocked)
         self.reachable = places.reachable(home, states=not self.own_places)
         self.elsewhere = places.place_pattern(places.elsewhere(home))
-        # By the town's name alone too: "you live in Boston" is said of "Boston, MA".
         near = [p for p in (c["home"], *c["commutable"]) if p.strip()]
-        self.near = towns_matcher([*near, *towns.alone(near)])
+        self.near = towns_matcher(near)
         self.home = places.place_pattern(home["places"]) if self.own_places else places.at_home(home)
-        self.home_town = towns_matcher([c["home"], *towns.alone([c["home"]])] if c["home"].strip() else [])
+        self.home_town = towns_matcher([c["home"]] if c["home"].strip() else [])
+        self.at_home = towns.themselves({"country": c["country"], "commutable": [c["home"]]}) if c["home"] else None
         self.own_code = places.state_code(places.own_codes(home))
         self.other_code = places.state_code(places.other_codes(home))
         self.country_named = places.place_pattern([home["name"], home["short"]], longer=places.beyond(home))
@@ -257,8 +257,11 @@ class Rules:
         eu = [] if home["eu"] else places.EU_TERMS
         self.restricted = restriction_pattern([*blocked, *eu])
         self.not_home = [*built_in, *eu]
+        # "You live in Cambridge" can be said of "Cambridge, MA", so that name alone is nowhere else.
+        own = {name.casefold() for name in towns.alone(near)}
+        not_there = [p for p in places.lives_elsewhere(home, self.near) if p.casefold() not in own]
         # With a list of your own, what the text rules out stays as it was too.
-        self.lives_elsewhere = NEVER if self.own_places else residence_pattern(places.lives_elsewhere(home, self.near))
+        self.lives_elsewhere = NEVER if self.own_places else residence_pattern(not_there)
         # With a list of your own, only that list says which places you take.
         self.open_here = None if self.own_places else OpenHere(places.in_text(home))
         in_country = "|".join(map(re.escape, home["places"]))
@@ -310,10 +313,10 @@ def abroad(loc: str, r: Rules) -> bool:
     return bool(r.other_code.search(loc)) and not (r.country_named.search(loc) or r.country_code.search(loc))
 
 
-def in_your_country(loc: str, r: Rules) -> bool:
+def in_your_country(loc: str, r: Rules, based: str = "") -> bool:
     """Whether a location surely is in your own country: it names it, a town or state of it or your home, and none abroad."""
     here = r.home.search(loc) or r.own_code.search(loc) or r.home_town.search(loc)
-    return bool(here) and not abroad(loc, r)
+    return bool(here or (r.at_home and r.at_home.named(loc, based))) and not abroad(loc, r)
 
 
 def unknown_place(loc: str, r: Rules) -> bool:
@@ -473,7 +476,7 @@ def where_doubt(j: Job, r: Rules) -> str:
     signs = []
     if asked := r.lives_elsewhere.search(j["text"]):
         signs.append(f'the advert says "{asked.group(0)}"')
-    if r.reachable.search(loc) or (not r.own_places and in_your_country(loc, r)):
+    if r.reachable.search(loc) or (not r.own_places and in_your_country(loc, r, j.get("based", ""))):
         return "; ".join(signs)
     near = r.near.search(loc) or (r.around and r.around.named(loc, j.get("based", "")))
     known = r.own_places or near or ANY_PLACE.search(loc)

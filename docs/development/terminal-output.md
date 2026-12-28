@@ -215,7 +215,7 @@ A second `./rolecrawl init` keeps what is set, as `npm init` (it is "strictly ad
 2. **The answers:** those of the first setup, as a list. On a page, you choose the one to change, and the first row saves or leaves all as it is. In plain lines, Enter accepts them, and a number changes its line.
 3. **Saved:** only when something changed. The file is backed up, then updated in place. An answer fills in its setting's line, commented out or not, however many lines the value takes. A setting the file has no line for goes into its own group, with the comment a new file gives it (`settings.place`). Nothing is ever added twice or tacked on at the end.
 
-With `--defaults` it lists every setting in place of the page, and fills in what is missing with its default.
+With `--defaults` it lists what is set in place of the page, and fills in what is missing with its default.
 
 A setting that follows from an answer, such as `search_terms` from the job titles, follows a changed answer too. Once you have written it yourself, it never does (`questions.followed`).
 
@@ -247,7 +247,7 @@ The exceptions, with the reason for each:
 | clig.dev asks for | rolecrawl | Why |
 |---|---|---|
 | Man pages | None | A tool that makes them is a dependency, and a copy kept by hand drifts. `--help` and the docs say the same |
-| `--plain`, when output for people is hard for a program to read | None. The table of `run --no-review` cuts long names to fit | It would be a new option, so it needs a `feat` of its own |
+| `--plain`, when output for people is hard for a program to read | None. The table of `run --no-review` cuts long names to fit | It would be a new option, so it needs a `feat` of its own. The `--plain` of `init` is about how it asks |
 | `--json` on every command | `status` alone has it, as a monitor or an assistant reads how things stand. `export` writes CSV | No script is known to need it elsewhere |
 | A pager for a lot of text | None | No command prints more than a screen or two for a person to read. A longer result, such as `export`, is meant for a file or a pipe |
 | A dry run before a bulk change | None on `restore`, `draft`, `research` and `schedule` | Each is a small thing you asked for by name. clig.dev calls such a change mild: "You might want to prompt for confirmation, you might not" ([clig.dev](https://clig.dev/#arguments-and-flags)) |

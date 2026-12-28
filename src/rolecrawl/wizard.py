@@ -101,7 +101,7 @@ def titles_page(q: Question, s: Setup, was: Any) -> Page:
     found, known = questions.cv_titles(s), questions.known_titles()
     spelt = {title.casefold(): title for title in known}  # as most adverts spell it
 
-    def named(typed: str) -> list[str]:
+    def named(typed: str, _before: Sequence[str]) -> list[str]:
         return [spelt.get(title.casefold(), title) for title in questions.titles(typed)]
 
     def read(chosen: list[str]) -> None:
@@ -145,18 +145,15 @@ def asks_towns(s: Setup) -> bool:
 
 def towns_page(q: Question, s: Setup, was: Any) -> Page:
     known, of_cv = questions.known_towns(s), questions.likely_town(s)
-    last = ""  # the town typed before this one, as a comma parts "Leeds, UK" too
 
-    def named(typed: str) -> list[str]:
-        nonlocal last
-        names = answers.towns(f'"{last}", {typed}' if last else typed, known)
+    def named(typed: str, before: Sequence[str]) -> list[str]:
+        names = answers.towns(typed, known)
         for name in names:
             why, surely = questions.no_town(s, name)
             if surely:
                 raise ValueError(why)
-            if why := why or ("" if name == last else answers.reach([name])):
+            if (why := why or answers.reach([name])) and name not in before:
                 raise DoubtError(f"{why} {KEEP.format(name)}", names)
-        last = "" if answers.reach(names[-1:]) else names[-1]
         return names
 
     def read(chosen: list[str]) -> None:
@@ -173,6 +170,7 @@ def towns_page(q: Question, s: Setup, was: Any) -> Page:
         start=start,
         named=named,
         joins=known.joins,
+        as_one=True,
         ends=Words(known.names, 2),
         example=example,
         other="Town:",

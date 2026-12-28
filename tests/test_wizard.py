@@ -10,10 +10,11 @@ import os
 import random
 import re
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import ai, choose_ai, cv, files, init, llm, questions, saved_files, settings, wizard
+from rolecrawl import ai, choose_ai, cv, files, init, llm, questions, saved_files, screen, settings, wizard
 from rolecrawl.pages import INDENT, LONGEST_TAG, Line, Option, Page, Pick
 from rolecrawl.screen import STOP, Pasted
 from tests.setup_session import CV, Session
@@ -54,7 +55,7 @@ class OnPages(Session):
                 os.environ.pop(name, None)
         if fresh and self.first:
             self.path.unlink(missing_ok=True)
-        pressed = keys("".join(typed).replace("CV\n", f"{self.file}\n", 1))
+        pressed = keys("".join(typed).replace("CV\n", f"{self.file.as_posix()}\n", 1))
         self.window, said, self.ended = Window(pressed, *size), io.StringIO(), ""
         with (
             mock.patch.object(wizard, "Screen", return_value=contextlib.nullcontext(self.window)),
@@ -77,7 +78,9 @@ class OnPages(Session):
 
 class FirstSetup(OnPages):
     def test_each_answer_stays_above_the_next_question(self) -> None:
-        shown = self.type("CV\n", "\n" * 6).replace(str(self.root), "/r")
+        with mock.patch.object(screen, "WIDEST", 200):  # a temporary folder on Windows is longer than a line
+            shown = self.type("CV\n", "\n" * 6, size=(200, 40))
+        shown = shown.replace(str(self.root), "/r").replace("\\", "/")
         self.assertEqual(self.ended, "")
         self.assertEqual(
             shown.splitlines(),
@@ -133,7 +136,8 @@ class FirstSetup(OnPages):
 
     def test_a_cv_is_needed_and_one_that_cannot_be_read_is_named(self) -> None:
         self.assertIn("▶ A CV is needed to rate jobs.", self.page("\n"))
-        self.assertIn("▶ There is no file at /gone.docx. Check the name", self.page("/gone.docx\n"))
+        gone = Path("/gone.docx")  # with a \ on Windows
+        self.assertIn(f"▶ There is no file at {gone}. Check the name", self.page("/gone.docx\n"))
 
     def test_your_name_is_asked_when_neither_the_cv_nor_your_account_has_it(self) -> None:
         self.account.return_value = ""
@@ -257,6 +261,14 @@ class BothWays(OnPages):
             (america, "Washington, D.C., Boston", ["Washington, DC", "Boston, MA"]),
             (america, "Town and Country, MO", ["Town and Country, MO"]),
             ("Canada", "Toronto, Laval, Quebec", ["Toronto, ON", "Laval, QC"]),
+            (america, "Buffalo, New York, NY", ["Buffalo, NY", "New York City, NY"]),
+            (america, "Yonkers, NY, New York, NY", ["Yonkers, NY", "New York City, NY"]),
+            (america, "Yonkers, New York", ["Yonkers, NY", "New York City, NY"]),
+            (america, "Seattle, Washington, DC", ["Seattle, WA", "Washington, DC"]),
+            ("Switzerland", "Winterthur, Z\u00fcrich", ["Winterthur", "Z\u00fcrich"]),
+            (britain, "Bangor, Wales", ["Bangor (Gwynedd)"]),
+            (britain, "Newport (Telford and Wrekin), Shrewsbury", ["Newport (Telford and Wrekin)", "Shrewsbury"]),
+            (britain, '"Newport (Telford and Wrekin)", Shrewsbury', ["Newport (Telford and Wrekin)", "Shrewsbury"]),
         ):
             with self.subTest(typed):
                 self.here.return_value = country
@@ -265,6 +277,27 @@ class BothWays(OnPages):
                 self.path.unlink()
                 self.answer({questions.WHERE_CV: [str(self.file)], questions.WORK: ["2"], questions.TOWNS: [typed]})
                 self.assertEqual(self.set()["commutable"], towns)
+
+    def test_a_town_that_starts_a_row_of_its_own_says_nothing_of_the_one_above_it(self) -> None:
+        for country, typed, towns in (
+            ("United States", "Yonkers\u2193New York", ["Yonkers, NY", "New York City, NY"]),
+            ("United States", "Buffalo\u2193New York", ["Buffalo, NY", "New York City, NY"]),
+            ("Canada", "Montr\u00e9al\u2193Qu\u00e9bec", ["Montr\u00e9al, QC", "Qu\u00e9bec, QC"]),
+            ("Switzerland", "Winterthur\u2193Z\u00fcrich", ["Winterthur", "Z\u00fcrich"]),
+            ("Germany", "Trier\u2193Luxembourg\n", ["Trier", "Luxembourg"]),  # Enter again, as it is a whole country
+            ("Germany", "Trier, Luxembourg\n", ["Trier", "Luxembourg"]),
+            ("United Kingdom", "Leeds\u2193\u2191 \u2193York", ["York"]),  # the first was taken off again
+            ("United Kingdom", "Bangor,\u2193Wales\n", ["Bangor", "Wales"]),
+        ):
+            with self.subTest(typed):
+                self.here.return_value = country
+                self.type("CV\n", "\n Nurse\n", " \u2193 \n", f"{typed}\n", "\n" * 6)
+                self.assertEqual((self.ended, self.set()["commutable"]), ("", towns), self.window.last())
+
+    def test_a_town_that_was_kept_once_is_not_asked_about_again(self) -> None:
+        page = self.page("CV\n", "\n\n", " \u2193 \n", "Corkk,,Galway,")
+        self.assertIn("\u25a0 Corkk\n\u25a0 Galway", page)
+        self.assertNotIn("not on the map", page)
 
     def test_two_titles_with_an_and_between_them_are_no_one_title(self) -> None:
         page = self.page("CV\n", "\n", "Nurse and Midwife\n").replace("\n", " ")
@@ -329,6 +362,14 @@ class Stopped(OnPages):
         self.assertFalse(self.path.exists())
         self.type("\n", fresh=False)
         self.assertEqual((self.ended, self.set()["job_titles"]), ("", ["Staff Nurse"]))
+
+    def test_a_line_that_was_half_changed_at_the_check_is_asked_again(self) -> None:
+        given = {questions.WHERE_CV: [str(self.file)], questions.WORK: ["1", "2"], "Is this right?": ["6"]}
+        self.answer(given, stop_at=questions.TOWNS)
+        self.assertEqual(self.questions()[-1], questions.TOWNS)
+        self.assertIn(questions.WORK, self.page("", fresh=False))
+        self.type("\nDublin\n", "\n" * 6, fresh=False)
+        self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Dublin"]))
 
     def test_a_name_that_was_not_given_yet_is_asked_for_in_both_ways(self) -> None:
         self.account.return_value = ""
@@ -613,6 +654,14 @@ class SetUpAlready(OnPages):
         self.path.write_text(text or "", encoding="utf-8")
         self.type("How you want\n", "\n\n", "Save\n")
         self.assertEqual((self.ended, self.set()["commutable"]), ("", ["Singapore", "Johor Bahru"]))
+
+    def test_someone_who_moves_to_a_city_that_is_a_country_has_it_within_reach(self) -> None:
+        new = {"commutable": ["Leeds"], "home": "Leeds", "work_setup": ["hybrid"]}
+        text = files.set_toml(self.path.read_text(encoding="utf-8"), new)
+        self.path.write_text(text or "", encoding="utf-8")
+        self.type("Where you live\n", "Singapore\n", "How you want\n", "\n\n", "Save\n")
+        now = self.set()
+        self.assertEqual((self.ended, now["commutable"], now["home"]), ("", ["Singapore", "Leeds"], "Singapore"))
 
     def test_what_an_older_file_lacks_is_asked_first(self) -> None:
         text = re.sub(r"(?m)^work_setup = .*\n", "", self.path.read_text(encoding="utf-8"))

@@ -206,9 +206,7 @@ def show_settings(raw: dict[str, Any], path: Path) -> None:
             ui.pairs(rows)
     if missing := [name for name in settings.SETTINGS if name not in raw]:
         ui.say()
-        ui.say(
-            f"{len(missing)} more are still unset, so they use their defaults. Any that only you can answer are asked next."
-        )
+        ui.say(f"{len(missing)} more are still unset, so they use their defaults.")
 
 
 def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[str, Any], bool]:
@@ -653,7 +651,10 @@ def options() -> argparse.Namespace:
     args.defaults = args.defaults or bool(os.environ.get("ROLECRAWL_NO_INPUT"))  # --no-input: never ask
     asks = not (args.source is not None and settings_file.config_path().exists())
     if args.only and not ui.interactive():
-        sys.exit("There's no terminal to answer questions on. Nothing was changed.")
+        sys.exit(
+            f"There's no terminal to answer questions on, so nothing was changed. Run {files.program()} init --only "
+            f"{args.only} in one, or change {ui.short(settings_file.config_path())} yourself."
+        )
     if asks and not args.defaults and not ui.interactive():
         sys.exit(
             f"There's no terminal to answer questions on. Run {files.program()} init --defaults to take every default."
@@ -1617,8 +1618,10 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
         steps.append(
             f"Try it with {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
         )
+    board = tracker.base_path(cfg)
+    make = "" if board.is_file() else f"Run {program} tracker to make the board. Then open"
     steps += [
-        f"Open {tracker.base_path(cfg).name} in Obsidian, and turn on the job-tracker snippet under Settings, Appearance.",
+        f"{make or 'Open'} {board.name} in Obsidian, and turn on the job-tracker snippet under Settings, Appearance.",
         (
             f"Make the list yours once you have seen it: {program} init --only jobs asks about pay and what to leave out, and "
             f"{program} init --only skills about your skills."

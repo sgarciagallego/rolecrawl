@@ -609,6 +609,14 @@ class Paths(Refusals):
         self.assertIn("is not an HTML file", self.refused(answers.master_cv, "~/Desktop/cv.docx"))
         self.assertIn("is a folder", self.refused(answers.master_cv, str(self.root)))
 
+    def test_a_path_that_cannot_be_opened_is_refused_with_the_reason(self) -> None:
+        self.assertIn("is not a full path", self.refused(answers.path, "x" * 300))  # too long for a folder's name
+        locked = PermissionError(13, "Permission denied")
+        for read in (answers.folder, answers.evidence, answers.master_cv, answers.existing_files):
+            with self.subTest(read.__name__), mock.patch.object(Path, "stat", side_effect=locked):
+                said = self.refused(read, "~/Locked/cv.html")
+                self.assertEqual(said, "~/Locked/cv.html cannot be opened: Permission denied. Give another path.")
+
     def test_a_folder_is_never_a_file_that_is_there(self) -> None:
         (self.root / "a").write_text("x", encoding="utf-8")
         self.assertIn("is a file", self.refused(answers.folder, str(self.root / "a")))

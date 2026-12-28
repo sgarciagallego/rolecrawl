@@ -409,8 +409,9 @@ def take_towns(s: Setup, chosen: list[str]) -> None:
 
 def take_the_city(s: Setup) -> None:
     """Where a country is one city, it is within reach. Places of yours across the border stay."""
-    if not s.have.get("commutable"):
-        take_towns(s, [known_towns(s).country])
+    city, yours = known_towns(s).country, s.have.get("commutable") or []
+    if city not in yours:
+        take_towns(s, [city, *yours])
 
 
 def no_town(s: Setup, typed: str) -> tuple[str, bool]:
@@ -854,12 +855,13 @@ def check(s: Setup, steps: tuple[Step, ...], note: str, last: Step | None = None
 
 def change(s: Setup, step: Step) -> None:
     """Ask one step again. "back" leaves its line as it was."""
-    was = copy.deepcopy(s.have), s.cv, s.name_from
+    was = copy.deepcopy(s.have), s.cv, s.name_from, s.answered
+    s.answered = [label for label in s.answered if label != step.label]  # half of it answered is not an answer
     ui.heading(step.label)
     try:
         step.ask(s)
     except asking.BackError:
-        s.have, s.cv, s.name_from = was
+        s.have, s.cv, s.name_from, s.answered = was
         s.keep()
 
 

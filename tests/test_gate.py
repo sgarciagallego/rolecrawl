@@ -1369,9 +1369,18 @@ class CommuteDistance(unittest.TestCase):
                 self.assertFalse(self.passes(f"{other} (Hybrid)", **yours))
 
     def test_where_you_live_is_known_by_the_town_alone(self) -> None:
-        rules = Rules(self.CFG | {"country": "United States", "commutable": ["Boston, MA"], "home": "Boston, MA"})
-        self.assertTrue(rules.near.search("You live in Boston."))
-        self.assertTrue(rules.home_town.search("Boston"))
+        america = {"country": "United States", "commute_distance": ""}
+        rules = Rules(self.CFG | america | {"commutable": ["Boston, MA"], "home": "Boston, MA"})
+        self.assertTrue(gate_module.in_your_country("Boston (Remote)", rules))
+        self.assertFalse(gate_module.in_your_country("Boston (Remote)", rules, "United Kingdom"))
+        rules = Rules(self.CFG | america | {"commutable": ["Vancouver, WA"], "home": "Vancouver, WA"})
+        self.assertTrue(gate_module.in_your_country("Vancouver (Remote)", rules))
+        self.assertFalse(gate_module.in_your_country("Vancouver, BC (Remote)", rules))
+        rules = Rules(self.CFG | america | {"commutable": ["Paris, TX"], "home": "Paris, TX"})
+        for place, doubted in (("Paris", False), ("France", True), ("Berlin", True)):
+            with self.subTest(place):
+                asked = listing(loc="Remote", text=f"You must be based in {place}.")
+                self.assertEqual("must be based in" in gate_module.where_doubt(asked, rules), doubted)
 
     def test_a_name_you_gave_counts_wherever_it_stands_as_before(self) -> None:
         for commute_distance in ("", "10 miles"):

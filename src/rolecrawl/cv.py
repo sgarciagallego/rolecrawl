@@ -83,6 +83,8 @@ def _reader(path: Path) -> Callable[[Path], Iterable[str]]:
     """What reads this file, by its first bytes, or UnreadableError."""
     if path.suffix.lower() == ".pages":  # a folder on some disks
         raise UnreadableError(PAGES_FILE)
+    with suppress(FileNotFoundError, NotADirectoryError):
+        path.stat()  # as is_file() no longer tells from Python 3.14 on that the folder cannot be opened
     if path.is_dir():
         raise UnreadableError(f"{ui.short(path)} is a folder. Give the file of your CV.")
     if not path.is_file():
