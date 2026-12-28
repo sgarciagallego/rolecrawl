@@ -319,6 +319,34 @@ class NewBoardsInResolve(unittest.TestCase):
         )
 
 
+class GreenhouseEmbedLinks(unittest.TestCase):
+    """A job feed's link to Greenhouse's embedded form names the company in its query, or not at all."""
+
+    def test_the_company_is_added_when_the_link_names_it_and_its_job_board_is_looked_for_when_not(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        link = "https://boards.greenhouse.io/embed/job_app?token=4000000"
+        named = listing(src="remotive", co="Acme", url=f"{link}&for=acme")
+        unnamed = listing(src="remotive", co="Bolt", url=link)
+        own = listing(src="greenhouse", co="bolt", url="https://boards.greenhouse.io/bolt/jobs/4000000")
+        there = {"greenhouse": [own]}
+        with (
+            mock.patch.object(direct, "load_state", return_value={}),
+            mock.patch.object(direct, "save_state"),
+            mock.patch.object(direct, "add_companies", return_value=[]) as added,
+            mock.patch.object(direct, "remember_board_only"),
+            mock.patch.object(direct, "board", side_effect=lambda e: there.get(e["ats"], [])) as asked,
+        ):
+            self.assertEqual(direct.resolve([named, unnamed]), [])
+        self.assertEqual({c.args[0]["slug"] for c in asked.call_args_list}, {"bolt"})
+        self.assertEqual((named["url"], unnamed["url"]), (f"{link}&for=acme", own["url"]))
+        self.assertEqual(
+            added.call_args.args[0], [{"ats": "greenhouse", "slug": "acme"}, {"ats": "greenhouse", "slug": "bolt"}]
+        )
+
+
 HIMALAYAS = "https://himalayas.app/companies/acme/jobs/frontend-engineer?utm_source=api"
 ASHBY = "https://jobs.ashbyhq.com/acme/0b6e3a2c-1111-4c3d-9e8f-123456789abc"
 

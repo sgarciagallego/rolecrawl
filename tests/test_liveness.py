@@ -131,6 +131,22 @@ class NewBoardsInLiveness(unittest.TestCase):
         # This Breezy id mixes letters and digits with no long number in it, so job_ids reads none
         self.assertIn('listing: "Open"', self.br.read_text(encoding="utf-8"))
 
+    def test_a_role_with_greenhouses_embed_link_is_looked_for_on_its_companys_board_by_its_token(self) -> None:
+        note = index(self.cfg["roles_dir"], "https://boards.greenhouse.io/acme")
+        link = "https://boards.greenhouse.io/embed/job_app?for=acme&token=4000000"
+        vault_files.change_field(note, "advert", link)
+        self.assertIn({"ats": "greenhouse", "slug": "acme"}, liveness.tracked_boards(self.cfg))
+        misses: dict[str, int] = {}
+        for there, listed in ((4000000, "Open"), (4000001, "Open"), (4000001, "Closed")):  # at the second miss
+            jobs = [{"url": f"https://job-boards.greenhouse.io/acme/jobs/{there}"}]
+            with (
+                self.subTest(there, listed=listed),
+                mock.patch.object(liveness, "load_state", return_value=misses),
+                mock.patch.object(liveness, "save_state"),
+            ):
+                self.assertEqual(liveness.check(self.cfg, jobs, {"greenhouse:acme": {"ok": True}})[0], 1)
+                self.assertIn(f'listing: "{listed}"', note.read_text(encoding="utf-8"))
+
     def test_a_role_is_never_closed_by_a_board_with_an_advert_that_could_not_be_read(self) -> None:
         misses: dict[str, int] = {}
         with (
