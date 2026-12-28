@@ -57,7 +57,7 @@ class FromAFolder(unittest.TestCase):
 
     def test_hidden_ones_need_their_dot(self) -> None:
         self.make(".secret/", "seen/")
-        self.assertEqual(Paths(CVS).inside(str(self.home)), [f"{self.home.as_posix()}/seen/"])
+        self.assertEqual(Paths(CVS).inside(self.home.as_posix()), [f"{self.home.as_posix()}/seen/"])
         self.assertEqual(self.after(".s"), [".secret/"])
 
     @support.posix_only("Windows takes none of these in a name")

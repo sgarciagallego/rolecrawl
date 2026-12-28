@@ -98,6 +98,7 @@ Most tests that fail only on macOS or Windows expect something that Linux alone 
 |---|---|
 | Windows runs a clone as `python rolecrawl` | `ROLECRAWL_PROGRAM="python rolecrawl" python3 -m unittest <test>` |
 | macOS keeps its temporary folder behind a link | `ln -s "$(mktemp -d)" /tmp/linked`, then `TMPDIR=/tmp/linked python3 -m unittest <test>` |
+| macOS and Windows give the temporary folder a path longer than a row of the screen | `TMPDIR="$(mktemp -d --suffix="$(printf -- '-long%.0s' {1..15})")" python3 -m unittest <test>` |
 | A new computer has no nvm | `NVM_DIR="$(mktemp -d)" python3 -m unittest <test>` |
 | An encoding that is not named is an error, before Python 3.15 | `PYTHONWARNDEFAULTENCODING=1 PYTHONWARNINGS=error::EncodingWarning python3.12 -m unittest <test>` |
 

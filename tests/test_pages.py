@@ -155,7 +155,8 @@ class AFile(Case):
     def test_grey_is_taken_with_tab_and_capitals_need_not_match(self) -> None:
         for typed in ("doc", "Doc", "DOC"):
             with self.subTest(typed):
-                self.assertIn(f"{self.home}/Documents/", after(file(), f"{self.home}/{typed}\t", columns=200))
+                page = after(file(), f"{self.home}/{typed}\t")
+                self.assertIn(f"{self.home}/Documents/", page.replace("\n", ""))  # a long path takes several rows
 
     def test_tab_after_a_folder_lists_what_is_in_it(self) -> None:
         page = after(file(), f"{self.home}/doc\t\t")
