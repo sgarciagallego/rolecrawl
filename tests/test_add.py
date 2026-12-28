@@ -881,6 +881,9 @@ class TheCommand(Added):
                 self.assertEqual("--text FILE" in err, outcome not in (Outcome.BAD_ADDRESS, Outcome.UNREACHED))
                 self.assertEqual("Then run this again." in err, outcome == Outcome.UNREACHED)
         self.assertEqual(set(add.READ_PROBLEMS), set(Outcome) - {Outcome.FOUND})
+        bad = add.READ_PROBLEMS[Outcome.BAD_ADDRESS]
+        for said in (bad, bad.short):  # as a link with either in it starts with https:// already
+            self.assertIn("with no name or password in it", said)
 
     def test_a_private_address_says_so_and_that_it_was_not_read(self) -> None:
         problem = add.READ_PROBLEMS[Outcome.NOT_PUBLIC]

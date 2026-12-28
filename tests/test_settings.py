@@ -690,6 +690,14 @@ class Settings(unittest.TestCase):
             settings_file.say_overlaps(cfg)
         self.assertIn('title_exclude has "contract*"', said.call_args.args[0])
 
+    def test_a_watchlist_page_with_a_sign_in_is_named_without_it_and_stops_nothing(self) -> None:
+        pages = ("https://acme.example/@careers", "https://me:s3cret@bolt.example/careers")
+        cfg = CFG_RAW | {"watchlist": [{"name": f"Firm {n}", "careers_url": u} for n, u in enumerate(pages, 1)]}
+        self.assertEqual(settings.problems(cfg), [])
+        (said,) = settings.corrections(cfg)
+        self.assertIn("watchlist: entry 2 (Firm 2) is skipped, as its careers_url has a name or a password", said)
+        self.assertNotIn("s3cret", said)
+
     def test_a_watchlist_page_on_a_site_never_read_is_named_once_and_stops_nothing(self) -> None:
         pages = (
             "https://acme.com/careers",

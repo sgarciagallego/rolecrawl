@@ -428,6 +428,26 @@ class WhyAFetchFailed(unittest.TestCase):
             self.assertEqual(web.fetch("http://jobs.example/gone").refused, web.Refusal.GONE)
         self.assertEqual(web.fetch("ftp://jobs.example/").refused, web.Refusal.NOT_WEB)
 
+    def test_a_sign_in_in_an_address_reaches_no_site_and_no_log(self) -> None:
+        busy = page("", 429, **{"Retry-After": "99999"})
+        for host in ("s3cret@jobs.example", "me:s3cret@jobs.example:8080"):
+            there = f"http://{host}/"
+            # Some sites answer to every name under their own, so a name with a sign-in in it can be found.
+            names = {"old.example": [PUBLIC], host.removesuffix(":8080"): [PUBLIC]}
+            pages = {"old.example/": page("", 302, Location=there), f"{host}/": busy}
+            for asked, refused in ((there, web.Refusal.NOT_WEB), ("http://old.example/", web.Refusal.NO_ANSWER)):
+                web._robots["http://old.example"] = web._robots[f"http://{host}"] = (None, 0.0)
+                pace._next_slot.clear()
+                with (
+                    self.subTest(asked),
+                    FakeNet(names, pages) as net,
+                    mock.patch.object(saved_files, "update_state") as saved,
+                    self.assertNoLogs(pace._log),
+                ):
+                    self.assertEqual(web.fetch(asked).refused, refused)
+                    self.assertNotIn("cret", " ".join(net.looked_up))
+                    saved.assert_not_called()
+
     def test_a_page_that_answers_has_its_body_and_no_reason(self) -> None:
         with FakeNet({"jobs.example": [PUBLIC]}, {"jobs.example/": page("advert")}):
             self.assertEqual(web.fetch("http://jobs.example/"), web.Fetched("advert", url="http://jobs.example/"))

@@ -156,3 +156,23 @@ class OwnPort(unittest.TestCase):
         ):
             with self.subTest(url):
                 self.assertTrue(sites.is_web(url))
+
+    def test_an_address_with_a_sign_in_before_its_host_is_no_web_address(self) -> None:
+        from rolecrawl import sites
+
+        for host in (
+            "token@acme.example",
+            "me:pw@acme.example",
+            "me:pw@acme.example:8443",
+            "me:8443@acme.example",
+            "@acme.example",
+            "me@[2606:2800:21f:cb07::1]",
+            "[::1]@acme.example",
+            "[me:pw@v1.acme.example]",
+        ):
+            with self.subTest(host):
+                self.assertFalse(sites.is_web(f"https://{host}/jobs"))
+                self.assertTrue(sites.signed_in(f" HTTPS://{host}"))
+        for after in ("/@acme/jobs", "?by=me@acme.example", "#@acme", "/jobs?by=me:pw@acme.example:8443"):
+            with self.subTest(after):
+                self.assertTrue(sites.is_web(f"https://acme.example{after}"))

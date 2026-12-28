@@ -347,6 +347,15 @@ class SecondTry(unittest.TestCase):
             self.collected({"lever:gone": [1], "lever:old": [1], "lever:late": [1]})
         self.assertEqual(self.asked[:3], ["lever:late", "lever:gone", "lever:old"])
 
+    def test_a_page_whose_address_cannot_be_read_stops_no_run(self) -> None:
+        page = {"ats": "careers", "slug": "https://me:p[w@acme.example:8443/careers", "name": "Acme"}
+        with (
+            mock.patch.object(collect, "load_companies", return_value=[page]),
+            mock.patch.object(job_feeds, "feeds_due", return_value=False),
+        ):
+            _, health = collect.collect()
+        self.assertEqual([h["ok"] for h in health.values()], [False])
+
     def test_a_feed_is_never_asked_twice(self) -> None:
         feed = mock.Mock(side_effect=sources.SourceDownError("https://f.example"), __name__="remotive")
         with contextlib.ExitStack() as stack:
@@ -398,6 +407,7 @@ class OddAdverts(unittest.TestCase):
             good | {"absolute_url": ["https://a.example/2"]},
             good | {"absolute_url": {"@id": "x"}},
             good | {"absolute_url": None},
+            good | {"absolute_url": "https://[a.example/2"},
             good | {"title": 7},
             good | {"title": ["Dev"]},
             good | {"title": None},

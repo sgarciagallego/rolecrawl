@@ -1260,6 +1260,7 @@ class WatchlistBoards(unittest.TestCase):
             {"name": "Core", "careers_url": "https://jobs.smartrecruiters.com/Core"},
             {"name": "Dune", "careers_url": "https://careers.dune.example/jobs"},
             {"name": "Edge", "careers_url": "https://www.linkedin.com/company/edge/jobs"},  # never read: left out
+            {"name": "Fern", "careers_url": "https://me:pw@careers.fern.example/jobs"},  # its name would be saved
         ]
         self.assertEqual(
             run.watchlist_boards(CFG | {"watchlist": watchlist}),

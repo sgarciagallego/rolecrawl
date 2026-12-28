@@ -816,6 +816,8 @@ def address_fault(url: str) -> str:
     url = url.strip()
     if re.search(r"[\x00-\x20\x7f]", url):
         return "it has a space or a control character in it"
+    if sites.signed_in(url):
+        return "it has a name or a password before its host"
     try:
         parts = urlsplit(url)
         return "" if parts.hostname and (parts.port is None or parts.port) else "its host or port is missing or wrong"
@@ -839,6 +841,12 @@ def corrections(c: dict[str, Any], quote: bool = True) -> list[str]:
         "terms ban automated reading. Give the company's own careers page, or move the entry to manual_check"
         for i, p in enumerate(c.get("watchlist") or [], 1)
         if sites.never_read(str(p["careers_url"]))
+    ]
+    out += [
+        f"watchlist: entry {i}{f' ({p["name"]})' if quote else ''} is skipped, as its careers_url has a name or a "
+        "password before its host. Give the address without it"
+        for i, p in enumerate(c.get("watchlist") or [], 1)
+        if sites.signed_in(str(p["careers_url"]))
     ]
     return out + nothing_around(c, quote)
 
