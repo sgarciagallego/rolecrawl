@@ -220,7 +220,7 @@ rolecrawl often runs on a home network. A fetch to an address a site chose can r
 | No proxy from the environment, and no FTP, file or data handler | `web.OPENER` and `connections.NO_REDIRECT_OPENER`, built without `build_opener` |
 | robots.txt is followed for the address a fetch is given and for each one it redirects to, and requests to both are paced. A robots.txt that redirects to another site waits for its turn there too. A public API whose operator publishes it for others is read under its own terms instead, redirects included | `web.allowed`, `web.wait_turn`, `web._WebRedirects`; `documented_apis` in `data/hosts.toml` |
 | An advert's link to LinkedIn, Indeed, Glassdoor or Levels.fyi is not opened, nor is a redirect to one. Research is blocked from reading them | `sites.NEVER_READ`, in `one_advert.advert`, `web._WebRedirects`, `ai_claude_code.CC_BLOCKED`, `ai_anthropic.web_tools` and `ai_responses.request` |
-| A careers page's links are followed on the same host only | `careers_pages.careers_page` |
+| A careers page's links are followed on its own host only. When the page has moved, that is the host asked for or the one that answered | `careers_pages.careers_page` |
 
 Outside the public-address rule, on purpose:
 

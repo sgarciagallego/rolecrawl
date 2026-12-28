@@ -131,9 +131,9 @@ def address(link: str) -> tuple[str, str]:
     """A link's page and its query, without what only says where you came from. The query can be what names the job."""
     try:
         query = [(k, v) for k, v in parse.parse_qsl(parse.urlsplit(link.strip()).query) if not k.startswith("utm_")]
-        page = one_advert.normalised(link).partition("?")[0]
     except ValueError:  # no address at all, such as http://[
         return link, ""
+    page = one_advert.normalised(link).partition("?")[0]
     return page.partition("://")[2], parse.urlencode(sorted(query))
 
 
@@ -141,18 +141,20 @@ def address(link: str) -> tuple[str, str]:
 def same_page(one: str, other: str) -> int:
     """BY_LINK for the same address, BY_COMPANY for one that seems to name the same job, or 0.
 
-    It seems to when it has the same job number, or when only one of the two has a query.
+    It seems to when it has the same job number, when only one of the two has a query, or when both queries say the same
+    but for a name such as `ref`. That can say where you came from, or be how the site numbers its jobs.
     """
     (page, query), (other_page, other_query) = address(one), address(other)
     if (page, query) == (other_page, other_query):
         return BY_LINK
-    try:
-        ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
-    except ValueError:
-        return 0
+    ids, other_ids = one_advert.posting_ids(one), one_advert.posting_ids(other)
     if ids and other_ids:
         return BY_COMPANY * (ids <= other_ids or other_ids <= ids)
-    return BY_COMPANY * (page == other_page and not (query and other_query))
+    said, other_said = (
+        [pair for pair in parse.parse_qsl(q) if not one_advert.CAME_FROM.fullmatch(pair[0])]
+        for q in (query, other_query)
+    )
+    return BY_COMPANY * (page == other_page and (not (query and other_query) or (said == other_said and bool(said))))
 
 
 # Letters that do not come apart into a plain one and its mark, as é does into e and an accent
@@ -266,22 +268,40 @@ def readable(note: Path) -> str | None:
     return None
 
 
+def shown(path: Path) -> str:
+    """A path, with an escape for each letter of a folder's name that is not UTF-8."""
+    return ui.short(files.utf8_safe(str(path)))
+
+
+def to_rename(role: Path, archived: bool) -> str:
+    """What to do with a role whose folder has a name that is not UTF-8, as rolecrawl then does nothing with it."""
+    if not archived:
+        return roles.why_left_alone(role.name)
+    return (
+        "To bring it back, rename its folder in Archive/, as its name is not UTF-8 text. Then: "
+        f"{files.program()} restore <its new name>"
+    )
+
+
 def unread(note: Path, name: str, asked: Asked, where: str = "") -> Tracked:
     """A role or a card whose note is not read, by its name."""
     company, _, title = name.partition(", ")
-    said = f"Its note is only in the cloud or cannot be read, so no more is known: {ui.short(note)}."
+    said = f"Its note is only in the cloud or cannot be read, so no more is known: {shown(note)}."
     known = {job_name(company, title), job_name(company, title.rpartition(" - ")[0])}
-    fate = Fate(saved_files.today(), name, where or "in your tracker", [said])
+    after = [] if roles.is_utf8(note.parent) else [to_rename(note.parent, bool(where))]
+    fate = Fate(saved_files.today(), files.utf8_safe(name), where or "in your tracker", [said], after=after)
     return Tracked(fate, (), known, asked.fits(company, title))
 
 
 def role_fate(role: index_note.Role) -> Fate:
     """What to say of a role in the tracker."""
-    me, day, note = files.program(), role.get("found"), f"Its note: {ui.short(role.index)}."
+    me, day, note = files.program(), role.get("found"), f"Its note: {shown(role.index)}."
+    name, folder = files.utf8_safe(role.name), role.index.parent
+    odd = [] if roles.is_utf8(folder) else [to_rename(folder, role.archived)]
     if role.archived:
         said = ["You passed on it" + (f": {role.dealbreaker.rstrip('.')}." if role.dealbreaker else ".")]
         back = f"To bring it back: {me} restore {files.argument(role.name)}"
-        return Fate(day, role.name, "in your archive", [*said, note], after=[back])
+        return Fate(day, name, "in your archive", [*said, note], after=odd or [back])
     at = names.current(role.get("status"))
     where = f"on your board, at {at}" if at in names.STATUSES else "in your tracker, on no column"
     said = [] if at in names.STATUSES else [off_the_board(at)]
@@ -289,7 +309,7 @@ def role_fate(role: index_note.Role) -> Fate:
         f"{what} {role.get(prop)}" for what, prop in (("skills", "skills"), ("values", "values")) if role.get(prop)
     ]
     said.append(f"Added {day_words(day)}" + (f", rated {reasons.both(rated)}" if rated else "") + f". {note}")
-    return Fate(day, role.name, where, said)
+    return Fate(day, name, where, said, after=odd)
 
 
 def card_fate(card: Path, text: str) -> Fate:
@@ -299,7 +319,7 @@ def card_fate(card: Path, text: str) -> Fate:
     said = [] if at in roles.STUB_STATUSES else [off_the_board(at)]
     if at == names.ADD_FAILED and failed:
         said.append(f"It could not be added: {failed.rstrip('.')}.")
-    return Fate(saved_files.today(), card.stem, where, [*said, f"Its card: {ui.short(card)}."])
+    return Fate(saved_files.today(), files.utf8_safe(card.stem), where, [*said, f"Its card: {shown(card)}."])
 
 
 def off_the_board(at: str) -> str:
@@ -316,9 +336,9 @@ def in_bin(cfg: Config, asked: Asked) -> Iterator[tuple[int, Fate]]:
             if home.is_dir() and (n := asked.fits(company, title)):
                 items = sorted((i for i in home.iterdir() if i.is_dir()), reverse=True)
                 said = [f"{i.name[18:] or 'Files'}, put there {day_words(i.name[:10])}." for i in items]
-                until = f"{binned.ABOUT} in each folder says why, and when it goes: {ui.short(home)}."
+                until = f"{binned.ABOUT} in each folder says why, and when it goes: {shown(home)}."
                 if items:
-                    yield n, Fate(items[0].name[:10], home.name, "in the bin", [*said, until])
+                    yield n, Fate(items[0].name[:10], files.utf8_safe(home.name), "in the bin", [*said, until])
 
 
 def of_day(folder: Path, ending: str) -> dict[str, Path]:
@@ -339,7 +359,8 @@ def read_drops(path: Path | None) -> list[dict[str, Any]]:
     """What your rules dropped on one day."""
     found = []
     with suppress(OSError, ValueError):
-        for line in path.read_text(encoding="utf-8").splitlines() if path else []:
+        # splitlines would break a line at characters that JSON leaves as they are
+        for line in path.read_text(encoding="utf-8").split("\n") if path else []:
             found.append(json.loads(line))
     return [d for d in found if isinstance(d, dict) and d.get("url") and d.get("rule")]
 
@@ -375,8 +396,9 @@ class Days:
     def kept(self, day: str, j: Job) -> Job | None:
         """The advert that a run took in place of this one, which it left out as listed twice."""
         dropped = Counter(which(d) for d in read_drops(self.discards.get(day)))
+        number = job_boards.greenhouse_job(j["url"])
         for a in self.adverts(day):
-            if key(a) != key(j):
+            if key(a) != key(j) and not (number and job_boards.greenhouse_job(a["url"]) == number):
                 continue
             if not dropped[which(a)]:
                 return a
@@ -441,7 +463,7 @@ class Teller:
             self.not_judged(f, s)
         elif s.drop["rule"] == gate.LISTED_TWICE:
             kept = self.days.kept(s.day, j)
-            other = f": {kept['url']}" if kept else " of its company and title"
+            other = f": {kept['url']}" if kept else " listing"
             f.said = [f"The same job was listed twice {day_words(s.day)}, and the run took the other{other}."]
             f.short = "listed twice, and the run took the other"
             return f

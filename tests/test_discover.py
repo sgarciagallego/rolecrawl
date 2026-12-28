@@ -19,7 +19,7 @@ from unittest import mock
 from rolecrawl import discover, files, saved_files, web, work_marks
 from rolecrawl.sources import SourceDownError
 from rolecrawl.web import Refusal
-from tests.support import CFG, PATIENCE, forget_sites, own_state_folder, wait_for
+from tests.support import CFG, PATIENCE, forget_sites, nested, own_state_folder, wait_for
 
 
 class ShippedJobBoards(unittest.TestCase):
@@ -77,6 +77,41 @@ class Registry(unittest.TestCase):
         run.assert_not_called()
         self.assertIn("needs git", str(stop.exception.code))
 
+    def found(self, *lines: bytes) -> list[str]:
+        """The slug of each row that the registry gives, from a file with these lines."""
+
+        def git(args: list[str], cwd: Path, **_: object) -> None:
+            if args[1] == "sparse-checkout":
+                folder = Path(cwd) / "employers/boards/mixed"
+                folder.mkdir(parents=True)
+                (folder / "rows.ndjson").write_bytes(b"\n".join(lines))
+
+        with mock.patch("shutil.which", return_value="/usr/bin/git"), mock.patch("subprocess.run", side_effect=git):
+            return [r["slug"] for r in discover.registry()]
+
+    def test_a_registry_row_that_cannot_be_read_costs_none_of_the_others(self) -> None:
+        good = (b'{"ats": "ashby", "board": "Vic.ai"}', b'{"ats": "lever", "board": "acme"}')
+        for odd in (
+            nested(200_000).encode(),
+            b"Not JSON",
+            b"",
+            b"7",
+            b"null",
+            b"[]",
+            b'{"ats": ["ashby"], "board": "acme"}',
+            b'{"ats": "ashby", "board": null}',
+            b'{"ats": "ashby", "board": "Caf\xe9"}',
+            '{"ats": "ashby", "name": "Caf\u2028\u2029\x85"}'.encode(),
+        ):
+            with self.subTest(odd[:40]):
+                self.assertEqual(self.found(good[0], odd, good[1]), ["Vic.ai", "acme"])
+
+    def test_a_registry_row_with_a_line_separator_in_a_name_is_read(self) -> None:
+        for odd in ("\u2028", "\u2029", "\x85"):
+            with self.subTest(repr(odd)):
+                row = json.dumps({"ats": "lever", "board": "acme", "name": f"Ac{odd}me"}, ensure_ascii=False)
+                self.assertEqual(self.found(row.encode(), b""), ["acme"])
+
     def test_a_registry_row_whose_slug_its_ats_could_never_have_is_left_out(self) -> None:
         rows = [
             {"ats": "recruitee", "board": "x.example/?", "name": "Elsewhere"},
@@ -84,16 +119,7 @@ class Registry(unittest.TestCase):
             {"ats": "ashby", "board": "Vic.ai", "name": "Vic"},
             {"ats": "workday", "board": "acme/wd5/Careers", "name": "Acme"},
         ]
-
-        def git(args: list[str], cwd: Path, **_: object) -> None:
-            if args[1] == "sparse-checkout":
-                folder = Path(cwd) / "employers/boards/mixed"
-                folder.mkdir(parents=True)
-                (folder / "rows.ndjson").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
-
-        with mock.patch("shutil.which", return_value="/usr/bin/git"), mock.patch("subprocess.run", side_effect=git):
-            found = discover.registry()
-        self.assertEqual([r["slug"] for r in found], ["Vic.ai", "acme/wd5/Careers"])
+        self.assertEqual(self.found(*(json.dumps(r).encode() for r in rows)), ["Vic.ai", "acme/wd5/Careers"])
 
     def test_a_saved_row_with_a_bad_slug_is_never_fetched(self) -> None:
         with (

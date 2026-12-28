@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import unittest
+from collections.abc import Mapping
 from typing import Any
 
 from .support import forget_sites, listing, one_day
@@ -106,6 +107,122 @@ class DirectPostings(unittest.TestCase):
                 self.assertEqual(direct.resolve(jobs, workers=1), jobs)
                 self.assertEqual(set(store["direct_misses.json"]), written)
                 self.assertEqual({co for co, h in store["board_only.json"].items() if h.get("probed")}, written)
+
+    def missed(
+        self,
+        *jobs: dict[str, Any],
+        before: tuple[str, ...] = (),
+        listed: tuple[tuple[str, str], ...] = (),
+        there: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+        days: int = 0,
+    ) -> set[str]:
+        """The companies written down as having no job board of their own, after a run with these adverts.
+
+        `there` has the titles on each job board that there is: Acme's, with a Data Engineer alone. `listed` are in the
+        list of companies. `before` were written down so many `days` ago. What was asked for, what was added to that list
+        and how many days ago each company was written down is in `asked`, `added` and `days_ago`.
+        """
+        from datetime import date, timedelta
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        boards = {("ashby", "acme"): ("Data Engineer",)} if there is None else there
+        self.asked: list[tuple[str, str]] = []
+
+        def board(entry: dict[str, str]) -> list[dict[str, Any]]:
+            self.asked.append((entry["ats"], entry["slug"]))
+            if self.asked[-1] not in boards:
+                raise ValueError(entry)
+            return [listing(title=title, url=ASHBY) for title in boards[self.asked[-1]]]
+
+        then = (date.today() - timedelta(days=days)).isoformat()
+        store: dict[str, Any] = {"direct_misses.json": dict.fromkeys(before, then)}
+        with (
+            mock.patch.object(direct, "load_state", side_effect=store.get),
+            mock.patch.object(direct, "save_state", side_effect=store.__setitem__),
+            mock.patch.object(direct, "load_companies", return_value=[{"ats": a, "slug": s} for a, s in listed]),
+            mock.patch.object(direct, "add_companies", return_value=[]) as added,
+            mock.patch.object(direct, "remember_board_only"),
+            mock.patch.object(direct, "board", side_effect=board),
+        ):
+            direct.resolve(list(jobs), workers=1)
+        self.added = [(e["ats"], e["slug"]) for e in added.call_args.args[0]]
+        misses = store["direct_misses.json"]
+        self.days_ago = [(date.today() - date.fromisoformat(day)).days for day in misses.values()]
+        return set(misses)
+
+    def test_a_company_looked_for_this_week_is_still_looked_for_on_a_job_board_in_your_list(self) -> None:
+        monzo = {("lever", "monzo"): ("Data Engineer",), ("ashby", "monzobank"): ("Chef",)}
+        fits = listing(src="remotive", co="Monzo Bank", title="Data Engineer", url="https://remotive.com/3")
+        for listed, asked, added in (
+            ((("lever", "Monzo"),), [("lever", "monzo")], [("lever", "monzo")]),  # as the board's name is written there
+            (
+                (("greenhouse", "monzo"), ("lever", "monzo")),
+                [("greenhouse", "monzo"), ("lever", "monzo")],
+                [("lever", "monzo")],
+            ),
+            ((("lever", "acme"),), [], []),
+            ((), [], []),
+        ):
+            with self.subTest(listed):
+                written = self.missed(dict(fits), before=("monzo bank",), listed=listed, there=monzo)
+                self.assertEqual((written, self.added), ({"monzo bank"}, added))
+                self.assertEqual(
+                    self.asked[: len(asked) or None], asked
+                )  # and the guesses before it, as its title fits
+
+    def test_a_job_board_in_your_list_can_be_another_companys(self) -> None:
+        fits = listing(src="remotive", co="Mercury", title="Data Engineer", url="https://remotive.com/3")
+        there = {("ashby", "mercury"): ("Chef",), ("lever", "mercury"): ("Data Engineer",)}
+        self.assertEqual(self.missed(dict(fits), listed=(("ashby", "mercury"),), there=there), set())
+        self.assertEqual(self.added, [("lever", "mercury")])
+        # The guess that fits the whole name comes first, in your list or not
+        fits["co"], there = (
+            "Acme Health",
+            {("ashby", "acme"): ("Data Engineer",), ("lever", "acmehealth"): ("Data Engineer",)},
+        )
+        self.assertEqual(self.missed(dict(fits), listed=(("ashby", "acme"),), there=there), set())
+        self.assertEqual(self.added, [("lever", "acmehealth")])
+
+    def test_in_that_week_a_guess_that_fits_better_still_goes_before_a_job_board_in_your_list(self) -> None:
+        role = listing(src="remotive", co="Clear Street", title="Software Engineer", url="https://remotive.com/3")
+        theirs = {("greenhouse", "clear"): ("Software Engineer",)}
+        own = {("ashby", "clearstreet"): ("Software Engineer",)}
+        for there, added in (
+            (theirs | own, [("ashby", "clearstreet")]),
+            (theirs, [("greenhouse", "clear")]),  # as in any other week
+            ({("greenhouse", "clear"): ("Chef",)} | own, []),
+        ):
+            with self.subTest(sorted(there)):
+                before = ("clear street",)
+                self.missed(dict(role), before=before, listed=(("greenhouse", "clear"),), there=there)
+                self.assertEqual(self.added, added)
+                if not added:
+                    self.assertEqual(self.asked, [("greenhouse", "clear")])  # the others are asked only when one fits
+
+    def test_a_company_is_written_down_when_no_guess_has_the_role_and_for_a_week_from_then(self) -> None:
+        there = listing(src="himalayas", co="Acme", title="Data Engineer", url="https://himalayas.app/1")
+        other = listing(src="remotive", co="Acme", title="Accountant", url="https://remotive.com/2")
+        for jobs in ((there, other), (other, there)):
+            with self.subTest(jobs[0]["title"]):
+                self.assertEqual(self.missed(*map(dict, jobs)), {"acme"})
+                self.assertEqual(self.added, [("ashby", "acme")])  # where the next run looks for the others
+        for days, ago in ((3, 3), (8, 0)):
+            with self.subTest(days=days):
+                self.missed(dict(other), before=("acme",), days=days, listed=(("ashby", "acme"),))
+                self.assertEqual(self.days_ago, [ago])
+
+    def test_a_company_whose_posting_is_in_doubt_is_not_written_down_and_its_job_board_is_not_added(self) -> None:
+        job = listing(src="remotive", co="Acme", title="Data Engineer", url="https://remotive.com/3")
+        other = listing(src="remotive", co="Acme", title="Accountant", url="https://remotive.com/2")
+        for titles in (("Senior Data Engineer",), ("Data Engineer, Platform", "Data Engineer, Growth")):
+            there = {("ashby", "acme"): titles, ("lever", "acme"): ("Data Engineer",)}
+            with self.subTest(titles):
+                self.assertEqual(self.missed(dict(job), there=there), set())
+                self.assertEqual((self.asked, self.added), ([("ashby", "acme")], []))
+                self.assertEqual(self.missed(dict(job), dict(other), there=there), set())
+                self.assertEqual(self.missed(dict(other), dict(job), there=there), set())
 
     def test_run_note_text_from_boards_cannot_add_links(self) -> None:
         from rolecrawl.publish import md_text, md_url
@@ -236,7 +353,7 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         with mock.patch.object(direct, "board", return_value=postings):
             feed = listing(src="remotive", title=title, url="https://remotive.com/1", loc=loc)
             match, entry = direct.find_direct(feed)
-        self.assertEqual(match is None, entry is None)  # a job board is only trusted with the role on it
+        self.assertTrue(entry or not match)
         return match and postings.index(match)
 
     def test_the_exact_title_wins_wherever_it_is_in_the_list(self) -> None:
@@ -277,7 +394,8 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
                 mock.patch.object(direct, "board", side_effect=lambda e, there=there: there.get((e["ats"], e["slug"]))),
             ):
                 match, entry = direct.find_direct(feed)
-                self.assertEqual((match, entry), (found, {"ats": "greenhouse", "slug": "acme"} if found else None))
+                where = ("greenhouse", "acme") if found else ("ashby", "acmehealthcare")
+                self.assertEqual((match, entry), (found, dict(zip(("ats", "slug"), where, strict=True))))
 
     def test_a_title_that_holds_the_other_as_whole_words_is_the_same_role(self) -> None:
         for one, other in (("Data Engineer", "Data Engineer, Platform"), ("QA", "QA Analyst")):
@@ -460,7 +578,7 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         self.assertEqual((feed["url"], feed["src"]), ("https://remotive.com/1", "remotive"))
         self.assertEqual((feed["title"], feed["text"]), ("Data Engineer", "The feed's copy."))
         self.assertTrue(feed["board_only"])
-        self.assertEqual(list(saved["direct_misses.json"]), ["acme"])
+        self.assertEqual(saved["direct_misses.json"], {})  # it has a job board, or seems to
         added.assert_called_once_with([])
 
     def test_the_exact_title_without_a_link_gives_no_other_role(self) -> None:
@@ -471,7 +589,8 @@ class TheSameRoleAtTheEmployer(unittest.TestCase):
         there = [listing(title="Data Engineer", url=""), listing(title="Data Engineer, Platform", url=ASHBY)]
         another = [listing(title="Data Engineer", url=ASHBY)]  # on the next job board that the name leads to
         with mock.patch.object(direct, "board", side_effect=[there, another]):
-            self.assertEqual(direct.find_direct(listing(src="remotive", title="Data Engineer")), (None, None))
+            found = direct.find_direct(listing(src="remotive", title="Data Engineer"))
+            self.assertEqual(found, (None, {"ats": "ashby", "slug": "acme"}))
 
 
 class StatusChecks(unittest.TestCase):

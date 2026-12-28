@@ -10,7 +10,7 @@ from enum import StrEnum
 from typing import Any
 
 from . import ats, careers_pages, job_feeds, listings, sources, web
-from .job_boards import ID, board_of, slug_ok
+from .job_boards import ID, board_of, greenhouse_job, slug_ok
 from .listings import Job, clean
 from .sites import is_web, never_read
 
@@ -22,6 +22,10 @@ GREENHOUSE_EMBED = re.compile(r"greenhouse\.io/embed/job_(?:board|app)(?:/js)?\?
 WORKABLE_SHORT = re.compile(r"https?://apply\.workable\.com/j/", re.I)  # the link its list gives: no company
 # The code in either of its links, with the /j/ that posting_ids keeps before it
 WORKABLE_CODE = re.compile(r"https?://apply\.workable\.com(?:/[^/?#]+)?(/j/[^/?#]+)", re.I)
+# The names in a query that only say where you came from, so they never tell two jobs apart. The list is of these and
+# not of the names that do, as each site has its own for that: id, job, or a number with no name.
+CAME_FROM = re.compile(r"utm_.*|gh_src|lever-.*|src|source|ref|referr?er|gclid|fbclid|msclkid|mc_[ce]id", re.I)
+LANGUAGE = re.compile(r"lang|language|locale|hl", re.I)  # one job can be there in several
 
 
 class Outcome(StrEnum):
@@ -70,18 +74,37 @@ class Advert:
 
 
 def normalised(url: str) -> str:
-    """An address as advert compares it: scheme and host in lower case, no fragment, no trailing slash, and no
-    query but Greenhouse's gh_jid, which names the posting on an employer's page."""
-    parts = up.urlsplit(url.strip())
-    query = up.urlencode([(k, v) for k, v in up.parse_qsl(parts.query) if k == "gh_jid"])
-    return up.urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), query, ""))
+    """An address as advert compares it: scheme and host in lower case, no fragment, no trailing slash, and no query but
+    what Greenhouse names a posting by. That is gh_jid on an employer's page, and the company and the job in its own
+    embed links. "" for one that cannot be read, such as https://[acme.example."""
+    try:
+        parts = up.urlsplit(url.strip())
+    except ValueError:
+        return ""
+    host = parts.netloc.lower()
+    embed = host.endswith(".greenhouse.io") and parts.path.split("/")[1:2] == ["embed"]
+    names = {"gh_jid", "for", "token"} if embed else {"gh_jid"}
+    query = up.urlencode(sorted((k, v) for k, v in up.parse_qsl(parts.query) if k in names))
+    return up.urlunsplit((parts.scheme.lower(), host, parts.path.rstrip("/"), query, ""))
+
+
+def saved_as(url: str) -> str:
+    """The link that a role is saved with: on a job board rolecrawl reads, without what follows the part that names the job."""
+    plain = normalised(url)
+    return plain if board_of(plain) or WORKABLE_SHORT.match(url.strip()) else url.strip()
+
+
+def known_as(url: str) -> str:
+    """What two links to one job share: the number of a Greenhouse job, or the link that a role is saved with."""
+    return greenhouse_job(url) or saved_as(url)
 
 
 def posting_ids(url: str) -> set[str]:
-    """The job ids `job_boards.job_ids` finds in an address's path and gh_jid, each widened to the whole word it sits
-    in, so 123456abcdef and 123456fedcba are two ids, never one shared "123456"."""
+    """The job ids `job_boards.job_ids` finds in an address's path, its gh_jid and an embed link's token, each widened to
+    the whole word it sits in, so 123456abcdef and 123456fedcba are two ids, never one shared "123456"."""
     parts = up.urlsplit(normalised(url))
-    where_ids = f"{parts.path}?{parts.query}"
+    numbers = up.urlencode([(k, v) for k, v in up.parse_qsl(parts.query) if k != "for"])  # that is the company
+    where_ids = f"{parts.path}?{numbers}"
     out = set()
     for m in ID.finditer(where_ids):
         start, end = m.start(), m.end()
@@ -94,58 +117,232 @@ def posting_ids(url: str) -> set[str]:
     return out
 
 
-def once_a_job(jobs: list[Job]) -> list[Job]:
-    """These listings with a job that is there once for each place, all at one address, made one that names them all.
+def _page(url: str) -> str:
+    """An address once normalised, without its scheme and the "www." of its host, which a redirect often adds."""
+    return re.sub(r"\A[^/]*//(?:www\.)?", "", normalised(url))
+
+
+def _one_job(j: Job) -> tuple[str, str, str] | None:
+    """What two listings of one job share: page, title and words. None for one with no title or text to tell by."""
+    told = j.get("title") and j.get("text")
+    return (_page(j.get("url") or ""), j["title"], j["text"]) if told else None
+
+
+def once_a_job(jobs: list[Job]) -> list[list[Job]]:
+    """These listings by the job that each is of, as one can be there once for each place, all at one address.
 
     Workable's list gives a job so. Only the same title and the same words show that it is one job: any others at one
     address stay apart, and so do those with no text to tell by.
     """
     copies: dict[object, list[Job]] = {}
     for n, j in enumerate(jobs):
-        told = j.get("title") and j.get("text")
-        copies.setdefault((normalised(j.get("url") or ""), j["title"], j["text"]) if told else n, []).append(j)
-    return [in_every_place(same) if len(same) > 1 else same[0] for same in copies.values()]
+        copies.setdefault(_one_job(j) or n, []).append(j)
+    return list(copies.values())
 
 
-def in_every_place(copies: list[Job]) -> Job:
+def in_every_place(copies: list[Job], its: Job) -> Job:
     """One job from its listings for each place, with every place and pay they give, as a reader joins several.
 
-    It is for reading: `add.gate_it` judges the listings one by one, as a run does. It keeps the fingerprint of the first,
-    or the next run would take the job for an edited one.
+    It is for reading: `add.gate_it` judges the listings one by one, as a run does. It is the listing `its` with more in
+    it, and keeps the fingerprint of that one, or the next run would take the job for an edited one.
     """
+    if len(copies) == 1:
+        return copies[0]
 
     def every(part: str, most: int) -> str:
         return "; ".join(dict.fromkeys(j[part] for j in copies if j[part]))[:most]
 
     joined = {"loc": every("loc", listings.MAX_FACT), "pay": every("pay", listings.MAX_NAME)}
-    return copies[0] | joined | {"fingerprint": listings.fingerprint(copies[0])}
+    return its | joined | {"fingerprint": listings.fingerprint(its)}
 
 
 def entries_of(j: Job, jobs: list[Job]) -> list[Job]:
     """The listings among `jobs` that `pick` made `j` of: itself, or one for each place."""
-    return [o for o in jobs if o is j or normalised(o["url"]) == normalised(j["url"])]
+    its = _one_job(j)
+    return [o for o in jobs if o is j or (its and _one_job(o) == its)]
 
 
-def pick(url: str, jobs: list[Job], slug: str = "") -> Job | None:
+def _said_after(url: str) -> set[tuple[str, str]]:
+    """What an address says after its path, by name: in its query and in its fragment. Nothing for one nobody can read."""
+    try:
+        parts = up.urlsplit(url.strip())
+    except ValueError:
+        return set()
+    query = up.parse_qsl(parts.query, keep_blank_values=True)  # a number can stand there without a name
+    return {*query, *(("#", f) for f in [parts.fragment] if f)}
+
+
+def before_apply(url: str) -> str:
+    """The address of the job that an "/apply" page is of, or the same one when it is of no such page."""
+    return re.sub(r"(?i)/apply/?(?=[?#]|\Z)", "", url.strip())
+
+
+def _is_applied_for(url: str, its: str) -> bool:
+    """Whether an "/apply" page is of the posting at `its`: the same address before that, with nothing that differs after.
+
+    A site can number its jobs under one of CAME_FROM, so a number there has to be in both.
+    """
+    job, theirs = before_apply(url), dict(_said_after(its))
+    if job == url.strip() or _page(job) != _page(its):
+        return False
+    for name, value in _said_after(url):
+        may_lack = name.lower().startswith("utm_") or not re.search(r"\d", value)
+        if theirs.get(name, value if may_lack else None) != value:
+            return False
+    return _told(url).items() <= _told(its).items()
+
+
+def _told(url: str) -> dict[str, str]:
+    """What an address says after its path that can name a job, by name: not one of CAME_FROM, nor a language.
+
+    A value with no name is one too, and so is a fragment with a number in it. Any other is a part of the page.
+    """
+    told = {name if value else "": value or name for name, value in _said_after(url)}
+    if not re.search(r"\d", told.get("#", "")):
+        told.pop("#", None)
+    return {n: v for n, v in told.items() if not CAME_FROM.fullmatch(n) and not LANGUAGE.fullmatch(n)}
+
+
+def _names_another(url: str, its: str) -> bool:
+    """Whether two addresses of one page name two jobs after its path: a name has another value in each, and none the same.
+
+    A path that ends in an id names the job by itself.
+    """
+    yours, theirs = _told(url), _told(its)
+    both = yours.keys() & theirs.keys()
+    return bool(both) and all(yours[n] != theirs[n] for n in both) and not _own_ids(normalised(its).partition("?")[0])
+
+
+def _own_ids(url: str) -> set[str]:
+    """The ids of `posting_ids` that can be the job's own: in the last part of the path, or after it.
+
+    One further up is the company's or a day's, as in "/acme-123456/jobs/dev".
+    """
+    path, _, query = normalised(url).partition("?")
+    return posting_ids(f"https://x.example/{path.rsplit('/', 1)[-1]}?{query}")
+
+
+def _same_number(url: str, its: str) -> bool | None:
+    """Whether a posting's own id is in your link. None when it is, and something else in the two addresses differs.
+
+    An id can be a day's or the company's as well as the job's. So the folders before it have to be the same, only one
+    can have words beside it, nothing can follow it in the path, and both have to say the same after the path. "/jobs/4012345" and "/jobs/4012345-web" are one job by this. "/jobs/dev-20261228" and
+    "/jobs/chef-20261228" are in doubt.
+    """
+    job = before_apply(url)
+    ids = _own_ids(its) & (_own_ids(job) or posting_ids(job))
+    if not ids:
+        return False
+
+    def where(address: str) -> tuple[list[str], str, list[str]] | None:
+        """The folders before the id, the words beside it, and what follows. None when it is not in the path."""
+        parts = _page(address).partition("?")[0].lower().split("/")
+        at = next((n for n, part in enumerate(parts) if any(i in part for i in ids)), None)
+        if at is None:
+            return None
+        words = re.sub("|".join(map(re.escape, ids)), "", parts[at])
+        return parts[:at], words.strip("-_"), parts[at + 1 :]
+
+    yours, theirs = where(job), where(its)
+    if yours and theirs:
+        folders, words, after = yours
+        if folders != theirs[0] or after or (words and theirs[1] and words != theirs[1]):
+            return None
+    said = [{(name, value) for name, value in _told(one).items() if value.lower() not in ids} for one in (job, its)]
+    return said[0] == said[1] or None
+
+
+def _told_apart(url: str, there: list[list[Job]], silent: set[int]) -> list[list[Job]]:
+    """Those of several jobs at one page that can be the one at `url`, by what follows the path of each address.
+
+    Only a name that an address there has can tell them apart, so any other in your link counts for nothing. One of
+    CAME_FROM counts when the others leave it open, and only when jobs there have different values for it, as on a site
+    that numbers its jobs so. When one job alone has it, nothing shows which it is. A job with no address of its own
+    (`silent`) can be the one at your link too, unless another's address says something that your link does.
+    """
+    yours = _said_after(url)
+    theirs = [(copies, [_said_after(j["url"]) for j in copies if id(j) not in silent]) for copies in there]
+    values: dict[str, list[str]] = {}  # of each name, one for each job that has it
+    for _, said in theirs:
+        for name, value in set().union(*said):
+            values.setdefault(name, []).append(value)
+
+    def at_yours(names: set[str]) -> list[list[Job]]:
+        telling = {(name, value) for name, value in yours if name in names}
+        found = [copies for copies, said in theirs if telling in [{p for p in one if p[0] in names} for one in said]]
+        nameless = [copies for copies, said in theirs if not said]
+        if not any(telling & one for _, said in theirs for one in said):
+            return found + nameless
+        told = all(name in names or CAME_FROM.fullmatch(name) for name, _ in yours)
+        return found if told or not nameless else []
+
+    names = {name for name in values if not CAME_FROM.fullmatch(name)}
+    found = at_yours(names)
+    if len(found) == 1 and any(name in names for name, _ in yours):
+        return found
+    if any(len(values.get(name, ())) == 1 for name, _ in yours if name not in names):
+        return []
+    return at_yours(names | {name for name, given in values.items() if len(set(given)) > 1})
+
+
+def _beside_unnamed(url: str, there: list[list[Job]], named: list[list[Job]], silent: set[int]) -> list[list[Job]]:
+    """Those that can be the one at `url` when one or more of `there`, the jobs at that page, have no address (`silent`).
+
+    One with no address is the one there, unless another's address may name your link's job (`_same_number`). That one
+    goes first when it alone does so and leaves no doubt, and with a doubt none is taken. When several have the id and
+    none is sure, the id is no job's. One with no address that is on the page again under another id is not the one at your
+    link either, unless it is the only one there.
+    """
+    holding = [(copies, sure) for copies in named if (sure := _same_number(url, copies[0]["url"])) is not False]
+    exact = [copies for copies, sure in holding if sure and copies in there]
+    if len(exact) == 1:
+        return exact
+    if len(holding) == 1 or any(sure for _, sure in holding):
+        return [copies for copies, sure in holding if sure and len(holding) == 1]
+    yours = _own_ids(url)
+    others = [c[0] for c in named if yours and (ids := _own_ids(c[0]["url"])) and not ids & yours]
+    again = {(j["title"], j["text"]) for j in others if j["title"] and j["text"]}
+    left = [c for c in there if id(c[0]) not in silent or (c[0]["title"], c[0]["text"]) not in again] or there
+    return left if len(left) == 1 else _told_apart(url, left, silent)
+
+
+def pick(url: str, jobs: list[Job], slug: str = "", unnamed: list[Job] | None = None) -> Job | None:
     """The one listing among `jobs` that is the advert at `url`, or None when none is, or several could be.
 
-    In order: the same address once normalised; an id in the address that one listing alone holds; the one
-    listing whose address the given one starts with, up to a "/", as an apply page's does. An id found in
-    several listings' addresses, or in the board's own name (`slug`), never counts. A job listed once for each
-    place is one listing (`once_a_job`).
+    In order: the one that an "/apply" page is of (`_is_applied_for`); the same page (`_page`), and of several there the one that `_told_apart` finds; an id in the address that
+    one listing alone holds; the one listing whose address the given one starts with, up to a "/", as an apply page's
+    does. An id found in several listings' addresses, or in the board's own name (`slug`), never counts. A job listed
+    once for each place is one listing (`once_a_job`). `unnamed` are those with no address of their own, which have your
+    link in its place, so they are only at your link when no other's address may name it (`_beside_unnamed`).
     """
-    jobs = once_a_job(jobs)
-    want = normalised(url)
-    same = [j for j in jobs if normalised(j.get("url") or "") == want]
-    if same:
-        return same[0] if len(same) == 1 else None
-    held = Counter(i for j in jobs for i in posting_ids(j.get("url") or ""))
-    ids = {i for i in posting_ids(url) if held[i] == 1 and i not in slug.lower()}
-    if hits := [j for j in jobs if ids & posting_ids(j.get("url") or "")]:
-        return hits[0] if len(hits) == 1 else None
-    path = up.urlsplit(want)._replace(query="").geturl()
-    under = [j for j in jobs if (u := normalised(j.get("url") or "")) and path.startswith(f"{u}/")]
-    return under[0] if len(under) == 1 else None
+    silent = {id(j) for j in unnamed or []}
+    each = [(copies, _page(copies[0].get("url") or "")) for copies in once_a_job(jobs)]
+    named = [(copies, at) for copies, at in each if any(id(j) not in silent for j in copies)]
+    want = _page(url)
+    there = [copies for copies, at in each if at == want]
+    applied = [copies for copies, _ in named if _is_applied_for(url, copies[0]["url"])]
+    if len(applied) == 1 and all(at != want for _, at in named):
+        same = applied
+    elif len(named) < len(each):
+        same = _beside_unnamed(url, there, [copies for copies, _ in named], silent)
+    elif len(there) == 1:
+        same = [] if all(_names_another(url, j["url"]) for j in there[0]) else there
+    elif there:
+        same = _told_apart(url, there, silent)
+    else:
+        held = Counter(i for copies, _ in named for i in posting_ids(copies[0].get("url") or ""))
+        ids = {i for i in posting_ids(url) if held[i] == 1 and i not in slug.lower()}
+        same = [copies for copies, _ in named if ids & posting_ids(copies[0].get("url") or "")]
+        own = _own_ids(url)  # when the listing has another of its own, the one that both have is the company's
+        same = [c for c in same if not own or not (its_own := _own_ids(c[0]["url"])) or own & its_own]
+        path = normalised(url).partition("?")[0]
+        same = same or [c for c, _ in named if any(path.startswith(f"{normalised(j.get('url') or '')}/") for j in c)]
+    if len(same) != 1:
+        return None
+    # The one whose own address says the most of what your link does, or the first
+    yours = _said_after(url)
+    its = max(same[0], key=lambda j: 0 if id(j) in silent else len(yours & _said_after(j["url"])))
+    return in_every_place(same[0], its)
 
 
 def _from_board(entry: dict[str, str], url: str) -> Advert | None:
@@ -204,10 +401,10 @@ def _pasted(url: str, text: str, company: str) -> Advert:
     first, title = next((t for t in titles if any(map(str.isalnum, t[1]))), ("", ""))
     if not title:
         return Advert(Outcome.EMPTY_TEXT)
-    entry = None if never_read(url) else board_of(normalised(url))
+    address = saved_as(url)
+    entry = None if never_read(url) else board_of(address)
     host = (up.urlsplit(url).hostname or "").removeprefix("www.")
     co = company.strip() or (entry["slug"].split("/")[0] if entry else host)
-    address = normalised(url) if entry or WORKABLE_SHORT.match(url.strip()) else url.strip()
     listing = listings.job("pasted", co, title[:TITLE_MAX], "", "", address)
     listing["text"] = title + words.partition(first)[2]  # with your own Markdown in it, so it has no other shape
     return Advert(Outcome.FOUND, listing, Route.PASTED, board=entry)
@@ -231,6 +428,7 @@ def _from_page(url: str, company: str) -> Advert:
         return found
     code = WORKABLE_CODE.match(url)
     in_full = set()  # the addresses that the markup itself gives in full
+    unnamed: list[Job] = []  # those for which it gives none, which have your link
 
     def one(p: dict[str, Any]) -> Job | None:
         if code and code[1].lower() not in posting_ids(p.get("url") or ""):
@@ -238,17 +436,20 @@ def _from_page(url: str, company: str) -> Advert:
         job = careers_pages.posting_job(p, url, company, page.url)
         if is_web(p.get("url") or ""):
             in_full.add(job["url"])
+        elif not p.get("url"):
+            unnamed.append(job)
         return job
 
     jobs = sources.read_each(careers_pages.job_postings(page.body), one)
-    chosen = jobs[0] if len(jobs) == 1 else pick(url, jobs)
+    alone = len(jobs) == 1 and not (_page(jobs[0]["url"]) == _page(url) and _names_another(url, jobs[0]["url"]))
+    chosen = jobs[0] if alone else pick(url, jobs, unnamed=unnamed)
     if not chosen or not chosen["title"]:
         return Advert(Outcome.NO_POSTING)
     entries = entries_of(chosen, jobs)
     # The markup's own url is untrusted. One that is not in full gives way to yours, as some sites give every job that of
     # the page that lists them. Where it told which of several postings is at your link, it is the one a run finds
     several = len({(j["title"], j["text"]) for j in jobs}) > 1  # one job can be there once for each of its places
-    told = several and is_web(chosen["url"]) and normalised(chosen["url"]) == normalised(url)
+    told = several and is_web(chosen["url"]) and _page(chosen["url"]) == _page(url)
     if not (chosen["url"] in in_full or told) or job_feeds.keeps_link(url):
         for j in (chosen, *entries):
             j["url"] = url.strip()

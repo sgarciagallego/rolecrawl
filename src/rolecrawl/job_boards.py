@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from typing import Any
 
 from . import files, saved_files
@@ -135,6 +136,27 @@ def board_of(url: str) -> dict[str, str] | None:
         if m := re.match(pat, address, re.I):
             return {"ats": ats, "slug": slug_of(m, ats)}
     return None
+
+
+# The number of a Greenhouse job: gh_jid on an employer's page, the token of an embed link, or the end of a page on its
+# own host
+GREENHOUSE_JOB = re.compile(
+    r"https?://(?:[^?#]*\?(?:[^#]*&)?gh_jid="
+    r"|[\w.-]+\.greenhouse\.io/(?:embed/[^?#]*\?(?:[^#]*&)?token=|[^?#]*/jobs/))(\d+)(?![^/?&#])",
+    re.I,
+)
+
+
+def greenhouse_job(url: str) -> str:
+    """The Greenhouse job that an address is of, by its number, which stays the same at each of its addresses. Or ""."""
+    m = GREENHOUSE_JOB.match(url.strip())
+    return f"greenhouse:{m[1]}" if m else ""
+
+
+def with_numbers(addresses: Iterable[str]) -> set[str]:
+    """These addresses, and the number of each Greenhouse job among them, by which another address of it is known."""
+    every = set(addresses)
+    return every | {number for address in every if (number := greenhouse_job(address))}
 
 
 def job_ids(url: str) -> set[str]:

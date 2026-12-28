@@ -932,11 +932,11 @@ def remember_set_aside(failed: list[Job]) -> None:
 
 
 def see(jobs: list[Job], more: set[str]) -> None:
-    """Add these listings to seen.json, each by its address and by company and title, and `more` beside them.
+    """Add these listings to seen.json, each by its address and by every company and title it has, and `more` beside them.
 
     Merged with the file as it is now, not as the run read it before reviewing: another process may have added to it.
     """
-    names_of = {v for j in jobs for v in (j["url"], key(j), j.get("employer_page")) if v} | more
+    names_of = {v for j in jobs for v in (j["url"], key(j), j.get("employer_page"), *j.get("also_as", ())) if v} | more
     update_state("seen.json", lambda now: sorted(set(now) | names_of), [])
 
 

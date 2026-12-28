@@ -645,6 +645,61 @@ class WhatIsAskedFor(Fixture):
             with self.subTest(link):
                 self.assertIn("Nothing is known", self.nothing(link))
 
+    def test_what_only_says_where_you_came_from_makes_no_difference(self) -> None:
+        posts = [
+            self.advert(co=co, url=f"https://news.example.com/item?id={n}&ref=a", n=n)
+            for n, co in ((1, "Jura"), (2, "Kelp"))
+        ]
+        self.run_of(*posts)
+        for end in ("", "&ref=b", "&gh_src=8a7b6c5d1", "&source=mail"):
+            with self.subTest(end):
+                said = self.why(f"https://news.example.com/item?id=2{end}")
+                self.assertIn("Kelp", said)
+                self.assertNotIn("Jura", said)
+
+    def test_two_jobs_that_a_site_numbers_so_are_two(self) -> None:
+        posts = [
+            self.advert(co=co, title=title, url=f"https://jobs.example.com/vacancy?ref={n}")
+            for co, title, n in (("Jura", "Frontend Engineer", 1001), ("Kelp", "Web Engineer", 1002))
+        ]
+        self.judged(posts[0], day=YESTERDAY)
+        self.run_of(*posts)
+        said = self.why("https://jobs.example.com/vacancy?ref=1002")
+        self.assertIn("Kelp, Web Engineer", said)
+        self.assertNotIn("Jura", said)
+        self.assertNotIn("left it out", said)  # that was the other one
+        self.assertIn("Nothing is known", self.nothing("https://jobs.example.com/vacancy?ref=1003"))
+
+    def test_a_greenhouse_job_that_the_ai_read_at_another_address_is_not_passed_over(self) -> None:
+        self.seen = ["https://boards.greenhouse.io/embed/job_app?for=jura&token=4012345"]
+        self.run_of(self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"))
+        self.assertNotIn("passes over it", self.why("Jura"))
+
+    def test_a_greenhouse_job_listed_twice_names_the_address_that_the_run_took(self) -> None:
+        board, page = "https://boards.greenhouse.io/jura/jobs/4012345", "https://jura.example/careers?gh_jid=4012345"
+        self.run_of(self.advert(url=board), self.advert(co="Jura Widgets Ltd", url=page))
+        self.assertIn(f"listed twice today, and the run took the other: {board}", self.why(page))
+
+    def test_an_advert_with_a_line_separator_in_it_is_found(self) -> None:
+        self.run_of(self.advert(title="Data Engineer"), self.advert(co="Kelp", title="Plumber"))
+        path = self.listings / f"{TODAY}_discards.jsonl"
+        drops = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n")]
+        for odd in "\u2028\u2029\x85":
+            with self.subTest(repr(odd)):
+                drops[0]["loc"] = f"Remote,{odd}UK"
+                lines = "\n".join(json.dumps(d, ensure_ascii=False) for d in drops)
+                path.write_text(lines, encoding="utf-8")
+                self.assertEqual(why.read_drops(path), drops)
+
+    def test_a_greenhouse_embed_link_is_known_by_the_number_of_its_job(self) -> None:
+        self.run_of(
+            self.advert(url="https://boards.greenhouse.io/jura/jobs/4012345"),
+            self.advert(co="Kelp", url="https://boards.greenhouse.io/kelp/jobs/4012346"),
+        )
+        said = self.why("https://boards.greenhouse.io/embed/job_app?for=jura&token=4012345&gh_src=8a7b6c5d1")
+        self.assertIn("Jura", said)
+        self.assertNotIn("Kelp", said)
+
     def test_a_number_that_a_whole_site_shares_names_no_job(self) -> None:
         self.run_of(self.advert(url="https://jobs.example.com/123456/999991"))
         self.assertIn("Nothing is known", self.nothing("https://jobs.example.com/123456/888881"))

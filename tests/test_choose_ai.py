@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, llm, settings, ui
 
-from .support import CFG, TEST_CONFIG, ai_allowed, in_the_container, posix_only
+from .support import CFG, TEST_CONFIG, ai_allowed, in_the_container, nested, posix_only
 
 ROOT = files.ROOT
 WHICH = choose_ai.WHICH
@@ -273,7 +273,7 @@ class SignedOut(unittest.TestCase):
     def test_only_a_clear_no_from_claude_code_counts(self) -> None:
         self.assertTrue(self.claude('{"loggedIn": false}'))
         self.assertEqual(self.ran.call_args.args[1], ["/bin/claude", "auth", "status"])
-        for printed in ('{"loggedIn": true}', "{}", "[]", "error: unknown command 'auth'", ""):
+        for printed in ('{"loggedIn": true}', "{}", "[]", "error: unknown command 'auth'", "", nested(200_000)):
             with self.subTest(printed):
                 self.assertFalse(self.claude(printed))
         self.assertFalse(self.claude('{"loggedIn": false}', {"CLAUDE_CODE_OAUTH_TOKEN": "x"}))  # a server's

@@ -18,6 +18,7 @@ or the link. Everything else goes to stderr. An advert's link is what the board'
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import sys
@@ -240,9 +241,13 @@ def tracked(cfg: Config, index: Path | None, found: one_advert.Advert, given: st
 
 
 def with_link(cfg: Config, links: Collection[str]) -> Path | None:
-    """The Index note of the role with one of these links, as its advert's or as the employer's own page, or None."""
+    """The Index note of the role with one of these links, as its advert's or as the employer's own page, or None.
+
+    On a job board, what follows the part that names the job makes no difference (one_advert.known_as).
+    """
+    wanted = {one_advert.known_as(link) for link in links}
     known = ((r.index, (r.get(names.ADVERT.key), liveness.employer_page(r.text))) for r in publish.tracked_roles(cfg))
-    return next((index for index, its in known if any(link in links for link in its)), None)
+    return next((index for index, its in known if any(one_advert.known_as(link) in wanted for link in its)), None)
 
 
 def has_advert(index: Path, j: Job) -> bool:
@@ -283,10 +288,8 @@ def already_tracked(cfg: Config, j: Job, given: str, dry_run: bool) -> Path | No
 
     A dry run reads without the lock, so it writes nothing, not even the lock's own file.
     """
-    if dry_run:
-        return publish.tracked_as(cfg, j, (given,))
-    with locked():
-        return publish.tracked_as(cfg, j, (given,))
+    with contextlib.nullcontext() if dry_run else locked():
+        return publish.tracked_as(cfg, j, (given,)) or with_link(cfg, {given})
 
 
 def gate_it(j: Job, cfg: Config, others: list[Job]) -> list[str]:

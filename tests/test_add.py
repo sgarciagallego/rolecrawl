@@ -46,7 +46,7 @@ from rolecrawl import (
 from rolecrawl.one_advert import Advert, Outcome, Route
 from rolecrawl.saved_files import StateBusyError, today
 
-from .support import CFG, Trace, nothing_slow_under_the_lock, one_day, own_state_folder
+from .support import CFG, Trace, listing, nothing_slow_under_the_lock, one_day, own_state_folder
 from .test_tracker import as_obsidian_saves
 
 BOARD_URL = "https://jobs.ashbyhq.com/acme/1111-2222"
@@ -645,6 +645,49 @@ class Duplicates(Added):
         self.tracked_role(advert="https://elsewhere.example/9")
         self.assertEqual(self.add_advert().outcome, add.TRACKED)
 
+    def test_a_role_with_a_greenhouse_embed_link_is_known_with_and_without_what_follows_the_number_of_the_job(
+        self,
+    ) -> None:
+        embed = "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"
+        links = (embed, f"{embed}&gh_src=8a7b6c5d1", f"{embed}&utm_source=x#app")
+        found = board_advert("https://boards.greenhouse.io/acme/jobs/4012345")
+        for had in links:  # as versions up to 5.20.1 wrote it, whole
+            index = self.tracked_role(advert=had, company="Acme Widgets Ltd")
+            for given in links:
+                with self.subTest(had, given=given):
+                    self.adverts[given] = found
+                    r = self.add_advert(given)
+                    self.assertEqual((r.outcome, r.index), (add.TRACKED, index))
+                    self.assertEqual(add.added_before(self.cfg, given, "Another name").index, index)
+            index.unlink()
+            index.parent.rmdir()
+        another = f"{embed}0"
+        self.tracked_role(advert=embed, company="Acme Widgets Ltd")
+        self.adverts[another] = board_advert("https://boards.greenhouse.io/acme/jobs/40123450", title="Web Developer")
+        self.assertEqual(self.add_advert(another).outcome, add.ADDED)
+
+    def test_a_role_on_a_job_board_is_known_whatever_follows_its_link(self) -> None:
+        lever = "https://jobs.lever.co/acme/0b6e3a2c-1111-4c3d-9e8f-123456789abc"
+        index = self.tracked_role(advert=lever, company="Acme Widgets Ltd")
+        for given in (lever, f"{lever}?lever-source=LinkedIn", f"{lever}/?utm_source=x#apply"):
+            with self.subTest(given), mock.patch.object(one_advert, "advert", REAL_ADVERT):
+                r = self.add_advert(given, text=f"Frontend Engineer\n{TEXT}")
+                self.assertEqual((r.outcome, r.index), (add.TRACKED, index))
+
+    def test_a_role_whose_link_cannot_be_read_stops_no_other_advert(self) -> None:
+        self.tracked_role(advert="https://[acme", company="Acme Widgets Ltd")
+        self.adverts[PAGE_URL] = page_advert(PAGE_URL, title="Web Developer")
+        self.assertEqual(self.add_advert(PAGE_URL).outcome, add.ADDED)
+
+    def test_another_job_at_the_same_page_of_a_site_is_another_role(self) -> None:
+        page = "https://acme.example/careers"
+        self.tracked_role(advert=f"{page}?id=1", company="Acme Widgets Ltd")
+        for given in (f"{page}?id=2", page):
+            with self.subTest(given):
+                self.assertIsNone(add.with_link(self.cfg, {given}))
+        self.adverts[f"{page}?id=2"] = page_advert(f"{page}?id=2", title="Web Developer")
+        self.assertEqual(self.add_advert(f"{page}?id=2").outcome, add.ADDED)
+
     def test_an_archived_role_is_tracked_and_the_command_names_restore(self) -> None:
         self.tracked_role(folder="Archive")
         code, out, err = self.command(BOARD_URL)
@@ -658,6 +701,40 @@ class Duplicates(Added):
         assert crawled is not None
         passed, dropped = gate.gate([crawled], self.cfg, set(), publish.known_roles(self.cfg))
         self.assertEqual((passed, dropped), ([], {"already seen": 1}))
+
+    def test_a_greenhouse_job_added_by_hand_is_dropped_when_a_run_finds_it_at_another_address(self) -> None:
+        embed = "https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345"
+        lists = "https://boards.greenhouse.io/acme/jobs/4012345", "https://acme.example/careers?gh_jid=4012345"
+        with mock.patch.object(one_advert, "advert", REAL_ADVERT):
+            r = self.add_advert(embed, text=f"Frontend Engineer\n{TEXT}", company="Acme Widgets Ltd")
+        self.assertEqual(r.outcome, add.ADDED)
+        known = publish.known_roles(self.cfg)
+        for url in lists:
+            with self.subTest(url):
+                job = listing(co="acme", title="Frontend Engineer (UK)", url=url)
+                self.assertEqual(gate.gate([job], self.cfg, set(), known), ([], {"already seen": 1}))
+                another = listing(co="acme", title="Web Developer", url=f"{url}0")
+                self.assertNotIn("already seen", gate.gate([another], self.cfg, set(), known)[1])
+        with self.assertLogs("rolecrawl.publish", "INFO"):
+            self.assertIsNone(publish.publish(listing(co="acme", title="Web Engineer", url=lists[1]), self.cfg))
+
+    def test_a_greenhouse_job_is_tracked_at_each_of_its_addresses(self) -> None:
+        links = (
+            "https://boards.greenhouse.io/acme/jobs/4012345",
+            "https://boards.greenhouse.io/acme/jobs/4012345?gh_jid=4012345",
+            "https://job-boards.greenhouse.io/acme/jobs/4012345#app",
+            "https://acme.example/careers?gh_jid=4012345&gh_src=x",
+            "https://boards.greenhouse.io/embed/job_app?token=4012345",
+        )
+        for had in links:
+            index = self.tracked_role(advert=had, company="Acme Widgets Ltd")
+            for given in links:
+                with self.subTest(had, given=given):
+                    self.assertEqual(add.with_link(self.cfg, {given}), index)
+                    self.assertEqual(publish.tracked_as(self.cfg, listing(co="acme", url=given)), index)
+            self.assertIsNone(add.with_link(self.cfg, {"https://acme.example/careers?gh_jid=4012346"}))
+            index.unlink()
+            index.parent.rmdir()
 
     def test_an_advert_a_run_reviewed_and_left_out_is_added_again(self) -> None:
         saved_files.update_state("seen.json", lambda _: [BOARD_URL], [])
@@ -809,6 +886,21 @@ class Companies(Added):
         self.add_advert()
         self.add_advert("https://jobs.ashbyhq.com/acme/3333-4444")
         self.assertEqual(self.companies(), [{"ats": "ashby", "slug": "acme"}])
+
+    def test_the_company_in_a_greenhouse_embed_link_is_followed(self) -> None:
+        posting = {"title": "Frontend Engineer", "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345"}
+        for text in ("", f"Frontend Engineer\n{TEXT}"):
+            with (
+                self.subTest(pasted=bool(text)),
+                mock.patch.object(one_advert, "advert", REAL_ADVERT),
+                mock.patch.object(web, "get", return_value=json.dumps({"jobs": [posting | {"content": TEXT}]})),
+                mock.patch.object(web, "fetch", side_effect=AssertionError("the page was asked for")),
+            ):
+                r = self.add_advert("https://boards.greenhouse.io/embed/job_app?for=acme&token=4012345", text=text)
+                self.assertEqual(r.outcome, add.TRACKED if text else add.ADDED)
+                self.assertEqual(self.companies(), [{"ats": "greenhouse", "slug": "acme"}])
+                if not text:
+                    self.assertNotIn("`watchlist`", self.to_check(r))
 
     def test_a_careers_page_adds_no_company_and_suggests_watchlist(self) -> None:
         self.adverts[PAGE_URL] = page_advert()

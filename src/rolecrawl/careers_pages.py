@@ -24,7 +24,7 @@ HREF = re.compile(r'(?i)href=["\']([^"\'#]*)["\']')
 # What stands where an address should and is none: a site or an email without its scheme, one with a slip in its scheme,
 # or a template's empty value or gap. A file beside the page, such as 1.html, looks like a site, so it counts as none too
 NO_ADDRESS = re.compile(r"(?i)[^/?#]*\w\.\w|(?:undefined|null|none|false|n/a|https?)(?![^/?#])|[^?#]*[\[\]{}]")
-JOB_PATH = re.compile(r"(?is)/(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
+JOB_PATH = re.compile(r"(?is)(?:\A|/)(?:jobs?|careers?|positions?|roles?|vacanc(?:y|ies)|openings?)/.")
 
 
 def ld_json(html: str) -> Iterator[str]:
@@ -181,9 +181,10 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
     """Listings from a careers page that marks its jobs up with schema.org JobPosting.
 
     Reads the page itself, then up to `max_pages` job links on the same site, since many
-    careers pages only put the markup on each job's own page. When robots.txt closes the site a job link
-    redirects to, or that site cannot be reached, SourceDownError carries the jobs that were read: the source answered
-    only in part, so no role of it is taken for closed.
+    careers pages only put the markup on each job's own page. For a page that has moved, that is the site that answered,
+    or the one that was asked. When robots.txt closes the site a job link redirects to, or that site cannot be reached,
+    SourceDownError carries the jobs that were read: the source answered only in part, so no role of it is taken for
+    closed.
     """
     url = without_own_port(url)
     if never_read(url):  # run.watchlist_boards leaves one out; a row in companies.json reaches here
@@ -194,14 +195,15 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
     jobs = sources.read_each(job_postings(html), lambda p: posting_job(p, url, company, answered))
     if jobs:
         return jobs
-    host = host_of(url)
+    itself = {address.rstrip("/") for address in (url, answered)}
+    hosts = {host_of(address) for address in itself}
     links = []
     for href in job_links(html):
         try:
-            link = without_own_port(up.urljoin(url, href))
+            link = without_own_port(up.urljoin(answered, href))
         except ValueError:  # such as https://[acme.example: one bad link never costs the page
             continue
-        if host_of(link) == host and link.rstrip("/") != url.rstrip("/") and link not in links:
+        if host_of(link) in hosts and link.rstrip("/") not in itself and link not in links:
             links.append(link)
     closed: Refusal | None = None
     for link in links[:max_pages]:

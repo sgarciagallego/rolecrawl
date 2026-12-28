@@ -147,7 +147,10 @@ def ask(provider: Provider, question: Ask) -> Answer:
         time.sleep(RENEW_WAIT)  # rolecrawl starts three calls at once, so the other one can be its own
         out = run()
     if question.schema and (found := out.get("structured_output")):
-        return Answer(text=json.dumps(found))
+        try:
+            return Answer(text=json.dumps(found))
+        except RecursionError as e:  # Python reads JSON a little deeper than it writes it
+            raise Failed(Fault.UNREADABLE) from e
     return Answer(text=out.get("result") or "")
 
 
@@ -165,7 +168,7 @@ def signed_in(provider: Provider, wait: float) -> bool | None:
         command = [program, "auth", "status"]
         done = ai_program.run(provider, command, "", env=claude_env(ai_program.environment()), timeout=wait)
         said = json.loads(done.stdout)
-    except (Failed, OSError, ValueError):  # a version that answers in another way, or none in time
+    except (Failed, OSError, ValueError, RecursionError):  # a version that answers in another way, or none in time
         return None
     answer = said.get("loggedIn") if isinstance(said, dict) else None
     return answer if isinstance(answer, bool) else None
@@ -174,8 +177,8 @@ def signed_in(provider: Provider, wait: float) -> bool | None:
 def read_answer(r: ai_program.Done) -> dict[str, Any]:
     """Claude Code's JSON answer, or the failure it reports there: its exit code says nothing more."""
     try:
-        out: dict[str, Any] = json.loads(r.stdout)
-    except json.JSONDecodeError as e:
+        out: dict[str, Any] = dict[str, Any]() | json.loads(r.stdout)
+    except (ValueError, TypeError, RecursionError) as e:  # no JSON, no object, or one nested deeper than Python reads
         failed = failure((r.stderr or r.stdout).strip()[:300], None)
         if failed.fault is not Fault.BROKEN:
             raise failed from e

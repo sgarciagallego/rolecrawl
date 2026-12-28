@@ -148,7 +148,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `watch.json` | The last run that the watcher started, and the work it has yet to finish |
 | `source_health.json` | Whether each job board and feed answered, with how many adverts, or why not |
 | `board_only.json` | Companies seen only on job boards, and when |
-| `direct_misses.json` | Companies whose own job board was not found. They are left for a week |
+| `direct_misses.json` | Companies with a role that was on none of their likely job boards. They are left for a week |
 | `registry_status.json` | Job boards that the search for new companies has asked. One that gave no answer is left for a week |
 | `discover_last.json` | When that search last ran, and what it found |
 | `missing.json` | Roles missing from their job board once. The second time, they are Closed |
