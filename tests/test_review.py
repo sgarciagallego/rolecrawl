@@ -514,3 +514,69 @@ class EmploymentTerms(unittest.TestCase):
                 self.assertEqual(employment_terms(settings.load(raw | {"employment": own})), sent)
         both = settings.load(raw | {"employment": "permanent or contract", "employment_types": ["permanent"]})
         self.assertEqual(employment_terms(both), "permanent, full-time only; permanent or contract")
+
+
+class CommuteDistance(unittest.TestCase):
+    """What the AI is told of the towns around those in `commutable`."""
+
+    CFG = CFG | {"work_setup": ["hybrid", "on-site"], "commutable": ["Leeds", "York"], "office_days_max": 5}
+
+    def test_the_rule_has_the_distance_only_when_you_set_one(self) -> None:
+        from rolecrawl.review import where_they_work
+
+        self.assertEqual(
+            where_they_work(self.CFG, "United Kingdom"),
+            "hybrid, with the office in or near Leeds, York or on-site in or near Leeds, York",
+        )
+        self.assertEqual(
+            where_they_work(self.CFG | {"commute_distance": "10 miles"}, "United Kingdom"),
+            "hybrid, with the office in or within 10 miles of Leeds, York or on-site in or within 10 miles of Leeds, York",
+        )
+
+    def test_the_ai_is_asked_with_it_and_the_job_board_says_which_town(self) -> None:
+        from rolecrawl import review
+
+        cfg = self.CFG | {
+            "commutable": ["Peterborough"],
+            "commute_distance": "50 miles",
+            "evidence_file": str(EVIDENCE),
+        }
+        for based, told in (("United Kingdom", True), ("United States", False)):
+            verdict = {"decision": "include", "reason": "", "open_to_home": "Yes"}
+            with self.subTest(based), mock.patch("rolecrawl.llm.verdict", return_value=verdict) as asked:
+                review.review_one(listing(loc="Boston (Hybrid)") | {"based": based}, cfg, "")
+                self.assertEqual("Boston is 29 miles from Peterborough" in asked.call_args[0][1], told)
+
+    def test_the_advert_has_the_distance_that_was_measured(self) -> None:
+        from rolecrawl.review import advert_block
+
+        self.assertIn(
+            "straight line: Guiseley is 9 miles from Leeds\n", advert_block(listing(), "Guiseley is 9 miles from Leeds")
+        )
+        self.assertNotIn("straight line", advert_block(listing()))
+
+
+@unittest.skipUnless(os.environ.get("ROLECRAWL_REVIEW"), "set ROLECRAWL_REVIEW=1 to ask Claude")
+class GoldenDistance(unittest.TestCase):
+    """The AI's verdict on one advert that suits the fictional user, by how far its office is."""
+
+    def setUp(self) -> None:
+        self.enterContext(ai_allowed())
+        self.enterContext(NETWORK.let_through())
+
+    def test_an_office_is_judged_by_how_far_you_would_commute(self) -> None:
+        from rolecrawl.review import review
+
+        (advert,) = (c["job"] for c in GOLDEN if c["job"]["co"] == "clickhouse")
+        cfg = CFG | {"evidence_file": str(EVIDENCE), "work_setup": ["hybrid"], "commutable": ["Leeds"]}
+        for town, loc, expected in (
+            ("Guiseley", "Guiseley (Hybrid)", "include"),
+            ("Guiseley", "United Kingdom (Hybrid)", "include"),  # so nothing was measured
+            ("Sheffield", "United Kingdom (Hybrid)", "exclude"),
+        ):
+            said = f"{advert['text']}\n\nThis is a hybrid role: two days a week in our {town} office."
+            job = advert | {"loc": loc, "based": "United Kingdom", "text": said}
+            (rated,) = review([job], cfg | {"commute_distance": "10 miles"})
+            with self.subTest(town, loc=loc):
+                v = rated["verdict"]
+                self.assertEqual(v.get("decision"), expected, v.get("reason"))

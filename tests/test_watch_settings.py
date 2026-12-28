@@ -29,6 +29,7 @@ from rolecrawl import (
     roles,
     settings_file,
     status,
+    towns,
     ui,
     verify_claims,
     wanted_jobs,
@@ -143,8 +144,13 @@ class SettingsThatChange(Board):
         self.write(mine, f"{shipped}\n{kes}\n[countries.Kenya]\n{entry}")
         self.change('country = "Kenya"\ncurrency = "KES"\nfx_to_usd = { KES = 0.008 }')
         self.watcher.add_paused_until = self.now + 1800
+        self.addCleanup(towns.forget)
+        near_leeds = {"country": "United Kingdom", "commutable": ["Leeds"], "commute_distance": "10 miles"}
+        around = towns.reach(near_leeds)  # which is remembered, until the list changes
+        self.assertIs(towns.reach(near_leeds), around)
         self.looks()
         self.assertEqual((self.watcher.cfg["country"], self.told(names.SETTINGS_WRONG)), ("Kenya", []))
+        self.assertIsNot(towns.reach(near_leeds), around)
         self.assertEqual(self.watcher.add_paused_until, 0)
         self.assertEqual(places.country(self.watcher.cfg)["currency"], "KES")
         there, plain = ({"co": "Acme", "title": f"Engineer{place}"} for place in (", Nairobi", ""))

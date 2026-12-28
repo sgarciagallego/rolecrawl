@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 from unittest import mock
 
+from rolecrawl import gate as gate_module
 from rolecrawl import reasons
 from rolecrawl.gate import (
     Broken,
@@ -1332,3 +1333,52 @@ class EmploymentTypes(unittest.TestCase):
             with self.subTest(rate + text):
                 job = listing(employment="Contract", pay=rate, text=text + self.TEXT)
                 self.assertEqual(drop_reason(job, Rules(cfg)), why)
+
+
+class CommuteDistance(unittest.TestCase):
+    """Hybrid and on-site roles in the towns around those in `commutable`."""
+
+    CFG = CFG | {"work_setup": ["hybrid"], "commutable": ["Leeds"], "commute_distance": "10 miles"}
+
+    def passes(self, loc: str, based: str = "", **more: Any) -> bool:
+        job = listing(loc=loc, text="React and TypeScript.") | {"based": based}
+        return not [b for b in broken(job, Rules(self.CFG | more)) if b.setting == "commutable"]
+
+    def test_a_town_within_it_is_in_reach_and_one_beyond_it_is_not(self) -> None:
+        self.assertTrue(self.passes("Bradford (Hybrid)"))
+        self.assertFalse(self.passes("York (Hybrid)"))
+        self.assertTrue(self.passes("York (Hybrid)", commute_distance="25 miles"))
+
+    def test_without_it_only_the_names_you_gave_count(self) -> None:
+        self.assertFalse(self.passes("Bradford (Hybrid)", commute_distance=""))
+        self.assertTrue(self.passes("Leeds (Hybrid)", commute_distance=""))
+
+    def test_a_name_you_gave_counts_wherever_it_stands_as_before(self) -> None:
+        for commute_distance in ("", "10 miles"):
+            with self.subTest(commute_distance):
+                self.assertTrue(self.passes("Acme Leeds Dock Hub (Hybrid)", commute_distance=commute_distance))
+
+    def test_the_job_board_says_which_town_of_a_name_it_is(self) -> None:
+        near = {"commutable": ["Peterborough"], "commute_distance": "50 miles"}
+        self.assertTrue(self.passes("Boston (Hybrid)", "United Kingdom", **near))
+        self.assertFalse(self.passes("Boston (Hybrid)", "United States", **near))
+
+    def test_a_town_that_was_measured_leaves_no_doubt_about_its_country(self) -> None:
+        for commute_distance, doubt in (
+            ("10 miles", ""),
+            ("", "rolecrawl cannot tell which country the location is in"),
+        ):
+            with self.subTest(commute_distance):
+                rules = Rules(self.CFG | {"commute_distance": commute_distance})
+                self.assertEqual(gate_module.where_doubt(listing(loc="Bradford (Hybrid)", text="React."), rules), doubt)
+
+    def test_the_way_of_working_and_the_office_days_are_still_yours(self) -> None:
+        from rolecrawl.gate import location_reason
+
+        rules = Rules(self.CFG | {"office_days_max": 2})
+        self.assertIsNone(location_reason(listing(loc="Bradford (Hybrid)", text="2 days a week in the office."), rules))
+        self.assertEqual(
+            location_reason(listing(loc="Bradford (Hybrid)", text="4 days a week in the office."), rules),
+            "too many office days",
+        )
+        self.assertIsNotNone(location_reason(listing(loc="Bradford (On-site)", text="React."), rules))

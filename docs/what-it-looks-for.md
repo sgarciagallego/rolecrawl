@@ -100,9 +100,10 @@ A day rate is shown as the advert gives it, with the most it can come to in a ye
 | Remote work only | `work_setup = ["remote"]`, as it is from the start |
 | Hybrid or on-site work too | Add `"hybrid"` or `"on-site"` to `work_setup` |
 | Office jobs only where you can get to | `commutable`, with each town, such as `["Leeds", "Bradford"]` |
+| The towns around those too | `commute_distance`, such as `"10 miles"` or `"20 km"` |
 | Few office days | `office_days_max`, from 1 to 5 days a week |
 
-A hybrid or on-site job is dropped when it is in none of your `commutable` towns, so name them all.
+A hybrid or on-site job is dropped when it is in none of your `commutable` towns. So name them all, or set `commute_distance` to add the ones nearby. It is [a straight line](configuration.md#your-country-and-your-towns), so allow for rivers and slow roads.
 
 <a id="a-second-country"></a>
 

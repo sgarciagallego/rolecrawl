@@ -61,6 +61,10 @@ field = "[Your field, such as: mobile development]"
 # Places you could reach for office days; hybrid and on-site roles must be in one.
 # commutable = []
 
+# How far from those places an office can be, in a straight line, such as '10 miles' or '20 km';
+# empty means only in them.
+# commute_distance = ""
+
 # For hybrid roles, the most office days a week you'd do, 1 to 5.
 # office_days_max = 5
 

@@ -89,6 +89,7 @@ paths = [
     "src/rolecrawl/data/market-pay.toml",
     "src/rolecrawl/data/places.toml",
     "src/rolecrawl/data/tools.toml",
+    "src/rolecrawl/data/towns/*.tsv",
 ]
 defines = [
     "saved_files.load_state",

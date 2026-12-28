@@ -1,0 +1,3152 @@
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
+# (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+# Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
+# with that name or + for any abroad, and other names.
+Madrid			40.416	-3.703	+	La Villa y Corte de Madrid|Los Madriles|Lungsod ng Madrid|Ma-daik-li|Ma-tet-li|Madrid osh|Madridas|Madride|Madridi|Madrido|Madrids|Madril|Madrit|Madrite|Madryd|Madryt|Magerit|Maidrid|Mairil|Makelika|Matrit|Matritum|Mâ-tet-lî|Mā-dáik-lī
+Barcelona			41.389	2.159	+	Barcellona|Barcellonn-a|Barcelone|Barcelono|Barceluna|Barcelůna|Barcillona|Barcino|Barkelone|Barseloana|Barselon|Barselona|Barselonae|Barselono|Barseluna|Barseluona|Barselóna|Barslon-a|Barsélona|Bartzellona|Bartzelona|Barzelona|Barçellonn-a|Barċellona|Baselona|Lungsod ng Barcelona|Parselona
+Valencia			39.474	-0.380	+	Balenzia|Pa-lun-si-a|Pâ-lùn-sî-â|Valantsa|Valence|Valencia - Valencia|Valencie|Valencija|Valencio|Valenseje|Valensi|Valensia|Valensii|Valensij|Valensija|Valensiya|Valensyaa|Valensėjė|Valenthia|Valentia|Valentzia|Valenza|Vałénsia|Walencja|Walensiye|Walénsiye
+Zaragoza			41.656	-0.877	+	Caesaraugusta|Caesarea Augusta|Caragoca|Salduba|Salduie|Saragoca|Saragosa|Saragosae|Saragoso|Saragossa|Saragosse|Saragoza|Saragozza|Saragoça|Saragòssa|Sarakosa|Saraqosa|Zaragosa|Zargoza|Çaragoça
+Sevilla			37.383	-5.973	+	Hispalis|Lungsod ng Sevilla|Sebilla|Sebille|Sevidzheh|Sevil'ja|Sevila|Sevileje|Sevilha|Sevilia|Sevilija|Sevilja|Seville|Sevilo|Sevilya|Sevilėjė|Seviya|Seweliye|Sewilla|Sibilia|Siviglia|Sivilja|Séville|Séwéliye
+Málaga			36.720	-4.420	+	Malaca|Malagae|Malago|Malaqa
+Murcia			37.987	-1.130	+	Ciutat de Murcia|Ciutat de Múrcia|Murcie|Murcio|Murcja|Mursia|Mursija
+Palma			39.569	2.650	+	Ciutat de Mallorca|Madina Mayurqa|Palma Mallorcakoa|Palma de Maiorca|Palma de Malhorca|Palma de Malhòrca|Palma de Mallorca|Palma di Maiorca
+Las Palmas de Gran Canaria			28.102	-15.416	+	Kanaria Handiko Las Palmas|Las Palmas|Las Palmas de G.C.|Las Palmas de Gran Kanaria|Las-Pal'mas-de-Gran-Kanarija|Laspalmasa|Laspalmaso|Les Palmes de Gran Canaria|Les Palmes de Gran Canària|Palmas|Palmas de Gran Canaria
+Alicante			38.345	-0.481	+	A-li-kham-thit|Akra Leuke|Alacant|Alacante|Alacanti|Alakanto|Alicant|Alikante|Alikanteh|Alikantė|Alíkante|Lucentum
+Bilbao			43.263	-2.925		Bil'baa|Bilbau|Bilbaum|Bilbaw|Bilbo|Bilbo / Bilbao|Bilmpao|El Bocho
+Córdoba			37.892	-4.773	+	Cardoue|Cordoa|Cordoba i Spania|Cordoue|Cordova|Corduba|Còrdoa|Còrdova|Córdoba i Spania|Córdova|Córduba|Kordava|Kordoba|Kordova|Kordovo|Kordowa
+Valladolid			41.655	-4.724	+	Lungsod ng Valladolid|Pincia|Pucela|Vagiadolid|Val'jadalid|Val'jadolid|Valadoli|Valadolid|Valadolido|Valdoletum|Valhadolid|Valjadolid|Valjadolida|Valjadolidas|Valladolis|Valladolit|Valladolís|Vallis Tolitum|Valyadolid|Vayadolid|Vaładołì
+Vigo			42.233	-8.723	+	Bigo|Viga|Vigas|Vigo shaary|Vigu
+Gijón			43.536	-5.662		Chichonas|Gigia|Gijon/Xixon|Gijón/Xixón|Hihono|Khikhon|Kixoi|Xixon|Xixón|Ĥiĥono
+Gasteiz			42.850	-2.673		Bittorixa|Victoriacum|Vitoria|Vitoria-Gasteiz|Vitorija|Vitorija-Gastejs|Vitorio|Vitòria|Vitória
+L'Hospitalet de Llobregat			41.360	2.100		Hospitalet de Llobregat|Ospitalet-de-L'obregat
+A Coruña			43.371	-8.396		A Cruna|A Cruña|A Koruna|A-Korun'ja|Akoruna|Akoruņa|Caronium|Coruna|Corunako|Corunha|Corunya|Coruña|Coruñako|Corùna|In Coruna|In Coruña|Koruna|Korunjo|La Corogne|La Coronha|La Coruna|La Coruña|La Koruna|La Korunja|La Korunya|La-Karun'ja|La-Korun'ja|La-Korunya|The Groyne
+Elche			38.262	-0.701		Ehl'ch|Ehl'che|Elce|Elch|Elig|Elčė|Illici
+Granada			37.188	-3.607	+	Girnata|Grana|Granado|Granata|Graná|Grenada|Grenade|Grenado|Grenayd|Gırnata|Lungsod ng Granada|Qranada
+Ciudad Lineal			40.445	-3.651		Barrio Ciudad Lineal|Ciudad Lineal distritu|Linia Urbo|S'judad-Lineal'|Syudad Lineal
+Oviedo			43.360	-5.845	+	Aueda|Ov'edo|Ovedo|Ovetum|Oviedu|Ovieu|Ovjedas|Ovjedo|Uvieu|Uviéu
+Terrassa			41.567	2.017		Terasa
+Badalona			41.450	2.247
+Cartagena			37.602	-0.984	+	Cartachena|Cartagena i Spania|Cartaxena|Carthagene|Carthago Nova|Carthagène|Kartachena|Kartagena|Kartagina|Kartagjena|Kartahena|Kartaheno|Kartakhena|Kartaĥeno|Karthageni
+Jerez de la Frontera			36.686	-6.136	+	Cheres de la Frontera|Herezo|Jarez de la Frontera|Jerez|Kherehs-deh-la-Frantehra|Kheres de la Frontera|Kheres-de-la-Frontera|Kherez de la Frontera|Xeres|Xeresium|Xerez de la Frontera|Xerès|Xérès|Ĥerezo
+Sabadell			41.543	2.109		Sabadel'
+Santa Cruz de Tenerife			28.468	-16.255	+	Sancta Crux Nivariae|Santa Cruz|Santa Cruz Tenerifekoa|Santa Krouth nte Tenerife|Santa Krus de Tenerife|Santa Kruz de Tenerife|Santa-Krus-de-Tenerife|Santa-Krus-deh-Tehnehryfeh|Santakrusa de Tenerife|Tenerife|Tenerifes Santa Krusas|Teneriffa|Tenerifės Santa Krusas
+Pamplona			42.817	-1.643	+	Iruinea|Iruna|Irunea|Iruña|Iruñea|Lungsod ng Irunea|Lungsod ng Iruñea|Pampalona|Pampeluna|Pampelune|Pamplonae|Pamplono|Pompaelo
+Móstoles			40.322	-3.865		Monsteles|Mostales|Mostolesas|Mostolo
+Almería			36.838	-2.460	+	Al'meri|Al'merija|Al'meryja|Almerija|Almerio|Unci
+Alcalá de Henares			40.482	-3.360		Al'kala-de-Ehnares|Al'kala-de-Enares|Al'kala-deh-Ehnarehs|Alkala de Enares|Alkala de Henaresas|Alkala nte Enares|Compluto|Complutum|Cómpluto
+Fuenlabrada			40.284	-3.794		Fons Laborata|Fuehnlabrada
+Leganés			40.327	-3.764	+	Legamar|Leganesas
+Getafe			40.306	-3.733		Chetafe|Chetafė|Khetafe|Khetafeh|Tituacia|Xetafe
+Donostia			43.313	-1.975		Donosti|Donostia / San Sebastian|Donostia / San Sebastián|Donostia San Sebasian|Donostia San Sebasián|Donostia-San Sebastian|Donostia-San Sebastián|Donostio|La Bella Easo|Saint-Sebastien|Saint-Sébastien|San Sebastian|San Sebastián|San-Sebast'jan|Sanse|Sant Sebastia|Sant Sebastià|Sao Sebastiao|São Sebastião
+Castelló de la Plana			39.986	-0.049	+	Castello|Castellon|Castellon - Castello de la Plana|Castellon de la Plana|Castelló|Castellón|Castellón de la Plana|Kastel'on-de-la-Plana|Kastelon de la Plana
+Burgos			42.341	-3.702	+	Bourgos|Burgas|Burgi|Burgosa|Burgosas|Burgoso|Burgus|Burqos
+Santander			43.466	-3.805		Portus Victoriae Iuliobrigensium|Sanandere|Santandehr|Santandel|Santandera|Santanderas|Santandero
+Albacete			38.994	-1.856		Al'basete|Al'baseteh|Albacet|Albasete|Albasetė
+Alcorcón			40.346	-3.825		Al'karkon|Al'korkon|Alcorconum|Alkorkon|Alkorkonas|Alkorkono
+Marbella			36.515	-4.886		Marbel'ja|Marbela|Marbelja|Marbellja|Marbelya|Marvegia
+Logroño			42.466	-2.451		Lagron'ja|Logron'jo|Logronh|Logronio|Logronjas|Logronjo|Logronu|Logronyo|Logroñu|Lucronium
+La Laguna			28.485	-16.320	+	San Cristobal de La Laguna|San Cristóbal de La Laguna
+Badajoz			38.878	-6.971		Ara Pacis Augustalis|Badahozo|Badajos|Badakhos|Badaĥozo
+Salamanca			40.969	-5.664	+
+Huelva			37.266	-6.940		Onuba|Onubo|Uehl'va
+Tarragona			41.119	1.245	+	Taragono|Tarraco|Tarrago|Tarragone
+Lleida			41.617	0.622		Ilerda|Ilerdo|Lerida|Lheida|Lhèida|Ljejda|Lérida
+Chamartín			40.462	-3.677		Camartino|Chamartin de la Rosa|Chamartin distritu|Chamartín de la Rosa|Chamartín distritu|Distrito Chamartin|Distrito Chamartín|Tsamartin|Ĉamartino
+Mataró			41.542	2.445		Iluro
+León			42.600	-5.570	+	Ciuda de Llion|Ciudá de Llión|Leono|Lleo|Lleon|Lleó|Lleón
+Telde			27.992	-15.419
+Dos Hermanas			37.283	-5.921	+	Dos Ermanas
+Algeciras			36.133	-5.451	+	Al Jezita|Al'khesiras|Alchesirasas|Alchethiras|Alchezira|Algecires|Algesiras|Algesires|Algésiras|Alkhesiras|Alxeciras
+Santa Coloma de Gramenet			41.452	2.208	+	Santa Coloma|Santa-Koloma-de-Gramanet
+Torrejón de Ardoz			40.455	-3.470		Torechon de Ardosas|Torekhon de Ardos|Torrekhon-de-Ardos|Turricula Ardozensis
+Cadiz			36.527	-6.289	+	Cadice|Cadis|Cadix|Càdice|Cádice|Cádis|Gadeira|Gades|Gadir|Gaðes|Iungadir|Kadis|Kadisas|Kadiz|Kadizo|Kadyks|Kantith|La tacita de plata
+Alcobendas			40.547	-3.642		Al'kobendas|Alcovendae|Alkobendas|Alkobendasas
+Parla			40.236	-3.768
+Jaén			37.769	-3.790	+	Aurgi|Haeno|Khaehn|Xaen - Jaen|Xaén|Ĥaeno
+Ourense			42.337	-7.864		Orance|Orense|Orenso|Ovrense
+Reus			41.156	1.107
+Orihuela			38.085	-0.944		Auraiola|Aurariola|Oriola|Oriouela|Oriuehla|Oriuela|Orivela
+Barakaldo			43.296	-2.988		Baracaldo|Done Bikendi|San Bizente|San Bizenti-Barakaldo|San Vicente de Baracaldo|Sanbi
+Girona			41.983	2.825		Gerona|Gerone|Girono|Gérone|Kherona|Zherona|Zhirona|Ĝirono
+Santiago de Compostela			42.881	-8.546	+	Compostela|Compostelako Donejakue|Compostella|Compostèla|Lungsod ng Santiago de Compostela|Saint-Jacques-de-Compostelle|Sant'jago-de-Kompostela|Sant'jago-de-Kompostelae|Santiago|Santiago de Compostella|Santiago de Compostel·la|Santiago de Kompostela|Santiago di Compostela|Santiago nte Kompostela|Santiagu de Compostela|Santiaqo de Kompostela|Santijago de Kompostela|Santjaga-deh-Kampastehla|Santjago de Kompostela|Sint-Djake-el-Galice|Sint-Djåke-el-Galice
+Lugo			43.010	-7.556	+
+Cáceres			39.476	-6.372	+	Caceres i Spania|Cacris|Caçris|Cáceres i Spania|Kaserehs|Kaseres|Kaseresa|Kaseresas|Katheres|Norba Caesarina
+Las Rozas de Madrid			40.493	-3.874		Las Rozas|Las-Rosas-de-Madrid|Rozae Matritenses|Rozas de Madrid
+San Fernando			36.476	-6.198	+	San Fernanando|San Fernando i Spania
+Roquetas de Mar			36.764	-2.615		Roketas de Mar|Roketas-de-Mar|Roquetas
+Guadalajara			40.629	-3.162	+	Gvadalaharo|Gvadalakhara
+Lorca			37.671	-1.702		Llorca|Lorka|Lorko
+Talavera de la Reina			39.963	-4.831		Aebura|Caesarobriga|Ebora|Ebura|Elbora|Talavera de la Rejna|Talavera del Tajo|Talavera-de-la-Rejna
+El Puerto de Santa María			36.594	-6.233	+	Ehl'-Puehrto-de-Santa-Marija|El Puerto|El'-Puerto-de-Santa-Marija|Portus Sanctae Mariae|Pto. de Sta. Maria|Pto. de Sta. María|Puerto|Puerto de Santa Maria|Puerto de Santa Marija|Puerto de Santa María
+Cornellà de Llobregat			41.350	2.083
+Toledo			39.858	-4.023	+	Taleda|Toledas|Tolede|Toledo i Spania|Toledu|Toletum|Toleu|Tolède
+Melilla			35.294	-2.938		Ciudad Autonoma de Melilla|Ciudad Autónoma de Melilla|Ciudad de Melilla|Korisnik:Slaven Kosanovic/Melila|Lungsod ng Melilla|M'lila|Melil'ja|Melila|Melilo|Melilya|Meliya|Millela|Rusaddir|Rusadir|Russadir
+El Ejido			36.776	-2.815	+	Barriada El Ejido|Ehl'-Ehkhido|Ejido|Ekhido|El Edzido|El'-Ekhido
+Chiclana de la Frontera			36.420	-6.144		Chiclana|Chiklana-de-la-Frontera
+Ceuta			35.889	-5.320	+	Seuta
+Pontevedra			42.431	-8.644	+	Pontevedro
+Torrevieja			37.979	-0.682		Malnovturo|Toreviekha|Toreviexa|Torevijekha|Torrev'ekha|Torrevekha|Torrevella|Torrevella de la Mata
+Pozuelo de Alarcón			40.433	-3.813		Posuehlo-de-Alarkon|Posuelo-de-Alarkon|Pozolum|Pozuelo|Pozuelo de Alarkon
+Sant Boi de Llobregat			41.344	2.037
+Coslada			40.424	-3.561		Coslata|Koslada|Koslado
+Getxo			43.357	-3.011
+Mijas			36.596	-4.637		Mikhas
+Sant Cugat del Vallès			41.471	2.086		Sant Cugat
+Avilés			43.555	-5.925		Avilesas|Avileso
+Palencia			42.010	-4.524	+	Liste del villagies locata in Palencia|Palencio|Palensija|Palentzia|Pallantia
+Arona			28.100	-16.681	+	Aron|Arona pa Tenerife|Arona på Tenerife
+Torrent			39.437	-0.465		Torrente
+Manresa			41.728	1.824		Manreza
+San Sebastián de los Reyes			40.556	-3.627		S.S. de los Reyes|SS de los Reyes|San Sebastian de los Rejesas|San Sebastijan de los Rejes|San-Sebast'jan-de-los-Rees|San-Sebastian-de-los-Rejes|Sanctus Sebastianus Regum|Sanse
+Valdemoro			40.191	-3.679		Vallis Mauri
+Ciudad Real			38.986	-3.929		Cidade Real|Ciuda Real|Ciudá Real|S'judad-Real'|S'judad-Rehal'|Sjudad Real|Villa-Real
+Vélez-Málaga			36.781	-4.103		Beleth-Malaga|Veles Malaga|Veles-Malaga
+Gandia			38.967	-0.183		Gandie|Gandija
+Rubí			41.492	2.033
+Santa Lucía			27.912	-15.541	+	Santa Lucia de Tirajana|Santa Lucía de Tirajana
+Fuengirola			36.540	-4.625		Fuehnkhirola|Fuenkhirola
+Benidorm			38.538	-0.131		Benidormo
+Alcalá de Guadaira			37.338	-5.840		Al'kala-de-Gvadaira
+Ponferrada			42.547	-6.596		Pomeriada|Ponferada|Ponferado
+Rivas-Vaciamadrid			40.326	-3.511		Vaciamadrid|Vasiamadrid
+Majadahonda			40.474	-3.872		Makhadaonda|Maxadahonda
+Sanlúcar de Barrameda			36.778	-6.351		San Lucar de Barrameda|Sanlucar|Sanlukar de Barameda|Sanlukar-de-Barrameda|Sanlúcar|Sunlucar de Barrameda
+Campiña			38.219	-2.981	+	Caserio Campina|Caserío Campiña
+Estepona			36.428	-5.146		Ehstepona
+Ferrol			43.485	-8.233		El Ferrol
+Castelldefels			41.278	1.970
+Viladecans			41.314	2.014		Biladakans|Viladekans
+Sagunto			39.683	-0.267	+	Morvedre|Sagonte|Sagunt|Saguntum
+Vilanova i la Geltrú			41.224	1.725		Vilanova
+Torremolinos			36.620	-4.500		Toremolinos|Toremolinos-Malaga|Toremolinos-Málaga|Torremolinos-Malaga|Torremolinos-Málaga
+La Línea de la Concepción			36.168	-5.348	+	La Linea|La Línea|La-Linea-de-la-Konseps'jon|La-Linea-de-la-Konseps'on|La-Linea-deh-la-Kanseps'jon|Linea de Konsepsion
+Molina de Segura			38.055	-1.208	+	Molina
+Paterna			39.503	-0.441
+El Prat de Llobregat			41.328	2.095		Al-Prat-da-Ljubragat|Ehl' Prat|Ehl'-Prat-de-L'obregat|Prat de LJobregat|Prat de Llobregat|Prat del Llobregat
+Collado-Villalba			40.635	-4.005		Kol'jado-Vil'jal'ba
+Grao de Murviedro			39.642	-0.239
+Irun			43.339	-1.789		Irun-Uranzu|Irún-Uranzu
+Zamora			41.506	-5.745	+	Samora|Zamoro
+Alcoy			38.705	-0.474	+	Al'ka|Al'koj|Alco|Alcodium|Alcoi|Alkoj|Alkojus
+Arrecife			28.963	-13.548		Aresife
+Granollers			41.608	2.288
+Motril			36.751	-3.518
+Santutxu			43.253	-2.916		Santuchu
+Mérida			38.918	-6.343	+	Emerita Augusta|Merido
+Benalmádena			36.596	-4.573
+Cerdanyola del Vallès			41.491	2.141		Cerdanyola
+Ávila			40.657	-4.700	+	Abela|Abila|Abula|Aebura|Albicella|Avela|Avila de los Caballeros|Avila de los Leales|Avila de los Santos|Avila del Rey|Avilo|Obila|Ávila de los Caballeros|Ávila de los Leales|Ávila de los Santos|Ávila del Rey
+Linares			38.095	-3.636	+
+San Vicent del Raspeig			38.396	-0.525		San Vicente|San Vicente del Raspeig|Sant Vicent del Raspeig|Sanvi
+Torrelavega			43.349	-4.048		Torelavega
+Elda			38.478	-0.792		Ehl'da
+Cuenca			40.067	-2.133	+	Conca|Cuenca i Spania|Kouen'ka|Kuehnka|Kuenka|Kvenka|Kvenko
+Aranjuez			40.031	-3.602		Aranchuesas|Aranguesia|Arankhuehs|Arankhues|Arankhuez
+Huesca			42.136	-0.409		Gueesca|Güesca|Hueska|Osca|Oska|Oueska|Uehska|Uesca|Ueska|Òsca
+San Bartolomé de Tirajana			27.925	-15.573		San Bartolome Tirajana|San Bartolomé Tirajana
+Boadilla del Monte			40.405	-3.878		Boadil'ja-del'-Monte
+Utrera			37.185	-5.781
+Mollet del Vallès			41.540	2.213
+Puertollano			38.687	-4.107		Puehrtol'jano|Puertojano|Puertolano|Puertolyano
+Calvià			39.566	2.506		Kal'vija|Kalvia|Kalvija
+Segovia			40.948	-4.118	+	Segovie|Segovija|Segovio|Segowia|Senkovia|Ségovie
+Arganda			40.301	-3.437		Arganda del Rey
+Vila-real			39.938	-0.101	+	Vil'jarreal'
+Ibiza			38.909	1.433
+Santurtzi			43.328	-3.032
+Figueres			42.266	2.962
+Esplugues de Llobregat			41.377	2.088
+Mislata			39.475	-0.418
+Gavà			41.306	2.001
+Mairena del Aljarafe			37.345	-6.064
+Portugalete			43.321	-3.021
+Antequera			37.019	-4.561	+
+Alzira			39.150	-0.433
+Mieres			43.250	-5.767
+Llefià			41.438	2.220
+Colmenar Viejo			40.659	-3.768
+Pinto			40.241	-3.700	+
+Adeje			28.123	-16.726
+Sant Feliu de Llobregat			41.383	2.050		Sant Feliu
+Basauri			43.240	-2.886
+Manacor			39.570	3.210
+Lucena			37.409	-4.485	+
+Tres Cantos			40.601	-3.708
+La Orotava			28.391	-16.523
+Denia			38.841	0.106
+Alcantarilla			37.969	-1.217
+Puerto Real			36.528	-6.190	+
+Plasencia			40.031	-6.088
+Blanes			41.674	2.790
+Granadilla de Abona			28.119	-16.576	+	Granadilla
+Sama			43.296	-5.684
+Écija			37.542	-5.083
+Vic			41.930	2.255
+San Fernando de Henares			40.424	-3.533
+Miranda de Ebro			42.687	-2.947	+	Miranda
+Soria			41.764	-2.469
+Igualada			41.581	1.617
+Errenteria			43.312	-1.902
+Rincón de la Victoria			36.717	-4.276
+Burjassot			39.510	-0.413
+Vilafranca del Penedès			41.346	1.697
+Ripollet			41.497	2.157
+Ontinyent			38.822	-0.606
+Narón			43.502	-8.191
+Vilagarcía de Arousa			42.596	-8.764		Vilagarcia|Vilagarcía
+Lloret de Mar			41.700	2.846
+Andújar			38.039	-4.051
+Don Benito			38.956	-5.862
+Ronda			36.742	-5.167
+Los Palacios y Villafranca			37.162	-5.924
+Marratxí			39.621	2.725
+Sant Adrià de Besòs			41.431	2.219		Sant Adria|Sant Adrià
+Los Realejos			28.385	-16.583
+Arucas			28.120	-15.523
+Teruel			40.346	-1.106	+
+Tomelloso			39.158	-3.022
+Llucmajor			39.491	2.891
+Maspalomas			27.761	-15.586
+Realejo Alto			28.376	-16.586
+La Rinconada			37.486	-5.981	+
+El Vendrell			41.217	1.533
+Puerto del Rosario			28.500	-13.863
+Torre-Pacheco			37.743	-0.954
+Oleiros			43.333	-8.317	+
+Villena			38.637	-0.866
+Mazarrón			37.599	-1.315
+Tortosa			40.812	0.522	+
+Alhaurín de la Torre			36.664	-4.561
+Yecla			38.614	-1.115
+San Pedro Alcántara			36.488	-4.991	+	San Pedro
+Cieza			38.240	-1.420
+Tudela			42.062	-1.605	+
+Azuqueca de Henares			40.566	-3.268		Azuqueca
+Úbeda			38.013	-3.370
+Burriana			39.889	-0.085
+Águilas			37.406	-1.583
+Villajoyosa			38.508	-0.233
+Olot			42.181	2.490
+Almendralejo			38.683	-6.407
+Montcada i Reixac			41.483	2.183		Montcada
+Aranda de Duero			41.670	-3.689	+	Aranda
+Cambrils			41.070	1.059
+Puerto de la Cruz			28.417	-16.551
+Sant Joan Despí			41.367	2.057
+Castro-Urdiales			43.383	-3.220	+
+Galapagar			40.578	-4.004
+Santa Pola			38.192	-0.566
+Aldaia			39.466	-0.460
+San Javier			37.806	-0.837	+
+Arroyomolinos			40.270	-3.919
+Santa Eulària des Riu			38.985	1.534
+Carballo			43.213	-8.691
+Arcos de la Frontera			36.751	-5.811	+	Arcos
+Leioa			43.327	-2.989
+Valdepeñas			38.762	-3.385
+Barberà del Vallès			41.516	2.125
+Hellín			38.511	-1.701
+San Andrés del Rabanedo			42.612	-5.617
+Alcázar de San Juan			39.390	-3.208		Alcazar|Alcázar
+Coria del Río			37.288	-6.054
+Salt			41.975	2.793
+Manises			39.491	-0.463
+Camargo			43.407	-3.885	+
+Puente-Genil			37.389	-4.767
+Culleredo			43.288	-8.389
+Xirivella			39.466	-0.426
+Atamaría			37.600	-0.807
+Puerto del Carmen			28.923	-13.666
+Arteixo			43.305	-8.507
+Xàtiva			38.990	-0.519
+Alaquàs			39.456	-0.461
+Ingenio			27.919	-15.434	+
+Inca			39.721	2.911
+San Roque			36.210	-5.385	+
+Galdakao			43.231	-2.843
+Totana			37.769	-1.502
+Redondela			42.283	-8.610
+Ciutadella			40.001	3.841
+Maó			39.889	4.266	+
+Crevillente			38.250	-0.810
+Agüimes			27.905	-15.446
+Sueca			39.203	-0.311
+Rota			36.624	-6.360
+Camas			37.402	-6.033	+
+Carmona			37.471	-5.646	+
+Oliva			38.920	-0.119	+
+Sant Pere de Ribes			41.260	1.774
+Vinaròs			40.470	0.476
+Durango			43.171	-2.634	+
+Javea			38.783	0.167
+Sant Vicenç dels Horts			41.393	2.007
+El Campello			38.429	-0.398
+Martorell			41.474	1.931	+
+Morón de la Frontera			37.121	-5.454	+	Moron|Morón
+Almuñécar			36.732	-3.692
+Sitges			41.235	1.812
+Villaviciosa de Odón			40.358	-3.904
+Ribeira			42.738	-8.441	+
+Sestao			43.310	-3.007
+Eibar			43.185	-2.472
+Premià de Mar			41.492	2.365
+Algemesí			39.190	-0.436
+Novelda			38.385	-0.768
+Santa Uxía de Ribeira			42.554	-8.991
+Catarroja			39.400	-0.400
+Salou			41.077	1.142
+Pineda de Mar			41.628	2.689		Pineda
+Benicarló			40.416	0.427
+Villarrobledo			39.270	-2.601
+Níjar			36.967	-2.206
+Lebrija			36.921	-6.075	+
+Caravaca			38.106	-1.863
+Sant Andreu de la Barca			41.447	1.972
+Marín			42.391	-8.701	+
+Lepe			37.255	-7.204
+La Oliva			28.611	-13.929
+Almassora			39.947	-0.063
+Villanueva de la Serena			38.977	-5.797
+Almonte			37.265	-6.517	+
+Cangas do Morrazo			42.264	-8.785		Cangas
+Jumilla			38.479	-1.325
+Quart de Poblet			39.481	-0.439
+Valls			41.286	1.250
+Santa Perpètua de Mogoda			41.533	2.183
+Onda			39.965	-0.260	+
+Calahorra			42.305	-1.965
+Martos			37.721	-3.973
+Almansa			38.869	-1.097
+Adra			36.748	-3.021	+
+Candelaria			28.355	-16.373	+
+Calafell			41.200	1.568
+Erandio			43.304	-2.974
+Alboraya			39.500	-0.350
+Gáldar			28.147	-15.650
+Cullera			39.167	-0.250
+Ibi			38.625	-0.572	+
+Molins de Rei			41.417	2.017		Molins
+Castellar del Vallès			41.617	2.083
+Icod de los Vinos			28.372	-16.712		Icod
+Altea			38.599	-0.052
+San Pedro del Pinatar			37.836	-0.791
+Tacoronte			28.477	-16.410
+Paiporta			39.428	-0.418
+Los Barrios			36.185	-5.492
+El Palmar			37.939	-1.161	+
+Baza			37.491	-2.773
+El Masnou			41.480	2.319
+Calp			38.645	0.044
+Alhaurín el Grande			36.643	-4.687
+Olesa de Montserrat			41.544	1.894		Olesa
+Cambre			43.294	-8.347
+Ponteareas			42.175	-8.504
+Montilla			37.586	-4.638	+
+Llíria			39.629	-0.598
+Vícar			36.832	-2.643
+Alcalá la Real			37.461	-3.923
+Tomares			37.373	-6.046
+Zarautz			43.284	-2.170
+Priego de Córdoba			37.438	-4.195		Priego
+Barbate			36.192	-5.922
+Mutxamel			38.416	-0.445
+Mejorada del Campo			40.393	-3.482
+Conil de la Frontera			36.277	-6.088		Conil
+Palafrugell			41.917	3.163
+Ciempozuelos			40.159	-3.621
+Arrasate			43.064	-2.490		Mondragón
+Carrizal			27.912	-15.406	+
+Ribarroja del Turia			39.546	-0.571		Ribarroja
+Torre del Mar			36.742	-4.093
+Sant Feliu de Guíxols			41.783	3.033
+Sant Joan d'Alacant			38.401	-0.436
+Moncada			39.546	-0.396
+Coín			36.659	-4.756
+Esparreguera			41.538	1.870
+Sant Antoni de Portmany			38.981	1.304
+Nerja			36.753	-3.874
+Torrelodones			40.577	-3.927
+Laguna de Duero			41.582	-4.723
+Carcaixent			39.122	-0.448
+Mogán			27.884	-15.725
+Navalcarnero			40.289	-4.012
+Loja			37.169	-4.151	+
+Medina del Campo			41.312	-4.914
+Pilar de la Horadada			37.866	-0.793
+Armilla			37.144	-3.625
+Cabra			37.472	-4.442	+
+Isla Cristina			37.200	-7.317
+Cártama			36.711	-4.633
+Illescas			40.122	-3.847	+
+Amposta			40.710	0.579
+Palma del Río			37.700	-5.281
+Las Torres de Cotillas			38.028	-1.242
+l'Alfàs del Pi			38.581	-0.103
+La Felguera			43.307	-5.691
+Baena			37.617	-4.322
+Ayamonte			37.213	-7.408
+Vila-seca			41.111	1.148	+
+Alfafar			39.417	-0.383
+Pájara			28.350	-14.108
+Maracena			37.208	-3.635
+San Juan de Aznalfarache			37.358	-6.037
+Vilassar de Mar			41.505	2.392
+Bétera			39.591	-0.462
+A Estrada			42.689	-8.488
+Manlleu			42.002	2.285
+Almoradí			38.109	-0.792
+Guía de Isora			28.212	-16.779	+	Guia|Guía
+Mairena del Alcor			37.373	-5.750
+Rojales			38.088	-0.725
+La Pobla de Vallbona			39.597	-0.555
+Requena			39.488	-1.100	+
+Hernani			43.266	-1.976	+
+Algete			40.597	-3.497
+Aspe			38.345	-0.767
+Los Llanos de Aridane			28.659	-17.918	+	Los Llanos
+Lalín			42.661	-8.113
+Barañáin			42.806	-1.677
+Calatayud			41.354	-1.643
+Natahoyo			43.540	-5.682
+Alhama de Murcia			37.851	-1.425		Alhama
+Tías			28.961	-13.645
+Alcúdia			39.853	3.121
+Picassent			39.364	-0.459
+Marchena			37.329	-5.417
+Banyoles			42.117	2.767
+Moguer			37.276	-6.839
+El Arahal			37.263	-5.545
+Monforte de Lemos			42.522	-7.514	+	Monforte
+San Isidro			28.076	-16.558	+
+Teguise			29.060	-13.564
+Chipiona			36.737	-6.437
+Lora del Río			37.659	-5.528
+Roses			42.262	3.177
+El Viso del Alcor			37.391	-5.720
+Manzanares			38.999	-3.370	+
+Benavente			42.002	-5.678	+
+El Goloso			40.553	-3.700
+Puçol			39.617	-0.300
+Moaña			42.278	-8.739	+
+Zubia			37.119	-3.584
+Silla			39.363	-0.412
+Burlata			42.826	-1.617
+Boiro			42.647	-8.885
+Bailén			38.096	-3.778
+Calella			41.614	2.654
+Guadix			37.299	-3.139
+Bormujos			37.374	-6.072
+Daimiel			39.070	-3.615
+San Bartolomé			29.001	-13.613	+
+Malgrat de Mar			41.647	2.741
+Sant Quirze del Vallès			41.533	2.083
+Laudio			43.143	-2.962		Llodio
+Santa Brígida			28.032	-15.504	+
+Felanitx			39.470	3.148
+San Martín de la Vega			40.207	-3.571
+Archena			38.116	-1.300
+Tavernes de la Valldigna			39.072	-0.266
+Tarifa			36.014	-5.607
+El Astillero			43.401	-3.821
+Humanes de Madrid			40.250	-3.831
+Benicàssim			40.050	0.067
+L'Eliana			39.567	-0.533
+Tolosa			43.135	-2.078	+
+Nigrán			42.142	-8.807
+Son Rapinya			39.589	2.619
+Aljaraque			37.270	-7.023
+Callosa de Segura			38.125	-0.878
+Cartaya			37.281	-7.151
+Palamós			41.848	3.129
+San Lorenzo de El Escorial			40.591	-4.147	+	San Lorenzo
+la Nucia			38.614	-0.127
+Osuna			37.238	-5.103
+Amorebieta			43.217	-2.733
+Oria			43.255	-2.019	+
+Teo			42.795	-8.548
+Lasarte			43.268	-2.022
+Arroyo de la Miel			36.599	-4.535
+La Unión			37.619	-0.878	+
+Utebo			41.708	-0.999
+Pozoblanco			38.379	-4.848
+Güimar			28.311	-16.413
+Huercal-Overa			37.389	-1.943
+Parets del Vallès			41.575	2.233
+Porriño			42.162	-8.620
+Ejea de los Caballeros			42.126	-1.137		Ejea
+La Pineda			41.077	1.179
+Tui			42.047	-8.644
+Pollença			39.877	3.016
+Navalmoral de la Mata			39.892	-5.541		Navalmoral
+Sanxenxo			42.400	-8.807
+Berga			42.104	1.846	+
+Playa del Ingles			27.757	-15.579
+Castilleja de la Cuesta			37.386	-6.053		Castilleja
+Albolote			37.231	-3.655
+Monzón			41.911	0.194
+Poio			42.448	-8.686
+Villaquilambre			42.647	-5.558
+Ubrique			36.678	-5.446
+Mula			38.041	-1.490
+Bermeo			43.421	-2.722
+Barbastro			42.036	0.127
+Torrox			36.758	-3.952
+Caldes de Montbui			41.633	2.167
+Sant Celoni			41.689	2.490
+Balaguer			41.791	0.811
+Villanueva de la Cañada			40.447	-4.004
+Cardedeu			41.640	2.357
+Tàrrega			41.647	1.140
+Hondarribia			43.369	-1.796
+Zafra			38.425	-6.417
+Alcañiz			41.050	-0.133
+Las Cabezas de San Juan			36.984	-5.939
+Las Gabias			37.135	-3.670
+Guardamar del Segura			38.090	-0.656		Guardamar
+La Algaba			37.463	-6.011
+Yaiza			28.957	-13.765
+Baeza			37.994	-3.471
+Ermua			43.187	-2.503
+Gernika-Lumo			43.317	-2.683		Gernika
+Viveiro			43.662	-7.593
+Montijo			38.908	-6.618	+
+Seseña			40.105	-3.698
+Mungia			43.355	-2.845
+San Miguel De Abona			28.098	-16.617
+La Roda			39.207	-2.157
+El Grao			39.974	0.013
+Canovelles			41.617	2.283
+Pasaia			43.325	-1.927
+Corvera de Asturias			43.536	-5.889		Corvera
+Barrio de Peral			37.625	-0.988
+El Escorial			40.583	-4.128
+Sant Just Desvern			41.384	2.068
+Los Alcázares			37.744	-0.850
+Santa Cruz de la Palma			28.684	-17.764
+Tarancón			40.009	-3.007
+Carlet			39.227	-0.521
+La Solana			38.944	-3.238	+
+Sant Carles de la Ràpita			40.617	0.600
+Montornès del Vallès			41.542	2.267
+Albal			39.400	-0.417
+Santafé			37.189	-3.719
+Atarfe			37.225	-3.687
+Piera			41.522	1.751
+Tordera			41.699	2.719
+Santomera			38.061	-1.049
+Miguelturra			38.964	-3.890
+Benetússer			39.423	-0.397
+Arenys de Mar			41.582	2.549
+La Carolina			38.276	-3.615
+Torredembarra			41.145	1.399
+Massamagrell			39.567	-0.333
+Sant Agustí			39.551	2.597
+Villanueva del Pardillo			40.490	-3.964
+Berja			36.847	-2.950
+Cehegín			38.092	-1.798
+Béjar			40.386	-5.763
+Campo de Criptana			39.405	-3.125
+la Garriga			41.683	2.283
+Puerto Lumbreras			37.563	-1.810
+Huércal de Almería			36.885	-2.438
+Vecindario			27.846	-15.445
+Guadarrama			40.673	-4.089
+Azpeitia			43.182	-2.267
+Sarriguren			42.813	-1.598
+Punta Umbría			37.182	-6.966
+Bergara			43.115	-2.417
+Andoain			43.217	-2.025
+Mos			43.161	-7.543
+Santa Marta de Tormes			40.951	-5.627
+Torre del Campo			37.771	-3.897
+Teulada			38.729	0.104	+
+Cangas del Narcea			43.183	-6.550		Cangas
+Sada			43.356	-8.258	+
+Arnedo			42.228	-2.101
+Villaviciosa			43.481	-5.436
+Paracuellos de Jarama			40.504	-3.528
+Mollerussa			41.633	0.900
+Fraga			41.523	0.349
+Estella-Lizarra			42.672	-2.032	+	Estella
+Vilalba			43.298	-7.681
+Las Matas			40.558	-3.892
+Torredonjimeno			37.767	-3.958
+Torelló			42.046	2.267
+Chiva			39.467	-0.717
+Fene			43.450	-8.150
+Lliçà d'Amunt			41.617	2.233
+Canet de Mar			41.591	2.581
+Bollullos par del Condado			37.341	-6.540		Bollullos
+Ciudad Rodrigo			40.600	-6.533
+Vallirana			41.387	1.932
+Sóller			39.766	2.715
+Guia			28.140	-15.633	+
+Santa Úrsula			28.426	-16.489	+
+Lugones			43.403	-5.812
+Vera			37.243	-1.859	+
+Llanera			43.440	-5.851	+
+Canals			38.963	-0.584	+
+O Carballiño			42.432	-8.079
+Aguadulce			36.814	-2.572	+
+Corbera de Llobregat			41.417	1.920		Corbera
+Gondomar			42.112	-8.750	+
+La Llagosta			41.514	2.193
+Verín			41.941	-7.438
+Manilva			36.376	-5.250
+Cubelles			41.208	1.673
+Cambados			42.512	-8.813
+Betanzos			43.280	-8.215	+
+Llanes			43.420	-4.755
+Tuineje			28.324	-14.047
+Corralejo			28.731	-13.867
+Beasain			43.050	-2.201
+Valdés			36.758	-4.242
+Tamaraceite			28.099	-15.472
+Pinos Puente			37.251	-3.750
+Aguilar			37.515	-4.657	+
+Sarria			42.781	-7.414
+Nules			39.854	-0.156
+Gines			37.386	-6.077
+O Barco de Valdeorras			42.416	-6.990		O Barco
+Jaca			42.569	-0.550
+San Antonio Abad			37.618	-0.997
+Pilas			37.303	-6.301
+Villafranca de los Barros			38.561	-6.338
+Zizur Mayor			42.788	-1.691		Zizur
+Tomiño			41.988	-8.755
+San Agustín del Guadalix			40.679	-3.616	+	San Agustin|San Agustín
+Godella			39.533	-0.417
+Alginet			39.267	-0.467
+Benissa			38.715	0.048
+La Carlota			37.674	-4.931	+
+Socuéllamos			39.286	-2.792
+Ogíjares			37.119	-3.608
+Torrijos			39.982	-4.283	+
+Abarán			38.206	-1.399
+Cuevas del Almanzora			37.297	-1.882
+Vejer de la Frontera			36.252	-5.967
+Alora			36.824	-4.706
+Mont-roig del Camp			41.087	0.959
+Coria			39.984	-6.536
+Alpedrete			40.659	-4.025
+Valverde del Camino			37.575	-6.754
+sa Pobla			39.769	3.024
+Sanlúcar la Mayor			37.388	-6.203
+Salobreña			36.743	-3.587
+Quintanar de la Orden			39.594	-3.042
+Santanyí			39.355	3.129
+Vilanova del Camí			41.572	1.638
+Espartinas			37.382	-6.126
+Estepa			37.293	-4.879
+Ordes			43.077	-8.409
+Pola de Siero			43.392	-5.663
+Puente Tocinos			37.993	-1.102
+Villamartín			36.860	-5.645
+Bullas			38.047	-1.672
+Bolaños de Calatrava			38.907	-3.663		Bolanos|Bolaños
+Brenes			37.549	-5.871
+Teror			28.061	-15.549
+Arrigorriaga			43.210	-2.886
+Utiel			39.567	-1.200
+Meco			40.553	-3.329
+Sopela			43.379	-2.983
+Bueu			42.325	-8.785
+Cunit			41.198	1.636
+Haro			42.576	-2.848	+
+Gibraleón			37.376	-6.969
+Sant Sadurní d'Anoia			41.426	1.785		Sant Sadurni|Sant Sadurní
+Son Servera			39.621	3.360
+Benifaió			39.284	-0.426
+Monóvar			38.438	-0.841
+Jódar			37.841	-3.353
+Castelló d'Empúries			42.257	3.074
+Baiona			42.117	-8.850
+Astorga			42.459	-6.056	+
+Santiago del Teide			28.294	-16.816	+	Santiago
+La Seu d'Urgell			42.359	1.461
+Churriana de la Vega			37.145	-3.646		Churriana
+Castellbisbal			41.475	1.982
+Olivenza			38.683	-7.100
+Antigua			28.423	-14.014
+L'Alcúdia			39.197	-0.505
+Capdepera			39.702	3.435
+Peñarroya-Pueblonuevo			38.300	-5.267
+La Puebla del Río			37.268	-6.063
+Abrera			41.517	1.901
+Rianxo			42.650	-8.818
+Deltebre			40.719	0.708
+Albatera			38.179	-0.871
+Santa Coloma de Farners			41.867	2.667
+Arroyo de la Encomienda			41.610	-4.797
+Andratx			39.576	2.420
+Medina Sidonia			36.457	-5.927
+Argentona			41.553	2.401
+Ciudad Quesada			38.065	-0.717
+Torroella de Montgrí			42.043	3.127		Torroella
+Moralzarzal			40.678	-3.971
+Santoña			43.444	-3.458
+Velilla de San Antonio			40.365	-3.485
+Santa Margalida			39.701	3.102
+Los Corrales de Buelna			43.264	-4.073		Los Corrales
+Cocentaina			38.740	-0.440
+As Pontes de García Rodríguez			43.453	-7.852
+Madridejos			39.468	-3.532	+
+Tafalla			42.527	-1.674
+Huétor Vega			37.145	-3.570
+Laracha			43.254	-8.585
+Villacarrillo			38.116	-3.085
+Santa Cruz de Bezana			43.444	-3.903
+Azkoitia			43.177	-2.311
+Sonseca			39.677	-3.974
+Beniaján			37.974	-1.071
+Elgoibar			43.216	-2.413
+Tarazona			41.905	-1.727
+Villarrubia de los Ojos			39.221	-3.608
+Albox			37.389	-2.149
+Alberic			39.117	-0.517
+Laredo			43.410	-3.416	+
+Tineo			43.338	-6.415
+Alcaudete			37.591	-4.082
+Pallejà			41.424	1.995
+Pego			38.843	-0.117	+
+Palos de la Frontera			37.235	-6.895	+	Palos
+Guillena			37.543	-6.056
+Pola de Lena			43.161	-5.829
+La Bañeza			42.300	-5.898
+Ripoll			42.201	2.190
+Picanya			39.433	-0.433
+Valdemorillo			40.501	-4.067
+La Puebla de Cazalla			37.222	-5.312
+Benaguasil			39.600	-0.583
+Puerto Rico			27.789	-15.710	+
+Mancha Real			37.786	-3.612
+Fuensalida			40.053	-4.207
+Beniel			38.046	-1.002
+Consuegra			39.462	-3.608	+
+Peligros			37.232	-3.629
+Oñati			43.033	-2.410
+Sant Andreu de Llavaneres			41.567	2.483
+Alcalá del Río			37.518	-5.982	+	Alcala|Alcalá
+Fuente Palmera			37.705	-5.100
+Sant Joan de Vilatorrada			41.745	1.805
+La Palma del Condado			37.386	-6.552	+	La Palma
+Santa Ponsa			39.509	2.477
+Alovera			40.594	-3.245
+Vilanova de Arousa			42.564	-8.828
+O Grove			42.494	-8.865
+Tegueste			28.522	-16.341
+Villacañas			39.624	-3.338
+Calonge			41.859	3.079
+Cantillana			37.610	-5.825
+Rute			37.327	-4.368
+Mora			39.685	-3.774	+
+Santa Comba			43.033	-8.809
+Illora			37.288	-3.881
+l'Alcora			40.067	-0.200
+Premià de Dalt			41.500	2.350
+Luanco			43.615	-5.793
+l'Escala			42.126	3.133
+Meliana			39.533	-0.333
+la Bisbal d'Empordà			41.950	3.050		La Bisbal
+Sabiñánigo			42.519	-0.366
+Castell-Platja d'Aro			41.818	3.067
+Atarrabia			42.832	-1.607
+Miajadas			39.151	-5.908
+Caudete			38.707	-0.987
+Castalla			38.597	-0.672
+Reinosa			43.000	-4.138
+Amurrio			43.050	-3.000
+Montgat			41.469	2.280
+Jerez de los Caballeros			38.321	-6.773
+La Roca del Vallès			41.583	2.333
+s'Arenal			39.500	2.750
+Calasparra			38.230	-1.700
+Ceuti			38.079	-1.275
+Xinzo de Limia			42.063	-7.725		Xinzo
+Bembibre			42.618	-6.415
+Villanueva de Córdoba			38.323	-4.629
+Sax			38.537	-0.818
+Caldas de Reis			42.605	-8.642
+El Casar			38.531	-5.925
+La Manga del Mar Menor			37.641	-0.717		La Manga
+Nazaret			29.038	-13.564
+Playa Blanca			28.864	-13.828
+Muros			42.776	-9.060
+Mengíbar			37.970	-3.809
+Alcàsser			39.368	-0.444
+Grado			43.388	-6.074	+
+Zumarraga			43.089	-2.314	+
+La Gangosa Vistasol			36.806	-2.622		La Gangosa
+Campos			39.431	3.019
+Sangonera la Verde			37.929	-1.208
+Foz			43.569	-7.254
+Porto do Son			42.725	-9.005
+Cuéllar			41.402	-4.315
+Alfaro			42.180	-1.750	+
+Salvatierra de Miño			42.083	-8.500	+	Salvatierra
+Toro			41.524	-5.395	+
+Ondarroa			43.317	-2.417
+Buñol			39.417	-0.783	+
+Piedras Blancas			43.559	-5.976	+
+Pulpí			37.412	-1.745
+Fuente-Álamo de Murcia			37.724	-1.170		Fuente Alamo|Fuente Álamo
+A Pobra do Caramiñal			42.603	-8.938
+Montoro			38.024	-4.383	+
+Zierbena			43.350	-3.083
+Alcanar			40.543	0.481
+Fernán-Núñez			37.670	-4.726
+El Álamo			40.231	-3.994
+Ribadeo			43.537	-7.041
+Chantada			42.609	-7.771
+Trujillo		Extremadura	39.458	-5.882	PE
+Pola de Laviana			43.245	-5.563
+Huétor-Tájar			37.198	-4.047
+Tocina			37.609	-5.734
+La Victoria de Acentejo			28.432	-16.462
+Padrón			42.739	-8.661
+Tavernes Blanques			39.500	-0.367
+Silleda			42.696	-8.247
+Navia			43.535	-6.719
+San Sebastián de la Gomera			28.092	-17.113	+	San Sebastian
+Villablino			42.939	-6.319
+Binéfar			41.851	0.294
+Alella			41.494	2.295
+Puigcerdà			42.432	1.928
+Arenys de Munt			41.614	2.540
+Oropesa del Mar			40.091	0.141
+Sant Cristòfol de les Fonts			42.170	2.499
+Montmeló			41.550	2.242
+Sedaví			39.433	-0.383
+Olivares			37.418	-6.156
+Zumaia			43.295	-2.253
+Cervera			41.670	1.272
+Villanueva del Arzobispo			38.168	-3.007
+Soto del Real			40.753	-3.780
+Alaior			39.930	4.140
+El Molar			40.732	-3.580
+Valsequillo de Gran Canaria			27.986	-15.497		Valsequillo
+Almagro			38.889	-3.711
+Moratalla			38.189	-1.892
+Olvera			36.934	-5.267
+Archidona			37.097	-4.389	+
+Cassà de la Selva			41.888	2.875
+Zalla			43.233	-3.133
+Segorbe			39.850	-0.483
+Ortuella			43.311	-3.056
+Solsona			41.994	1.517	+
+Burela de Cabo			43.662	-7.367		Burela
+Tordesillas			41.502	-5.001
+Azuaga			38.267	-5.683
+Berriozar			42.831	-1.666
+Sauzal			28.467	-16.417
+Binissalem			39.687	2.844
+Los Santos de Maimona			38.450	-6.383	+	Los Santos
+Sant Vicenç de Castellet			41.667	1.867
+Castro del Río			37.691	-4.481
+Santiago de la Ribera			37.797	-0.805
+Cabezón de la Sal			43.308	-4.236
+Villalbilla			40.430	-3.299
+Caspe			41.234	-0.039
+Cazorla			37.915	-3.003
+Campillos			37.048	-4.863
+Empuriabrava			42.247	3.121
+Moraleja			40.067	-6.660
+Muro del Alcoy			38.781	-0.436		Muro
+Matadepera			41.599	2.026
+San Nicolás			27.989	-15.781	+
+Fortuna			38.181	-1.126	+
+Malagón			39.167	-3.854
+Guardo			42.790	-4.848
+Outes			42.851	-8.926
+Gelves			37.335	-6.026
+Andorra			40.977	-0.447	+
+Tobarra			38.592	-1.692
+Herencia			39.366	-3.357
+Puig			39.589	-0.303
+Bujalance			37.896	-4.381
+Pinoso			38.402	-1.042
+La Almunia de Doña Godina			41.477	-1.375		La Almunia
+La Mojonera			37.292	-2.437	+
+Brunete			40.405	-3.998
+Nájera			42.418	-2.729
+Pedro Muñoz			39.403	-2.947
+Bornos			36.817	-5.744
+El Cuervo			36.853	-6.038
+Santa Maria de Palautordera			41.694	2.446
+Bargas			39.941	-4.020
+Alguazas			38.054	-1.251
+Castellet			41.263	1.634
+Torres de la Alameda			40.403	-3.358
+La Matanza de Acentejo			28.452	-16.447
+Cobeña			40.567	-3.500
+La Puebla de Montalbán			39.863	-4.359
+Arévalo			41.063	-4.720
+Vega de San Mateo			28.009	-15.533
+Balmaseda			43.200	-3.200
+Coristanco			43.200	-8.750
+Santa Marta de Ortigueira			43.683	-7.850
+L'Olleria			38.917	-0.550
+Marmolejo			38.045	-4.170
+Sentmenat			41.609	2.135
+Costa Teguise			28.998	-13.499
+Monserrat			39.367	-0.600
+Cee			42.955	-9.188
+Corella			42.115	-1.786
+Santiponce			37.436	-6.041
+Hinojosa del Duque			38.501	-5.147
+El Paso		Canary Islands	28.650	-17.883	US
+Quintanar del Rey			39.333	-1.933
+El Plan			37.650	-1.017	+
+Moya			28.111	-15.583	+
+Almodóvar del Río			37.811	-5.020
+Griñón			40.212	-3.855
+Onil			38.626	-0.673
+Collado Mediano			40.693	-4.023
+Almussafes			39.283	-0.417
+Cedeira			43.660	-8.057
+Peníscola			40.357	0.407
+Es Castell			39.878	4.290
+Centelles			41.797	2.219
+Altsasu			42.900	-2.165
+Villa del Río			37.981	-4.290
+L'Entregu			43.288	-5.638		El Entrego
+Guissona			41.783	1.300
+La Rambla			37.608	-4.740
+Huéscar			37.811	-2.541
+Posadas			37.802	-5.107	+
+Porto Cristo			39.540	3.333
+Aracena			37.894	-6.561
+Cabrils			41.528	2.370
+Pizarra			36.765	-4.708
+Talayuela			39.987	-5.610
+Fuentes de Andalucía			37.464	-5.346
+Valencina de la Concepción			37.416	-6.074		Valencina
+Tauste			41.918	-1.253
+L'Ametlla del Vallès			41.667	2.267		L'Ametlla
+Villarejo de Salvanés			40.167	-3.273
+Aguilar de Campoo			42.795	-4.259
+Padul			37.025	-3.627
+Can Picafort			39.766	3.155
+Cheste			39.483	-0.683
+Lekeitio			43.364	-2.505
+Villa del Prado			40.279	-4.305
+Daganzo de Arriba			40.543	-3.455
+Reocín			43.339	-4.094
+Trigueros			37.386	-6.827
+Carboneras			36.997	-1.897	+
+Cabanillas del Campo			40.634	-3.229
+Candás			43.589	-5.767
+Lomo de Arico			28.167	-16.483
+Colindres			43.397	-3.454
+Argés			39.806	-4.057
+Bigues i Riells			41.683	2.233		Bigues
+Colmenarejo			40.561	-4.017
+Cervelló			41.396	1.959
+Masquefa			41.504	1.811
+Dolores			38.140	-0.771	+
+Los Barreros			37.628	-0.998
+Nuevo Baztán			40.367	-3.241
+Sallent			41.826	1.895
+Firgas			28.107	-15.563
+Villanueva de Castellón			39.077	-0.512
+Hoyo de Manzanares			40.623	-3.907
+Breña Alta			28.650	-17.783
+Santa Coloma de Cervelló			41.367	2.014	+	Santa Coloma
+Paradas			37.290	-5.497
+La Pobla de Farnals			39.566	-0.284
+Tiana			41.482	2.267
+Elorrio			43.129	-2.541
+Palmanova			39.525	2.539	+
+Playa de San Juan			28.182	-16.817
+Zarandona			38.010	-1.111
+Guareña			38.860	-6.100
+Iznalloz			37.393	-3.528
+Puerto Serrano			36.922	-5.543
+Miraflores de la Sierra			40.816	-3.762
+Las Pedroñeras			39.450	-2.674
+Suances			43.433	-4.043
+Colmenar de Oreja			40.107	-3.385
+San Martín de Valdeiglesias			40.362	-4.398
+Tona			41.848	2.228
+Porcuna			37.871	-4.185
+Garrucha			37.181	-1.823
+Dúrcal			36.988	-3.566
+Ocaña			39.958	-3.498	+
+Argamasilla de Alba			39.129	-3.092
+Almodóvar del Campo			38.709	-4.179	+	Almodovar
+Sant Lluís			39.849	4.258
+Briviesca			42.550	-3.323
+Negreira			42.904	-8.743
+Xixona			38.541	-0.503
+Montellano			36.995	-5.571
+Valdoviño			43.600	-8.133
+San Juan del Puerto			37.317	-6.841	+	San Juan
+Malpica			43.323	-8.811
+Guadalix de la Sierra			40.785	-3.693
+Cubas			40.189	-3.835
+Trebujena			36.871	-6.176
+Torreperogil			38.035	-3.290
+San Clemente			39.404	-2.428	+
+Constantina			37.867	-5.617	+
+Benalup-Casas Viejas			36.344	-5.813
+Fuente del Maestre			38.527	-6.448
+Cercedilla			40.741	-4.056
+Vilamarxant			39.569	-0.625
+Llagostera			41.827	2.894
+Campo Real			40.333	-3.383	+
+Santa María de Cayón			43.308	-3.837
+Cintruénigo			42.079	-1.805
+Villaverde del Río			37.589	-5.874
+Güeñes			43.213	-3.095
+Jimena de la Frontera			36.435	-5.454		Jimena
+Jaraíz de la Vera			40.060	-5.754		Jaraiz
+Arroyo de la Luz			39.485	-6.584
+Montblanc			41.376	1.162	+
+Montefrío			37.323	-4.009
+Velez Rubio			37.648	-2.077
+Cangas de Onís			43.351	-5.129
+Alcalà de Xivert			40.300	0.233	+	Alcala
+Muro			39.737	3.056
+Arzúa			42.933	-8.150
+Iscar			41.361	-4.533
+Pedreguer			38.793	0.034
+Arenas de San Pedro			40.210	-5.087
+Tarazona de la Mancha			39.250	-1.917		Tarazona
+Abanilla			38.205	-1.042
+Redován			38.116	-0.910
+Membrilla			38.972	-3.343
+Bergondo			43.317	-8.233
+Sevilla La Nueva			40.348	-4.027
+Camariñas			43.131	-9.182
+Esparragal			38.033	-1.083
+Cox			38.142	-0.887
+Pedrezuela			40.743	-3.600
+Cala Rajada			39.712	3.463
+Oroso			42.983	-8.433
+Salas			43.412	-6.260
+Aretxabaleta			43.034	-2.505
+Tudela de Duero			41.584	-4.581	+	Tudela
+Cenes de la Vega			37.160	-3.535
+Lorquí			38.083	-1.251
+Artà			39.693	3.350	+
+San Miguel de Salinas			37.980	-0.789	+	San Miguel
+Moncofa			39.809	-0.147
+Ulldecona			40.597	0.447
+Becerril de la Sierra			40.717	-3.989
+Peñaranda de Bracamonte			40.901	-5.200
+Albaida			38.838	-0.517
+Olula del Río			37.354	-2.298		Olula
+Manzanares el Real			40.726	-3.863
+Alpicat			41.666	0.556
+Herrera			37.364	-4.850	+
+Súria			41.833	1.750
+Los Yébenes			39.582	-3.871
+Santo Domingo de la Calzada			42.440	-2.954
+Lardero			42.427	-2.462
+Polinyà			41.550	2.150
+Huelma			37.648	-3.460
+Morata de Tajuña			40.227	-3.433		Morata
+Albuñol			36.792	-3.205
+Catral			38.161	-0.802
+Valga			42.698	-8.640	+
+Alagón			41.770	-1.119
+Valencia de Alcántara			39.411	-7.244
+Calamonte			38.889	-6.388
+Zuera			41.868	-0.790
+Macael			37.333	-2.301
+Alhama de Granada			37.007	-3.990		Alhama
+San Adrián			42.334	-1.935
+Berango			43.365	-2.996
+Blanca			38.179	-1.375
+Son Ferrer			39.497	2.501
+Rocafort			39.533	-0.400
+Foios			39.533	-0.350
+Guitiriz			43.182	-7.897
+O Rosal			41.935	-8.837
+Mota del Cuervo			39.502	-2.870
+Nerva			37.696	-6.550
+Sant Vicenç de Montalt			41.579	2.509
+Santa Maria del Camí			39.651	2.773	+	Santa Maria
+Monforte del Cid			38.380	-0.729	+	Monforte
+Garachico			28.374	-16.763
+Garachico		Canary Islands	28.778	-17.765
+Quesada			37.843	-3.066	+
+Cistérniga			41.613	-4.687
+Torrelles de Llobregat			41.350	1.983		Torrelles
+Santaella			37.563	-4.844
+Castuera			38.732	-5.544
+Venta de Baños			41.921	-4.491
+Betxí			39.933	-0.200
+Port de Pollença			39.907	3.081
+Benigànim			38.950	-0.433
+Lezo			43.321	-1.897
+Prado del Rey			36.788	-5.556
+Monachil			37.133	-3.537
+La Canonja			41.121	1.181
+Aznalcóllar			37.519	-6.270
+Infantes			38.737	-3.012
+Urnieta			43.247	-1.991
+Castro			42.767	-7.583	+
+Villabona			43.185	-2.053
+Santa Eulàlia de Ronçana			41.650	2.233
+Teià			41.498	2.322
+Gerena			37.530	-6.155
+Ondara			38.828	0.017
+Almazán			41.486	-2.531
+Bigastro			38.062	-0.898
+Gelida			41.433	1.867
+Parres			43.350	-5.150
+Corral de Almaguer			39.760	-3.165
+Ribadesella			43.461	-5.060
+Peralta			42.338	-1.800	+
+Llerena			38.233	-6.017
+Benacazón			37.353	-6.197
+Navàs			41.900	1.878
+Montehermoso			40.088	-6.350
+Castro de Rei			43.209	-7.400
+Elexalde			43.415	-2.937
+Oliva de la Frontera			38.276	-6.919
+Algar			37.647	-0.867
+Riudoms			41.133	1.050
+Algodonales			36.880	-5.405
+Chinchón			40.140	-3.423	+
+Costa Calma			28.162	-14.227
+Tazacorte			28.642	-17.934
+Móra d'Ebre			41.083	0.633	+	Mora
+Órgiva			36.903	-3.424
+Artés			41.798	1.954
+Arjona			37.935	-4.055	+
+Alcalá de los Gazules			36.462	-5.724
+Tremp			42.167	0.895
+La Puebla de Almoradiel			39.599	-3.118
+Torreblanca			40.220	0.197
+Almacelles			41.732	0.437
+Alburquerque			39.221	-7.002	+
+Yuncos			40.086	-3.871
+Motilla del Palancar			39.567	-1.883
+Puebla de la Calzada			38.894	-6.626
+Riañu			43.328	-5.718
+Constantí			41.154	1.213
+Cabeza del Buey			38.722	-5.219
+Los Gabatos			37.633	-1.000
+Taradell			41.875	2.287
+Guadassuar			39.187	-0.479
+Nueva-Carteya			37.586	-4.468
+Usurbil			43.272	-2.049
+Navarcles			41.752	1.904
+Begues			41.333	1.933
+Celanova			42.153	-7.955
+Umbrete			37.369	-6.158
+Carral			43.229	-8.355
+Fuente el Saz			40.632	-3.511
+Medina de Pomar			42.929	-3.488
+Mazaricos			42.940	-8.972
+Campanario			38.864	-5.617	+
+Anglès			41.956	2.636	+
+Mugardos			43.460	-8.255
+Ayora			39.059	-1.056
+Moraleja de Enmedio			40.261	-3.860
+Meaño			42.447	-8.781	+
+Cúllar-Vega			37.154	-3.671
+Enguera			38.980	-0.687
+La Muela			41.580	-1.117
+Bunyola			39.696	2.700
+Villanueva del Ariscal			37.396	-6.141
+Agaete			28.100	-15.700
+Peñafiel			41.602	-4.114	+
+Abegondo			43.217	-8.283
+Fuente Obejuna			38.267	-5.417
+Pereiro de Aguiar			42.345	-7.800
+Villamuriel de Cerrato			41.949	-4.516
+San Ildefonso			40.902	-4.007	+
+La Guancha			28.373	-16.652
+Pozo Alcón			37.703	-2.934
+Aceuchal			38.646	-6.486
+Cuntis			42.634	-8.563
+Allariz			42.190	-7.802
+Can Pastilla			39.536	2.718
+Casariche			37.294	-4.760
+Vielha			42.702	0.796
+Talavera La Real			38.878	-6.769
+Arafo			28.340	-16.422
+Argamasilla de Calatrava			38.730	-4.076
+Los Dolores			37.640	-1.005	+
+Otura			37.088	-3.633
+Agramunt			41.787	1.097
+Ares			43.430	-8.243	+
+Magaluf			39.511	2.535
+Torrejón de la Calzada			40.199	-3.797
+Olías del Rey			39.944	-3.987
+Alcalá del Valle			36.904	-5.172
+El Altet			38.273	-0.540
+Paterna de Rivera			36.522	-5.866
+Turís			39.383	-0.700
+Benejúzar			38.077	-0.839
+Lloseta			39.718	2.867
+Los Villares			37.691	-3.819
+Renedo			43.353	-3.950
+Dosrius			41.583	2.417
+Gata de Gorgos			38.774	0.085		Gata
+La Campana			37.569	-5.427
+Peal de Becerro			37.913	-3.121
+Mondariz			42.231	-8.458
+Bonares			37.324	-6.681
+Deba			43.296	-2.352	+
+Beas de Segura			38.252	-2.889
+Quintana de la Serena			38.746	-5.672
+Alameda			37.209	-4.659	+
+Moral de Calatrava			38.830	-3.578
+Buenavista del Norte			28.375	-16.861	+	Buenavista
+Tinajo			29.063	-13.676
+Cardona			41.914	1.679	+
+Guijuelo			40.558	-5.671
+Villanueva del Río y Minas			37.655	-5.714
+Cala Millor			39.605	3.387
+Capellades			41.530	1.687
+La Poveda			40.300	-3.467
+Villafranca de los Caballeros			39.428	-3.361
+Carnota			42.823	-9.089
+Miguel Esteban			39.524	-3.076
+Mojacar			37.140	-1.851
+Fabero			42.768	-6.627
+Alcarràs			41.567	0.517
+Cacabelos			42.600	-6.724
+Port d'Alcúdia			39.842	3.133
+Boalo			40.716	-3.917
+Miño			43.350	-8.200	+
+Santa Cristina d'Aro			41.817	3.000
+Moià			41.811	2.098
+Navas de San Juan			38.184	-3.316
+San Ginés de la Jara			37.641	-0.823
+Cudillero			43.562	-6.146
+Sant Pol de Mar			41.602	2.617
+Añover de Tajo			39.989	-3.766
+Algarrobo			36.774	-4.040	+
+Ribadumia			42.517	-8.750
+Vedra			42.778	-8.476
+Villanueva del Trabuco			37.028	-4.339
+Candeleda			40.155	-5.240
+Medina de Ríoseco			41.883	-5.044
+El Burgo de Osma			41.586	-3.065
+Castillo de Locubín			37.529	-3.942
+Pedrera			37.226	-4.894
+Porreres			39.514	3.022
+Camarma de Esteruelas			40.550	-3.373
+Almenara			39.750	-0.217	+
+Sangüesa			42.575	-1.283		Zangoza
+Ribadavia			42.288	-8.144
+Gójar			37.105	-3.606
+Cerceda			40.699	-3.934
+Illa de Arousa			42.564	-8.873
+Doña Mencía			37.553	-4.356
+El Coronil			37.080	-5.634
+San Juan de la Rambla			28.393	-16.650
+Fisterra			42.905	-9.263
+Las Navas del Marqués			40.602	-4.334	+	Las Navas
+Outeiro de Rei			43.102	-7.615
+Tossa de Mar			41.717	2.933		Tossa
+Valdetorres de Jarama			40.694	-3.512
+Alcocéber			40.251	0.284
+Estación de Cártama			36.733	-4.617
+La Cuesta			41.083	-3.960	+
+Valverde			27.806	-17.916	+
+Xeraco			39.033	-0.217
+Fonsagrada			43.124	-7.068
+Agurain			42.852	-2.391		Salvatierra
+Meis			42.500	-8.750
+A Rúa			42.400	-7.103
+Fuente de Cantos			38.250	-6.300
+Alfacar			37.237	-3.568
+Barrio de la Concepción			37.600	-1.000
+Vilches			38.207	-3.510
+Benamejí			37.268	-4.541
+Fregenal de la Sierra			38.169	-6.654		Fregenal
+Iznájar			37.258	-4.308
+Cervo			43.670	-7.410	+
+Derio			43.305	-2.881
+Alhendín			37.109	-3.646
+Villanueva de la Torre			40.582	-3.298
+Mondoñedo			43.400	-7.400
+Almensilla			37.311	-6.110
+Alba de Tormes			40.827	-5.512
+Churra			38.023	-1.133
+Llançà			42.362	3.152
+Piedrabuena			39.035	-4.175
+Almadén			38.775	-4.832
+Pulianas			37.223	-3.608
+Los Montesinos			38.028	-0.745
+Sant Joan de Labritja			39.079	1.514
+Gironella			42.034	1.880
+Haría			29.146	-13.500
+Santa Cruz de Mudela			38.642	-3.466
+Sigüenza			41.069	-2.643
+Vilafant			42.247	2.938
+Loeches			40.383	-3.415
+Mazo			28.609	-17.778
+A Ramallosa			42.112	-8.817
+L'Alcúdia de Crespìns			38.967	-0.583
+Palomares del Río			37.322	-6.059	+	Palomares
+Cariño			43.741	-7.867
+Los Silos			28.366	-16.816
+Santisteban del Puerto			38.248	-3.208
+Santa Cruz de la Zarza			39.981	-3.188
+Yepes			39.902	-3.625
+La Selva del Camp			41.215	1.139	+	La Selva
+Mugia			43.104	-9.218
+Mutriku			43.306	-2.385
+Valverde de la Virgen			42.568	-5.685
+Lodosa			42.423	-2.077
+Castilblanco de los Arroyos			37.676	-5.989		Castilblanco
+Alaró			39.704	2.792
+Marchamalo			40.667	-3.199
+Navalvillar de Pela			39.094	-5.468
+La Aljorra			37.691	-1.069
+Hornachuelos			37.833	-5.233
+Montalbán de Córdoba			37.580	-4.749
+La Robla			42.803	-5.629
+Noreña			43.394	-5.707
+Esquivias			40.104	-3.767
+La Calzada de Calatrava			38.703	-3.776		La Calzada
+Simancas			41.591	-4.828
+Madrigueras			39.233	-1.800
+Outeiro			43.145	-7.292
+Agost			38.440	-0.638
+Orio			43.279	-2.125
+Portocolom			39.416	3.257
+Touro			42.868	-8.308	+
+Museros			39.567	-0.350
+Villamayor			40.999	-5.696
+Friol			43.032	-7.795
+Vergel			38.847	0.010
+Sollana			39.278	-0.382
+Mogente			38.876	-0.751
+Mondoñedo		Galicia	43.427	-7.358
+Calañas			37.656	-6.880
+Casar de Cáceres			39.561	-6.419
+Berriz			43.167	-2.567
+Bocairent			38.767	-0.617
+Retamar			36.833	-2.316
+El Carpio			37.941	-4.497
+La Pobla Llarga			39.083	-0.467
+Roda de Barà			41.186	1.459
+Collbató			41.570	1.827
+Esporles			39.668	2.579
+Los Molinos			40.716	-4.074	+
+Mocejón			39.939	-3.917
+La Luisiana			37.526	-5.249
+Alcover			41.263	1.170
+Vegadeo			43.468	-7.054
+Villanueva de Algaidas			37.184	-4.450
+Ferreries			39.983	4.012
+Adamuz			38.027	-4.522
+Monesterio			38.083	-6.267
+Borja			41.834	-1.533
+Casas Ibáñez			39.283	-1.467
+Malpartida de Cáceres			39.447	-6.508
+Santa Amalia			39.011	-6.012
+Chauchina			37.200	-3.772
+Iniesta			39.433	-1.750
+Alosno			37.549	-7.115
+Valdepeñas de Jaén			37.589	-3.814		Valdepenas|Valdepeñas
+Elorz			42.733	-1.562
+Borriol			40.042	-0.070
+El Saucejo			37.072	-5.098
+Aielo de Malferit			38.883	-0.583
+Calamocha			40.919	-1.298
+Corgo			42.944	-7.431
+Teba			36.984	-4.919
+Ses Salines			39.338	3.053
+Malpartida de Plasencia			39.980	-6.046
+Zalamea de la Serena			38.651	-5.661
+Moraña			42.550	-8.583
+Bellpuig			41.626	1.011
+Algaida			39.559	2.895
+Astigarraga			43.282	-1.946
+La Herradura			36.735	-3.738	+
+Breña Baja			28.630	-17.790
+Algarinejo			37.325	-4.159
+La Roda de Andalucía			37.204	-4.778		La Roda
+La Pola de Gordón			42.857	-5.668
+Monterroso			42.792	-7.834
+Almogía			36.825	-4.541
+Beas			37.426	-6.793
+Villa de Don Fadrique			39.615	-3.219
+Sotillo de la Adrada			40.291	-4.584
+Valencia de Don Juan			42.294	-5.517
+Santa Marta		Extremadura	38.614	-6.628	CO
+Moclín			37.340	-3.787
+San Vicente de la Barquera			43.385	-4.399	+	San Vicente
+Fuentes de Ebro			41.513	-0.632
+Navahermosa			39.635	-4.470
+Librilla			37.886	-1.356
+Calera y Chozas			39.883	-4.982	+	Calera
+Quiroga			42.477	-7.275	+
+Burguillos			37.584	-5.967
+Valleseco			28.043	-15.576
+Épila			41.600	-1.280	+
+Castejón			42.169	-1.690
+Soto del Barco			43.533	-6.070		Soto
+Casarrubios del Monte			40.187	-4.036
+Mollina			37.125	-4.657
+Villares de la Reina			41.008	-5.649
+Coma-ruga			41.180	1.525
+Urduña			42.994	-3.010		Orduña
+Mercadal			39.990	4.094
+Dumbría			43.008	-9.113
+La Guardia de Jaén			37.743	-3.693	+	La Guardia
+Caniles			37.437	-2.725
+Sariñena			41.791	-0.158
+Arroyo de San Serván			38.854	-6.454
+Cabrera de Mar			41.517	2.400
+Santillana			43.389	-4.108
+Dalías			36.822	-2.871
+Casares			36.447	-5.286
+Torrelaguna			40.828	-3.537
+Frontera			27.754	-18.004	+
+Autol			42.217	-2.005
+Cájar			37.134	-3.573
+Sarrià de Ter			42.017	2.833
+Eskoriatza			43.018	-2.526
+Mazagón			37.137	-6.827
+Orkoien			42.824	-1.705
+Villalonga			38.886	-0.208	+
+els Pallaresos			41.175	1.271
+Peguera			39.538	2.448
+Lopera			37.945	-4.215
+Munera			39.042	-2.481
+Begur			41.950	3.217
+Porzuna			39.146	-4.154
+Altafulla			41.143	1.373
+Flix			41.231	0.550
+Arbo			42.117	-8.317
+Niebla			37.362	-6.679
+Los Corrales			37.099	-4.984
+Sabiote			38.069	-3.314
+Cuevas de San Marcos			37.267	-4.414
+Fuente Vaqueros			37.220	-3.783
+Villamalea			39.367	-1.583
+La Ñora			37.990	-1.197
+Montemayor			37.648	-4.698
+Viator			36.890	-2.427
+Miengo			43.429	-3.999
+Arjonilla			37.974	-4.107
+Hinojos			37.292	-6.379
+Finestrat			38.567	-0.212
+Cistierna			42.803	-5.127
+Elche de la Sierra			38.451	-2.048
+Bellreguard			38.950	-0.167
+Alquerías			38.012	-1.031
+Huarte			42.830	-1.591
+Valverde de Leganés			38.671	-6.980
+Sils			41.808	2.745
+Colunga			43.485	-5.270
+Alquerías del Niño Perdido			39.895	-0.129
+Lousame			42.765	-8.849
+El Tiemblo			40.415	-4.502
+La Lantejuela			37.353	-5.225
+Cómpeta			36.834	-3.974
+El Franco			43.555	-6.866
+Cala d'Or			39.378	3.235
+Hervás			40.271	-5.867
+Arriate			36.800	-5.141
+Taboada			42.699	-7.823
+Salteras			37.421	-6.110
+Gilena			37.252	-4.914
+Espera			36.874	-5.806
+Villanueva de Gállego			41.769	-0.824
+Villamediana de Iregua			42.427	-2.419
+Hornachos			38.554	-6.068
+Villafranca de Córdoba			37.963	-4.545
+Espejo			37.680	-4.554
+Tapia de Casariego			43.570	-6.944	+	Tapia
+Cartes			43.326	-4.069
+Villamanrique de la Condesa			37.245	-6.307		Villamanrique
+Lanjarón			36.919	-3.482
+Náquera			39.650	-0.417
+Bescanó			41.966	2.739
+Horcajo de Santiago			39.842	-2.997		Horcajo
+Azagra			42.300	-1.900	+
+Villafranca del Bierzo			42.606	-6.811
+Rus			38.048	-3.463	+
+Llosa de Ranes			39.022	-0.538
+Mendavia			42.443	-2.201
+Tíjola			37.346	-2.433
+Ampuero			43.343	-3.417
+Covelo			42.232	-8.363	+
+els Poblets			38.854	0.021
+Numancia de la Sagra			40.074	-3.851
+Cantalejo			41.258	-3.928
+Santa Bárbara			40.715	0.493	+
+Peñaflor			37.709	-5.345	+
+Bera			43.282	-1.686	+
+Begonte			43.151	-7.686
+Liencres			43.460	-3.929
+Canet d'En Berenguer			39.683	-0.217
+Toreno			42.700	-6.512
+Rafal			38.105	-0.849
+Villanueva de Alcardete			39.673	-3.014
+Artesa de Segre			41.895	1.046
+El Pardo			40.515	-3.773	+
+Tamarit de Llitera			41.869	0.422		Tamarite de Litera
+Aznalcázar			37.304	-6.250
+Barcarrota			38.515	-6.849
+Quart d'Onyar			41.940	2.841	+	Quart
+Benitachell			38.733	0.144
+Calanda			40.942	-0.232
+Villar del Arzobispo			39.733	-0.817
+Paterna del Campo			37.419	-6.402
+Herrera del Duque			39.168	-5.050
+Breda		Catalonia	41.748	2.560	NL
+Talarrubias			39.037	-5.234
+Blimea			43.272	-5.590
+Sant Joan de les Abadesses			42.233	2.285
+Biar			38.631	-0.765
+Trazo			43.017	-8.533
+Cariñena			41.337	-1.224
+Sariegos			42.650	-5.633
+Villanueva del Fresno			38.376	-7.168
+Yeste			38.369	-2.318
+Zarza de Alange			38.818	-6.218		Zarza
+Cortes de la Frontera			36.617	-5.343
+Boo			43.431	-3.946	+
+Olmedo			41.287	-4.689	+
+Alcorisa			40.892	-0.381
+Belalcázar			38.576	-5.167	+
+El Rubio			37.356	-4.989
+Puebla de Alfindén			41.632	-0.752
+Pradejón			42.334	-2.069
+Rincón de Soto			42.235	-1.852
+Pliego			37.989	-1.504
+Almenar			41.796	0.568
+Molina de Aragón			40.844	-1.888	+	Molina
+Polán			39.788	-4.168
+Catoira			42.667	-8.723
+Zalamea la Real			37.680	-6.660	+	Zalamea
+A Baña			42.962	-8.758
+Cantoria			37.351	-2.192	+
+Camponaraya			42.578	-6.667
+La Antilla			37.207	-7.209
+Albalat dels Sorells			39.544	-0.346
+Cigales			41.758	-4.698
+Carracedelo			42.556	-6.733
+Seva			41.838	2.280
+Benijofar			38.078	-0.737
+Carbajosa de la Sagrada			40.933	-5.650
+Elizondo			43.148	-1.518
+Fuente el Fresno			39.228	-3.775
+Pastoriza			43.333	-8.467
+Albalat de la Ribera			39.200	-0.383
+Albuixech			39.550	-0.317
+Hostalric			41.750	2.633
+Coaña			43.514	-6.755
+Graus			42.189	0.337
+Villaescusa			42.963	-4.167
+Olite-Erriberri			42.480	-1.652		Olite
+Villasana de Mena			43.100	-3.283
+Ribaforada			41.998	-1.513
+Huévar del Aljarafe			37.355	-6.277		Huevar|Huévar
+Villalba del Alcor			37.397	-6.475
+Periana			36.929	-4.192
+Becerreá			42.856	-7.164
+Lucena del Puerto			37.304	-6.729
+Castellar de Santisteban			38.254	-3.132
+Jamilena			37.747	-3.914
+Rodeiro			42.652	-7.955	+
+Illueca			41.538	-1.627
+Alhama de Almería			36.957	-2.569		Alhama
+Villanueva de la Reina			38.004	-3.916
+Celrà			42.033	2.883
+Oion			42.506	-2.436		Oyón
+Gálvez			39.702	-4.272	+
+Mallén			41.901	-1.420
+Villanueva del Rosario			36.997	-4.365
+Chinchilla de Monte Aragón			38.921	-1.720	+	Chinchilla
+Polop			38.623	-0.131
+Villavieja			39.850	-0.183	+
+Campdevànol			42.224	2.169
+Pedrajas de San Esteban			41.341	-4.582
+Olvega			41.779	-1.984
+Alcolea del Río			37.615	-5.667		Alcolea
+Vallada			38.896	-0.691
+Alfarràs			41.817	0.583
+Torrejoncillo			39.897	-6.467
+Noblejas			39.981	-3.440
+Murchante			42.032	-1.656
+Sierra de Yeguas			37.124	-4.868
+Calaf			41.733	1.514
+Villaviciosa de Córdoba			38.083	-5.017		Villaviciosa
+Yunquera			36.733	-4.921
+Ribera del Fresno			38.552	-6.238
+Simat de la Valldigna			39.033	-0.317
+Villarejo de Órbigo			42.446	-5.905
+Rosselló			41.694	0.595
+Casabermeja			36.893	-4.429
+Cebolla			39.949	-4.572
+San Esteban de Gormaz			41.574	-3.204
+Luque			37.558	-4.280	+
+Altura			39.850	-0.517	+
+Tabernas			37.050	-2.391
+Robledo de Chavela			40.501	-4.236
+Zamudio			43.286	-2.870
+Balsareny			41.863	1.874
+Maceda			42.270	-7.651
+Terradillos			40.838	-5.542
+Fuensanta de Martos			37.648	-3.908
+Javalí Nuevo			37.986	-1.217
+Colmenar			36.905	-4.336
+Cebreros			40.458	-4.464
+Utrillas			40.813	-0.845
+Castroverde			43.030	-7.324
+Ágreda			41.856	-1.922
+Benalúa de Guadix			37.352	-3.164
+Torrejón de Velasco			40.187	-3.777
+Selva			39.755	2.901	+
+Puente Nuevo			43.349	-7.195
+Sant Carles de Peralta			39.035	1.565
+Abadín			43.367	-7.483
+Orellana la Vieja			39.006	-5.534
+Cañete de las Torres			37.867	-4.318
+Landa			43.379	-2.957
+Mesia			43.100	-8.267
+Badolatosa			37.308	-4.673
+Portas			42.585	-8.656
+Burguillos del Cerro			38.380	-6.590		Burguillos
+Antas			37.245	-1.918	+
+Pantón			42.517	-7.600
+El Bonillo			38.950	-2.540
+Beriáin			42.733	-1.644
+Baralla			42.892	-7.255
+Losar de la Vera			40.122	-5.605
+Sant Salvador de Guardiola			41.683	1.767
+Méntrida			40.239	-4.193
+Puebla de Guzmán			37.614	-7.249
+Sant Martí Sarroca			41.386	1.611
+Benahadux			36.925	-2.459
+Urda			39.412	-3.715
+Láncara			42.864	-7.337
+Santa María del Páramo			42.355	-5.752	+	Santa Maria
+Jarandilla de la Vera			40.129	-5.661		Jarandilla
+Cervera del Río Alhama			42.005	-1.955
+Begíjar			37.985	-3.531
+Ajalvir			40.532	-3.478
+Pegalajar			37.740	-3.649
+Maside			42.410	-8.026
+La Alameda de la Sagra			40.012	-3.793
+Torrenueva			38.640	-3.363
+Villarta de San Juan			39.238	-3.423
+Castandiello			43.280	-5.892
+Cañada Rosal			37.599	-5.210
+Pantoja			40.043	-3.833
+Tanque			28.356	-16.780
+Dueñas			41.877	-4.547	+
+Cambil			37.679	-3.565
+Alcuéscar			39.181	-6.229
+Corbera			39.150	-0.350
+Mojados			41.432	-4.665
+Sineu			39.643	3.010
+Casasimarro			39.367	-2.033
+Coles			42.401	-7.835
+Juneda			41.548	0.825
+Calatorao			41.522	-1.347
+Pruna			36.972	-5.222
+Monistrol de Montserrat			41.617	1.850		Monistrol
+Santa Olalla			40.023	-4.430
+Santa Susanna			41.633	2.717
+Milagro			42.242	-1.766	+
+Setenil de las Bodegas			36.864	-5.182		Setenil
+Castellar de la Frontera			36.317	-5.454		Castellar
+La Puebla de los Infantes			37.781	-5.388
+Villaconejos			40.101	-3.483
+Ibros			38.021	-3.503
+Poblete			38.935	-3.981
+Bárcena de Cicero			43.422	-3.510		Barcena|Bárcena
+Gádor			36.953	-2.493
+Lada			43.302	-5.707
+Navalquejigo			40.607	-4.050
+Playa de las Américas			28.064	-16.730
+Valdezorras			37.429	-5.926
+Torralba de Calatrava			39.018	-3.751		Torralba
+Aroche			37.942	-6.958
+Saldaña			42.521	-4.736	+
+Lo Pagán			37.818	-0.788
+Sober			42.461	-7.586
+San Bartolomé de la Torre			37.445	-7.106
+Yeles			40.120	-3.805
+Bélmez			38.267	-5.200
+Castell de Ferro			36.726	-3.355
+l'Estartit			42.053	3.198
+Vitigudino			41.009	-6.434
+Cea			42.475	-7.987
+Gandesa			41.054	0.439
+Guarromán			38.183	-3.687
+Ugena			40.156	-3.876
+Viso del Marqués			38.522	-3.563
+Pedrola			41.791	-1.214
+Alguaire			41.737	0.585
+Madroñera			39.425	-5.756
+Navarrés			39.102	-0.695
+Gallur			41.868	-1.316
+Pedro Abad			37.967	-4.456
+Nambroca			39.798	-3.944
+Cabrerizos			40.978	-5.609
+Cuarte de Huerva			41.595	-0.933
+Òdena			41.600	1.650
+Port de Sóller			39.797	2.696
+Benamocarra			36.791	-4.161
+El Perelló			39.277	-0.276
+Colònia de Sant Jordi			39.318	2.992
+El Perelló		Catalonia	40.874	0.711
+Cadaqués			42.289	3.277
+Villarrubia			37.850	-4.900
+Valmojado			40.204	-4.091
+Benavides			42.504	-5.894	+
+Laxe			43.220	-9.006
+Consell			39.669	2.813
+Recas			40.053	-3.991	+
+Torrejón del Rey			40.643	-3.334		Torrejon
+Cobisa			39.804	-4.025
+Lama			42.400	-8.433	+
+Puebla de Sancho Pérez			38.400	-6.400
+Arce			43.410	-3.942	+
+Carcabuey			37.444	-4.275
+Vallgorguina			41.648	2.510
+Villarrubia de Santiago			39.986	-3.369
+Güéjar-Sierra			37.160	-3.439
+Humilladero			37.114	-4.703
+Los Molares			37.157	-5.718
+Oropesa			39.917	-5.174	+
+Vallehermosa			28.179	-17.267
+Fuenmayor			42.467	-2.562
+Ossa de Montiel			38.964	-2.746
+Cella			40.453	-1.288
+Zahinos			38.331	-6.955
+Subirats			41.400	1.833
+Villamayor de Gállego			41.686	-0.772
+Morella			40.620	-0.099
+Martín de la Jara			37.109	-4.963
+Villafranca			42.279	-1.746	+
+Alfara del Patriarca			39.550	-0.383		Alfara
+Fasnia			28.236	-16.439
+Brihuega			40.760	-2.870
+Anna			39.020	-0.646	+
+Salar			37.150	-4.066
+Villamayor de Santiago			39.731	-2.924
+Formentera de Segura			38.085	-0.746
+Láchar			37.195	-3.833
+Pozuelo de Calatrava			38.583	-3.833
+Santa Oliva			41.254	1.551
+Los Navalmorales			39.725	-4.642
+Orgaz			39.648	-3.876
+Avión			42.375	-8.251	+
+Monterrubio de la Serena			38.589	-5.446		Monterrubio
+Palazuelos de Eresma			40.931	-4.061
+Los Navalucillos			39.667	-4.642
+Fuente-Álamo			38.693	-1.432
+Turre			37.152	-1.895
+Faura			39.717	-0.250
+Lesaka			43.250	-1.700
+Moraleda de Zafayona			37.167	-3.965
+Los Gigantes			28.244	-16.842
+Llombai			39.283	-0.567
+Andosilla			42.381	-1.673
+Torreblascopedro			37.998	-3.638
+Serranillos del Valle			40.202	-3.882		Serranillos
+Petra			39.614	3.113	+
+Camarena			40.093	-4.119
+Molvízar			36.786	-3.608
+Menasalbas			39.640	-4.284
+Ríogordo			36.917	-4.293
+Cruce de Arinaga			27.877	-15.428
+Escalona			40.167	-4.405
+Valdelacalzada			38.889	-6.700
+Cervera de Pisuerga			42.867	-4.498		Cervera
+Marinaleda			37.371	-4.959
+Santovenia de Pisuerga			41.695	-4.690
+Jalón			38.741	-0.011
+Pozo-Cañada			38.803	-1.735
+Sorbas			37.098	-2.123
+Torre de la Horadada			37.870	-0.758
+Carrión de Calatrava			39.019	-3.817		Carrion|Carrión
+El Provencio			39.377	-2.574
+Falset			41.146	0.820
+Nava de la Asunción			41.156	-4.488
+La Puerta de Segura			38.353	-2.740	+	La Puerta
+Carcastillo			42.379	-1.444
+Arroyo del Ojanco			38.321	-2.895
+Balazote			38.884	-2.152
+Sant Francesc de Formentera			38.706	1.429		Sant Francesc
+Sencelles			39.646	2.898
+Fuentes de León			38.069	-6.539
+Tijarafe			28.700	-17.950
+Lerma			42.026	-3.760	+
+Vega de Espinareda			42.725	-6.654
+Albelda de Iregua			42.358	-2.473
+Cartelle			42.251	-8.071
+El Cerro de Andévalo			37.735	-6.937	+	El Cerro
+Marcilla			42.328	-1.737
+Ardales			36.878	-4.847
+Dos Torres			38.450	-4.900
+Berlanga			38.283	-5.817
+Ricla			41.506	-1.405
+Mondéjar			40.321	-3.107
+Portillo			41.479	-4.590
+Chella			39.042	-0.659
+Vélez de Benaudalla			36.832	-3.515
+Chilches			39.782	-0.187
+Lillo			39.723	-3.306
+Sant Joan les Fonts			42.212	2.513
+Arboleas			37.350	-2.074
+La Cabrera			40.864	-3.613
+Torre del Bierzo			42.608	-6.367
+Baños de la Encina			38.174	-3.775
+Lobón			38.849	-6.624
+Toén			42.318	-7.954
+Cabanes			40.156	0.043
+Solana de los Barros			38.725	-6.539	+	Solana
+Falces			42.390	-1.793
+Villanueva de la Fuente			38.695	-2.696
+Godelleta			39.417	-0.683
+Zújar			37.543	-2.842
+Borox			40.068	-3.738
+Montuïri			39.567	2.982
+Linyola			41.700	0.917
+Carrizo de la Ribera			42.584	-5.829		Carrizo
+Puente la Reina			42.673	-1.814
+Vinalesa			39.533	-0.367
+Boecillo			41.541	-4.699
+El Viso			38.483	-4.950
+Genovés			38.989	-0.470
+Valverde del Fresno			40.222	-6.878
+María de Huerva			41.539	-0.996	+	Maria
+Sant Jordi			39.555	2.779
+Almedinilla			37.439	-4.091
+Frigiliana			36.787	-3.894
+Gualchos			36.745	-3.391
+Puente Viesgo			43.298	-3.968
+Aldeanueva de Ebro			42.229	-1.887
+Fustiñana			42.021	-1.485
+Castril			37.796	-2.780
+Ugíjar			36.961	-3.055
+Las Mesas			39.389	-2.765	+
+Cabezón			41.734	-4.645
+Getaria			43.303	-2.204
+Quatretonda			38.950	-0.400
+Caparroso			42.341	-1.650	+
+Huesa			37.764	-3.076
+Vilafranca de Bonany			39.569	3.088
+Sahagún			42.371	-5.029	+
+Santa Cruz		Murcia	38.022	-1.057	PH
+Campanet			39.775	2.965
+Torrenueva		Andalusia	36.704	-3.490
+Llutxent			38.933	-0.350
+Lobios			42.407	-7.532
+Creixell			41.166	1.440
+Manuel			39.051	-0.490
+Higuera la Real			38.141	-6.689		Higuera
+Villasequilla de Yepes			39.876	-3.731		Villasequilla
+Carbonero el Mayor			41.123	-4.265		Carbonero
+Carranque			40.170	-3.901
+Casarabonela			36.786	-4.843
+Catadau			39.267	-0.567
+Mequinensa			41.372	0.302		Mequinenza
+Granja de Torrehermosa			38.317	-5.583
+Hondón de las Nieves			38.308	-0.853
+Boimorto			43.000	-8.133
+Yuncler			40.041	-3.900
+Perales de Tajuña			40.231	-3.350
+San Mateo de Gállego			41.830	-0.766
+L'Ampolla			40.812	0.710
+Herrera de Pisuerga			42.595	-4.330	+	Herrera
+Monfero			43.333	-8.017
+Encinas Reales			37.274	-4.488
+San Cristóbal de Segovia			40.952	-4.077
+Pedralba			39.600	-0.717
+Camprodon			42.312	2.365
+Valtierra			42.197	-1.635
+Padrenda			42.133	-8.150
+El Burgo de Ebro			41.572	-0.741
+Serón			37.345	-2.509
+Ontur			38.615	-1.497
+El Hoyo de Pinares			40.501	-4.424
+Velada			39.977	-4.976
+Deifontes			37.326	-3.596
+Cesuras			43.173	-8.201
+Villahermosa		Castille-La Mancha	38.750	-2.871	MX
+Yunquera de Henares			40.751	-3.163		Yunquera
+Echarri-Aranaz			42.908	-2.065
+Fiñana			37.172	-2.840
+Manzanilla			37.390	-6.433
+Funes			42.316	-1.800	+
+Castilleja de Guzmán			37.410	-6.055
+Buñuel			41.980	-1.445
+Navacerrada			40.729	-4.017
+Oria		Andalusia	37.485	-2.293	+
+La Garrovilla			38.920	-6.477
+Rafelguaraf			39.051	-0.455
+Zaratán			41.660	-4.784
+Almudévar			42.043	-0.581
+Los Belones			37.622	-0.779
+Puntallana			28.733	-17.733
+Jabalquinto			38.019	-3.725
+Monreal del Campo			40.788	-1.355
+Santa Cruz del Retamar			40.119	-4.242
+Casinos			39.700	-0.700
+Arguedas			42.178	-1.597
+Cànoves i Samalús			41.683	2.350		Canoves|Cànoves
+Pina de Ebro			41.488	-0.531	+	Pina
+A Pobra do Brollon			42.556	-7.391
+El Pla de Santa Maria			41.363	1.292
+Bienvenida			38.300	-6.200
+El Barco de Ávila			40.357	-5.524
+Pinseque			41.737	-1.100
+Pals			41.971	3.148
+Ponts			41.916	1.185
+Sopuerta			43.262	-3.155
+Belmonte			39.557	-2.705	+
+La Lastrilla			40.968	-4.105
+Tielmes			40.247	-3.315
+Medellín		Extremadura	38.963	-5.958	CO
+Paradela			42.767	-7.567
+Villatobas			39.902	-3.324
+Amoeiro			42.417	-7.950
+Cortes de Baza			37.655	-2.772
+San Leonardo de Yagüe			41.830	-3.069	+	San Leonardo
+Agullent			38.823	-0.548
+Aldeanueva de la Vera			40.127	-5.702
+Carrión de los Condes			42.341	-4.601
+Ojén			36.565	-4.856
+Piles			38.941	-0.133
+Valdilecha			40.295	-3.302
+Navas del Rey			40.386	-4.251
+Sant Josep de sa Talaia			38.922	1.294
+Murgia			42.957	-2.819
+Tejeda			27.995	-15.615
+Serra		Valencia	39.683	-0.433	BR
+Barlovento			28.827	-17.804
+La Romana		Valencia	38.368	-0.899	DO
+Espiel			38.200	-5.017
+La Guardia			39.788	-3.476	+
+Alpera			38.959	-1.231
+Montealegre del Castillo			38.789	-1.327		Montealegre
+Sobrado			43.039	-8.028	+
+El Toro			39.485	2.482
+Almorox			40.234	-4.390
+O Incio			42.633	-7.350
+Zurgena			37.342	-2.040
+Bande			42.031	-7.975
+Aiguafreda			41.768	2.251
+Avellaneda		Basque Country	43.229	-3.162	AR
+Castelló de Rugat			38.883	-0.367
+Cazalla			37.649	-1.668
+Minglanilla			39.533	-1.600	+
+Boborás			42.433	-8.144
+Boñar			42.867	-5.324
+Corvera			37.831	-1.157
+Cadrete			41.556	-0.960
+Ramales de la Victoria			43.257	-3.465		Ramales
+Benamaurel			37.608	-2.703
+Alberite			42.407	-2.439
+Villablanca			37.302	-7.344
+Carrión de los Céspedes			37.370	-6.329
+La Victoria		Andalusia	37.681	-4.852	VE
+Santa Marina del Rey			42.513	-5.861
+Villar del Rey			39.133	-6.848
+Benahavís			36.524	-5.046
+Paredes de Nava			42.154	-4.692	+	Paredes
+Aitona			41.483	0.467
+Santo Tomé			38.029	-3.101	+
+Busot			38.482	-0.419
+Sant Pere de Torelló			42.076	2.295
+Torrefarrera			41.673	0.607
+Albaida del Aljarafe			37.424	-6.167
+La Adrada			40.300	-4.636
+Olivella			41.317	1.817
+Bellvís			41.673	0.818
+Carreña			43.317	-4.846
+Lezama			43.028	-2.973
+Tolox			36.687	-4.905
+Noja			43.489	-3.523
+Cualedro			41.989	-7.595
+Guadalupe		Extremadura	39.451	-5.326	MX
+Alozaina			36.727	-4.858
+Roa			41.697	-3.928	+
+Aranga			43.235	-8.017
+Daimús			38.967	-0.150
+Canillas de Aceituno			36.873	-4.083		Canillas
+Cabra del Santo Cristo			37.704	-3.288
+Valencia del Ventoso			38.267	-6.467
+Benasque			42.605	0.523
+Polinyà de Xúquer			39.200	-0.367
+Navalcán			40.067	-5.083
+Villafranca del Cid			40.429	-0.258
+Dosbarrios			39.882	-3.484
+Pola de Allande			43.273	-6.622
+Los Hueros			40.444	-3.350
+Siruela			38.977	-5.050
+el Pont de Suert			42.408	0.742
+Purullena			37.318	-3.191
+Besalú			42.199	2.700
+Valdeolmos			40.637	-3.451
+Logrosán			39.336	-5.493
+Fitero			42.058	-1.858
+Tembleque			39.695	-3.504
+Cabezuela del Valle			40.194	-5.806		Cabezuela
+Portonovo			42.394	-8.826
+Pelayos de la Presa			40.361	-4.335
+Gurb			41.954	2.235
+Hermigua			28.168	-17.191
+Vilablareix			41.957	2.774
+Cadreita			42.217	-1.683
+Pobra de Trives			42.339	-7.253
+Segura de León			38.117	-6.517
+Aoiz			42.786	-1.373
+Daroca			41.115	-1.415
+Torremegía			38.790	-6.377
+Ajofrín			39.711	-3.982
+Jabugo			37.916	-6.730
+La Coronada			38.920	-5.670
+El Carpio de Tajo			39.888	-4.454
+Zafarraya			36.976	-4.144
+Bagà			42.253	1.861	+
+La Pobla de Claramunt			41.554	1.677
+Castellar de Santiago			38.539	-3.276
+Idiazabal			43.012	-2.234	+
+Salvaleón			38.510	-6.786
+Portillo de Toledo			40.064	-4.228
+Higuera de Vargas			38.447	-6.975
+Villanueva de la Jara			39.433	-1.933
+L'Esquirol			42.033	2.367
+Sort			42.413	1.130	+
+Albalate del Arzobispo			41.122	-0.511
+Montejicar			37.572	-3.505
+Noalejo			37.530	-3.656
+Grazalema			36.760	-5.368
+Morales del Vino			41.447	-5.731
+Gerindote			39.966	-4.303
+Comillas			43.386	-4.292	+
+El Toboso			39.513	-2.997
+Escacena del Campo			37.408	-6.389		Escacena
+Casarrubuelos			40.171	-3.831
+Villarrasa			37.388	-6.606
+La Gineta			39.115	-1.996
+Piedralaves			40.317	-4.700
+Quijorna			40.428	-4.057
+Villadecanes			42.580	-6.760
+Navaconcejo			40.177	-5.831
+La Codosera			39.209	-7.173
+Gilet			39.679	-0.325
+Maria de la Salut			39.663	3.073	+	Maria
+Navaluenga			40.411	-4.709
+Granja de Rocamora			38.152	-0.892
+Orcera			38.317	-2.665
+Sant Pere de Riudebitlles			41.450	1.700
+Algorfa			38.086	-0.796
+Barraco			40.476	-4.643
+Nava del Rey			41.330	-5.081
+Ezcaray			42.325	-3.013
+Belorado			42.420	-3.191
+Orba			38.780	-0.063
+La Pueblanueva			39.912	-4.679
+Fuente de Piedra			37.135	-4.730
+Avinyó			41.864	1.971
+Canena			38.049	-3.483
+Madrigalejo			39.139	-5.627
+Batea			41.094	0.311
+Monda			36.630	-4.832
+San Justo de la Vega			42.457	-6.018
+Valderrobres			40.872	0.154
+Ceclavín			39.822	-6.773
+Huete			40.145	-2.690
+Riós			41.975	-7.282
+Salas de los Infantes			42.022	-3.286
+Campo de Caso			43.183	-5.345
+Cedillo del Condado			40.113	-3.921
+Cañete la Real			36.952	-5.024
+Guaro			36.656	-4.834
+Alajeró			28.062	-17.241
+Campos del Río			38.040	-1.353
+Puente de Génave			38.355	-2.803
+Fornelos de Montes			42.341	-8.453
+Arbeca			41.542	0.925
+Ateca			41.331	-1.794
+Almargen			37.002	-5.022
+Garrovillas			39.711	-6.550
+Riaza			41.278	-3.478
+Villalón de Campos			42.100	-5.034		Villalon|Villalón
+Villanueva de la Vera			40.130	-5.463
+Vélez-Blanco			37.692	-2.096
+Alcoletge			41.648	0.694
+Coca			41.218	-4.521
+Dozón			42.583	-8.017
+Almoharín			39.177	-6.043
+Cuevas del Campo			37.608	-2.929
+La Font de la Figuera			38.800	-0.883
+Cobeja			40.021	-3.856
+Valderas			42.078	-5.444
+Santa Eugènia de Berga			41.900	2.283
+Mayorga			42.167	-5.263	+
+Castrelo de Miño			42.285	-8.106
+Ribes de Freser			42.304	2.168
+Monturque			37.472	-4.582
+Real de Montroi			39.333	-0.600
+Covaleda			41.935	-2.883
+Galisteo			39.976	-6.268
+Llubí			39.699	3.007
+La Albuera			38.718	-6.823
+La Plaza			43.164	-6.099
+Cifuentes			40.786	-2.622	+
+Càrcer			39.067	-0.567
+Aldea del Rey			38.738	-3.840
+Brea de Aragón			41.524	-1.603	+	Brea
+Cenicero			42.481	-2.644
+Quinto			41.424	-0.496
+Benimodo			39.214	-0.527
+Alange			38.785	-6.246
+Lumbrales			40.935	-6.719
+Quel			42.230	-2.052
+Montánchez			39.225	-6.149
+Puebla de Obando			39.176	-6.628
+Belmonte		Asturias	43.282	-6.218	+
+Nogueira de Ramuín			42.417	-7.750	+	Nogueira
+Guadahortuna			37.557	-3.399
+Montizón			38.342	-3.104
+Cabecicos			38.014	-1.081
+El Varadero			36.725	-3.522
+La Torrecilla			37.624	-1.728
+Sierra de Fuentes			39.440	-6.272
+Maella			41.123	0.139
+Barrax			39.046	-2.202
+Baños de Molgas			42.241	-7.672
+El Viso de San Juan			40.142	-3.918
+Usagre			38.350	-6.167
+Grañén			41.941	-0.369
+Selaya			43.214	-3.806
+Aguadulce		Andalusia	37.253	-4.993	+
+Aldea del Fresno			40.324	-4.203
+Chucena			37.363	-6.393
+Benzú			35.917	-5.373
+San Román			42.869	-7.063
+Chelva			39.749	-0.997
+El Bosque			36.758	-5.505	+
+Talamanca de Jarama			40.743	-3.509
+Luzmela			43.297	-4.209
+Torres de Segre			41.534	0.514
+Yátova			39.383	-0.800
+Vilaflor			28.156	-16.636
+Alconchel			38.516	-7.072
+Arquillos			38.181	-3.428
+Arenas del Rey			36.958	-3.894
+Oimbra			41.886	-7.472
+Chozas de Abajo			42.507	-5.687
+Soto de Viñuelas			40.610	-3.689
+Benisanó			39.617	-0.567
+Malpica		Castille-La Mancha	39.897	-4.550
+Espinosa de los Monteros			43.078	-3.554
+Ontígola			40.004	-3.572
+Cilleros			40.115	-6.793
+San Pedro de Muiños			41.954	-7.978
+Larraga			42.558	-1.850
+Xeresa			39.017	-0.217
+Beneixama			38.700	-0.767
+Fines			37.361	-2.258
+Bimenes			43.317	-5.550
+Vioño			43.364	-3.969
+San Juan de Moró			40.060	-0.137
+El Gastor			36.855	-5.323
+Güevéjar			37.258	-3.597
+Sant Joan de Mediona			41.479	1.612
+El Vellón			40.765	-3.580
+Fuentealbilla			39.267	-1.550
+Cijuela			37.198	-3.812
+Corcubión			42.944	-9.193
+La Iruela			37.920	-2.997
+Aldeamayor de San Martín			41.513	-4.640
+Melgar de Fernamental			42.404	-4.245
+Fuenlabrada de los Montes			39.133	-4.935
+Garafía			28.817	-17.933
+San Antolín			43.038	-6.874
+Soto de la Vega			42.332	-5.882
+Híjar			41.174	-0.451
+Sádaba			42.282	-1.270
+Ledaña			39.367	-1.700
+Chozas de Canales			40.100	-4.043
+Valdefresno			42.595	-5.494
+Valldemossa			39.710	2.622
+Almáchar			36.809	-4.216
+Socovos			38.332	-1.985
+Benifairó de les Valls			39.733	-0.267
+Villadiego			42.516	-4.010
+Arenas de Iguña			43.183	-4.047
+Villamanta			40.299	-4.109
+Aliseda			39.423	-6.692
+Fuencaliente de la Palma			28.492	-17.845
+Palmeira			42.583	-8.950	+
+Bareyo			43.467	-3.601
+Mundaka			43.408	-2.699
+O Páramo			42.947	-7.296
+Real de Gandía			38.948	-0.192
+Higuera de Arjona			37.971	-3.991
+Salvatierra de los Barros			38.491	-6.684	+	Salvatierra
+Oliva de Mérida			38.791	-6.124
+Ambía			42.206	-7.737
+Vallfogona de Balaguer			41.752	0.814
+Seròs			41.467	0.417
+Fuentesaúco			41.230	-5.497
+Valdeganga			39.135	-1.677
+Mediona			41.478	1.612
+Arcos de Jalón			41.216	-2.275	+	Arcos
+Brozas			39.613	-6.778
+Samos			42.731	-7.326	+
+Bélmez de la Moraleda			37.724	-3.382
+Cuevas del Becerro			36.875	-5.045
+Molledo			43.150	-4.042
+Sobradelo			42.583	-8.783
+Alfajarín			41.614	-0.704
+Almendricos			37.473	-1.775
+Favara			39.117	-0.283	+
+Horche			40.564	-3.061
+Ledesma			41.088	-6.002
+Artana			39.891	-0.258
+Gaucín			36.518	-5.316
+Mansilla de las Mulas			42.499	-5.417
+Muros de Nalón			43.543	-6.103		Muros
+Rosal de la Frontera			37.968	-7.219		Rosal
+Moraira			38.689	0.135
+Cobatillas			38.055	-1.077
+les Borges del Camp			41.167	1.017
+Villar del Olmo			40.335	-3.234
+Chapinería			40.379	-4.210
+Quintanar de la Sierra			41.983	-3.038
+Castropodame			42.579	-6.468
+Pozohondo			38.721	-1.912
+Puente de Domingo Flórez			42.412	-6.821
+Marines			39.742	-0.531	+
+Fornells de la Selva			41.932	2.809
+Cuevas de Vinromá			40.310	0.121
+Chirivel			37.595	-2.268
+Serradilla			39.829	-6.140
+Camuñas			39.427	-3.455
+Buitrago del Lozoya			40.991	-3.634		Buitrago
+Berriobeiti			42.855	-1.689
+Cuadros			42.712	-5.638
+Bellver de Cerdanya			42.367	1.783
+Lerín			42.483	-1.972
+La Alberca de Záncara			39.515	-2.493		La Alberca
+Madrigal de las Altas Torres			41.090	-4.999		Madrigal
+les Planes d'Hostoles			42.057	2.541
+Rairiz de Veiga			42.084	-7.835
+Vilaión			43.449	-6.705
+Viana de Cega			41.529	-4.752
+Chiloeches			40.570	-3.160
+Frailes			37.486	-3.837
+Infiesto			43.348	-5.364
+Gata			40.238	-6.597
+Oliana			42.069	1.314
+Cardeña			38.270	-4.324
+Combarro			42.432	-8.706
+Campillo de Arenas			37.555	-3.636
+Segura de la Sierra			38.298	-2.652
+Beniparrell			39.383	-0.417
+Montaberner			38.890	-0.496
+Zorita			39.285	-5.700
+Meira			43.213	-7.294
+Sisante			39.408	-2.202
+Belvis de la Jara			39.758	-4.949
+Zaidín			41.604	0.264
+Laza			42.061	-7.462	+
+Riudellots de la Selva			41.893	2.805
+Montroy			39.333	-0.617
+Sarreaus			42.088	-7.603
+Cabañas de la Sagra			40.006	-3.946
+Uceda			40.839	-3.460
+Alcaraz			38.667	-2.491
+Ea			43.380	-2.586
+Trasmiras			42.025	-7.617
+Torres			37.785	-3.509	+
+Pinofranqueado			40.304	-6.332
+Villaturiel			42.518	-5.486
+Zarza de Granadilla			40.237	-6.048
+Gurrea de Gállego			42.015	-0.761		Gurrea
+Guadamur			39.812	-4.149
+El Rompido			37.218	-7.122
+Son Sardina			39.620	2.657
+Huerta de Valdecarábanos			39.863	-3.613		Huerta
+Bustarviejo			40.857	-3.708
+Alp			42.373	1.887
+Fresno de Torote			40.590	-3.410
+Jacarilla			38.062	-0.868
+Madrigal de la Vera			40.148	-5.368
+Ranón			43.554	-6.065
+Alcántara			39.719	-6.884	+
+Olazagutía			42.876	-2.195
+Pedroche			38.428	-4.763
+Villacarriedo			43.229	-3.811
+Burguillos de Toledo			39.796	-3.993		Burguillos
+Riola			39.200	-0.333
+Penagos			43.352	-3.814
+Campillo de Altobuey			39.600	-1.800
+Huétor Santillán			37.221	-3.516
+Minaya			39.271	-2.322
+Alberche del Caudillo			39.911	-4.930
+Navalagamella			40.469	-4.123
+Axpe-San Bartolome			43.384	-2.698
+Baños de Río Tobía			42.335	-2.761
+Alcaucín			36.903	-4.114
+Lezuza			38.950	-2.354
+Villanueva de Tapia			37.183	-4.334
+Chilluévar			38.001	-3.032
+Ríotorto			43.343	-7.261
+Villalba de los Barros			38.613	-6.509
+Coirós			43.250	-8.167
+Montiel			38.698	-2.864
+Lubrín			37.215	-2.067
+Alaejos			41.307	-5.216
+Abenójar			38.880	-4.357
+Torreorgaz			39.383	-6.249
+Valdestillas			41.477	-4.771
+Taboadela			42.242	-7.827
+La Torre de Esteban Hambrán			40.169	-4.215
+Miramar		Valencia	38.950	-0.140	US
+Sacedón			40.481	-2.733
+Fuentidueña de Tajo			40.116	-3.157
+Villaralbo			41.492	-5.684
+Navia de Suarna			42.967	-7.000
+Villanueva del Duque			38.383	-5.000
+Almoines			38.943	-0.182
+Magán			39.961	-3.932	+
+Càlig			40.463	0.355
+Benaoján			36.719	-5.252
+Los Nietos			37.649	-0.785
+Villafamés			40.117	-0.050
+Dílar			37.073	-3.601
+Puntagorda			28.775	-17.977
+Casas de Don Pedro			39.108	-5.331
+Congosto			42.618	-6.520
+Nerpio			38.148	-2.302
+Palma de Gandía			38.927	-0.220
+Honrubia			39.614	-2.281
+Mendaro			43.253	-2.386
+Pradoluengo			42.325	-3.203
+Zaratamo			43.217	-2.867
+San Cristóbal de Entreviñas			42.046	-5.635
+Artajona			42.589	-1.765
+Algar		Andalusia	36.657	-5.656
+Rábade			43.117	-7.617
+Alcolea de Calatrava			38.987	-4.116
+El Castillo de las Guardas			37.693	-6.315
+Igüeña			42.729	-6.277
+Campillo de Llerena			38.502	-5.831
+Bustillo del Páramo			42.441	-5.793
+Cañamero			39.380	-5.389
+Ascó			41.183	0.567
+Barxeta			39.017	-0.417
+Villacastín			40.780	-4.414
+Puebla de Sanabria			42.054	-6.633
+Villalpando			41.865	-5.412
+Posada			43.424	-4.863	+
+Binaced			41.826	0.201
+Lagartera			39.906	-5.201
+Villaseca de la Sagra			39.962	-3.883		Villaseca
+Castilléjar			37.717	-2.641
+Purchena			37.347	-2.361
+Velilla del Río Carrión			42.826	-4.846
+Viñuela			36.863	-4.141
+Rascafría			40.904	-3.879
+Ahigal			40.190	-6.188
+Araia			42.893	-2.313
+Soses			41.533	0.483
+Barruelo de Santullán			42.906	-4.286		Barruelo
+Polopos			36.795	-3.298
+Valdefuentes			39.274	-6.122
+Boal			43.432	-6.815
+Zahara			36.841	-5.391
+Albaladejo			38.619	-2.808
+Melón			42.260	-8.214
+Canjáyar			37.010	-2.739
+La Granada			41.378	1.719
+Onzonilla			42.524	-5.582
+Artenara			28.021	-15.647
+Llívia			42.465	1.981
+Palenciana			37.249	-4.583
+María			37.710	-2.165	+
+Liétor			38.543	-1.954
+Carrizosa			38.842	-2.993
+Cenlle			42.342	-8.090
+Sabero			42.836	-5.149
+Cabeza la Vaca			38.083	-6.417
+Benamargosa			36.835	-4.194
+Guijo de Galisteo			40.094	-6.410
+Vilasantar			43.071	-8.122
+Lucena del Cid			40.133	-0.283
+Peraleda de la Mata			39.853	-5.461		Peraleda
+Colomera			37.372	-3.714
+Jérica			39.917	-0.567
+Santa Pau			42.144	2.571
+Albesa			41.753	0.659
+Nuñomoral			40.407	-6.246
+Villar de Rena			39.077	-5.811
+Beniarbeig			38.822	-0.002
+Fermoselle			41.317	-6.396
+Fuentes de Oñoro			40.591	-6.811
+Laujar de Andarax			36.995	-2.890		Laujar
+Cerdido			43.621	-8.000
+Masalavés			39.144	-0.523
+Éller			42.416	1.792
+Traiguera			40.525	0.290
+Les Cases d'Alcanar			40.554	0.530
+Belchite			41.306	-0.754
+Piornal			40.117	-5.848
+Trabada			43.445	-7.195
+Javalí Viejo			37.988	-1.204
+Macotera			40.831	-5.285
+Quismondo			40.105	-4.324
+Añora			38.417	-4.900
+Esparragalejo			38.943	-6.435
+Alfamén			41.439	-1.245
+Entrena			42.388	-2.531
+Tibi			38.531	-0.578
+Playa Honda			37.628	-0.730
+Puigpunyent			39.625	2.528
+Pola de Somiedo			43.093	-6.256
+Cádiar			36.946	-3.180
+Sant Vicenç de Torelló			42.063	2.273
+Ataun			43.006	-2.177
+Doneztebe-Santesteban			43.133	-1.667		Doneztebe
+Villamanrique			38.546	-2.997
+Riópar			38.500	-2.450
+Albudeite			38.029	-1.387
+Aínsa			42.415	0.140
+Camp de Mar			39.538	2.424
+Darro			37.350	-3.295
+Antella			39.080	-0.592	+
+Laguardia			42.555	-2.585
+Jimena			37.842	-3.477
+Nueva Jarilla			36.758	-6.031
+Benferri			38.141	-0.962
+Matallana de Torío			42.866	-5.520
+Alforja			41.211	0.975
+Venta del Moro			39.483	-1.350
+Ricote			38.153	-1.366
+Carabaña			40.254	-3.236
+Navas del Madroño			39.623	-6.653
+Aldeadávila de la Ribera			41.218	-6.618
+Daya Nueva			38.113	-0.760
+Limpias			43.364	-3.418
+Potes			43.155	-4.621
+Zarza la Mayor			39.877	-6.862
+Abla			37.142	-2.778
+Bárzana			43.157	-5.973	+
+El Puente del Arzobispo			39.802	-5.172
+Cuevas Bajas			37.235	-4.487
+Rueda			41.412	-4.959
+Campaspero			41.492	-4.196
+La Roca de la Sierra			39.110	-6.689	+	La Roca
+Chimeneas			37.131	-3.821
+Montalbán			40.833	-0.802	+
+Valle de la Serena			38.710	-5.798
+Mora de Rubielos			40.250	-0.752
+Térmens			41.717	0.767
+Ullastrell			41.526	1.955
+Lanaja			41.771	-0.331
+Obejo			38.133	-4.800
+Comares			36.849	-4.247
+Adzaneta			40.216	-0.170
+el Torricó			41.803	0.414		Altorricon
+Istán			36.583	-4.950
+Benirredrà			38.961	-0.197
+Casavieja			40.283	-4.767
+Alcaracejos			38.383	-4.967
+Cazalegas			40.010	-4.676
+Escalonilla			39.926	-4.351
+Golmés			41.634	0.931
+Los Santos de la Humosa			40.500	-3.253
+Algueña			38.339	-1.004
+La Fuente de San Esteban			40.802	-6.259
+Lominchar			40.091	-3.967
+Oña			42.734	-3.415
+Sant Esteve d'en Bas			42.118	2.457
+Valdepolo			42.577	-5.225
+Villanueva de San Juan			37.050	-5.175
+Burujón			39.901	-4.297
+Torres de Berrellén			41.758	-1.065
+Moeche			43.550	-8.017
+San Juan de la Arena			43.559	-6.074
+Mas de las Matas			40.834	-0.243
+Viver			39.917	-0.600
+Yerri			42.702	-1.938
+Lumbier			42.653	-1.307
+Navas de Oro			41.196	-4.438
+Bordils			42.043	2.911
+Beniarjó			38.932	-0.186
+La Parra			38.521	-6.623
+Las Ventas de Retamosa			40.155	-4.115
+Corbins			41.683	0.700
+Cubillos del Sil			42.625	-6.564
+Majadas			39.943	-5.746
+Baltanás			41.938	-4.247
+Barx			39.017	-0.300
+Salinas		Valencia	38.520	-0.912	US
+Alfarnate			36.994	-4.259
+Santa Eugènia			39.624	2.839
+L'Alqueria de la Comtessa			38.933	-0.150
+Vallmoll			41.243	1.249
+Coripe			36.973	-5.440
+Campotéjar			37.482	-3.618
+la Pobla de Mafumet			41.183	1.217
+Verea			42.107	-8.001
+Montesa			38.950	-0.652
+Batres			40.210	-3.923
+Landete			39.900	-1.367
+Medina de las Torres			38.333	-6.400
+San Miguel de Meruelo			43.462	-3.589
+Villaralto			38.450	-4.983
+Alcalá del Júcar			39.193	-1.430
+Olesa de Bonesvalls			41.354	1.849
+Quartell			39.738	-0.265
+Rafelcofer			38.932	-0.168
+Fontanar		Castille-La Mancha	40.725	-3.173	CU
+Pulgar			39.694	-4.152
+Los Martínez			37.818	-1.079
+Villoría			40.994	-5.374
+Valenzuela		Andalusia	37.776	-4.220	PH
+Benalúa de las Villas			37.427	-3.683
+Ventas con Peña Aguilera			39.610	-4.231
+Duruelo de la Sierra			41.954	-2.931		Duruelo
+Torrecampo			38.467	-4.667
+Feria			38.512	-6.564
+Somozas			43.533	-7.933
+Belver de Cinca			41.693	0.178
+Casatejada			39.886	-5.682
+Alcàntera de Xúquer			39.067	-0.550
+Argoños			43.457	-3.490
+Abrucena			37.132	-2.797
+Peñalsordo			38.820	-5.114
+El Ronquillo			37.726	-6.176
+Establiments			39.619	2.627
+Gatika			43.363	-2.873
+Rosalejo			39.437	-4.908
+Camporrobles			39.650	-1.400
+Valverde de Júcar			39.719	-2.221
+Asteasu			43.194	-2.098
+Jadraque			40.925	-2.925
+Alfarp			39.283	-0.550
+Galar			42.761	-1.699
+Las Palas			37.663	-1.190
+El Casar de Escalona			40.046	-4.525
+Montemolín			38.150	-6.200
+Sariego			43.400	-5.533
+Sayalonga			36.798	-4.013
+Sesma			42.477	-2.084
+Morata de Jalón			41.473	-1.476
+Santibáñez de la Peña			42.809	-4.730
+Villanubla			41.699	-4.842
+Bastida			42.590	-2.796		Labastida
+Mirandilla			39.002	-6.289
+Sartaguda			42.383	-2.057
+Sepúlveda			41.297	-3.742
+Golmayo			41.766	-2.523
+Legorreta			43.085	-2.150
+San Amaro			42.374	-8.073
+Vilaxoán			42.584	-8.794
+Trillo			40.701	-2.593
+Entrimo			41.933	-8.117
+Higueruela			38.964	-1.444
+Cuerva			39.664	-4.211
+Santiurde de Toranzo			43.238	-3.939
+Bolbaite			39.060	-0.675
+Soneja			39.817	-0.417
+Trujillanos			38.952	-6.258
+Ador			38.918	-0.222
+Mahora			39.217	-1.733	+
+Atzeneta d'Albaida			38.833	-0.500
+Villagonzalo			38.863	-6.197
+Palacios del Sil			42.876	-6.431	+	Palacios
+Laguna de Negrillos			42.239	-5.661
+Beniarrés			38.820	-0.377
+Casalarreina			42.549	-2.910
+Galende			42.104	-6.663
+Orce			37.721	-2.478
+Algámitas			37.015	-5.149
+Torre de Juan Abad			38.584	-3.060
+Mazarambroz			39.694	-4.020
+Rioja			36.945	-2.463	+
+Moraleja del Vino			41.464	-5.656
+Benassal			40.377	-0.140
+Ourol			42.870	-7.614
+Almendral			38.614	-6.821
+Zarzalejo			40.548	-4.182
+Oltza			42.850	-1.767
+Mataporquera			42.875	-4.163
+Casas de Juan Núñez			39.102	-1.558
+Castellví de Rosanes			41.450	1.900
+Carballeda de Avia			42.321	-8.165
+Ribesalbes			40.017	-0.267
+Ayegui			42.657	-2.039
+Casas de Fernando Alonso			39.351	-2.324
+Anglesola			41.656	1.083
+Cheles			38.512	-7.282
+San Lorenzo de la Parrilla			39.851	-2.361
+Jerte			40.223	-5.750
+Paymogo			37.740	-7.345
+Santa María la Real de Nieva			41.070	-4.407
+Sasamón			42.417	-4.043
+Bermillo de Sayago			41.366	-6.112
+Sumacàrcer			39.100	-0.633
+Miralcamp			41.605	0.880
+Almaraz			39.814	-5.677
+Cózar			38.662	-3.072
+Humanes			40.826	-3.153
+Orcheta			38.564	-0.263
+Ariza			41.314	-2.053
+Valdetorres			38.915	-6.068
+Montillana			37.502	-3.674
+Alcalalí			38.750	-0.040
+Cantimpalos			41.074	-4.160
+Santa Elena de Jamuz			42.261	-5.888
+Los Arcos			42.571	-2.193	+
+Esgos			42.325	-7.697
+El Pedernoso			39.486	-2.746
+Llano del Beal			37.624	-0.836
+Sástago			41.322	-0.351
+Folgoso de la Ribera			42.647	-6.320
+Hazas de Cesto			43.397	-3.589
+Luintra			42.410	-7.727
+Sallent de Gállego			42.771	-0.334		Sallent
+San Asensio			42.497	-2.751
+Fuente de Pedro Naharro			39.924	-3.009
+Ibeas de Juarros			42.331	-3.535
+Tornavacas			40.255	-5.689
+Rótova			38.932	-0.258
+San Pedro		Castille-La Mancha	38.825	-2.183	CI
+Alfarrasí			38.900	-0.500
+Mejorada			40.010	-4.885
+Cañaveral			39.792	-6.391	+
+Degaña			42.940	-6.569
+Llaurí			39.147	-0.329
+Casar de Palomero			40.295	-6.257		Casar
+Leciñena			41.799	-0.612
+Corral de Calatrava			38.858	-4.081
+Islantilla			37.206	-7.237
+Peñas de San Pedro			38.729	-2.005
+Urbanización Todosol			37.427	-1.537
+San Martín de Elines			42.829	-3.869	+	San Martin
+Corte de Peleas			38.726	-6.670
+Alcolea de Cinca			41.719	0.117
+Agulo			28.188	-17.197
+Bonete			38.871	-1.349
+Villamañán			42.322	-5.582
+Santibáñez de Vidriales			42.074	-6.015
+Valdecaballeros			39.243	-5.190
+Ríolobos			39.921	-6.304
+La Haba			38.919	-5.800
+Torà de Riubregós			41.817	1.400	+	Tora|Torá
+Pedro Bernardo			40.242	-4.910
+Puebla de Don Rodrigo			39.086	-4.620
+Jayena			36.949	-3.823
+Ainzón			41.816	-1.520
+Quero			39.511	-3.247	+
+Fonollosa			41.763	1.669
+Chiclana de Segura			38.312	-3.042		Chiclana
+La Fuliola			41.714	1.017
+Sinarcas			39.733	-1.233
+S'Agaró			41.794	3.054
+Pinos Genil			37.163	-3.502
+Fuencaliente			39.186	-4.026
+Huéneja			37.177	-2.950
+Albocàsser			40.350	0.033
+Cruïlles			41.950	3.017
+Guadalcázar			37.757	-4.944	+
+Segura			43.008	-2.254
+Siete Aguas			39.467	-0.917
+Sorihuela del Guadalimar			38.241	-3.054
+Murillo de Río Leza			42.401	-2.325	+	Murillo
+Pedro Martínez			37.503	-3.231
+Ayllón			41.419	-3.375
+Cantalapiedra			41.126	-5.184
+Castro Caldelas			42.374	-7.426
+Huerta del Rey			41.839	-3.348
+Castrocalbón			42.197	-5.982
+Fuerte del Rey			37.875	-3.884
+Bellcaire d'Urgell			41.750	0.917
+Gelsa			41.408	-0.462
+San Carlos del Valle			38.844	-3.241
+Santa Cristina de la Polvorosa			42.000	-5.714
+San Vicente de la Sonsierra			42.563	-2.761	+	San Vicente
+Sant Julià de Cerdanyola			42.224	1.893
+Tuéjar			39.767	-1.033
+Costacabana			36.838	-2.381
+Mira			39.717	-1.433	+
+Letur			38.366	-2.102
+Cenizate			39.300	-1.650
+Grandas de Salime			43.216	-6.876		Grandas
+Arenas			36.816	-4.044	+
+Valle de Santa Ana			38.366	-6.789
+Zahara de los Atunes			36.137	-5.846		Zahara
+Belmonte de Tajo			40.132	-3.336
+Torre de Miguel Sesmero			38.619	-6.796
+Turcia			42.534	-5.878
+Venturada			40.797	-3.620
+El Cotillo			28.683	-14.006
+Fabara			41.178	0.169
+Olost			41.985	2.095
+Puebla de Alcocer			38.986	-5.256
+Remolinos			41.839	-1.178
+Calvos			41.948	-7.896
+Astudillo			42.193	-4.294
+Caminomorisco			40.327	-6.289
+Torrecillas de la Tiesa			39.568	-5.742
+Albalate de Cinca			41.725	0.152
+Burgohondo			40.414	-4.785
+Estremera			40.183	-3.100
+Iznatoraf			38.157	-3.032
+Navalmanzano			41.216	-4.256
+Gavarda			39.083	-0.550
+Alhambra		Castille-La Mancha	38.899	-3.053	US
+Fuensaldaña			41.706	-4.765
+La Secuita			41.205	1.280
+Loriguilla			39.490	-0.571
+Villabrágima			41.822	-5.115
+Gradefes			42.624	-5.227
+Colmenar del Arroyo			40.419	-4.198
+Navalperal de Pinares			40.594	-4.411		Navalperal
+Alar del Rey			42.660	-4.313
+Alía			39.448	-5.218	+
+Arróniz			42.588	-2.092
+Fresno El Viejo			41.198	-5.144
+Castilblanco			39.285	-5.091
+Moclinejo			36.771	-4.255
+Baltar			41.952	-7.716	+
+Verges			42.063	3.046
+Villada			42.251	-4.967
+Estivella			39.717	-0.350
+Zeanuri			43.100	-2.750
+Biota			42.262	-1.187
+Fonelas			37.410	-3.172
+Santa Eulalia			40.567	-1.314	+
+Villardompardo			37.837	-4.001
+Garganta la Olla			40.110	-5.777
+Villalpardo			39.467	-1.633
+Mombeltrán			40.260	-5.017
+Molinicos			38.467	-2.239
+Turégano			41.156	-4.007
+Alhama de Aragón			41.297	-1.894		Alhama
+Muel			41.466	-1.085
+Quintanilla de Onésimo			41.625	-4.363
+Coreses			41.548	-5.623
+Escatrón			41.291	-0.323
+Magallón			41.832	-1.460
+Ademuz			40.061	-1.287
+Bogarra			38.581	-2.213
+Manzaneda			42.310	-7.232
+Villasabariego			42.533	-5.413
+Macastre			39.383	-0.783
+Figueruelas			41.767	-1.175
+Torremocha			39.346	-6.173
+Calaceite			41.016	0.189
+Lloret de Vistalegre			39.618	2.975
+Serrada			41.457	-4.863
+Segurilla			40.024	-4.864
+Fresnedillas			40.487	-4.171
+Corullón			42.579	-6.819
+Villamanín			42.939	-5.657
+Olocau			39.700	-0.533
+Llers			42.296	2.912
+Blancos			41.997	-7.752
+Eljas			40.216	-6.846
+Irura			43.167	-2.067
+Villagordo del Júcar			39.300	-2.067
+Berriatua			43.317	-2.467
+Valverde de Mérida			38.911	-6.220
+Vilanova de Bellpuig			41.614	0.964
+Piñar			37.445	-3.439
+Ruesga			42.864	-4.529
+Esparragosa de la Serena			38.651	-5.607
+Brazatortas			38.659	-4.294
+Castellserà			41.750	1.000
+Rotglá y Corbera			39.005	-0.565
+Tous			39.140	-0.588
+Guadacorte			36.193	-5.431
+Alàs i Cerc			42.350	1.517
+Galera			37.743	-2.552
+Higuera de la Serena			38.646	-5.741
+Maguilla			38.367	-5.833
+Benavarri			42.106	0.482		Benabarre
+Villagonzalo-Pedernales			42.301	-3.735
+Villafufre			43.266	-3.894
+Punta de Mujeres			29.147	-13.448
+Torre-Cardela			37.505	-3.356
+Castillo de Bayuela			40.100	-4.686
+Villanueva de Duero			41.519	-4.867
+Ahillones			38.267	-5.850
+Garrafe de Torío			42.733	-5.524		Garrafe
+Valderrueda			42.816	-4.947
+Los Hinojosos			39.604	-2.826
+Escucha			40.795	-0.810
+Morales de Toro			41.537	-5.306
+Riudecols			41.169	0.976
+Zagra			37.256	-4.169	+
+Berlanga de Duero			41.466	-2.861		Berlanga
+Alcañices			41.699	-6.346
+Valdevimbre			42.420	-5.620
+Allo			42.567	-2.021
+Petín			42.382	-7.129
+Almoster			41.198	1.112
+La Alberca			40.489	-6.111
+Llamas de la Ribera			42.635	-5.825		Llamas
+Arenas de San Juan			39.219	-3.502
+Pastrana			40.419	-2.923	+
+Solórzano			43.382	-3.588
+Gérgal			37.119	-2.540
+Villanueva de Valdegovía			42.848	-3.099
+Calonge		Balearic Islands	39.400	3.203
+Villarino de los Aires			41.271	-6.468		Villarino
+Portbou			42.426	3.158
+La Seca			41.414	-4.906
+Beas de Granada			37.218	-3.481
+El Robledo			39.219	-4.281
+Sierra-Engarcerán			40.269	-0.019
+Torquemada			42.035	-4.318
+Castrocontrigo			42.184	-6.190
+Jérez del Marquesado			37.184	-3.160
+La Pesga			40.326	-6.176
+Mácher			28.948	-13.691
+Villanueva del Campo			41.985	-5.407	+	Villanueva
+El Real de San Vicente			40.136	-4.691
+Albuñuelas			36.928	-3.632
+Santa Eulalia		Asturias	43.416	-5.411	+
+Cordobilla de Lácara			39.148	-6.436
+Sarrión			40.142	-0.815
+Tardienta			41.978	-0.537
+Hospital de Órbigo			42.464	-5.886
+Cárcar			42.393	-1.979	+
+Llanera de Ranes			38.995	-0.575
+Trespaderne			42.802	-3.390
+Casas de Benítez			39.367	-2.133
+Hondón de los Frailes			38.274	-0.929
+Castronuño			41.389	-5.264
+Verdú			41.611	1.143
+Vilajuïga			42.325	3.093
+Cantalpino			41.053	-5.330
+Priego			40.449	-2.314
+Trijueque			40.774	-2.993
+Esparragosa de Lares			38.975	-5.270
+Castañar de Ibor			39.628	-5.417
+Bodonal de la Sierra			38.148	-6.559
+Cabo de Palos			37.633	-0.692
+Igualeja			36.632	-5.122
+Calera de León			38.100	-6.333
+Freila			37.530	-2.908
+San Enrique de Guadiaro			36.305	-5.291
+Fonz			42.010	0.259
+Retuerta de Bullaque			39.464	-4.414		Retuerta
+La Pedraja de Portillo			41.471	-4.646
+Grijota			42.053	-4.583
+Luceni			41.829	-1.239
+Mendigorría			42.628	-1.835
+Santa Maria d'Oló			41.867	2.033
+Villavieja de Yeltes			40.876	-6.468	+	Villavieja
+Montemayor de Pililla			41.509	-4.457
+Ayerbe			42.273	-0.688
+Nonaspe			41.209	0.248
+Olloniego			43.299	-5.824
+Senyera			39.067	-0.500
+Villadangos del Páramo			42.517	-5.767
+Zurita			43.343	-3.995
+Terrinches			38.611	-2.842
+Matapozuelos			41.414	-4.791
+Vimbodí			41.401	1.051
+Corrales			41.358	-5.725	+
+Fonfría			41.635	-6.141
+Otívar			36.816	-3.680
+Cáseda			42.523	-1.366
+Villar de Olalla			40.015	-2.196
+Boquiñeni			41.848	-1.252
+Candelario			40.368	-5.745
+Villatuerta			42.660	-1.992
+Gor			37.369	-2.970
+Aledo			37.793	-1.574	+
+Illas			43.497	-5.975
+Quéntar			37.193	-3.467
+Vinuesa			41.910	-2.765
+Ballobar			41.621	0.192
+Becerril de Campos			42.108	-4.642	+	Becerril
+Benidoleig			38.793	-0.030
+Solosancho			40.553	-4.905
+Figaró			41.721	2.273
+Carcaboso			40.050	-6.214
+Villaquejida			42.145	-5.597
+Maluenda			41.288	-1.616
+Quintana del Castillo			42.660	-6.050
+Forua			43.333	-2.675
+Santacara			42.375	-1.548
+Búger			39.758	2.983
+Santa Eufemia			38.600	-4.900	+
+Masdenverge			40.716	0.530
+Alcolea			36.975	-2.962
+San José		Andalusia	36.760	-2.109	US
+Linares de Riofrío			40.583	-5.921	+	Linares
+Villagarcía de la Torre			38.300	-6.083		Villagarcia
+Fortaleny			39.183	-0.300
+Albarracín			40.408	-1.444
+Toloriu			42.362	1.628
+Lupión			37.997	-3.547
+Quer			40.605	-3.275
+Ríofrío de Aliste			41.817	-6.177	+	Riofrio
+Viladrau			41.847	2.390
+Calvarrasa de Abajo			40.946	-5.553
+Ítrabo			36.800	-3.639
+Costitx			39.657	2.950
+Puerto Lápice			39.324	-3.481
+El Médano			28.046	-16.536
+Los Ángeles de San Rafael			40.777	-4.215
+Polanco		Cantabria	43.385	-4.016	MX
+Eixample			41.389	2.162		Ashjampla|Districte de lEixample|Distrikt Ensanche|Distrito Eixample|Distrito del Ensanche|Ehshample|Eixample de Barcelona|Eixample distritu|Esample|L'Eixample
+Latina			40.389	-3.746	+	Distrito Latina|Latina distritu
+Carabanchel			40.391	-3.724		Carabanchel distritu|Distrito Carabanchel|Karabancelo|Karabanchel'|Karabanĉelo
+Puente de Vallecas			40.394	-3.662		Barrio Puente de Vallecas|Ponto de Valjeko|Puente De Val'ekas|Puente de Vallecas distritu
+Fuencarral			40.500	-3.683		Fuenkarral
+Fuencarral-El Pardo			40.498	-3.731
+Sants-Montjuïc			41.373	2.155		District de Sants-Montjuic|District de Sants-Montjuïc|Distrikt Sants-Montjuic|Distrikt Sants-Montjuïc|Distrito Sants-Montjuic|Distrito Sants-Montjuïc|Distrito de Sants-Montjuic|Distrito de Sants-Montjuïc|Sants-Montjuic distritu|Sants-Montjuïc distritu|Sants-Montzhuik
+Horta-Guinardó			41.418	2.168		Distrikt Horta-Guinardo|Distrikt Horta-Guinardó|Distrito Horta-Guinardo|Distrito Horta-Guinardó|Distrito de Horta-Guinardo|Distrito de Horta-Guinardó|Horta-Guinardo distritu|Horta-Guinardó distritu|Khorta-Ginardo
+Nou Barris			41.442	2.177		Distrikt Nou Barris|Distrito Nou Barris|Distrito de Nou Barris|Nou Barris distritu
+Hortaleza			40.474	-3.641		Casco historico de Hortaleza|Casco histórico de Hortaleza|Hortaleza distritu|Hortalezo|Khortaleza
+San Blas-Canillejas			40.439	-3.615		Distrito San Blas|Distrito San Blas-Canillejas|San Blas-Kanil'ekhas
+Tetuán de las Victorias			40.460	-3.697		Tetuan|Tetuán
+Madrid Centro			40.418	-3.703		Madrid City Center|Sentro
+Arganzuela			40.400	-3.696		Argansuehla|Argansuela|Arganzuela distritu|Arganzuelo|Distrito Arganzuela
+Sarrià-Sant Gervasi			41.401	2.139		Distrito Sarria-Sant Gervasi|Distrito Sarrià-Sant Gervasi|Sarria|Sarria-Sant-Zhervasi|Sarrià
+Salamanca		Madrid	40.430	-3.680	+
+Chamberí			40.434	-3.704		Camberio|Chamberi distritu|Chamberí distritu|Distrito Chamberi|Distrito Chamberí|Ĉamberio
+Sant Andreu			41.435	2.190		Distrito Sant Andreu|Sant Andreu de Palomar
+Usera			40.389	-3.700		Distrito Usera
+Villaverde			40.350	-3.700		Vil'javerde
+Retiro			40.413	-3.683	+	Districte de Retiro|Distrito Retiro|Retiro distritu
+Gràcia			41.402	2.156		Districte de Gracia|Districte de Gràcia|Distrikt Gracia|Distrikt Gràcia|Distrito de Gracia|Gracia distritu|Grasija|Gràcia distritu|Vila de Gracia|Vila de Gràcia
+Moncloa-Aravaca			40.435	-3.732		Moncloa|Moncloa-Aravaca distritu|Monkloa-Aravaka|Monkloo-Aravako
+Delicias			41.649	-0.908
+Moratalaz			40.407	-3.649		Barrio Moratalaz|Moratalas|Moratalaz distritu|Moratalazo
+Ciutat Vella			41.380	2.173		Ciutat Vella de Barcelona|Distrikt Ciutat Vella|Distrito Ciutat Vella|Distrito de Ciutat Vella|Staryj gorod|Vieille ville de Barcelone
+Centro			28.127	-15.431	+	Stadtzentrum
+Algorta			43.349	-3.009
+Les Corts			41.387	2.130		Distrito Les Corts
+Valdefuentes		Madrid	40.494	-3.636
+Aluche			40.392	-3.757
+Vicálvaro			40.400	-3.600		Vicalvaro distritu|Vicálvaro distritu|Vikal'varo|Vikalvaro
+Villa de Vallecas			40.367	-3.601		Valjeko|Villa de Vallecas distritu
+Valverde		Madrid	40.500	-3.679	+
+Pueblo Nuevo			40.426	-3.635	+
+Gamonal			42.357	-3.673		Gamonal de Riopico|Gamonal de Ríopico
+la Nova Esquerra de l'Eixample			41.383	2.149
+Barri de Sant Andreu			41.437	2.190
+Vallecas			40.383	-3.617
+Pinar del Rey			40.472	-3.647
+Sagrada Família			41.404	2.173	+
+Las Águilas			40.382	-3.771
+la Vila de Gràcia			41.403	2.157
+Ventas			40.422	-3.647
+Buenavista			40.367	-3.746	+
+Numancia			40.400	-3.659
+Vista Alegre			40.384	-3.746	+
+Sant Gervasi - Galvany			41.398	2.143
+Barri de les Corts			41.387	2.135
+Embajadores			40.409	-3.702
+el Raval			41.380	2.169
+Pilar			40.477	-3.710	+
+San Diego			40.390	-3.668	+
+Lavapiés			40.408	-3.701
+Peña Grande			40.475	-3.722
+Dreta de l'Eixample			41.396	2.167
+Barajas de Madrid			40.474	-3.578		Barajas
+Puerta del Angel			40.410	-3.732
+Palomeras Sureste			40.385	-3.637
+Guindalera			40.436	-3.667
+l'Antiga Esquerra de l'Eixample			41.389	2.155
+Poble Sec			41.375	2.163
+Sants			41.374	2.138
+Palomeras Bajas			40.385	-3.659
+Casco Histórico de Vallecas			40.349	-3.616
+San Isidro		Madrid	40.397	-3.728	+
+Canillas			40.464	-3.636
+el Camp de l'Arpa del Clot			41.412	2.182
+Sant Antoni			41.379	2.159
+Los Rosales			40.356	-3.689
+Puerta Bonita			40.380	-3.739
+Lucero			40.402	-3.750	+
+el Guinardó			41.419	2.174
+Acacias			40.401	-3.707	+
+Prosperidad			40.444	-3.669	+
+Mirasierra			40.496	-3.720
+Casco Histórico de Vicálvaro			40.392	-3.570
+Entrevías			40.378	-3.674
+Los Angeles		Madrid	40.356	-3.699	US
+Cuatro Caminos			40.447	-3.703	+
+el Camp d'en Grassot i Gràcia Nova			41.406	2.165
+el Poblenou			41.404	2.204
+Opañel			40.390	-3.722
+Pacífico			40.404	-3.679
+Universidad			40.426	-3.707
+La Paz		Madrid	40.481	-3.697	BO
+Fort Pienc			41.395	2.179
+Abrantes			40.379	-3.726	+
+Hispanoamérica			40.455	-3.677
+El Carmel			41.418	2.159
+Rosas			40.428	-3.594	+
+Valdezarza			40.465	-3.717
+la Marina de Port			41.360	2.140
+Oliver-Valdefierro			41.645	-0.933
+Pinar de Chamartín			40.479	-3.668
+Goya			40.425	-3.674	+
+Bellas Vistas			40.452	-3.708
+el Putxet i el Farró			41.407	2.144
+la Verneda i la Pau			41.424	2.203
+Canillejas			40.448	-3.608
+Portazgo			40.391	-3.648
+Simancas		Madrid	40.435	-3.625
+La Sagrera			41.423	2.186
+Delicias		Madrid	40.397	-3.690
+Aravaca			40.458	-3.783
+El Viso		Madrid	40.446	-3.684
+Rios Rosas			40.442	-3.698
+el Clot			41.410	2.191
+Horta			41.436	2.157	+
+Moscardó			40.389	-3.707
+Valdeacederas			40.467	-3.704
+Sant Martí de Provençals			41.420	2.196
+la Prosperitat			41.443	2.182
+Marroquina			40.411	-3.641
+Almozara			41.661	-0.902
+La Bonanova			41.406	2.132
+Berruguete			40.460	-3.705
+el Baix Guinardó			41.412	2.168
+Vilapicina i la Torre Llobeta			41.429	2.174
+Quintana			40.437	-3.645	+
+Arcos			40.421	-3.618	+
+Palos de Moguer			40.404	-3.695
+Argüelles			40.428	-3.718
+Iturrama			42.808	-1.658
+Sarrià		Catalonia	41.403	2.116
+Trafalgar			40.433	-3.701	+
+Porta			41.435	2.179
+Nueva España			40.463	-3.678
+Barri Gòtic			41.384	2.176
+Sants - Badal			41.375	2.128
+Arapiles			40.434	-3.708
+la Maternitat i Sant Ramon			41.381	2.117
+Santa Eugenia		Madrid	40.383	-3.611
+San Fermín			40.371	-3.689
+Palacio			40.415	-3.714
+el Besòs i el Maresme			41.413	2.217
+Orcasitas			40.369	-3.712
+Almenara		Madrid	40.471	-3.694	+
+Gaztambide			40.435	-3.715
+Sant Pere, Santa Caterina i La Ribera			41.385	2.182
+Almendrales			40.384	-3.699
+Comillas		Madrid	40.394	-3.712	+
+Estrella			40.414	-3.666	+
+Primer Ensanche			42.815	-1.649
+Segundo Ensanche			42.814	-1.643
+Imperial			40.406	-3.718	+
+Navas		Catalonia	41.418	2.186
+Costillares			40.477	-3.669
+Ibiza		Madrid	40.419	-3.674
+Butarque			40.337	-3.676
+Lista			40.432	-3.676
+Concepción			40.439	-3.649	+
+Fuente del Berro			40.425	-3.664
+Castillejos			40.460	-3.694	+
+Provenals del Poblenou			41.411	2.203
+Montecanal			41.630	-0.939
+Vallehermoso			40.443	-3.711	+
+Chopera			40.395	-3.699
+Campamento			40.386	-3.798	+
+Alameda de Osuna			40.452	-3.587
+Legazpi			40.389	-3.687
+Almagro		Madrid	40.433	-3.694
+Adelfas			40.401	-3.671
+Ciudad Jardín			40.448	-3.673
+La Bordeta			41.369	2.137
+San Pascual			40.443	-3.653	+
+Justicia			40.424	-3.697	+
+Cármenes			40.401	-3.736
+Pradolongo			40.378	-3.707
+Valdebernardo			40.401	-3.621
+Rejas			40.445	-3.570
+Fontarrón			40.401	-3.647
+Media Legua			40.412	-3.657
+San Cristobal			40.341	-3.688	+
+Ermitagaña			42.811	-1.664
+Castilla			40.474	-3.680	+
+Castellana			40.434	-3.684	+
+Vinateros			40.405	-3.642
+Las Tres Torres			41.400	2.129
+Ciudad Universitaria			40.456	-3.738
+Hostafrancs			41.377	2.143
+les Roquetes			41.448	2.175
+Vallcarca			41.412	2.144
+el Turó de la Peira			41.432	2.169
+Recoletos			40.425	-3.686
+Apostol Santiago			40.476	-3.659
+la Barceloneta			41.380	2.190
+la Guineueta			41.439	2.169
+Niño Jesús			40.412	-3.673
+Piovera			40.456	-3.635
+el Parc i la Llacuna del Poblenou			41.399	2.190
+Orcasur			40.372	-3.698
+Zofío			40.379	-3.715
+el Congrés i els Indians			41.425	2.181
+Diagonal Mar			41.409	2.216
+la Salut			41.412	2.154
+Casa de Campo			40.424	-3.753
+el Bon Pastor			41.437	2.202
+San Juan Bautista			40.451	-3.656	+
+Verdun			41.443	2.176	+
+Timón			40.484	-3.597	+
+Principe			35.879	-5.347
+Pedralbes			41.390	2.110
+la Teixonera			41.423	2.147
+Salvador		Madrid	40.445	-3.631	BR
+Las Cortes			40.416	-3.697
+La Latina			40.413	-3.709
+la Font de la Guatlla			41.370	2.145
+Coll d'en Rabassa			39.551	2.695
+Ciutat Meridiana			41.461	2.175
+la Trinitat Vella			41.452	2.193
+Hellín		Madrid	40.431	-3.617
+la Font d'en Fargues			41.425	2.165
+la Vila Olímpica del Poblenou			41.391	2.197
+Amposta		Madrid	40.426	-3.622
+Can Baró			41.417	2.162
+Pavones			40.399	-3.632
+Es Molinar			39.561	2.675
+Sol			40.417	-3.703	+
+Son Ferriol			39.567	2.717
+Corralejos			40.464	-3.607
+la Trinitat Nova			41.451	2.185
+Casco Histórico de Barajas			40.475	-3.579
+el Coll			41.417	2.147
+Valdemarín			40.468	-3.779
+Canyelles			41.445	2.163
+Palomas			40.453	-3.616	+
+Sant Genís dels Agudells			41.425	2.130
+Jerónimos			40.414	-3.685
+Platja d'Alcúdia			39.834	3.121
+Colina			40.458	-3.660	+
+Horcajo			40.409	-3.627
+Cuatro Vientos			40.371	-3.774
+la Vall d'Hebron			41.430	2.148
+Montbau			41.435	2.138
+Son Roca			39.604	2.607
+Vallvidrera, el Tibidabo i les Planes			41.420	2.089
+El Plantío			40.469	-3.824
+Las Tablas			40.506	-3.672	+
+Torre Baró			41.455	2.174
+Baró de Viver			41.446	2.199
+Can Peguera			41.435	2.166
+Huerta Nueva			36.753	-4.418
+Las Rosas			28.015	-16.654	+
+Atocha			40.403	-3.687	+
+Aeropuerto			40.476	-3.559
+Atalaya			40.464	-3.665	+
+Vallbona			41.463	2.184
+la Marina del Prat Vermell			41.339	2.143
+La Estrella			28.013	-16.654	+

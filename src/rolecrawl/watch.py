@@ -88,6 +88,7 @@ from . import (
     sent,
     settings,
     spent,
+    towns,
     ui,
     undo,
     verify_claims,
@@ -521,6 +522,7 @@ class Watcher:
         if moved or cfg != self.cfg or self.settings.keys != before:
             for module, made in tables:
                 vars(module).update(made)
+            towns.forget()  # what it worked out from places.toml
             self.use(cfg)
 
     def keys_now(self) -> dict[str, str]:

@@ -1,0 +1,119 @@
+# Towns with 1,000 people or more, the largest first, and then parts of cities. Made by scripts/build_towns.py from GeoNames
+# (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+# Name, state, area where another town has the same name, latitude, longitude, the country of a far larger place
+# with that name or + for any abroad, and other names.
+Singapore			1.290	103.850		Danmaxi|Dānmǎxī|Garden City|Little Red Dot|Sin-ka-po|Singapore City|Singapour|Singapur|Singapura|Sinkapoure|Syonan-to|Sîn-kâ-po|Temasek|Tumasik
+Bedok New Town			1.326	103.942		Bedok|Bedok Novyj gorod|Bedok Village|Pitok
+Ulu Bedok			1.333	103.933		Ulu Bedok Village
+Sengkang New Town			1.392	103.894	+	Sengkang|Sengkang Novyj gorod|Sheng Gang|Shèng Gǎng
+Jurong Town			1.334	103.723		Bandar Baharu Jurong|Dzhurong|Jurong|Jurong New Town|Jurong Village|Yulang|Yùláng
+Woodlands			1.438	103.789	+	Vudlands|Woodlands New Town|WuLan
+Jurong West			1.350	103.723		Dzhurong Vest|Jurong West New Town
+Yishun New Town			1.433	103.831		Dzhishun Novyj gorod|Nee Soon|Yishun
+Punggol			1.414	103.907		Bang'e|Bǎng'é|Ponggol|Punggol Village
+Choa Chu Kang New Town			1.383	103.750		Cai Cuo Gang|Chhoa Chhu Kang|Chhòa Chhù Káng|Choa Chu Kang|Choa Chu Kang Novyj gorod|Chua Chu Kang|Cài Cuò Gǎng
+Ang Mo Kio New Town			1.380	103.840		Ang Mo Kio|Ang Mo Kio Novyj gorod
+Kampong Pasir Ris			1.378	103.932		Baisha|Baxili|Báishā|Bāxīlì|Pacir ris|Pasir Ris|Pācir ris
+Bukit Panjang New Town			1.380	103.765		Bt Panjang|Bukit Panjang|Bukit Panjang Novyj gorod|Wujibanrang|Wǔjíbānràng
+Sembawang Estate			1.451	103.829		Sanbawang|Sembavang Estate|Sembawang|Sembawang Village|Tambuwang
+Queenstown Estate			1.294	103.802	+	Kueenstovn Estate|Queenstown|Queenstown New Town
+Bukit Timah			1.328	103.791		Bukit Timah Estate|Bukit Timah Village
+Jurong East			1.329	103.740		Jurong East New Town
+Novena			1.317	103.844
+Matilda Estate			1.399	103.903
+Marine Parade			1.303	103.908
+Keat Hong Village			1.378	103.744		Keat Hong
+Yew Tee			1.397	103.747
+Eunos			1.323	103.898
+Boon Lay			1.311	103.694
+Yio Chu Kang			1.391	103.851
+MacPherson			1.327	103.884
+Teck Whye			1.380	103.752
+Anak Bukit			1.341	103.773	+
+Marsiling			1.433	103.774
+Sungai Simpang			1.438	103.827
+Kampong Loyang			1.378	103.959
+Rochor			1.304	103.852
+Kampong Ubi			1.317	103.900
+Kampong Java Teban			1.333	103.733
+River Valley			1.296	103.836
+Newton			1.309	103.838	+
+Dairy Farm			1.366	103.774
+West Coast Village			1.317	103.750		West Coast
+Nature Reserve			1.373	103.776
+HarbourFront			1.265	103.820
+Lam San Village			1.377	103.731		Lam San
+Bukit Mandai Village			1.412	103.757		Bukit Mandai
+Changi Village			1.390	103.987		Changi
+Tampines Estate			1.358	103.940		Tampines
+Tampines New Town			1.349	103.950		Tampines|Tampines Novyj gorod
+Hougang New Town			1.357	103.891		Hougang|Khougang Novyj gorod
+Bukit Batok New Town			1.359	103.764		Bu-kit Ba-tok|Bukit Batok|Bukit Batok Novyj gorod
+Bukit Merah Estate			1.284	103.823		Bukit Merakh Estate
+Kembangan			1.322	103.911
+Toa Payoh New Town			1.336	103.850		Toa Pajokh Novyj gorod|Toa Payoh
+Serangoon			1.363	103.897		Serangoon Village|Serangun
+Serangoon New Town			1.351	103.871		Serangoon|Serangun Novyj gorod|Shilonggang
+Geylang			1.320	103.887		Gejlang|Geylang Serai|Geylang Serai Village
+Kallang			1.333	103.867		Ga-laahng|Gā-láahng|Jialeng|Jiālěng|Ka-leng|Ka-léng|Kalang
+Clementi Housing Estate			1.316	103.765		Clementi|Clementi New Town|Sit Estate
+Bishan New Town			1.350	103.849	+	Bishan
+Pasir Ris New Town			1.372	103.948		Pasir Ris|Pasir Ris Village
+Simei New Town			1.341	103.956		Simei
+Kaki Bukit Estate			1.337	103.909		Kaki Bukit
+Serangoon Garden			1.364	103.858
+Peng Siang			1.380	103.741
+Jelebu			1.380	103.763
+Thomson			1.349	103.844	+
+Fajar			1.384	103.771
+Hong Kah			1.359	103.723
+Saujana			1.383	103.768
+Margaret Drive			1.297	103.808
+Senja			1.385	103.761
+Tanglin			1.317	103.817
+Bangkit			1.380	103.773
+Brickworks Estate			1.287	103.808
+Telok Blangah			1.275	103.812
+Outram Park			1.282	103.838
+Paya Lebar			1.354	103.891
+Loyang			1.379	103.972
+Tiong Bahru Estate			1.283	103.833
+Bukit Ho Swee Estate			1.288	103.830
+Admiralty			1.441	103.801	+
+Tai Seng			1.336	103.904
+Alexandra Estate			1.294	103.820	+	Alexandra
+Henderson Estate			1.289	103.823
+Ghim Moh			1.311	103.788
+Holland Drive			1.310	103.793
+Kampong Potong Pasir			1.333	103.867
+Woodlands North Coast			1.451	103.784
+Dover			1.305	103.780	+
+Kampong Ulu Pandan			1.346	103.745
+Pandan Valley			1.318	103.776
+Holland Village			1.312	103.793	+	Holland
+Tanglin Halt			1.301	103.797
+Braddell Heights Estate			1.345	103.865
+Lavender			1.307	103.863
+Hillcrest Park			1.335	103.809
+Bulim			1.374	103.718
+Lucky Hills			1.326	103.953
+Sennett Estate			1.332	103.872
+Sembawang Hills Estate			1.373	103.830
+Leedon Park			1.317	103.794
+Faber Hills			1.321	103.760
+Pasir Panjang			1.293	103.771	+
+Leonie Hill			1.298	103.832
+Institution Hill			1.300	103.833
+Marina Bay			1.281	103.860
+Farrer Park			1.313	103.854
+Radin Mas			1.274	103.824
+One Tree Hill			1.302	103.827	+
+Kent Ridge			1.293	103.784
+Sentosa			1.250	103.831
+Somapah			1.342	103.964
+Mount Emily Park			1.305	103.847
+Oxley			1.298	103.841	+
+Bencoolen			1.299	103.850
+Mount Vernon			1.336	103.897	US
+Bugis			1.301	103.855
+One North			1.300	103.787

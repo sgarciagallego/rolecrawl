@@ -86,6 +86,10 @@ The claim check knows tools by `data/tools.toml`. Its names come from two source
 - The [O*NET 31.1 Database](https://www.onetcenter.org/database.html), CC BY 4.0. Some of its names are shortened.
 - The [Stack Overflow Developer Survey](https://survey.stackoverflow.co/2025/technology).
 
+### Towns
+
+The towns in `data/towns/`, with their names and where they are, come from [GeoNames](https://www.geonames.org), CC BY 4.0. Only places of 1,000 people or more are taken, and some names are left out or put in another order.
+
 ### Lists of companies
 
 Only the addresses of job boards are taken from these. In `companies.json`, each job board's `from` says which one it came from:

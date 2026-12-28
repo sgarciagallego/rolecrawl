@@ -58,6 +58,7 @@ ELSEWHERE: list[str] = _LOADED["ELSEWHERE"]
 SHARED_NAMES: dict[str, list[str]] = _LOADED["SHARED_NAMES"]
 STATES: dict[str, list[str]] = _LOADED["STATES"]
 STATE_CODES: dict[str, list[str]] = _LOADED["STATE_CODES"]
+STATE_NAMES: dict[str, dict[str, str]] = _LOADED["STATE_NAMES"]  # by their code
 SAME_TOWN: list[list[str]] = _LOADED["SAME_TOWN"]
 # Where paper is US Letter, where an official source speaks against a photo on a CV, and how each language writes a date.
 LETTER_PAPER: list[str] = _LOADED["LETTER_PAPER"]

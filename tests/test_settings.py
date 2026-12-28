@@ -82,6 +82,17 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
     ("accent", "#1F5673", []),
     ("accent", "#abc", []),
     ("accent", "", []),
+    ("commute_distance", "10 miles", []),
+    ("commute_distance", "7.5 km", []),
+    ("commute_distance", "", []),
+    *(
+        (
+            "commute_distance",
+            v,
+            [f"commute_distance: {v!r} should be a distance in quotes, such as '10 miles' or '20 km'"],
+        )
+        for v in ("10", 10, "near", "0 miles", ["10 miles"])
+    ),
     (
         "accent",
         "teal",
@@ -1009,3 +1020,49 @@ class ShippedTemplate(unittest.TestCase):
             with self.subTest(given):
                 said = [p for p in settings.problems({"office_days_max": given}) if p.startswith("office_days_max")]
                 self.assertEqual(not said, ok)
+
+
+class NothingAround(unittest.TestCase):
+    """What is said when `commute_distance` cannot be measured from a place in `commutable`. It stops nothing."""
+
+    def said(self, quote: bool = True, **more: Any) -> list[str]:
+        cfg = {"country": "United Kingdom", "commutable": ["Leeds"], "commute_distance": "10 miles"} | more
+        return settings.corrections(cfg, quote)
+
+    def test_a_place_on_no_map_is_named(self) -> None:
+        (said,) = self.said(commutable=["Leeds", "Leedz"])
+        self.assertIn("'Leedz' is not on rolecrawl's map of your country", said)
+        self.assertNotIn("'Leeds'", said)
+
+    def test_several_are_said_as_several(self) -> None:
+        (said,) = self.said(commutable=["Leedz", "Yorkk", "Leeds"])
+        self.assertIn("'Leedz' and 'Yorkk' are not on rolecrawl's map of your country", said)
+        self.assertIn("adds nothing around them. Check the spelling, or name the towns around them too", said)
+
+    def test_a_town_that_shares_its_name_is_said_as_the_map_has_it(self) -> None:
+        (said,) = self.said(commutable=["Newport, Shropshire"])
+        self.assertIn("'Newport (Telford and Wrekin)'", said)
+
+    def test_a_country_that_is_left_out_is_the_default_one(self) -> None:
+        cfg = {"commutable": ["Leeds"], "commute_distance": "10 miles"}
+        self.assertEqual(settings.corrections(cfg), [])
+        self.assertEqual(len(settings.corrections(cfg | {"commutable": ["Leedz"]})), 1)
+
+    def test_a_log_does_not_get_the_name(self) -> None:
+        (said,) = self.said(quote=False, commutable=["Leedz"])
+        self.assertNotIn("Leedz", said)
+
+    def test_a_country_with_no_map_is_named(self) -> None:
+        (said,) = self.said(country="Norway", commutable=["Oslo"])
+        self.assertIn("no map of Norway", said)
+
+    def test_nothing_is_said_of_a_town_on_the_map_a_whole_country_or_without_a_distance(self) -> None:
+        silent: tuple[dict[str, Any], ...] = (
+            {},
+            {"commutable": ["UK", "Leeds"]},
+            {"commutable": []},
+            {"commute_distance": "", "commutable": ["Leedz"]},
+        )
+        for more in silent:
+            with self.subTest(more):
+                self.assertEqual(self.said(**more), [])
