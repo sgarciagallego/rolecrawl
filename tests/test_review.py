@@ -448,40 +448,6 @@ class PromptLanguage(unittest.TestCase):
         self.assertIn("British English, no em dashes", research_rules)
 
 
-class HoursInTheVerdict(unittest.TestCase):
-    """For someone who takes part-time work alone, the AI's own "Permanent full-time" counts when the advert says it."""
-
-    def decided(self, text: str, hours: str = "part-time", **verdict: Any) -> tuple[str, str]:
-        from rolecrawl.review import settle_hours
-
-        v = {"decision": "include", "employment": "Permanent full-time", "reason": "It fits."} | verdict
-        v = settle_hours(v, listing(employment="", text=f"React. {text}"), CFG | {"hours": hours})
-        return v["decision"], v["reason"]
-
-    def test_a_role_that_says_it_is_full_time_is_excluded_with_the_reason(self) -> None:
-        decision, reason = self.decided("This is a full-time role of 40 hours a week.")
-        self.assertEqual(decision, "exclude")
-        self.assertIn("your hours setting is part-time", reason)
-
-    def test_everything_less_sure_stays_as_the_ai_decided(self) -> None:
-        for text, hours, verdict in (
-            ("We offer a pension.", "part-time", {}),  # only the benefits made the AI say so
-            ("A full-time role. Part-time considered.", "part-time", {}),
-            ("A full-time role, also in Teilzeit.", "part-time", {}),
-            ("A full-time role.", "part-time", {"employment": "Part-time"}),
-            ("A full-time role.", "part-time", {"employment": "Not stated"}),
-            ("A full-time role.", "either", {}),
-            ("A full-time role.", "full-time", {}),
-            ("A full-time role.", "", {}),
-        ):
-            with self.subTest(text, hours=hours, verdict=verdict):
-                self.assertEqual(self.decided(text, hours, **verdict), ("include", "It fits."))
-        self.assertEqual(
-            self.decided("A full-time role.", decision="exclude", reason="It asks for Rust."),
-            ("exclude", "It asks for Rust."),
-        )
-
-
 class EmploymentTerms(unittest.TestCase):
     """What Claude is told you accept, from employment_types and your own words."""
 
@@ -527,6 +493,7 @@ class EmploymentTerms(unittest.TestCase):
         ):
             with self.subTest(hours, kinds=kinds, own=own):
                 self.assertEqual(employment_terms({"hours": hours, "employment_types": kinds, "employment": own}), sent)
+        self.assertIn("a role stated as full-time does not fit, and one that states no hours does", HOURS["part-time"])
         unset = {"hours": "part-time", "employment_types": ["permanent"], "employment_unset": True}
         self.assertEqual(
             employment_terms(unset | {"employment": "any contract"}), f"{HOURS['part-time']}; any contract"

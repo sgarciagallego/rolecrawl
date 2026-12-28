@@ -1161,6 +1161,50 @@ class Hours(unittest.TestCase):
                     self.broken("part-time", employment="FullTime", text=self.TEXT + said), [("hours", "full-time")]
                 )
 
+    def test_fewer_hours_in_numbers_are_left_for_the_ai(self) -> None:
+        for said in (
+            *("This is 0.6 FTE.", "FTE: 0,8", "20 hours a week.", "A 4-day week of 32 hours per week.", "24-32 uur."),
+            *(
+                "20 Stunden pro Woche.",
+                "28 uur per week",
+                "25h/week",
+                "20 heures par semaine.",
+                "20 horas a la semana.",
+            ),
+            *("Pensum 60-80%.", "Workload: 80\u2013100 %"),
+        ):
+            with self.subTest(said):
+                self.assertEqual(self.broken("part-time", employment="FullTime", text=self.TEXT + said), [])
+        elsewhere: tuple[dict[str, Any], ...] = (
+            {"title": "Frontend Engineer (60%)"},
+            {"employment": "Full-time, 80%"},
+        )
+        for more in elsewhere:
+            with self.subTest(more):
+                self.assertEqual(self.broken("part-time", **({"employment": "FullTime"} | more)), [])
+
+    def test_other_numbers_say_nothing_of_the_hours(self) -> None:
+        for said in (
+            *("40 hours a week.", "37.5 hours per week.", "1.0 FTE.", "We answer within 24 hours.", "100% remote."),
+            *("80% of our customers renew.", "10-20% travel.", "5 years of full-time experience.", "Since 2020."),
+        ):
+            with self.subTest(said):
+                self.assertEqual(
+                    self.broken("part-time", employment="FullTime", text=self.TEXT + said), [("hours", "full-time")]
+                )
+
+    def test_a_board_can_call_it_full_time_in_another_language(self) -> None:
+        for field in ("Vollzeit", "Voltijd", "Heltid", "Jornada completa", "Tempo pieno", "Pełny etat"):
+            with self.subTest(field):
+                self.assertEqual(self.broken("part-time", employment=field), [("hours", "full-time")])
+                for hours in ("", "full-time", "either"):
+                    self.assertEqual(self.broken(hours, employment=field), [])
+        self.assertEqual(self.broken("part-time", employment="Vollzeit/Teilzeit"), [])
+
+    def test_a_fixed_term_that_you_would_take_is_not_named_beside_its_hours(self) -> None:
+        text = self.TEXT + "This is a fixed-term contract. It is a part-time position."
+        self.assertEqual(self.broken("full-time", ("contract",), text=text), [("hours", "part-time")])
+
     def test_a_title_that_says_part_time_is_left_for_the_ai(self) -> None:
         title = "Frontend Engineer (Part-time, 20h)"
         self.assertEqual(self.broken("part-time", employment="Full-time", title=title), [])

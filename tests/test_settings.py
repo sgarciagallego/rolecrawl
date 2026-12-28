@@ -524,8 +524,16 @@ class Settings(unittest.TestCase):
             ),
             ({"hours": "either", "never": ["full-time"]}, ("remove", "so full-time work is still left out", "take it")),
             (
-                {"hours": "full-time", "title_exclude": ["re:full.?time lead|full time"]},
+                {"hours": "full-time", "title_exclude": ["re:full.?time|full time"]},
                 ("edit", "full-time", "change"),
+            ),
+            (
+                {"hours": "either", "employment": "only part-time work"},
+                ("edit", "so full-time work is", "change it in"),
+            ),
+            (
+                {"hours": "part-time", "employment": "internship, full-time only", "employment_types": ["internship"]},
+                ("edit", "so part-time work is", "change it in"),
             ),
             ({"hours": "either", "employment": "no full-time work"}, ("edit", "so full-time work is", "change it in")),
             (
@@ -549,6 +557,14 @@ class Settings(unittest.TestCase):
             {"hours": "part-time", "never": ["full-time"], "employment": "part-time only"},
             {"hours": "full-time", "never": ["part-time"], "employment": "full-time only"},
             {"hours": "either", "employment": "full-time or part-time"},
+            {"hours": "either", "title_exclude": ["full-time contract"], "never": ["full-time internship"]},
+            {"hours": "full-time", "never": ["full-time in the office"]},
+            {"hours": "full-time", "employment": "no full-time office work"},
+            {"hours": "either", "employment": "Part-time is fine too, UK hours only"},
+        )
+        two = settings.overlaps({"hours": "full-time", "employment": "part-time internship only"})
+        self.assertEqual(
+            [(o.kind, o.against) for o in two], [("full-time", "hours"), ("internship", "employment_types")]
         )
         for each in agreeing:
             with self.subTest(each):

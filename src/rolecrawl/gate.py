@@ -39,6 +39,23 @@ FEWER_HOURS = re.compile(
     r"|\bteilzeit|\bdeltid|\bdeeltijd|\b(?:tiempo|jornada|tempo) (?:parcial|parziale)\b|\bmedia jornada\b"
     r"|\bmeio período\b|\bniepełn\w+ (?:etat|wymiar)|\b(?:część|pół) etatu\b"
 )
+# Hours given as a number, in an advert's own words: "0.6 FTE", "20 hours a week", "24-32 uur" and "60-80%". A share of
+# anything can be in the text, such as "80% of our customers", so there it takes a range that starts at 40 or more.
+FEWER_IN_NUMBERS = re.compile(
+    r"\b0[.,]\d+\s?FTE\b|\bFTE\W{0,3}0[.,]\d"
+    r"|(?<![\d.,])(?:[5-9]|[12]\d|3[0-4])\s?(?:h|hrs?|hours?|uur|uren|std|stunden|heures?|horas?|ore|tim(?:er|mar)|godzin)\b"
+    r"\W{0,3}(?:(?:a|an|per|each|pro|die|in|der|par|por|a la|alla|om|i|w|/)\W{1,2}){0,2}"
+    r"(?:week|wk|woche|semaine|semana|settimana|uge|uken?|veckan?|tydz)"
+    r"|(?<![\d.,])(?:[5-9]|[12]\d|3[0-4])\s?[-\u2013]\s?\d\d\s?(?:h|hrs|hours|uur|uren|std|stunden)\b"
+    r"|\b[4-9]\d\s?%?\s?[-\u2013]\s?(?:[5-9]\d|100)\s?%",
+    re.I,
+)
+SHARE = re.compile(r"(?<![\d.,])[1-9]\d\s?%")  # of a full-time job, in a title or a board's field
+# Full-time in the other languages, for someone who takes part-time work alone. No one else is asked about it.
+FULL_TIME_ABROAD = re.compile(
+    r"\bvollzeit|\bvoltijd|\bheltid|\bfuldtid|\b(?:jornada|tiempo) complet[ao]\b|\btempo (?:inteiro|integral|pieno)\b"
+    r"|\bpełn\w+ (?:etat|wymiar)"
+)
 # Other words that a job board's field has for permanent. Outside it, "unlimited" is mostly about holiday.
 ALSO_PERMANENT = re.compile(r"\b(?:perm|unlimited|indefinite|open ended)\b")
 # The one way an advert's text names this job's terms for sure: a kind just before a word for the job, or its IR35
@@ -588,18 +605,29 @@ def other_employment(j: Job, accepted: set[str]) -> set[str]:
     named = {kind for words in said for kind in kinds_named(plain(words))}
     if "part-time" in named and FULL_TIME.search(f"{field} | {plain(text)}"):
         named.remove("part-time")
-    return hours if named & accepted or fixed_term_contract(named, accepted) else named | hours
+    if named & accepted:
+        return hours
+    if fixed_term_contract(named - {"part-time"}, accepted):
+        named.remove("fixed-term")
+    return named | hours
 
 
 def fewer_hours(j: Job) -> bool:
-    """Whether anything in an advert names part-time work, as "part-time considered" does."""
-    said = " | ".join(plain(j[k]) for k in ("employment", "title", "text"))
-    return "part-time" in kinds_named(said) or bool(FEWER_HOURS.search(said))
+    """Whether anything in an advert names part-time work, as "part-time considered" and "60-80%" do."""
+    parts = j["employment"], j["title"], j["text"]
+    said = " | ".join(plain(part) for part in parts)
+    return (
+        "part-time" in kinds_named(said)
+        or bool(FEWER_HOURS.search(said))
+        or any(FEWER_IN_NUMBERS.search(part) for part in parts)
+        or any(SHARE.search(part) for part in parts[:2])
+    )
 
 
 def full_time_alone(j: Job) -> bool:
     """Whether the job board calls it full-time, and nothing in the advert names fewer hours. If it does, the AI judges."""
-    return bool(FULL_TIME.search(plain(j["employment"]))) and not fewer_hours(j)
+    field = plain(j["employment"])
+    return bool(FULL_TIME.search(field) or FULL_TIME_ABROAD.search(field)) and not fewer_hours(j)
 
 
 def employment_broken(j: Job, r: Rules) -> list[Broken]:

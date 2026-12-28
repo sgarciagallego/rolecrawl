@@ -18,10 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from . import ai, files, llm, places, settings
-from .gate import fewer_hours
 from .listings import Job
 from .saved_files import today
-from .settings import FULL_TIME, OLD_EMPLOYMENT, hours_taken, plain
+from .settings import OLD_EMPLOYMENT, hours_taken
 from .settings_file import Config
 
 log = logging.getLogger(__name__)
@@ -164,19 +163,6 @@ def settle_location(v: dict[str, Any], country: str) -> dict[str, Any]:
     return v
 
 
-def settle_hours(v: dict[str, Any], job: Job, cfg: Config) -> dict[str, Any]:
-    """Hold the verdict to its own answer on hours, for someone who takes part-time work alone.
-
-    A role that the AI calls full-time is excluded when the advert says so too, and names no fewer hours. The AI may
-    also call a role full-time for its benefits alone, so one that does not say stays, for the person to ask.
-    """
-    full = v.get("employment") == "Permanent full-time" and FULL_TIME.search(plain(job["text"]))
-    if v["decision"] == "include" and full and hours_taken(cfg) == {"part-time"} and not fewer_hours(job):
-        v["decision"] = "exclude"
-        v["reason"] = "The advert says it is full-time, and your hours setting is part-time"
-    return v
-
-
 KEPT = "rated.jsonl"  # in STATE
 KEPT_DAYS = 14  # an advert that no run asked about for this long is closed or was edited
 
@@ -301,7 +287,6 @@ def review_one(job: Job, cfg: Config, evidence: str, kept: Kept | None = None) -
             llm.verdict(system, prompt, form, by=by, context=context, effort=effort),
             home["name"],
         )
-        v = settle_hours(v, job, cfg)
     except llm.UnavailableError:
         raise  # no point asking again for the next advert: the run stops and says why
     except llm.ClaudeError as e:  # recorded as an error verdict and retried next run

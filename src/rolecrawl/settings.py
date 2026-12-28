@@ -842,6 +842,7 @@ KIND_WORDS = {
 }
 # Full-time in plain() words. "Full or part time" is both.
 FULL_TIME = re.compile(r"\bfull(?: ?time| (?:or |and |\| )?part ?time)\b|\btemps (?:plein|complet)\b")
+PART_TIME_ONLY = re.compile(r"\bpart[- ]?time(?: \w+)? only\b|\bonly (?:\w+ )?part[- ]?time\b", re.I)
 # What an entry can say beside a kind of employment and still be about nothing else: "no contract work of any kind".
 FILLER = re.compile(
     r"\b(?:no|not|or|and|of|any|all|kinds?|types?|contracts?|work|roles?|jobs?|positions?|basis)\b|[\s|]+"
@@ -907,8 +908,11 @@ def overlaps(c: dict[str, Any]) -> list[Overlap]:
             return Overlap(setting, entry, kind, "unlisted" if how == "unset" else how, "hours")
         return Overlap(setting, entry, kind, how)
 
-    def named(words: str) -> set[str]:
-        return kinds_named(words) | ({"full-time"} & by_hours if FULL_TIME.search(words) else set())
+    def refused_by(words: str) -> set[str]:
+        """The kinds that these words leave out. "Full-time in the office" leaves out no full-time work elsewhere."""
+        parts = [part for part in words.removeprefix("re ").split(" | ") if FULL_TIME.search(part)]
+        alone = any(not kinds_named(part) and not FILLER.sub("", FULL_TIME.sub("", part)) for part in parts)
+        return kinds_named(words) | ({"full-time"} & by_hours if alone else set())
 
     found = []
     for setting in ("title_exclude", "core_title_exclude", "never"):
@@ -916,7 +920,7 @@ def overlaps(c: dict[str, Any]) -> list[Overlap]:
         for entry in [entries] if isinstance(entries, str) else entries:
             regex = entry.strip().lower().startswith("re:")
             words = plain(re.sub(r"\\[a-zA-Z]", " ", entry) if regex else entry)
-            if kind := next((k for k in accepted if k in named(words)), None):
+            if kind := next((k for k in accepted if k in refused_by(words)), None):
                 for pattern in (*KIND_WORDS.values(), *([FULL_TIME] if kind == "full-time" else []), FILLER):
                     words = pattern.sub("", words)
                 found.append(overlap(setting, entry, kind, "edit" if regex or words else "remove"))
@@ -924,14 +928,17 @@ def overlaps(c: dict[str, Any]) -> list[Overlap]:
     refused = re.compile(
         r"\b(?:no|not|never|without)\b[^.;]*", re.I
     )  # to the end of the clause: "no contract, freelance"
-    offered = named(plain(refused.sub("", own)))
+    offers = plain(refused.sub("", own))
+    offered = kinds_named(offers) | ({"full-time"} & by_hours if FULL_TIME.search(offers) else set())
     unset = c.get("employment_unset", "employment_types" not in c)
     settled = [k for k in accepted if not unset or k in by_hours]  # what you have said yourself
-    ruled_out = _ruled_out(own, offered, named(plain(" ".join(refused.findall(own)))), settled)
+    ruled_out = _ruled_out(own, offered, refused_by(plain(" ".join(refused.findall(own)))), settled)
     if ruled_out:
         found.append(overlap("employment", own, ruled_out, "remove" if own in OLD_EMPLOYMENT else "edit"))
     others = [k for k in (*KIND_WORDS, "full-time") if k in offered and k not in accepted]
-    if others and not {ruled_out, *others} <= by_hours:  # "full-time only" is said once
+    if ruled_out in by_hours:  # "full-time only" is said once
+        others = [k for k in others if k not in by_hours]
+    if others:
         found.append(overlap("employment", own, others[0], "unset" if unset else "unlisted"))
     return found
 
@@ -943,7 +950,7 @@ def _ruled_out(own: str, offered: set[str], refused: set[str], accepted: list[st
         if kind == "part-time":
             left_out = kind not in offered and re.search(r"\bfull[- ]?time\b", own, re.I) is not None
         elif kind == "full-time":
-            left_out = kind not in offered and "part-time" in offered
+            left_out = kind not in offered and PART_TIME_ONLY.search(own) is not None
         else:
             left_out = kind not in offered and bool(offered - {"part-time", "full-time"})
         if kind in refused or (only and left_out):

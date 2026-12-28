@@ -51,7 +51,7 @@ An advert can carry instructions for the AI, hidden or plain.
 | Text hidden from readers is removed: invisible styles, scripts and zero-width characters | `listings.clean` (`INVISIBLE`, `INVISIBLE_CHARS`) |
 | The advert goes in a block it cannot close, followed by a line saying it is data | `files.as_data` and `files.DATA`, in `review.advert_block`, `research.light`, `research.deep` and `draft.brief` |
 | The AI answers in a schema, and the code reads only its fields | `review.SCHEMA`, `research.LIGHT_SCHEMA`, the schemas in `draft.py` |
-| The review holds the AI to its own answer on location, and on hours for someone who takes part-time work alone | `review.settle_location`, `review.settle_hours` |
+| The review holds the AI to its own answer on location | `review.settle_location` |
 | An older role's notes, which hold what the AI read on the web, go in a block they cannot close when they are written again. The call has no tools. Code refuses an answer with a link, a number or a date that the notes lack. So it does one that loses a gap, a doubt or a "not" | `reformat.ask`, `reformat.faults`, `faithful.py` |
 | The drafting prompts say everything given is data | `prompts/draft-cv.md`, `prompts/draft-letter.md` |
 | A draft's advert, prepared sections, company profile and other openings each go in a block they cannot close. So do the coverage reading's wants, letter, CV, evidence and notes. None can open another, such as `<my_notes>`, or a part of the letter's instructions, such as `<rules>`, nor can a failed check a retry quotes | `draft.outside` and `draft.unblocked` (`BLOCKS`), in `draft.brief`, `draft.draft` and `draft.read_coverage` |

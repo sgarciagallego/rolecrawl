@@ -156,7 +156,7 @@ Rules only, no AI, so it's cheap and repeatable. An advert is dropped for the fi
    - The text is read only when the field leaves it open. Two kinds of wording count. One is the kind just before "role", "position", "contract", "basis" or "engagement", as in "contract role". The other is "inside IR35" or "outside IR35", the UK's tax terms for contract work.
    - A role called only fixed-term or temporary passes when you accept contract work, as many employers mean the same by both.
    - The French "temps plein" is full-time, and "temps partiel" part-time.
-   - With `hours = "part-time"`, only the job board's field can call an advert full-time. When the field, the title or the text also names fewer hours, such as "part-time", "job share" or "Teilzeit", it passes.
+   - With `hours = "part-time"`, only the job board's field can call an advert full-time. When the field, the title or the text also names fewer hours, such as "part-time", "job share", "Teilzeit", "0.6 FTE" or "20 hours a week", it passes. So does a title with "60-80%".
    - While `hours` is empty, `employment_types` says the hours: either with "part-time" in it, and full-time without.
    - "This is not a contract role" is ignored. If you accept permanent work, a text that says "permanent" passes.
    - An advert that says "full-time" too is never dropped for "part-time" in its text.
@@ -214,7 +214,7 @@ The review is tested on saved adverts with known verdicts, all for web jobs. So 
 A role is eligible when all of these hold:
 
 - It's remote and open to someone in your `country`, or hybrid or on-site near your `commutable` places, as your `work_setup` allows (hybrid within `office_days_max`). An advert that says nothing about where it hires passes this too, as the table below says.
-- Its employment fits `employment_types`, `hours` and `employment`, or the advert says nothing to the contrary. With `hours = "part-time"`, a role that both the AI and the advert's text call full-time is excluded, whatever the AI decided.
+- Its employment fits `employment_types`, `hours` and `employment`, or the advert says nothing to the contrary. With `hours = "part-time"`, one that states full-time hours does not fit, and one that states none does.
 - It's off the `never` list.
 
 A role is included when it's eligible and High or Medium.
