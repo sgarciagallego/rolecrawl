@@ -413,6 +413,14 @@ def shared_warning(path: Path) -> str | None:
     return f"{ui.short(path)} can be read by other users: run chmod 600 {ui.short(path)}"
 
 
+def utf8_safe(text: str) -> str:
+    """`text` as UTF-8 can hold it: half of a surrogate pair becomes its escape, such as "\\udce9". The rest is the same.
+
+    On Linux the name of a folder can hold one, when it is not UTF-8. So can what someone typed as an escape in a note.
+    """
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
+
+
 def write_text(path: Path, text: str, flush: bool = False) -> None:
     """Write `text` to `path` in place, as UTF-8 with LF line endings on every system (decision 0012).
 

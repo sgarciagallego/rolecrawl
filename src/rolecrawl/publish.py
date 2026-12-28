@@ -99,7 +99,7 @@ def tracked_as(cfg: Config, job: Job, addresses: tuple[str, ...] = ()) -> Path |
     """The Index note of the role already tracked for this listing, archived ones included, or None.
 
     Matched as known_roles matches: by the listing's address, any of `addresses` (such as the one you
-    typed), or its company and title. A folder of the same name counts too, as write_note would refuse it.
+    typed), or its company and title. A folder of the same name counts too once it has an Index, as write_note refuses it.
     """
     wanted = {job["url"], key(job), *(a for a in (*addresses, job.get("employer_page")) if a)}
     for r in tracked_roles(cfg):
@@ -483,11 +483,15 @@ def index_links(job: Job, cfg: Config, name: str) -> str:
 
 
 def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path | None:
-    """Write a new role's folder of notes, with its Index.md at `status`. None if it already exists.
+    """Write a new role's folder of notes, with its Index.md at `status`. None if the folder has an Index already.
 
     Returns the Index.md path. Each file is written once: every write is a new revision for
     sync tools such as Obsidian LiveSync. A role added by hand has `source` "by hand" in its
     Index; its Ad note keeps where the advert was read from.
+
+    A folder can have notes and no Index: you deleted that one alone, a sync tool has not brought it yet, or a first
+    write was cut off. Each note that is there stays as it is, and only the missing ones are written. The Index is
+    the last, so until a role is whole the next try goes on with it.
     """
     name = note_name(job)
     folder: Path = cfg["roles_dir"] / name
@@ -521,19 +525,56 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
     if index.exists():
         return None
     folder.mkdir(parents=True, exist_ok=True)
-    ad = roles.ad_note(job)
-    vault_files.write_note(folder / f"{roles.AD}.md", ad)
     light = layout.from_light(job.get("research") or {})
-    company = layout.company_note(props["company"], light, ai.no_web(cfg))
-    vault_files.write_note(folder / f"{roles.COMPANY}.md", company)
-    vault_files.write_note(folder / f"{roles.APPLICATION}.md", layout.application_note(cfg, name))
-    vault_files.write_note(folder / f"{roles.PREPARATION}.md", layout.preparation_note())
+    notes = {
+        roles.AD: roles.ad_note(job),
+        roles.COMPANY: layout.company_note(props["company"], light, ai.no_web(cfg)),
+        roles.APPLICATION: layout.application_note(cfg, name),
+        roles.PREPARATION: layout.preparation_note(),
+    }
+    as_it_was = cards.as_known(name)
+    try:
+        if not _any_there(folder, notes):
+            cards.added(name)  # before the first note: when this write is cut off, the next one finds what it said
+        written = {note: text for note, text in notes.items() if _made(folder / f"{note}.md", text)}
+    except BaseException:  # Ctrl+C too
+        if not _any_there(folder, notes):  # a sync tool may still bring the folder of a role that had this name
+            as_it_was()
+        raise
+    kept = notes.keys() - written.keys()
+    if kept:  # this role may have a past, also when a sync tool brought its notes only now
+        as_it_was()
+        cards.lost_its_index(name)
     text = roles.with_sections(top, index_body(job, roles.link(cfg, name, roles.APPLICATION, roles.APPLICATION)))
-    cards.added(name)
     cards.told(name, status, text)
-    vault_files.write_note(index, text)
-    cards.wrote(name, {roles.AD: roles.ad_text(ad)} | layout.marks(roles.COMPANY, company))
+    if not _made(index, text):
+        as_it_was()
+        return None
+    ours = {roles.AD: roles.ad_text(written[roles.AD])} if roles.AD in written else {}
+    cards.wrote(name, ours | layout.marks(roles.COMPANY, written.get(roles.COMPANY, "")))
+    if kept:
+        log.warning(
+            "%s had notes but no Index. The notes were kept as they are, and its card starts in %s, as any column it "
+            "was in before went with the Index. Move it if that is wrong.",
+            name,
+            status,
+        )
     return index
+
+
+def _any_there(folder: Path, notes: Iterable[str]) -> bool:
+    return any((folder / f"{note}.md").exists() for note in notes)
+
+
+def _made(path: Path, text: str) -> bool:
+    """Write a note that is not there. False when it is, or when a sync tool brings it at that moment: then it stays."""
+    if path.exists():
+        return False
+    try:
+        vault_files.write_note(path, text, None)
+    except vault_files.NoteChangedError:
+        return False
+    return True
 
 
 def publish(job: Job, cfg: Config, status: str = names.SHORTLISTED, addresses: tuple[str, ...] = ()) -> Path | None:
