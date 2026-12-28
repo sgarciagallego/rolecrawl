@@ -36,6 +36,7 @@ from typing import Any
 from . import listings
 from .ats import board
 from .connections import NO_REDIRECT_OPENER
+from .cv import RANKS
 from .job_boards import add_companies, board_of
 from .job_feeds import KEEPS_LINK
 from .listings import Job, key
@@ -58,6 +59,14 @@ UNREAD = {
     "Join": "https://join.com/companies/{slug}",
     "Jobvite": "https://jobs.jobvite.com/{slug}/jobs",
 }
+
+# The level of a role in its title: the words that cv.py leaves out of yours, more that adverts use, and the number of
+# "Engineer II". An "I", a "V" or a digit before another word is no level, as in "3 days" or the Swedish "i Lund".
+LEVEL = re.compile(
+    rf"\b({RANKS}|Grad|Intern|Apprentice|Assistant|Associate|Entry|Mid|Distinguished|Director|Chief|VP|Vice President"
+    r"|(?<=\w )(?:II|III|IV|[IV\d](?![ -]?\w)))(?:ship)?\b",
+    re.I,
+)
 
 
 def status(url: str, timeout: float = 15) -> int | None:
@@ -115,10 +124,38 @@ def slug_guesses(company: str) -> list[str]:
     return list(dict.fromkeys(g for g in guesses if len(g) > 2))
 
 
+def plain_title(j: Job) -> str:
+    """The title as `listings.key` compares it, with no capitals, punctuation, brackets or places."""
+    return key({"co": "", "title": j["title"]}).removeprefix("|")
+
+
+def level(j: Job) -> set[str]:
+    """What the title says of the level, such as {"senior"}, in brackets too. Empty when it says nothing."""
+    return {word.lower() for word in LEVEL.findall(j["title"] or "")}
+
+
 def same_role(a: Job, b: Job) -> bool:
-    """Whether two listings are the same role at the same company, by normalised title."""
-    ta, tb = key(a).split("|", 1)[1], key(b).split("|", 1)[1]
-    return bool(ta) and (ta == tb or ta in tb or tb in ta)
+    """Whether two listings of one company can be the same role.
+
+    One title is the other, or holds it as whole words, as "Data Engineer, Platform" holds "Data Engineer". Another
+    level is another role, so "Senior Data Engineer" is not the same as either.
+    """
+    ta, tb = plain_title(a), plain_title(b)
+    if not ta or not tb or level(a) != level(b):
+        return False
+    return f" {ta} " in f" {tb} " or f" {tb} " in f" {ta} "
+
+
+def own_posting(j: Job, jobs: list[Job]) -> Job | None:
+    """The one of an employer's postings that is the role of `j`, or None when none is or several could be.
+
+    The same title comes first, even on a posting without a link: the role is that one, so no other stands in for it.
+    """
+    same = [d for d in jobs if same_role(j, d)]
+    meant = [d for d in same if plain_title(d) == plain_title(j)] or same
+    if len({plain_title(d) for d in meant}) > 1:
+        return None
+    return next((d for d in meant if d["url"]), None)
 
 
 def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
@@ -133,7 +170,7 @@ def find_direct(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
             if not jobs:
                 continue
             # Only trust a guessed slug if the same role is on it: "acme" may be another Acme.
-            if match := next((d for d in jobs if d["url"] and same_role(j, d)), None):
+            if match := own_posting(j, jobs):
                 return match, entry
     return None, None
 

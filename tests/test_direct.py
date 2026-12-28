@@ -222,6 +222,116 @@ class DirectPostings(unittest.TestCase):
             self.assertEqual(len(careers_pages.careers_page("https://acme.test/careers", "Acme")), 1)  # one dead link
 
 
+class TheSameRoleAtTheEmployer(unittest.TestCase):
+    """Which of an employer's own postings a feed's advert gives way to. With any doubt, it gives way to none."""
+
+    def found(self, title: Any, *there: Any) -> Any:
+        """The number of the posting, among those with these titles in this order, that stands in for the feed's."""
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        postings = [listing(title=t, url=f"https://jobs.ashbyhq.com/acme/{n}") for n, t in enumerate(there)]
+        with mock.patch.object(direct, "board", return_value=postings):
+            match, entry = direct.find_direct(listing(src="remotive", title=title, url="https://remotive.com/1"))
+        self.assertEqual(match is None, entry is None)  # a job board is only trusted with the role on it
+        return match and postings.index(match)
+
+    def test_the_exact_title_wins_wherever_it_is_in_the_list(self) -> None:
+        others = ["Senior Data Engineer", "Data Engineer, Platform", "Data Engineer, Payments"]
+        for n in range(len(others) + 1):
+            there = [*others[:n], "Data Engineer", *others[n:]]
+            with self.subTest(there):
+                self.assertEqual(self.found("Data Engineer (Remote, UK)", *there), n)
+
+    def test_a_title_that_holds_the_other_as_whole_words_is_the_same_role(self) -> None:
+        for one, other in (("Data Engineer", "Data Engineer, Platform"), ("QA", "QA Analyst")):
+            with self.subTest(one):
+                self.assertEqual(self.found(one, "Chef", other), 1)
+                self.assertEqual(self.found(other, "Chef", one), 1)
+
+    def test_a_title_inside_a_longer_word_is_another_role(self) -> None:
+        for one, other in (("IT", "Recruiter"), ("Engineer", "Engineering Buyer")):
+            with self.subTest(one, other=other):
+                self.assertIsNone(self.found(one, other))
+                self.assertIsNone(self.found(other, one))
+
+    def test_none_is_taken_when_two_titles_could_be_meant(self) -> None:
+        self.assertIsNone(self.found("Data Engineer", "Data Engineer, Platform", "Data Engineer, Payments"))
+        self.assertIsNone(self.found("Data Engineer, Platform", "Data Engineer", "Engineer, Platform"))
+        # One title in two places is no doubt about the role, and one of another level is not meant
+        self.assertEqual(
+            self.found("Data Engineer", "Data Engineer, Platform (Leeds)", "Data Engineer, Platform (York)"), 0
+        )
+        self.assertEqual(self.found("Data Engineer", "Lead Data Engineer", "Data Engineer, Platform"), 1)
+
+    def test_another_level_is_another_role_even_when_it_is_the_only_one(self) -> None:
+        levels = ["Senior", "Junior", "Lead", "Staff", "Principal", "Head", "Graduate", "Grad", "Intern", "Internship"]
+        levels += ["Trainee", "Apprentice", "Associate", "Assistant", "Deputy", "Founding", "Mid", "Entry", "Director"]
+        levels += ["Chief", "VP", "Distinguished", "SENIOR", "lead", "Sr.", "Jr."]
+        titles = [f"{level} Data Engineer" for level in levels]
+        titles += ["Data Engineer, Graduate Programme", "Mid-level Data Engineer", "Data Engineer (Senior)"]
+        titles += ["Data Engineer II", "Data Engineer III (Remote)", "Data Engineer I", "Data Engineer 2 - Platform"]
+        for title in titles:
+            with self.subTest(title):
+                self.assertIsNone(self.found("Data Engineer", title))
+                self.assertIsNone(self.found(title, "Data Engineer"))
+        self.assertIsNone(self.found("Senior Data Engineer", "Senior Staff Data Engineer", "Senior Data Engineer II"))
+
+    def test_the_same_level_is_the_same_role_however_it_is_written(self) -> None:
+        for one, other in (
+            ("Senior Data Engineer", "SENIOR Data Engineer, Platform"),
+            ("Senior Data Engineer", "Data Engineer (Senior)"),
+            ("Marketing Intern", "Marketing Intern (Summer Internship)"),
+            ("Nurse", "Staff Nurse"),  # the name of a job, as cv.py has it
+            ("Data Engineer", "Data Engineer (6-month contract, 4 days a week)"),
+            ("Data Engineer", "Data Engineer (m/v/x)"),
+            ("Utvecklare", "Utvecklare i Lund"),
+        ):
+            with self.subTest(one, other=other):
+                self.assertEqual(self.found(one, other), 0)
+                self.assertEqual(self.found(other, one), 0)
+
+    def test_an_empty_title_on_either_side_matches_nothing(self) -> None:
+        for empty in ("", None, "  "):
+            with self.subTest(empty):
+                self.assertIsNone(self.found("Data Engineer", empty))
+                self.assertIsNone(self.found(empty, "Data Engineer"))
+                self.assertIsNone(self.found(empty, empty))
+                self.assertEqual(self.found("Data Engineer", empty, "Data Engineer"), 1)
+
+    def test_an_advert_with_no_match_keeps_the_feeds_link_and_text(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        feed = listing(src="remotive", title="Data Engineer", url="https://remotive.com/1", text="The feed's copy.")
+        senior = listing(title="Senior Data Engineer", url=ASHBY, text="Another role's advert.")
+        saved: dict[str, Any] = {}
+        with (
+            mock.patch.object(direct, "load_state", return_value={}),
+            mock.patch.object(direct, "save_state", side_effect=saved.__setitem__),
+            mock.patch.object(direct, "add_companies", return_value=[]) as added,
+            mock.patch.object(direct, "remember_board_only"),
+            mock.patch.object(direct, "board", return_value=[senior]),
+        ):
+            self.assertEqual(direct.resolve([feed]), [feed])
+        self.assertEqual((feed["url"], feed["src"]), ("https://remotive.com/1", "remotive"))
+        self.assertEqual((feed["title"], feed["text"]), ("Data Engineer", "The feed's copy."))
+        self.assertTrue(feed["board_only"])
+        self.assertEqual(list(saved["direct_misses.json"]), ["acme"])
+        added.assert_called_once_with([])
+
+    def test_the_exact_title_without_a_link_gives_no_other_role(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        there = [listing(title="Data Engineer", url=""), listing(title="Data Engineer, Platform", url=ASHBY)]
+        with mock.patch.object(direct, "board", return_value=there):
+            self.assertEqual(direct.find_direct(listing(src="remotive", title="Data Engineer")), (None, None))
+
+
 class StatusChecks(unittest.TestCase):
     """direct.status asks as politely as web.get: robots.txt, the site's gap, and a 429 waited out once."""
 
