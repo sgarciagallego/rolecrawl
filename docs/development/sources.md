@@ -213,6 +213,15 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 | Teal, how to track your job applications | None found: HTML only. It refuses some automated readers | <https://help.tealhq.com/en/articles/14435727-how-to-track-your-job-applications> | 2026-12-23 |
 | W3C, WCAG2ICT: applying WCAG 2.2 to documents and software outside the web | None found: HTML only | <https://www.w3.org/TR/wcag2ict-22/> | 2026-12-23 |
 | W3C, Understanding 1.4.3 Contrast (Minimum): 4.5 to 1 for text, which `accent` is held to | None found: HTML only | <https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html> | 2026-12-24 |
+| W3C, Understanding 1.4.6 Contrast (Enhanced): 7 to 1, which the grey of a page of setup has where there is room | None found: HTML only | <https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html> | 2026-12-28 |
+| W3C, combobox pattern: what Tab, Enter, Esc and the arrows do in a box with a list | None found: HTML only | <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/> | 2026-12-28 |
+| GitHub, building a more accessible GitHub CLI | None found: HTML only | <https://github.blog/engineering/user-experience/building-a-more-accessible-github-cli/> | 2026-12-28 |
+| Microsoft, wizards | Not looked for: the ordinary page was read | <https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards> | 2026-12-28 |
+| Microsoft, user interface text | Not looked for: the ordinary page was read | <https://learn.microsoft.com/en-us/windows/win32/uxguide/text-ui> | 2026-12-28 |
+| Astro, its setup | <https://raw.githubusercontent.com/withastro/astro/main/packages/create-astro/src/index.ts> | <https://github.com/withastro/astro/tree/main/packages/create-astro> | 2026-12-28 |
+| Clack, prompts | <https://raw.githubusercontent.com/bombshell-dev/clack/main/packages/prompts/README.md> | <https://github.com/bombshell-dev/clack> | 2026-12-28 |
+| Inquirer, prompts | <https://raw.githubusercontent.com/SBoudrias/Inquirer.js/main/packages/prompts/README.md> | <https://github.com/SBoudrias/Inquirer.js> | 2026-12-28 |
+| xterm, control sequences: colours, the cursor and pasted text | None found: HTML only | <https://invisible-island.net/xterm/ctlseqs/ctlseqs.html> | 2026-12-28 |
 | W3C, Understanding 1.4.11 Non-text Contrast (graphics, and why logos are left out) | None found: HTML only | <https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html> | 2026-12-24 |
 | Obsidian, colour variables and their default values | <https://raw.githubusercontent.com/obsidianmd/obsidian-developer-docs/main/en/Reference/CSS%20variables/Foundations/Colors.md> | <https://docs.obsidian.md/Reference/CSS+variables/Foundations/Colors> | 2026-12-23 |
 

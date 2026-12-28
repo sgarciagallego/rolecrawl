@@ -408,6 +408,7 @@ rolecrawl/                 a clone of the repository
     parts.py          the questions of init --only jobs and --only skills
     choose_ai.py      the question on which AI does the work, and its key
     asking.py         how one question is asked, refused and gone back from
+    pages.py          one question to a page, for the setup that decision 0090 describes; init does not use it yet
     answers.py        reads and checks each answer to init
     cv.py             reads the CV you have, for init --from
     evidence_file.py  reads your evidence file, or stops and says what it lacks
@@ -479,6 +480,9 @@ rolecrawl/                 a clone of the repository
     ai_program.py     finds an AI's program and starts it, for each AI reached that way
     ai_http.py        sends one request to an AI reached over a network; ai_responses.py speaks OpenAI's protocol, for every AI that takes it, and ai_gemini.py Google's
     ui.py             what the commands print: headings, prompts and colour
+    screen.py         the terminal as a page of setup uses it: a key at a time in, and lines drawn again in their place
+    colours.py        which colours a page is drawn in, so that they can be read in any theme
+    typing_box.py     the box to type in on a page, and what Tab completes in it
     log_lines.py      how a log line is written, for a person at a terminal and in a log file
     work_marks.py     which work is going on, or was cut off: a run, the watcher, each draft
     listings.py       one advert in the shape every stage passes on: each part cleaned and cut, its key, and the sites it links to

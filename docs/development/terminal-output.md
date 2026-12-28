@@ -1,7 +1,7 @@
 <!-- Diátaxis: reference -->
 # Terminal output and prompts
 
-Read this before changing what a command prints or asks. Everything a person reads goes through `src/rolecrawl/ui.py`; a command never prints ANSI codes of its own. The command line follows the [Command Line Interface Guidelines](https://clig.dev/), apart from [a few exceptions](#where-rolecrawl-departs-from-cligdev). [Decision 0003](decisions/0003-the-command-line-follows-clig-dev.md) says why it follows them.
+Read this before changing what a command prints or asks. Everything a person reads goes through `src/rolecrawl/ui.py`; a command never prints ANSI codes of its own. Only [a page of setup](#a-page-of-setup) is drawn by `screen.py`. The command line follows the [Command Line Interface Guidelines](https://clig.dev/), apart from [a few exceptions](#where-rolecrawl-departs-from-cligdev). [Decision 0003](decisions/0003-the-command-line-follows-clig-dev.md) says why it follows them.
 
 <a id="which-stream"></a>
 
@@ -177,6 +177,30 @@ Ask with `asking.ask`, which asks again for an answer it cannot read, and with `
 - **Only `init` asks.** Every other command takes what it needs from its options and the settings.
 - **Colour in a question is marked for line editing** only when Python has `readline`, which Windows does not. The marks would show as stray characters there (`ui.paint`).
 - **Ctrl+C always works**, at any question.
+
+<a id="a-page-of-setup"></a>
+
+### A page of setup
+
+A page is one question that is drawn again in its place at each key ([decision 0090](decisions/0090-setup-in-pages.md)). `pages.py` has the three kinds, and nothing uses them yet: `init` asks line by line until setup moves to them.
+
+| Kind | Takes |
+|---|---|
+| `Line` | One typed answer. A secret one shows a star for each letter |
+| `Pick` | One of a list, which can end in a box for a folder that is not listed |
+| `Tick` | Check boxes, which can end in a box. What is typed there becomes a check box |
+
+All three type into the same `Box`, in `typing_box.py`. It holds the text, and what Tab completes: words from a list, or paths.
+
+- **Every question on a page can also be asked with `asking.ask`.** A screen reader gets that one, so a page is never the only way to answer. `screen.usable()` says whether pages can be used. They cannot on Windows, with `ACCESSIBLE` or `TERM=dumb`, or where the terminal cannot show their signs.
+- **A page has a `read`, as `asking.ask` does.** It returns the answer as the settings hold it, or raises `ValueError` with what to do instead. A `Tick` gives it the list of what is ticked, and the other two give it text.
+- **`named` of a `Tick` checks each answer that is typed there.** It raises `DoubtError` for what may be a slip, and the same answer given again is then taken.
+- **The foot names the keys that do something now,** apart from the arrows on a list.
+- **Colours come from `Look.paint` in `colours.py`,** by name. Each is one of the terminal's own 16, with two exceptions. One that is too faint for the theme's background is made darker or lighter, to the contrast WCAG 2.2 asks for. Grey is worked out when the theme's own cannot be read well. A terminal that has only its own 16 colours gets neither, and one that does not say what they look like gets no grey.
+- **The terminal is always put back as it was,** after an error, a kill or a closed window as well. Only `Screen` in `screen.py` changes it, inside its `with`.
+- **Pasted text presses no key.** A line break in it ends an answer in a `Tick`, and is a space elsewhere. So a pasted list cannot answer the questions after it. A line that is refused is left out and named.
+- **xterm older than version 354 can lose a line above the page** when its window is made narrower. It cuts its lines off instead of folding them, and does not say its name.
+- **Test a page with `Window` in `tests/window.py`.** It keeps the window as a real terminal would, and fails when a line is left behind or is too wide. `RandomKeys` in `tests/test_pages.py` presses keys at random. After a change to how a page is drawn, try more of them with `ROLECRAWL_SEEDS=0-200 python3 -m unittest tests.test_pages.RandomKeys`.
 
 <a id="running-setup-again"></a>
 

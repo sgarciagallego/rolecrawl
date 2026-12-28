@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-24. It changes one row of [0020](0020-defaults-that-suit-every-software-job.md), "First questions in `init`": your job titles stand in for your strengths until you give them. It also changes [Running setup again](../terminal-output.md#running-setup-again).
+Accepted, 2026-12-24. It changes one row of [0020](0020-defaults-that-suit-every-software-job.md), "First questions in `init`": your job titles stand in for your strengths until you give them. It also changes [Running setup again](../terminal-output.md#running-setup-again). [0090](0090-setup-in-pages.md) changes the number of questions, the page to check in a first setup and the folder of `Evidence.md`.
 
 ## Context
 

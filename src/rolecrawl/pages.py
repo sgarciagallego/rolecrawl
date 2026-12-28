@@ -1,0 +1,529 @@
+"""One question of setup to a page, drawn again in its place at each key (decision 0090).
+
+A page is a label and what takes the answer: a box, a list to pick one from, check boxes, or check boxes that you can add
+to. The keys at the foot say what each does there. Enter gives the answer to `read`, which returns it as the settings
+hold it, or raises ValueError with what to do instead, as for asking.ask. The same questions can be asked line by line
+in asking.py, which is what a screen reader gets.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Any, NamedTuple
+
+from .asking import BackError
+from .colours import BOLD, CYAN, EXAMPLE, GREEN, GREY, HERE, RED, YELLOW
+from .screen import RESIZED, STOP, Pasted, Screen, cells, clip, laid, wrapped
+from .typing_box import Box, Words, alike
+
+INDENT = 9  # where the question starts, and everything under it, as in Astro's setup
+MARGIN = INDENT - 2  # where the pointer goes, so that what it points at stays in line with the question
+LONGEST_TAG = 4  # letters, so that its box is two columns from the question
+WINDOW = 9  # how many options show at once
+LISTED = 7  # how many suggestions do
+SPACE = "{} is not selected. Press Space to select it, or Enter to go on without it."
+NAMED = 3  # how many lines of a paste that were left out are named
+
+
+class DoubtError(ValueError):
+    """For `named` of a Tick: why an answer may be a slip. The same one given again is taken.
+
+    {key} in it stands for the key to press again.
+    """
+
+
+class Body(NamedTuple):
+    """What a page shows under its label."""
+
+    lines: list[str]
+    row: int  # the one you are on
+    column: int | None = None  # of the cursor, when something is typed there
+
+
+@dataclass(frozen=True)
+class Option:
+    """One answer to pick."""
+
+    value: str
+    label: str
+    group: str = ""  # the heading it is under
+    note: str = ""  # shown while you are on it
+    warns: bool = False  # whether the note is a warning
+
+
+@dataclass
+class Page:
+    """A question, with the box or the list that takes its answer."""
+
+    tag: str  # its short name, in the box on the left
+    label: str
+    read: Callable[[Any], Any] = lambda answer: answer
+    hint: str = ""
+    step: str = ""  # such as "Step 2 of 8"
+    enter: str = "Next"
+    back: bool = True  # whether a question comes before it
+
+    def ask(self, screen: Screen) -> Any:
+        """The answer, as `read` returns it. BackError holds what was answered so far, for when they return."""
+        error = ""
+        while True:
+            if box := self.box():
+                box.look()
+            if not screen.waiting:  # when more is typed already, the page is drawn after it
+                screen.draw(*self.fitted(screen, error))
+            key = screen.key()
+            if not isinstance(key, Pasted):
+                if key == STOP:
+                    screen.leave(self.head(screen, "left"))
+                    raise KeyboardInterrupt
+                nowhere = key == "esc" and not self.back and not (box and box.menu)  # there is no page before this one
+                if key == RESIZED or nowhere:
+                    continue
+            try:
+                error = ""
+                if isinstance(key, Pasted):
+                    self.paste(key)
+                elif self.press(key):
+                    return self.read(self.answer())
+            except ValueError as e:
+                error = str(e)
+
+    def fitted(self, screen: Screen, error: str) -> tuple[list[str], tuple[int, int] | None]:
+        """The page and its cursor, with as many options as leave it shorter than the window. In a very low one, a part."""
+        top, foot = self.head(screen), self.foot(screen)
+        under = [screen.look.paint(line, RED) for line in indented(f"▶ {error}", screen)] if error else []
+        for window, end in [*((n, foot) for n in range(WINDOW, 0, -1)), (1, [])]:
+            body, start = self.body(screen, window), 0
+            lines = [*top, *body.lines, *under, *end]
+            if screen.rows(lines) < screen.height:
+                break
+        else:  # the question, the row you are on, and why an answer was refused
+            most = max(2, screen.height - 2 - screen.rows(top))
+            under = under if len(under) <= most else [under[0], *under[1 - most :]]  # its end says what to do
+            room = max(1, screen.height - 1 - screen.rows([*top, *under]))
+            start = max(0, body.row - room + 1)
+            lines = [*top, *body.lines[start : start + room], *under]
+        return lines, None if body.column is None else (len(top) + body.row - start, body.column)
+
+    def head(self, screen: Screen, state: str = "now") -> list[str]:
+        """The tag and the label, with the hint under it. A tick shows that it is done."""
+        paint = screen.look.paint
+        tag = {
+            "now": paint(f" {self.tag} ", HERE),
+            "done": f"{paint('✓', GREEN)} {paint(self.tag, GREY)}",
+            "left": f"  {paint(self.tag, GREY)}",
+        }[state]
+        first, *rest = indented(self.label, screen)
+        if state == "now":
+            first, rest = paint(first.strip(), BOLD), [paint(line, BOLD) for line in rest]
+            rest += [paint(line, GREY) for line in indented(self.hint, screen)] if self.hint else []
+        return [f" {tag}{' ' * max(1, INDENT - 3 - len(self.tag))}{first.strip()}", *rest]
+
+    def foot(self, screen: Screen) -> list[str]:
+        """Which step it is, and what the keys do now, with a dot between them."""
+        paint, lines, used = screen.look.paint, [""], 0
+        for key, does in [(self.step, ""), *self.keys()]:
+            size = len(f"{key} {does}".strip())
+            if not size:
+                continue
+            if used and INDENT + used + 3 + size > screen.width:  # a key stays beside what it does
+                lines, used = [*lines, ""], 0
+            shown = f"{paint(key, BOLD)} {paint(does, GREY)}" if does else paint(key, GREY)
+            lines[-1] += paint(" • ", GREY) * bool(used) + shown
+            used += size + 3 * bool(used)
+        return ["", *(" " * INDENT + line for line in lines)]
+
+    def keys(self) -> list[tuple[str, str]]:
+        """The keys that do something now, but for the arrows on a list, which anybody tries first.
+
+        Those that come and go are last, so that the others stay where they are.
+        """
+        box = self.box()
+        closes = bool(box and box.menu)
+        esc = [("Esc", "Close list")] if closes else [("Esc", "Back")] if self.back else []
+        tab = [("↑↓", "Move")] if closes else [("Tab", box.tab)] if box and box.tab else []
+        return [("Enter", (box and box.enter) or self.enter), *esc, ("Ctrl+C", "Cancel"), *tab]
+
+    def finished(self, screen: Screen, shown: str) -> list[str]:
+        """The question as it stays on the screen, with its answer."""
+        return self.head(screen, "done") + [screen.look.paint(line, CYAN) for line in indented(shown, screen)]
+
+    # What each kind of page does in its own way.
+
+    def box(self) -> Box | None:
+        """The box that is being typed in, if any."""
+        return None
+
+    def body(self, screen: Screen, window: int) -> Body:
+        """What is under the label, with this many options at most."""
+        raise NotImplementedError
+
+    def press(self, key: str) -> bool:
+        """Do what a key does. True when it gives the answer."""
+        raise NotImplementedError
+
+    def paste(self, text: str) -> None:
+        """Take pasted text, all at once. In a box for one answer, a line break in it is a space."""
+        if box := self.box():
+            box.insert(" ".join(text.splitlines()))
+
+    def answer(self) -> Any:
+        raise NotImplementedError
+
+
+def indented(text: str, screen: Screen) -> list[str]:
+    return [" " * INDENT + line for line in wrapped(text, screen.width - INDENT)]
+
+
+def suggestions(box: Box, screen: Screen, left: int, taken: int) -> list[str]:
+    """The open list, right under what is typed, as it belongs to it. The pointer is at `left`, the names two after it.
+
+    It is quieter than what is typed, so that the two are not read as one list.
+    """
+    if not box.menu:
+        return []
+    paint = screen.look.paint
+    most = max(3, min(LISTED, screen.height - taken - 8))
+    start = max(0, min(box.on - most // 2, len(box.menu) - most))
+    rest, room, lines = len(box.menu) - start - most, screen.width - left - 2, []
+    for n, name in enumerate(box.menu[start : start + most], start):
+        text = clip(box.ends.called(name), room)
+        lines.append(f"{paint('›', CYAN)} {paint(text, CYAN)}" if n == box.on else f"  {paint(text, GREY)}")
+    above = [paint(f"  ↑ {start} more", GREY)] if start else []
+    below = [paint(f"  ↓ {rest} more", GREY)] if rest > 0 else []
+    return [" " * left + line for line in (*above, *lines, *below)]
+
+
+@dataclass
+class Line(Page):
+    """One box for one answer. A secret one shows a star for each letter."""
+
+    ends: Words = field(default_factory=Words)
+    start: str = ""
+    example: str = ""  # shown while the box is empty. Enter does not give it
+    secret: bool = False
+
+    def __post_init__(self) -> None:
+        self.typed = Box(self.ends, self.start)
+
+    def box(self) -> Box:
+        return self.typed
+
+    def body(self, screen: Screen, window: int) -> Body:  # noqa: ARG002, a box has no options to leave out
+        box, paint, room = self.typed, screen.look.paint, screen.width - INDENT - 1
+        typed = "*" * len(box.text) if self.secret else box.text
+        whole = typed + ("" if self.secret else box.grey)
+        if not box.text:
+            example = " " * INDENT + paint(clip(self.example, room), EXAMPLE)
+            return Body([example, *suggestions(box, screen, MARGIN, 2)], 0, INDENT)
+        lines, row, column = [], 0, INDENT
+        for n, (a, b) in enumerate(laid(whole + " ", room)):
+            own = max(min(len(typed), b), a)
+            grey = whole[own:b]
+            lines.append(" " * INDENT + whole[a:own] + (paint(grey, EXAMPLE) if grey else ""))
+            if a <= box.at < b:
+                row, column = n, INDENT + cells(typed[a : box.at])
+        return Body(lines + suggestions(box, screen, MARGIN, len(lines) + 1), row, column)
+
+    def press(self, key: str) -> bool:
+        if self.typed.press(key):
+            return False
+        if key == "esc":
+            raise BackError("" if self.secret else self.typed.text.strip())
+        return key == "enter"
+
+    def answer(self) -> str:
+        return self.typed.text.strip()
+
+
+@dataclass
+class Pick(Page):
+    """A list to pick one from. With `other`, the last row is a box for a folder that is not listed."""
+
+    options: Sequence[Option] = ()
+    start: str = ""
+    other: str = ""
+    ends: Words = field(default_factory=Words)
+
+    def __post_init__(self) -> None:
+        values = [o.value for o in self.options]
+        typed = self.start if self.other and self.start not in values else ""
+        self.typed, self.at = Box(self.ends, typed), values.index(self.start) if self.start in values else 0
+        self.at = len(values) if typed else self.at
+        self.search = ""  # the start of a name, typed to go to it
+        if not self.options and not self.other:
+            raise ValueError(f"the page {self.tag} has nothing to pick from")
+
+    @property
+    def typing(self) -> bool:
+        return self.at == len(self.options)
+
+    def box(self) -> Box | None:
+        return self.typed if self.typing else None
+
+    def mark(self, n: int, screen: Screen) -> str:
+        """What is before the label of an option: the pointer and the mark, as wide as MARGIN and four more."""
+        return " " * INDENT + (screen.look.paint("●", GREEN) if n == self.at else "○") + " "
+
+    def body(self, screen: Screen, window: int) -> Body:
+        lines, group, at, column = [], "", 0, None
+        paint, count = screen.look.paint, len(self.options) + bool(self.other)
+        start = max(0, min(self.at - window // 2, count - window))
+        if start:
+            lines += [paint(line, GREY) for line in indented(f"↑ {start} more", screen)]
+        for n, option in enumerate(self.options[start : start + window], start):
+            if option.group != group:
+                group = option.group
+                lines += ["", *(paint(line, BOLD) for line in indented(group, screen))]
+            at = len(lines) if n == self.at else at
+            lines.append(self.mark(n, screen) + clip(option.label, screen.width - INDENT - 2))
+        if self.other and start + window >= count:
+            row, end = self.other_row(screen)
+            at, column = (len(lines), end) if self.typing else (at, None)
+            lines.append(row)
+            lines += suggestions(self.typed, screen, INDENT, len(lines) + 1) if self.typing else []
+        if (rest := count - start - window) > 0:
+            lines += [paint(line, GREY) for line in indented(f"↓ {rest} more", screen)]
+        if not self.typing and (note := self.options[self.at].note):
+            how = YELLOW if self.options[self.at].warns else GREY
+            lines += ["", *(paint(line, how) for line in indented(note, screen))]
+        return Body(lines, at, column)
+
+    def other_row(self, screen: Screen) -> tuple[str, int]:
+        """The row with the box, and the column of its cursor."""
+        name = clip(self.other, max(screen.width - INDENT - 9, 0))
+        text, grey, column = self.typed.in_a_row(screen.width - INDENT - 3 - len(name))
+        end = screen.look.paint(grey, EXAMPLE) if grey else ""
+        return f"{self.mark(len(self.options), screen)}{name} {text}{end}", INDENT + 3 + len(name) + column
+
+    def press(self, key: str) -> bool:
+        if self.typing and self.typed.press(key):
+            return False
+        if key == "esc":
+            raise BackError(self.answer())
+        if key in ("up", "left", "down", "right"):
+            self.move(-1 if key in ("up", "left") else 1)
+        elif len(key) == 1 and (
+            not key.isspace() or self.search
+        ):  # Space alone ticks nothing here, and changes nothing
+            if self.other:  # typing starts in the box, wherever the mark is
+                self.at = len(self.options)
+                self.typed.press(key)
+            else:
+                self.find(key)
+        return key == "enter"
+
+    def paste(self, text: str) -> None:
+        self.at = len(self.options) if self.other else self.at
+        super().paste(text)
+
+    def move(self, step: int) -> None:
+        self.at, self.search = (self.at + step) % (len(self.options) + bool(self.other)), ""
+
+    def find(self, letter: str) -> None:
+        """To the first name that starts with the letters typed since the last move, or holds them."""
+        names = [alike(o.label) for o in self.options]
+        for wanted in (self.search + alike(letter), alike(letter).strip()):
+            if not wanted:
+                return
+            starts = [n for n, name in enumerate(names) if name.startswith(wanted)]
+            if found := starts or [n for n, name in enumerate(names) if wanted in name]:
+                self.at, self.search = found[0], wanted
+                return
+
+    def answer(self) -> str:
+        return self.typed.text.strip() if self.typing else self.options[self.at].value
+
+
+@dataclass
+class Tick(Page):
+    """Check boxes. With `named`, the last row is a box, and what is typed there becomes a check box too.
+
+    So the row with the cursor in it takes text, and every other row is a check box, whoever wrote it: Space ticks it.
+    """
+
+    options: Sequence[Option] = ()
+    start: Sequence[str] = ()  # the values that are ticked
+    named: Callable[[str], str] | None = (
+        None  # what was typed, as it is listed. ValueError or DoubtError when it is not
+    )
+    joins: Callable[[str], bool] = lambda _: False  # whether a comma after this belongs to it, as in "Portland, OR"
+    other: str = ""  # what the box is called
+    example: str = ""
+    ends: Words = field(default_factory=Words)
+
+    def __post_init__(self) -> None:
+        listed = [o.value for o in self.options]
+        self.options = [*self.options, *(Option(v, v) for v in self.start if v not in listed)]
+        self.ticked, self.at, self.typed, self.doubted = set(self.start), 0, Box(self.ends), ""
+        self.moved = False
+        self.knows = False  # they have used Space here, or were told about it
+        self.listed = {alike(o.value): o.value for o in self.options}
+        self.ends.had = [*self.listed.values()]
+        if not self.options and not self.named:
+            raise ValueError(f"the page {self.tag} has nothing to tick")
+
+    @property
+    def typing(self) -> bool:
+        return self.at == len(self.options)
+
+    def box(self) -> Box | None:
+        return self.typed if self.typing else None
+
+    def keys(self) -> list[tuple[str, str]]:
+        return [*([] if self.typing else [("Space", "Select")]), *super().keys()]
+
+    def row(self, screen: Screen, here: bool, ticked: bool, text: str) -> str:
+        paint = screen.look.paint
+        pointer, mark = paint("›", CYAN) if here else " ", paint("■", GREEN) if ticked else "□"
+        return f"{' ' * MARGIN}{pointer} {mark} {text}"
+
+    def body(self, screen: Screen, window: int) -> Body:
+        paint, room = screen.look.paint, screen.width - INDENT - 3
+        count = len(self.options) + bool(self.named)
+        start = max(0, min(self.at - window // 2, count - window))
+        lines = [paint(line, GREY) for line in indented(f"↑ {start} more", screen)] if start else []
+        for n, option in enumerate(self.options[start : start + window], start):
+            lines.append(self.row(screen, n == self.at, option.value in self.ticked, clip(option.label, room)))
+        at, column = self.at - start + bool(start), None
+        if self.named and start + window >= count:
+            row, end = self.box_row(screen, room)
+            lines.append(row)
+            column = INDENT + 2 + end if self.typing else None
+            if self.typed.menu:
+                lines += suggestions(self.typed, screen, INDENT, len(lines) + 1)
+            elif self.typed.text:  # the next box, at the first letter, which shows that another can be typed
+                lines.append(self.row(screen, False, False, self.empty(screen, room)))
+        elif (rest := count - start - window) > 0:
+            lines += [paint(line, GREY) for line in indented(f"↓ {rest} more", screen)]
+        return Body(lines, at, column)
+
+    def empty(self, screen: Screen, room: int) -> str:
+        """What an empty box shows: its name, and an example that is not listed already."""
+        name = clip(self.other, room) + " " * bool(self.other)
+        example = "" if self.example in [o.value for o in self.options] else clip(self.example, room - cells(name))
+        return name + (screen.look.paint(example, EXAMPLE) if example else "")
+
+    def box_row(self, screen: Screen, room: int) -> tuple[str, int]:
+        """The row with the box, and the column of its cursor after the mark."""
+        if not self.typed.text:
+            name = clip(self.other, room) + " " * bool(self.other)
+            return self.row(screen, self.typing, False, self.empty(screen, room)), cells(name)
+        text, grey, column = self.typed.in_a_row(room)
+        end = screen.look.paint(grey, EXAMPLE) if grey else ""
+        return self.row(screen, self.typing, True, text + end), column
+
+    def press(self, key: str) -> bool:
+        if self.typing and self.write(key):
+            return False
+        if key == "esc":
+            raise BackError(self.kept())
+        if key == "enter":
+            return self.go_on()
+        if key in ("up", "down"):
+            self.move(key)
+        elif key.isspace() and not self.typing:
+            self.ticked ^= {self.options[self.at].value}
+            self.knows = True
+        elif (
+            len(key) == 1 and key != "," and not key.isspace() and self.named
+        ):  # typing starts in the box, wherever the mark is
+            self.at = len(self.options)
+            self.typed.press(key)
+        return False
+
+    def write(self, key: str) -> bool:
+        """What a key does while the cursor is in the box. False when the key is the page's."""
+        if key == "," and self.ends_here():
+            self.add(key)
+            self.at = len(self.options)
+            return True
+        return (key.isspace() and not self.typed.text) or self.typed.press(key)
+
+    def ends_here(self) -> bool:
+        """Whether a comma where the cursor is ends the answer, rather than being a part of it."""
+        return self.typed.at < len(self.typed.text) or not self.joins(self.typed.text)
+
+    def paste(self, text: str) -> None:
+        """Each line and each comma ends an answer. One that is refused is left out, and the others go on after it."""
+        if not self.named:
+            return
+        self.at, left_out = len(self.options), []
+
+        def take() -> None:
+            typed, self.doubted = self.typed.text.strip(), ""  # twice in one paste is not the same answer given again
+            try:
+                self.add("paste")
+            except ValueError:
+                left_out.append(typed)
+                self.typed.clear()
+
+        def insert(piece: str) -> None:  # as when it is typed, no space starts an answer
+            self.typed.insert(piece if self.typed.text else piece.lstrip())
+
+        for n, line in enumerate(text.split("\n")):
+            if n:
+                take()
+            first, *others = line.split(",")
+            insert(first)
+            for piece in others:
+                if self.ends_here():
+                    take()
+                else:
+                    self.typed.insert(",")
+                insert(piece)
+        self.at, self.doubted = len(self.options), ""
+        if left_out:
+            more = f" and {len(left_out) - NAMED} more" if len(left_out) > NAMED else ""
+            raise ValueError(f"Not added: {', '.join(left_out[:NAMED])}{more}. Type each one to see why.")
+
+    def add(self, key: str) -> None:
+        """Make what is in the box a check box that is ticked, or tick the one that says the same."""
+        text = " ".join(self.typed.text.split())
+        if not text or not self.named:
+            self.typed.clear()
+            return
+        try:
+            name = self.named(text)
+        except DoubtError as e:
+            if text != self.doubted:
+                self.doubted = text
+                raise ValueError(str(e).replace("{key}", "the comma" if key == "," else key.title())) from None
+            name = text
+        if (same := alike(name)) not in self.listed:
+            self.listed[same] = name
+            self.options = [*self.options, Option(name, name)]
+        self.ticked.add(self.listed[same])
+        self.ends.had = [*self.listed.values()]
+        self.typed.clear()
+
+    def kept(self) -> list[str]:
+        """The answers so far, with one that is half typed when it is no mistake."""
+        try:
+            self.doubted = " ".join(self.typed.text.split())  # they are leaving, so a doubt is not asked about
+            self.add("esc")
+        except ValueError:
+            self.typed.clear()
+        return self.answer()
+
+    def go_on(self) -> bool:
+        """Whether Enter gives the answer. On a box that is not ticked it asks first, as many take it for the key that ticks."""
+        typing = self.typing
+        if not typing and self.moved and not self.knows and self.options[self.at].value not in self.ticked:
+            self.knows = True
+            raise ValueError(SPACE.format(self.options[self.at].label))
+        self.add("enter")
+        self.at = len(self.options) if typing else self.at
+        return True
+
+    def move(self, key: str) -> None:
+        count = len(self.options) + bool(self.named)
+        if not self.typed.text:
+            self.at, self.moved = (self.at + (-1 if key == "up" else 1)) % count, True
+            return
+        self.add(key)  # down is to the next empty box, and up to the row above the one that was typed in
+        self.at = max(self.at - 1, 0) if key == "up" else len(self.options)
+
+    def answer(self) -> list[str]:
+        return [o.value for o in self.options if o.value in self.ticked]
