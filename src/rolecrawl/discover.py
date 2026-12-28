@@ -38,7 +38,7 @@ from .ats_personio import personio_feed
 from .ats_workday import workday_search
 from .collect import READING
 from .gate import Rules
-from .job_boards import add_companies, load_companies, slug_ok
+from .job_boards import NO_COMPANY, add_companies, load_companies, slug_ok
 from .listings import job
 from .log_lines import setup_logging
 from .saved_files import load_state, save_state, saved
@@ -323,7 +323,7 @@ def search(dry: bool) -> None:
     cfg, t0 = config(), time.time()
     log.info("looking for new companies; this stops itself after %d minutes", TIME_LIMIT // 60)
     pace.unhurried(pace.discover_gap())
-    have = {(c["ats"], c["slug"].lower()) for c in load_companies()}
+    have = {NO_COMPANY, *((c["ats"], c["slug"].lower()) for c in load_companies())}
     status = load_state("registry_status.json", {})
     now = time.time()
 

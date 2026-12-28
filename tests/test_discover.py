@@ -229,6 +229,17 @@ class Sweeps(unittest.TestCase):
         os.utime(saved_files.saved("source_health.json"), (time.time() - 90000,) * 2)
         self.assertEqual(discover.had_enough(), set())
 
+    def test_the_name_that_greenhouses_embed_links_gave_is_no_company_to_look_for(self) -> None:
+        rows = [{"ats": "greenhouse", "slug": slug} for slug in ("embed", "Embed", "bolt")]
+        with (
+            mock.patch.object(discover, "cached_registry", return_value=rows),
+            mock.patch.object(discover, "load_companies", return_value=[]),
+            mock.patch.object(discover, "light", return_value=[]) as asked,
+        ):
+            self.addCleanup(forget_sites)  # a search slows its whole process down
+            discover.search(dry=False)
+        self.assertEqual([call.args[0]["slug"] for call in asked.call_args_list], ["bolt"])
+
     def test_a_board_that_is_gone_or_closed_or_silent_waits_a_week_and_ends_nothing(self) -> None:
         answers = [Refusal.GONE, Refusal.ROBOTS, Refusal.NO_ANSWER, Refusal.UNREACHED, []] * 12
         said, asked = self.sweep({"breezy": answers})

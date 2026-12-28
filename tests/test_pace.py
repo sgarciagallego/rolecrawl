@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest import mock
 
-from rolecrawl import collect, connections, direct, discover, pace, saved_files, web
+from rolecrawl import collect, connections, direct, discover, pace, publish, run, saved_files, web
 
 from .support import CFG, PATIENCE, PUBLIC, Clock, FakeNet, answer, forget_sites, own_state_folder, page
 
@@ -559,24 +559,77 @@ class RateLimits(unittest.TestCase):
     def test_a_redirect_to_a_site_that_told_another_program_to_wait_is_refused(self) -> None:
         names = {"hops.example": [PUBLIC], "other.example": [PUBLIC]}
         there = page("", 302, Location="http://other.example/x")
-        for pages, why, asked in (  # a robots.txt that leads there is asked for once, whatever is read of the site
-            ({"hops.example/robots.txt": there, "hops.example/x": page()}, web.Refusal.NO_RULES, 1),
-            ({"hops.example/robots.txt": page(), "hops.example/x": there}, web.Refusal.BUSY, 2),
+        for pages, asked in (  # a robots.txt that leads there is asked for once, whatever is read of the site
+            ({"hops.example/robots.txt": there, "hops.example/x": page()}, 1),
+            ({"hops.example/robots.txt": page(), "hops.example/x": there}, 2),
         ):
             forget_sites()
             pace._keep_rests(["other.example"], self.clock.of_day() + 3600)
             with (
-                self.subTest(why),
+                self.subTest(asked=asked),
                 FakeNet(names, pages) as net,
                 mock.patch("time.monotonic", lambda: self.clock.now),
                 mock.patch("time.sleep", self.clock.sleep),
             ):
                 pace.refused_by()
-                self.assertEqual(web.fetch("http://hops.example/x").refused, why)
+                self.assertEqual(web.fetch("http://hops.example/x").refused, web.Refusal.BUSY)
                 self.assertEqual(net.looked_up, ["hops.example"] * asked)
                 self.assertEqual(pace.refused_by(), {"other.example"})
-                self.assertEqual(web.fetch("http://hops.example/x").refused, why)
+                self.assertEqual(web.fetch("http://hops.example/x").refused, web.Refusal.BUSY)
                 self.assertEqual(pace.refused_by(), {"other.example"})  # each time, and not only the first
+
+    def test_a_robots_txt_that_leads_to_a_site_at_rest_gives_the_reason_of_that_site_and_until_when(self) -> None:
+        own_state_folder(self)  # so that no robots.txt is known from before
+        names = {"other.example": [PUBLIC], "hops.example": [PUBLIC], "jobs.example": [PUBLIC]}
+        pages = {
+            "other.example/x": page("", 429, **{"Retry-After": "3000"}),
+            "hops.example/robots.txt": page("", 302, Location="http://other.example/robots.txt"),
+            "hops.example/x": page("advert"),
+            "jobs.example/x": page("", 302, Location="http://hops.example/x"),
+        }
+        with (
+            FakeNet(names, pages),
+            mock.patch("time.monotonic", lambda: self.clock.now),
+            mock.patch("time.sleep", self.clock.sleep),
+        ):
+            for host in names:  # the site at rest, one whose robots.txt leads there, and a link to that one
+                with self.subTest(host):
+                    pace.refused_by()
+                    self.assertEqual(web.fetch(f"http://{host}/x").refused, web.Refusal.BUSY)
+                    self.assertEqual(pace.rests_until(pace.refused_by()), self.clock.of_day() + 3000)
+
+    def test_a_run_names_the_job_board_whose_robots_txt_leads_to_a_site_at_rest_and_says_until_when(self) -> None:
+        own_state_folder(self)
+        there = page("", 302, Location="http://other.example/robots.txt")
+        pace._keep_rests(["other.example"], until := self.clock.of_day() + 3600)
+        careers = {"ats": "careers", "slug": "http://hops.example/jobs"}
+        with (
+            FakeNet({"hops.example": [PUBLIC]}, {"hops.example/robots.txt": there}),
+            mock.patch("time.monotonic", lambda: self.clock.now),
+            mock.patch("time.sleep", self.clock.sleep),
+            mock.patch.object(collect, "load_companies", return_value=[careers]),
+        ):
+            _, health = collect.collect(feeds=False)
+            told = run.source_health(health)
+        self.assertEqual(told["busy"], {"careers:http://hops.example/jobs": until})
+        self.assertIn(
+            "- Careers pages, 1 of 1: the site asked for fewer requests. The next run asks first those whose time is "
+            f"over, the last at {pace.in_words(until)}: hops.example/jobs.",
+            publish.source_lines(told),
+        )
+
+    def test_a_robots_txt_that_leads_to_a_site_with_no_turn_left_never_says_that_it_asked_for_fewer_requests(
+        self,
+    ) -> None:
+        own_state_folder(self)
+        there = page("", 302, Location="http://other.example/robots.txt")
+        with (
+            FakeNet({"hops.example": [PUBLIC]}, {"hops.example/robots.txt": there}),
+            mock.patch("time.monotonic", lambda: self.clock.now),
+            mock.patch.object(pace, "_closes", self.clock.now),  # as at the end of a second try
+            mock.patch.object(pace, "out_of_time", False),
+        ):
+            self.assertEqual(web.fetch("http://hops.example/x").refused, web.Refusal.NO_RULES)
 
     def test_each_thread_is_told_of_every_site_that_refused_it_and_of_no_other(self) -> None:
         self.addCleanup(pace.refused_by)

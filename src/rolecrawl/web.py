@@ -395,14 +395,14 @@ def allowed(url: str) -> bool:
 
 
 def at_rest(url: str) -> bool:
-    """Whether the site of an address that `allowed` refuses is left alone.
+    """Whether the site of an address that `allowed` refuses is left alone, or the one that its robots.txt leads to.
 
-    pace.refused_by then names it, or the site at rest that its robots.txt leads to.
+    pace.refused_by then names each that is.
     """
     parts = urllib.parse.urlsplit(url)
-    if there := _robots_led_to.get(f"{parts.scheme}://{parts.netloc}"):
-        pace.left_alone(there)
-    return pace.left_alone(parts.netloc.lower())
+    there = _robots_led_to.get(f"{parts.scheme}://{parts.netloc}")
+    leads_to_one = there is not None and pace.left_alone(there)
+    return pace.left_alone(parts.netloc.lower()) or leads_to_one
 
 
 def wait_turn(url: str) -> bool:
@@ -481,6 +481,12 @@ def why_no_answer() -> Refusal:
     return refused or Refusal.ODD
 
 
+def answered_at(url: str) -> str:
+    """The address that this thread's last fetch of `url` led to, for callers of `get`. It is `url` without a redirect."""
+    asked, answered = getattr(_last_fetch, "led", ("", ""))
+    return answered if answered and asked == url else url
+
+
 def fetch(
     url: str,
     timeout: float = 15,
@@ -491,6 +497,7 @@ def fetch(
     """Fetch a URL: its body as text, or None with the reason it was refused or failed (see `_fetch`)."""
     found = _fetch(url, timeout, data, headers, polite)
     _last_fetch.refused = found.refused
+    _last_fetch.led = url, found.url
     return found
 
 
@@ -567,5 +574,5 @@ def get_json(url: str, **kw: Any) -> Any:
     body = get(url, **kw)
     try:
         return json.loads(body) if body else None
-    except ValueError:
+    except (ValueError, RecursionError):  # the second for one nested deeper than Python reads
         return None
