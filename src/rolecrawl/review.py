@@ -18,9 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from . import ai, files, llm, places, settings
+from .gate import fewer_hours
 from .listings import Job
 from .saved_files import today
-from .settings import OLD_EMPLOYMENT, hours_taken
+from .settings import FULL_TIME, OLD_EMPLOYMENT, hours_taken, plain
 from .settings_file import Config
 
 log = logging.getLogger(__name__)
@@ -104,10 +105,18 @@ def where_they_work(cfg: Config, country: str) -> str:
     return " or ".join(ways)
 
 
+# What the AI is told of one kind of hours. With "part-time only" it let a full-time role pass, and with "never
+# full-time" it left out each role whose benefits are those of a full-time job.
+HOURS = {
+    "full-time": "full-time only",
+    "part-time": "part-time only: a role stated as full-time does not fit, and one that states no hours does",
+}
+
+
 def employment_terms(cfg: Config) -> str:
     """The employment you accept, from your settings and your own words: "permanent or contract, full-time only"."""
     kinds, taken = [k for k in cfg["employment_types"] if k != "part-time"], hours_taken(cfg)
-    hours = " or ".join(sorted(taken)) if len(taken) > 1 else f"{min(taken)} only"
+    hours = "full-time or part-time" if len(taken) > 1 else HOURS[min(taken)]
     own: str = cfg["employment"].strip()
     if own and cfg.get("employment_unset"):  # written before employment_types, to say it all but the hours
         return f"{hours}; {own}" if cfg.get("hours") else own
@@ -152,6 +161,19 @@ def settle_location(v: dict[str, Any], country: str) -> dict[str, Any]:
         asks = list(v.get("to_check") or [])
         if ask not in asks and not any(country in a and "accept" in a for a in asks):
             v["to_check"] = [*asks, ask]
+    return v
+
+
+def settle_hours(v: dict[str, Any], job: Job, cfg: Config) -> dict[str, Any]:
+    """Hold the verdict to its own answer on hours, for someone who takes part-time work alone.
+
+    A role that the AI calls full-time is excluded when the advert says so too, and names no fewer hours. The AI may
+    also call a role full-time for its benefits alone, so one that does not say stays, for the person to ask.
+    """
+    full = v.get("employment") == "Permanent full-time" and FULL_TIME.search(plain(job["text"]))
+    if v["decision"] == "include" and full and hours_taken(cfg) == {"part-time"} and not fewer_hours(job):
+        v["decision"] = "exclude"
+        v["reason"] = "The advert says it is full-time, and your hours setting is part-time"
     return v
 
 
@@ -279,6 +301,7 @@ def review_one(job: Job, cfg: Config, evidence: str, kept: Kept | None = None) -
             llm.verdict(system, prompt, form, by=by, context=context, effort=effort),
             home["name"],
         )
+        v = settle_hours(v, job, cfg)
     except llm.UnavailableError:
         raise  # no point asking again for the next advert: the run stops and says why
     except llm.ClaudeError as e:  # recorded as an error verdict and retried next run

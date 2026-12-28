@@ -591,16 +591,15 @@ def other_employment(j: Job, accepted: set[str]) -> set[str]:
     return hours if named & accepted or fixed_term_contract(named, accepted) else named | hours
 
 
-def full_time_alone(j: Job) -> bool:
-    """Whether the job board calls it full-time, and nothing in the advert names fewer hours.
+def fewer_hours(j: Job) -> bool:
+    """Whether anything in an advert names part-time work, as "part-time considered" does."""
+    said = " | ".join(plain(j[k]) for k in ("employment", "title", "text"))
+    return "part-time" in kinds_named(said) or bool(FEWER_HOURS.search(said))
 
-    When its title or its text does, as in "part-time considered", the AI judges it.
-    """
-    field = plain(j["employment"])
-    if not FULL_TIME.search(field):
-        return False
-    said = f"{field} | {plain(j['title'])} | {plain(j['text'])}"
-    return "part-time" not in kinds_named(said) and not FEWER_HOURS.search(said)
+
+def full_time_alone(j: Job) -> bool:
+    """Whether the job board calls it full-time, and nothing in the advert names fewer hours. If it does, the AI judges."""
+    return bool(FULL_TIME.search(plain(j["employment"]))) and not fewer_hours(j)
 
 
 def employment_broken(j: Job, r: Rules) -> list[Broken]:

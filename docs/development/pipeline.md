@@ -214,7 +214,7 @@ The review is tested on saved adverts with known verdicts, all for web jobs. So 
 A role is eligible when all of these hold:
 
 - It's remote and open to someone in your `country`, or hybrid or on-site near your `commutable` places, as your `work_setup` allows (hybrid within `office_days_max`). An advert that says nothing about where it hires passes this too, as the table below says.
-- Its employment fits `employment_types`, `hours` and `employment`, or the advert says nothing to the contrary.
+- Its employment fits `employment_types`, `hours` and `employment`, or the advert says nothing to the contrary. With `hours = "part-time"`, a role that both the AI and the advert's text call full-time is excluded, whatever the AI decided.
 - It's off the `never` list.
 
 A role is included when it's eligible and High or Medium.

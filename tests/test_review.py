@@ -448,6 +448,40 @@ class PromptLanguage(unittest.TestCase):
         self.assertIn("British English, no em dashes", research_rules)
 
 
+class HoursInTheVerdict(unittest.TestCase):
+    """For someone who takes part-time work alone, the AI's own "Permanent full-time" counts when the advert says it."""
+
+    def decided(self, text: str, hours: str = "part-time", **verdict: Any) -> tuple[str, str]:
+        from rolecrawl.review import settle_hours
+
+        v = {"decision": "include", "employment": "Permanent full-time", "reason": "It fits."} | verdict
+        v = settle_hours(v, listing(employment="", text=f"React. {text}"), CFG | {"hours": hours})
+        return v["decision"], v["reason"]
+
+    def test_a_role_that_says_it_is_full_time_is_excluded_with_the_reason(self) -> None:
+        decision, reason = self.decided("This is a full-time role of 40 hours a week.")
+        self.assertEqual(decision, "exclude")
+        self.assertIn("your hours setting is part-time", reason)
+
+    def test_everything_less_sure_stays_as_the_ai_decided(self) -> None:
+        for text, hours, verdict in (
+            ("We offer a pension.", "part-time", {}),  # only the benefits made the AI say so
+            ("A full-time role. Part-time considered.", "part-time", {}),
+            ("A full-time role, also in Teilzeit.", "part-time", {}),
+            ("A full-time role.", "part-time", {"employment": "Part-time"}),
+            ("A full-time role.", "part-time", {"employment": "Not stated"}),
+            ("A full-time role.", "either", {}),
+            ("A full-time role.", "full-time", {}),
+            ("A full-time role.", "", {}),
+        ):
+            with self.subTest(text, hours=hours, verdict=verdict):
+                self.assertEqual(self.decided(text, hours, **verdict), ("include", "It fits."))
+        self.assertEqual(
+            self.decided("A full-time role.", decision="exclude", reason="It asks for Rust."),
+            ("exclude", "It asks for Rust."),
+        )
+
+
 class EmploymentTerms(unittest.TestCase):
     """What Claude is told you accept, from employment_types and your own words."""
 
@@ -474,22 +508,29 @@ class EmploymentTerms(unittest.TestCase):
                 self.assertEqual(employment_terms({"employment_types": kinds, "employment": own}), sent)
 
     def test_the_ai_is_told_the_hours_in_one_phrase(self) -> None:
-        from rolecrawl.review import employment_terms
+        from rolecrawl.review import HOURS, employment_terms
         from rolecrawl.settings import OLD_EMPLOYMENT
 
         for hours, kinds, own, sent in (
-            ("part-time", ["permanent"], "", "permanent, part-time only"),
+            ("part-time", ["permanent"], "", f"permanent, {HOURS['part-time']}"),
             ("full-time", ["permanent", "contract"], "", "permanent or contract, full-time only"),
             ("either", ["permanent"], "", "permanent, full-time or part-time"),
-            ("part-time", ["permanent", "part-time"], "", "permanent, part-time only"),
-            ("part-time", ["permanent"], "25 hours at most", "permanent, part-time only; 25 hours at most"),
+            ("part-time", ["permanent", "part-time"], "", f"permanent, {HOURS['part-time']}"),
+            (
+                "part-time",
+                ["permanent"],
+                "25 hours at most",
+                f"permanent, {HOURS['part-time']}; 25 hours at most",
+            ),
             ("full-time", ["permanent"], OLD_EMPLOYMENT[0], OLD_EMPLOYMENT[0]),
             ("either", ["permanent"], OLD_EMPLOYMENT[0], f"permanent, full-time or part-time; {OLD_EMPLOYMENT[0]}"),
         ):
             with self.subTest(hours, kinds=kinds, own=own):
                 self.assertEqual(employment_terms({"hours": hours, "employment_types": kinds, "employment": own}), sent)
         unset = {"hours": "part-time", "employment_types": ["permanent"], "employment_unset": True}
-        self.assertEqual(employment_terms(unset | {"employment": "any contract"}), "part-time only; any contract")
+        self.assertEqual(
+            employment_terms(unset | {"employment": "any contract"}), f"{HOURS['part-time']}; any contract"
+        )
 
     def test_a_file_without_employment_types_sends_your_own_words_alone(self) -> None:
         from rolecrawl import settings
