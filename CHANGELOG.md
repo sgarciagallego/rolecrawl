@@ -4,6 +4,16 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.20.2](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.1...v5.20.2) (2026-12-28)
+
+
+### Fixed
+
+* **add:** read Greenhouse embed links, and pick the right job on a page with several ([2ae34b9](https://github.com/sgarciagallego/rolecrawl/commit/2ae34b94a7baddf47ccaf67933f79d1df2583930)), refs [#611](https://github.com/sgarciagallego/rolecrawl/issues/611)
+* **gate:** tell C, C++ and C# roles at one company apart ([87d61f6](https://github.com/sgarciagallego/rolecrawl/commit/87d61f69c6141492622a4929e0a77753755293dd)), refs [#603](https://github.com/sgarciagallego/rolecrawl/issues/603)
+* **init:** keep every line you typed in role notes from before version 4 ([87d61f6](https://github.com/sgarciagallego/rolecrawl/commit/87d61f69c6141492622a4929e0a77753755293dd)), refs [#615](https://github.com/sgarciagallego/rolecrawl/issues/615)
+* **run:** keep one odd answer from costing more than what it belongs to ([2ae34b9](https://github.com/sgarciagallego/rolecrawl/commit/2ae34b94a7baddf47ccaf67933f79d1df2583930)), refs [#616](https://github.com/sgarciagallego/rolecrawl/issues/616)
+
 ## [5.20.1](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.0...v5.20.1) (2026-12-28)
 
 
