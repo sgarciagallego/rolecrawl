@@ -1618,9 +1618,20 @@ class WhetherClaudeAnswers(unittest.TestCase):
         self.assertEqual(asked.call_count, 2)
 
     def test_an_ordinary_failure_or_a_mistake_in_the_settings_lets_the_work_find_out(self) -> None:
-        for wrong in (llm.ClaudeError("API Error: 500"), SystemExit("config.toml has mistakes")):
-            with self.subTest(type(wrong).__name__):
+        slow = ai.Failed(ai.Fault.SLOW, "QUOTED")
+        failed = llm.explained(ai.PROVIDERS["claude-code"], slow, ai.Ask(rules="", prompt="", model="sonnet"))
+        for wrong, why in (
+            (failed, "Claude took too long to answer"),
+            (SystemExit("config.toml has mistakes, near QUOTED"), "SystemExit"),  # its words can quote a setting
+        ):
+            with (
+                self.subTest(type(wrong).__name__),
+                self.assertLogs("rolecrawl.llm", "WARNING") as logs,
+            ):
                 self.assertIsNone(self.ask(wrong, draft_model="", research_model="")[0])
+                [line] = logs.output
+                self.assertIn(why, line)
+                self.assertNotIn("QUOTED", line)
 
     def test_the_question_holds_nothing_of_yours_is_given_no_tool_and_counts_once_answered(self) -> None:
         from types import SimpleNamespace

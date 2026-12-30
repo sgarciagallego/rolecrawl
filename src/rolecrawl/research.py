@@ -232,7 +232,7 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
     if not jobs:
         return []
     if why := ai.no_web(cfg):
-        log.info("no company is researched: %s", why)
+        log.warning("no company is researched: %s", why)
         return []
 
     def one(job: dict[str, Any]) -> str | None:
@@ -440,7 +440,7 @@ def deep(name: str) -> Path:
         files.stop_if_too_long(binned.paths(cfg, folder, binned.RESEARCH, called), binned.to_shorten(cfg))
         binned.stop_if_refused(cfg, folder, to_bin=True, to_keep=False)
     if why := ai.no_web(cfg):
-        log.info("nothing is looked up on the web for %s: %s", folder.name, why)
+        log.warning("nothing is looked up on the web for %s: %s", folder.name, why)
     findings = {} if why else find_out(company or "not recorded", title or "not recorded", url, advert)
     site = website_in(index, findings.pop(WEBSITE, ""))
     still_there(cfg, note)  # before the writing step, so a role you archived costs no second call

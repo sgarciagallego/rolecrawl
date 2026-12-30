@@ -947,5 +947,6 @@ def out_of_reach(cfg: Config, steps: Iterable[str]) -> UnavailableError | None:
         except UnavailableError as e:
             return e
         except (Exception, SystemExit) as e:  # noqa: BLE001 - an ordinary failure: the work itself meets and reports it
-            logging.getLogger(__name__).info("a question to see whether the AI answers failed: %s", type(e).__name__)
+            why = e if isinstance(e, ClaudeError) else type(e).__name__  # the others' own words can quote a setting
+            logging.getLogger(__name__).warning("a question to see whether the AI answers failed: %s", why)
     return None

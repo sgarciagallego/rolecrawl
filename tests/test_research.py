@@ -616,7 +616,8 @@ class DeepResearchInTwoSteps(RoleFolder):
     def test_an_ai_that_does_no_research_on_the_web_prepares_the_role_from_the_advert_alone(self) -> None:
         self.cfg |= {"ai_provider": "robin", "research_model": "", "draft_model": ""}
         why = "Robin does no research on the web here. Name an AI that does in research_provider."
-        with made_up_ai(), self.claude() as (web_step, writing_step), self.assertLogs("rolecrawl.research") as logs:
+        logged = self.assertLogs("rolecrawl.research", "WARNING")
+        with made_up_ai(), self.claude() as (web_step, writing_step), logged as logs:
             research.deep("Acme")
             self.assertEqual(research.research_jobs([{"co": "Acme", "title": "Engineer"}], self.cfg), [])
         web_step.assert_not_called()

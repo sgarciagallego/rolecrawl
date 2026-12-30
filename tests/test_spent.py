@@ -222,7 +222,12 @@ class Stays(SpentBoard):
                 w = self.watcher()
                 stub = change(self.at_added(w, body=ADVERT))
                 text = stub.read_text(encoding="utf-8")
-                self.looks(w)
+                if change in (renamed, moved):  # it is no card at Added under that name any more, so no news either
+                    self.looks(w)
+                else:
+                    with self.assertLogs("watch", "WARNING") as logs:
+                        self.looks(w)
+                    self.assertRegex(logs.output[0], r"Acme\.md stays in Roles/: ")
                 self.assertEqual((stub.read_text(encoding="utf-8"), self.in_bin()), (text, []))
                 self.assertEqual((w.spent, self.kept()["spent"]), ({}, {}))
                 stub.unlink()
