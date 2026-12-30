@@ -60,7 +60,7 @@ Once you are set up, it lists your answers. Choose the one to change, and then "
 
 With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The first names the words it sees most in titles, and the second the gaps that ruled out most adverts.
 
-A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
+A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, the AI from before goes on doing the work, if it still answers.
 
 <a id="what-setup-says-of-your-ai"></a>
 
@@ -76,6 +76,8 @@ Setup asks your AI one short question, which holds nothing of yours. It asks aga
 | "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
 
 If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again once setup has ended, run `rolecrawl init --only ai`.
+
+With no key for the AI you choose there, setup tests the one from before. If that does not work either, your choice is saved, and no job is rated until the AI has its key.
 
 <a id="more-on-init---plain"></a>
 

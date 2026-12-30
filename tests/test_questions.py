@@ -237,6 +237,19 @@ class LineByLine(Session):
         with mock.patch.object(llm, "signed_out", return_value=None):
             self.assertEqual(init.cannot_rate(settings.load(self.set())), "")
 
+    def test_a_company_that_blocks_it_once_you_are_set_up_leads_to_an_ai_with_a_key_too(self) -> None:
+        self.answer({})
+        self.block()
+        self.assertIn(f"Run `{files.program()} init --only ai`, and choose an AI with a key.", str(self.refusal()))
+        choose_ai.tried.clear()
+        said = self.answer({choose_ai.WHICH: ["gemini"]}, part="ai", keys=[""])
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertNotIn("goes on doing the work", said)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+        said = self.answer({}, part="ai", keys=[KEY])  # Enter takes the one that was chosen
+        self.assertIn("Gemini works", said)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+
     def refusal(self) -> llm.UnavailableError:
         """The block as rolecrawl tells it now, with the settings as they are."""
         with mock.patch.object(llm, "config", return_value={}):

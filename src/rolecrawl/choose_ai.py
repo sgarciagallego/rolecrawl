@@ -226,11 +226,24 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
     if row.own_server:
         ask_server(have, row, row.name == now)
     if not get_ready(have, row, whole) and row.name != now and now in can:
+        picked = dict(have)
         have.clear()
         have.update(was)
         if not (have.get("ai_provider") or have.get("claude_backend")):
             have["ai_provider"] = now
-        ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
+        if still_works(chosen(have), whole):
+            ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
+            return
+        have.clear()
+        have.update(picked)
+        ui.say(f"{title(row)} is chosen all the same. Until it is ready, no job is rated.", indent="  ")
+
+
+def still_works(row: ai.Provider, whole: Callable[[], dict[str, Any]]) -> bool:
+    """Whether the AI from before answers. A sign-in does not show it, so it is asked, unless this setup did already."""
+    if row.name not in tried and (why := try_out(whole(), say=True)):
+        say_result(row, why)
+    return tried[row.name] is None
 
 
 def use(have: dict[str, Any], row: ai.Provider) -> list[str]:
