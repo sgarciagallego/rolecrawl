@@ -362,6 +362,7 @@ class VaultAwayError(OSError):
     """
 
     is_new = there = False
+    cause = names.VAULT_AWAY
 
     def __init__(self, what: str, plain: str, check: str, moved: str = "", also: str = "", short: str = ""):
         super().__init__(what)
@@ -381,9 +382,11 @@ class VaultAwayStop(SystemExit):
     `then` ends the alert, for a run that has something else to say than that the next one makes up for it.
     """
 
+    cause = names.VAULT_AWAY
+
     def __init__(self, away: VaultAwayError, so: str = "nothing was done", then: str = names.ONCE_FIXED) -> None:
         super().__init__(away.says(so))
-        self.summary = names.Reason(away.says(so, paths=False), f"{away.short} {then}")
+        self.summary = names.Reason(away.says(so, paths=False), f"{away.short} {then}", cause=self.cause)
 
 
 def board_is_there(cfg: Config) -> bool:

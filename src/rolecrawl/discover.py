@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import files, pace, systems, ui, web, work_marks
+from . import files, names, pace, systems, ui, web, work_marks
 from .ats import board
 from .ats_personio import personio_feed
 from .ats_workday import workday_search
@@ -312,9 +312,11 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="report what would be added, change nothing")
     dry = parser.parse_args().dry_run
     if run_going():
-        sys.exit("A run is going on, and it reads the same job boards. Look for new companies when it has ended.")
+        why = "A run is going on, and it reads the same job boards. Look for new companies when it has ended."
+        sys.exit(names.Reason(why, cause=names.RUN_GOING))
     if (work := work_marks.start_work_soon("discover")) is None:
-        sys.exit("Another search for new companies is going on. Wait until it has ended.")
+        why = "Another search for new companies is going on. Wait until it has ended."
+        sys.exit(names.Reason(why, cause=names.SEARCH_GOING))
     try:
         search(dry)
     finally:

@@ -1109,6 +1109,25 @@ class TheCommand(Added):
         self.assertEqual([line.split("\t")[0] for line in out.splitlines()], ["failed", "added"])
         self.assertIn("Try again in a minute", err)
 
+    def test_the_log_is_given_what_the_screen_said_of_each_and_the_cause_when_all_have_the_same(self) -> None:
+        def busy(*_: Any) -> Any:
+            raise StateBusyError("Another rolecrawl process held the lock. Try again in a minute.")
+
+        bad = "https://bad.example/1"
+        self.adverts[bad] = Advert(Outcome.NO_POSTING)
+        for links, cause in (([BOARD_URL], names.BUSY), ([BOARD_URL, bad], "")):
+            with (
+                self.subTest(links),
+                mock.patch.object(add, "already_tracked", side_effect=busy),
+                mock.patch.object(sys, "exit", side_effect=SystemExit) as stop,
+            ):
+                self.command(*links)
+                (why,) = stop.call_args.args
+                self.assertIn("The messages above say why.", why)
+                self.assertEqual(why.cause, cause)
+                self.assertTrue(why.log.startswith(f"{len(links)} of {len(links)} adverts could not be added. Another"))
+                self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
+
     def test_a_stop_before_work_prints_no_result_line(self) -> None:
         with mock.patch.object(run, "stop_for_flat_notes", side_effect=SystemExit("old layout")):
             code, out, err = self.command(BOARD_URL)

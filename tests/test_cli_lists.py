@@ -267,7 +267,8 @@ class ToldOfAStop(Lists):
                 note = self.said_now()
                 self.assertRegex(note, rf"\A\*\*Needs you:\*\* .*\n\n- \*\*Your copy of data/{name}\.toml:\*\* ")
                 (attempt,) = re.findall(
-                    r"- \*\*Last attempt:\*\* \d{4}-\d\d-\d\d \d\d:\d\d, stopped: (.*) %%computer \w+%%", note
+                    r"- \*\*Last attempt:\*\* \d{4}-\d\d-\d\d \d\d:\d\d, stopped: (.*?) %%computer cause your-copy%% %%computer \w+%%",
+                    note,
                 )
                 self.assertIn(status.as_said(attempt), said)
                 self.assertIn(self.lines[status.LAST_RUN], note)

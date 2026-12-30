@@ -66,7 +66,8 @@ class ClaudeError(RuntimeError):
     def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "") -> None:
         super().__init__(words)
         self.fault, self.said = fault, said
-        self.why = names.Reason(words, names.short(words, COULD_NOT))
+        self.cause = getattr(words, "cause", "") or names.of_ai(fault.name)
+        self.why = names.Reason(words, names.short(words, COULD_NOT), cause=self.cause)
 
     def next_run(self, partway: bool = False) -> str:
         """How the alert of a run that this stopped ends. It promises the next run only when nothing is needed first."""
@@ -95,7 +96,9 @@ class CallLimitError(BudgetError):
             f"today's limit of {limit} calls to the AI is reached. Calls start again at midnight, local time, "
             "or raise max_calls_per_day in config.toml."
         )
-        super().__init__(names.Reason(words, f"Today's limit of {limit} calls to the AI is reached."))
+        super().__init__(
+            names.Reason(words, f"Today's limit of {limit} calls to the AI is reached.", cause=names.CALL_LIMIT)
+        )
 
     def next_run(self, partway: bool = False) -> str:
         return f"The first run after midnight {DOES[partway]}."
@@ -310,7 +313,7 @@ def stop_without_prices(name: str) -> None:
         prices(name)
     except (OSError, SystemExit) as e:
         short = f"Your own copy of the prices has a mistake. {files.program()} doctor names it."
-        raise UnavailableError(names.Reason(f"{e}", short)) from None
+        raise UnavailableError(names.Reason(f"{e}", short, cause=names.YOUR_COPY)) from None
 
 
 DATED = re.compile(r"-\d{4}-?\d\d-?\d\d$")  # the day of a version, at the end of a model's name
@@ -426,8 +429,11 @@ def calls_resume_at() -> float:
 def unreadable() -> UnavailableError:
     """The stop for a usage.json that cannot be read, so no call can be counted. Names no folder of yours."""
     return UnavailableError(
-        "usage.json in the state folder is damaged and cannot be read, so calls to the AI cannot be counted. "
-        "Move the file aside, and a new one is started."
+        names.Reason(
+            "usage.json in the state folder is damaged and cannot be read, so calls to the AI cannot be counted. "
+            "Move the file aside, and a new one is started.",
+            cause=names.DAMAGED,
+        )
     )
 
 
@@ -473,6 +479,7 @@ def count_call() -> bool:
                     "the AI cannot be counted. Check that rolecrawl may write to that folder, and that the disk has "
                     "room.",
                     files.DISK_FULL.short if files.disk_full(e) else short,
+                    cause=names.DISK_FULL if files.disk_full(e) else names.NOT_WRITABLE,
                 )
             ) from e
         raise
@@ -512,8 +519,11 @@ def busy_call(limit: int, day: date, e: StateBusyError) -> None:
             raise CallLimitError(limit) from e
         if _uncounted["calls"] >= UNCOUNTED_LIMIT:
             raise UnavailableError(
-                f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
-                "as another rolecrawl process held the shared files. Try again in a minute."
+                names.Reason(
+                    f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
+                    "as another rolecrawl process held the shared files. Try again in a minute.",
+                    cause=names.BUSY,
+                )
             ) from e
         _uncounted["calls"] += 1
         owed = _uncounted["calls"]
@@ -683,7 +693,7 @@ def within_budget() -> None:
             "or raise monthly_budget in config.toml."
         )
         told = f"This month's budget of ${budget:.2f} is spent. Raise monthly_budget, or wait for next month."
-        raise MonthError(names.Reason(words, told))
+        raise MonthError(names.Reason(words, told, cause=names.MONTH_BUDGET))
 
 
 def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
@@ -851,7 +861,8 @@ def signed_out(cfg: Config, steps: Iterable[str]) -> UnavailableError | None:
 def stop_if_signed_out(cfg: Config, *steps: str) -> None:
     """Stop a command that needs the AI before it fetches or changes anything, when the AI cannot be reached as you."""
     if stop := signed_out(cfg, steps):
-        sys.exit(names.Reason(f"{stop} Nothing was changed.", f"{names.short(stop.why)} {stop.next_run()}".strip()))
+        told = f"{names.short(stop.why)} {stop.next_run()}".strip()
+        sys.exit(names.Reason(f"{stop} Nothing was changed.", told, cause=stop.cause))
 
 
 SHORT_QUESTION = ("Answer with the word OK, and nothing else.", "Do you answer?")

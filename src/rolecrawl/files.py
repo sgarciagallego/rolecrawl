@@ -288,6 +288,11 @@ def user_dir() -> Path:
     return app_dir("config")
 
 
+def config_path() -> Path:
+    """~/.config/rolecrawl/config.toml, or the file ROLECRAWL_CONFIG names (the tests use tests/config.toml)."""
+    return Path(os.environ.get("ROLECRAWL_CONFIG") or user_dir() / "config.toml")
+
+
 def env_file() -> Path:
     """The API key file: `env` in your own folder, which every command and the systemd units read."""
     return user_dir() / "env"
@@ -568,6 +573,7 @@ def write_whole(path: Path, text: str, private: bool = False) -> None:
 DISK_FULL = names.Reason(
     "The disk is full, so this stopped. Free some space, then run it again.",
     "The disk is full. Free some space, and the next run catches up.",
+    cause="disk-full",
 )
 
 
@@ -839,7 +845,9 @@ def find(relative: str) -> Path:
     except OSError as e:  # such as a network drive that is away, so the shipped file would hide yours
         no_access = isinstance(e, PermissionError)
         so = "Give your account access to that folder." if no_access else "Check the drive or the link that it is on."
-        raise SystemExit(f"{ui.short(mine.parent)} cannot be opened: {e.strerror}. {so}") from e
+        raise SystemExit(
+            names.Reason(f"{ui.short(mine.parent)} cannot be opened: {e.strerror}. {so}", cause=names.YOUR_COPY)
+        ) from e
     return mine if mine.is_file() else SHIPPED / relative
 
 
@@ -916,9 +924,8 @@ def read_toml(path: Path) -> dict[str, Any]:
     try:
         text = read_text(path)
     except UnicodeDecodeError as e:  # TOML is UTF-8 only; an editor may have saved it in another encoding
-        raise SystemExit(
-            f"{ui.short(path)} is saved in another encoding, and TOML needs UTF-8. Save it again as UTF-8."
-        ) from e
+        why = f"{ui.short(path)} is saved in another encoding, and TOML needs UTF-8. Save it again as UTF-8."
+        raise SystemExit(names.Reason(why, cause=_whose(path))) from e
     return parse_toml(path, text)
 
 
@@ -927,7 +934,13 @@ def parse_toml(path: Path, text: str, above: int = 0) -> dict[str, Any]:
     try:
         return tomllib.loads(f"{text}\n")  # so a text left open on the last line is seen to end there
     except tomllib.TOMLDecodeError as e:
-        raise SystemExit(f"{ui.short(path)} has {toml_mistake(text, e, above)}") from e
+        why = f"{ui.short(path)} has {toml_mistake(text, e, above)}"
+        raise SystemExit(names.Reason(why, cause=_whose(path))) from e
+
+
+def _whose(path: Path) -> str:
+    """The name of the cause for a mistake in this file: your settings, or your copy of a list or a prompt."""
+    return names.SETTINGS if path == config_path() else names.YOUR_COPY
 
 
 def _form(part: object) -> str:
@@ -1065,8 +1078,11 @@ def reference(name: str) -> dict[str, Any]:
             wrong += _in_table(part, mine[part], theirs)
     if wrong:
         raise SystemExit(
-            f"{ui.short(path)} has {ui.joined(wrong)}. Write {'it' if len(wrong) == 1 else 'them'} as in "
-            f"{ui.short(original)}, or delete your copy to use that file instead."
+            names.Reason(
+                f"{ui.short(path)} has {ui.joined(wrong)}. Write {'it' if len(wrong) == 1 else 'them'} as in "
+                f"{ui.short(original)}, or delete your copy to use that file instead.",
+                cause=names.YOUR_COPY,
+            )
         )
     return mine
 
@@ -1145,9 +1161,10 @@ def prompt_file(name: str, shipped: bool = False) -> tuple[dict[str, Any], str]:
     text = own_text(path)
     m = FRONT.match(text)
     if not m:
-        raise SystemExit(
+        why = (
             f"{ui.short(path)} should start with front matter between +++ lines (see {page('customising.md#prompts')})"
         )
+        raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     return parse_toml(path, m.group(1), above=1), text[m.end() :].strip() + "\n"
 
 
@@ -1163,9 +1180,11 @@ def prompt(name: str, /, **values: str) -> str:
     used = set(PLACEHOLDER.findall(body))
     where = f"prompts/{name}.md"
     if unknown := used - declared:
-        raise SystemExit(f"{where} uses {', '.join(sorted(unknown))}, which are missing from [placeholders]")
+        why = f"{where} uses {', '.join(sorted(unknown))}, which are missing from [placeholders]"
+        raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     if missing := declared - set(values):
-        raise SystemExit(f"{where} lists {', '.join(sorted(missing))}, which the code never fills in")
+        why = f"{where} lists {', '.join(sorted(missing))}, which the code never fills in"
+        raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     return PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), body)
 
 

@@ -501,7 +501,7 @@ def main() -> None:
     if not dry_run:
         evidence_file.stop_for_unfilled_evidence(cfg)
         llm.stop_if_signed_out(cfg, "review")
-    failed = 0
+    failed: list[str] = []  # why, for each link, as the log has no line of what is said on the screen
     for n, url in enumerate(urls):
         try:
             r = add_advert(cfg, url, text, company, draft, dry_run)
@@ -509,18 +509,24 @@ def main() -> None:
             result_line(FAILED, url)
             for rest in urls[n + 1 :]:
                 result_line(SKIPPED, rest)
-            sys.exit(
+            why = (
                 f"Stopped: {str(e).rstrip('.')}. Nothing was remembered for {url}, and {len(urls) - n - 1} more "
                 f"{'link was' if len(urls) - n - 1 == 1 else 'links were'} skipped. Run the command again once the AI can be reached."
             )
+            sys.exit(Reason(why, cause=e.cause))
         except roles.VaultAwayError as e:
             raise roles.VaultAwayStop(e, f"nothing was added for {url} or any link after it") from e
         except StateBusyError as e:
             log.error("%s: %s", url, e)
             r = Result(FAILED)
+            failed.append(Reason(str(e), cause=e.cause))
         if r.outcome != FAILED or r.problem:
             tell(url, r)
-        failed += r.outcome == FAILED
+        if r.outcome == FAILED and r.problem:
+            failed.append(r.problem)
         result_line(r.outcome, str(r.index) if r.index and r.outcome in (ADDED, TRACKED) else url)
     if failed:
-        sys.exit(f"{failed} of {len(urls)} adverts could not be added. The messages above say why.")
+        why = f"{len(failed)} of {len(urls)} adverts could not be added."
+        causes = {names.cause(each) for each in failed}
+        cause = causes.pop() if len(causes) == 1 else ""
+        sys.exit(Reason(f"{why} The messages above say why.", cause=cause, log=" ".join([why, *dict.fromkeys(failed)])))

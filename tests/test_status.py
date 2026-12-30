@@ -1122,6 +1122,84 @@ class YourOwnLists(Fixture):
         self.assertIn("tools.toml has tools as one value", said)
 
 
+class TheNameOfACause(Fixture):
+    """A stop is judged by the name of its cause, which Status.md keeps where Obsidian hides it, or else by its words."""
+
+    def note(self) -> str:
+        return status.status_file(self.cfg).read_text(encoding="utf-8")
+
+    def stopped(self, why: str) -> dict[str, str]:
+        """The lines of Status.md once a run that nobody watched has stopped for this."""
+        status.write_status(self.cfg, "2026-12-24 07:01", None, problem=why)
+        self.lines = status.status_lines(status.status_file(self.cfg)) | self.lines
+        return self.lines
+
+    def test_it_is_hidden_beside_the_code_of_the_computer_and_no_message_shows_it(self) -> None:
+        why = names.Reason(f"{files.user_dir()}/data/tools.toml has a mistake.", cause=names.YOUR_COPY)
+        self.stopped(why)
+        code = status.own_words()["computer"]
+        self.assertIn(f" %%computer cause your-copy%% %%computer {code}%%\n", self.note())
+        self.assertEqual(self.lines[status.cause_of(status.LAST_ATTEMPT)], "your-copy")
+        self.assertEqual(self.lines[status.LAST_ATTEMPT], f"2026-12-24 07:01, stopped: {why}")
+
+    def test_an_earlier_version_reads_the_line_as_it_did(self) -> None:
+        # Its two patterns, as 5.21.0 has them: it cuts the message at the first, and finds the code with the second
+        mark = r"\s*%\\?%\s*computer\b"
+        for code in ("", " %%computer 12ab34%%"):
+            line = f"2026-12-24 07:01, stopped: Out. %%computer cause no-network%%{code}"
+            self.assertEqual(re.split(mark, line, maxsplit=1)[0], "2026-12-24 07:01, stopped: Out.")
+            found = re.search(mark + r"\s+([0-9a-f]{6})\s*%\\?%\s*$", line)
+            self.assertEqual(found[1] if found else "", code[-8:-2])
+
+    def test_a_stop_with_no_name_of_its_own_leaves_none_in_the_note(self) -> None:
+        self.stopped("Something odd happened. Look at it.")
+        self.assertNotIn("cause", self.note())
+        self.assertEqual(self.problem().cause, names.STOPPED)
+
+    def test_it_counts_before_the_words(self) -> None:
+        for cause, needs_you in (
+            *((cause, False) for cause in names.END_BY_THEMSELVES),
+            *((names.of_ai(fault.name), False) for fault in llm.PASSES),
+            *((cause, True) for cause in (names.NO_NETWORK, names.MONTH_BUDGET, names.CRASHED, "ai-signed-out")),
+        ):
+            for words in (AT_LIMIT, "Words that no version of rolecrawl has had. Do this."):
+                with self.subTest(cause, words=words):
+                    self.lines = {status.LAST_RUN: "2026-12-24 07:04, 4 roles added"}
+                    self.stopped(names.Reason(words, cause=cause))
+                    self.assertEqual([p.cause for p in self.standing().problems], [cause] if needs_you else [])
+
+    def test_a_line_with_no_name_is_still_judged_by_its_words(self) -> None:
+        for why, needs_you in (
+            (AT_LIMIT, False),
+            (f"{work_marks.ALREADY_GOING}, so it stopped.", False),
+            (SIGNED_OUT, True),
+        ):
+            with self.subTest(why):
+                self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {why}"
+                self.assertEqual(bool(self.standing().problems), needs_you)
+
+    def test_an_ai_that_is_busy_for_a_minute_is_judged_by_its_words_whatever_it_is_called(self) -> None:
+        for words, needs_you in (("It is busy. That is over in a minute.", False), ("It has no way in. Do x.", True)):
+            self.stopped(names.Reason(words, cause="ai-blocked"))
+            self.assertEqual(bool(self.standing().problems), needs_you)
+            self.lines = {status.LAST_RUN: "2026-12-24 07:04, 4 roles added"}
+
+    def test_what_the_cards_wait_for_has_its_name_too(self) -> None:
+        for cause, needs_you in (("ai-limit", False), ("ai-signed-out", True)):
+            with self.subTest(cause):
+                why = names.Reason("Words of no version.", cause=cause)
+                path = status.write_watcher_status(self.cfg, "2026-12-24 16:40", [], why)
+                self.lines |= status.status_lines(path)
+                self.assertEqual([p.cause for p in self.standing().problems], [cause] if needs_you else [])
+        status.write_watcher_status(self.cfg, "2026-12-24 16:50", [])
+        self.assertNotIn("cause", self.note())
+
+    def test_a_run_that_ends_well_takes_it_away(self) -> None:
+        self.stopped(names.Reason("Out.", cause=names.NO_NETWORK))
+        status.write_status(self.cfg, "2026-12-24 08:04", 2)
+        self.assertNotIn("cause", self.note())
+
+
 class DamagedFiles(Fixture):
     """A saved file that stops a run is named before one stops for it, and so is a job board that no run can read."""
 

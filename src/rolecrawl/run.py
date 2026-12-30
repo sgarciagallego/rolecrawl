@@ -216,14 +216,15 @@ def network_problem(patient: bool) -> str:
     fix = "Check your network connection, then run again. Nothing was changed."
     told = "No internet connection. The next run catches up once it is back."
     if not patient:
-        return names.Reason(f"No network: {host} gave no answer. {fix}", told)
+        return names.Reason(f"No network: {host} gave no answer. {fix}", told, cause=names.NO_NETWORK)
     if no_connection_to_wait_for():
         why = f"No network: {host} gave no answer, and this computer has no network connection to wait for. {fix}"
-        return names.Reason(why, told)
+        return names.Reason(why, told, cause=names.NO_NETWORK)
     log.info("waiting up to %d minutes for the network: %s gives no answer yet", NETWORK_WAIT_SECONDS // 60, host)
     if wait_for_network():
         return ""
-    return names.Reason(f"No network after {NETWORK_WAIT_SECONDS // 60} minutes: {host} gave no answer. {fix}", told)
+    why = f"No network after {NETWORK_WAIT_SECONDS // 60} minutes: {host} gave no answer. {fix}"
+    return names.Reason(why, told, cause=names.NO_NETWORK)
 
 
 def watchlist_boards(cfg: Config) -> list[dict[str, str]]:
@@ -318,15 +319,19 @@ def saved_adverts(source: str) -> list[Job]:
             text = Path(source).read_text(encoding="utf-8")
         adverts = json.loads(text)
     except OSError as e:
-        sys.exit(f"{what} cannot be read: {e.strerror or e}. {fix}")
+        sys.exit(names.Reason(f"{what} cannot be read: {e.strerror or e}. {fix}", cause=names.USAGE))
     except ValueError as e:  # not JSON, or not UTF-8
-        sys.exit(f"{what} is not JSON: {e}. {fix}")
+        sys.exit(names.Reason(f"{what} is not JSON: {e}. {fix}", cause=names.USAGE))
     if not isinstance(adverts, list):
-        sys.exit(f"{what} is not a list of adverts. {fix}")
+        sys.exit(names.Reason(f"{what} is not a list of adverts. {fix}", cause=names.USAGE))
     for n, advert in enumerate(adverts, 1):
         fields = advert if isinstance(advert, dict) else {}
         if missing := [name for name in ADVERT_FIELDS if not isinstance(fields.get(name), str)]:
-            sys.exit(f"{what} is not a list of adverts: number {n} has no {', '.join(missing)}. {fix}")
+            sys.exit(
+                names.Reason(
+                    f"{what} is not a list of adverts: number {n} has no {', '.join(missing)}. {fix}", cause=names.USAGE
+                )
+            )
     return adverts
 
 
@@ -337,7 +342,7 @@ def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[s
     log.info("reading today's job boards and feeds")  # before the slow part, so the run never looks stuck
     jobs, health = collect(tracked_boards(cfg) + watchlist_boards(cfg))
     if why := network_fault(jobs, health):
-        sys.exit(names.Reason(f"{why} Nothing was changed.", names.short(why)))
+        sys.exit(names.Reason(f"{why} Nothing was changed.", names.short(why), cause=names.cause(why)))
     if not jobs:
         sys.exit(none_came_in(health))
     files.write_text(LISTINGS / f"{today()}_listings.json", json.dumps(jobs, ensure_ascii=False))
@@ -480,6 +485,8 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
 class AlreadyRunning(SystemExit):
     """A stop because another run is going on. It sends an alert only when that one has gone on for too long."""
 
+    cause = names.RUN_GOING
+
 
 @keeps_settings
 def main() -> None:
@@ -495,7 +502,7 @@ def main() -> None:
         run(args)
     except AlreadyRunning as e:
         if not preview:
-            report_other_run(str(e))
+            report_other_run(names.Reason(str(e), cause=e.cause))
         raise
     except SystemExit as e:
         if isinstance(e.code, str) and not preview:
@@ -505,18 +512,19 @@ def main() -> None:
         raise
     except DamagedError as e:
         if not preview:
-            report_stop(names.Reason(str(e), e.summary))
+            report_stop(names.Reason(str(e), e.summary, cause=e.cause))
         raise
     except StateBusyError as e:
         if not preview:
             told = "Another part of rolecrawl was busy for too long. The next run tries again."
-            report_stop(names.Reason(str(e), told))
+            report_stop(names.Reason(str(e), told, cause=e.cause))
         raise
     except Exception as e:
         if not preview:
             unexpected = names.Reason(
                 f"something unexpected went wrong. The log has the details: {ui.short(LOGS / 'pipeline.log')}",
                 "Something unexpected went wrong. The end of pipeline.log says what.",
+                cause=names.CRASHED,
             )
             report_stop(DISK_FULL if disk_full(e) else unexpected)
         raise
@@ -531,7 +539,7 @@ def report_other_run(why: str) -> None:
     try:
         cfg, when = config(), datetime.now().strftime("%Y-%m-%d %H:%M")
         if not tell_hung_run(cfg, when):
-            write_status(cfg, when, problem=why.splitlines()[0])
+            write_status(cfg, when, problem=names.first_line(why))
         if alerts.wanted(cfg, names.PROBLEMS):
             alerts.leave_word()  # another run is going, which is no failure of this one
     except (Exception, SystemExit):
@@ -570,7 +578,7 @@ def report_stop(why: str) -> None:
     except Exception:
         log.exception("could not report that the run stopped")
         return
-    when, first = datetime.now().strftime("%Y-%m-%d %H:%M"), why.splitlines()[0]
+    when, first = datetime.now().strftime("%Y-%m-%d %H:%M"), names.first_line(why)
     ways: dict[str, Callable[[], object]] = {
         "an alert": lambda: tell_of_stop(cfg, names.short(why, STATUS_SAYS)),
         "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=why),
@@ -601,7 +609,9 @@ def cannot_start(mistakes: dict[str, str]) -> None:
         {
             "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
             "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
-            "Status.md": lambda: write_status(cfg, when, problem=" ".join(mistakes.values())),
+            "Status.md": lambda: write_status(
+                cfg, when, problem=names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
+            ),
         }
     )
 
@@ -739,7 +749,7 @@ def finish(
         raise AIStopped(none)
     if partway:
         # Here, as report_stop says nothing of a run at a terminal, and Status.md would show this one as whole
-        write_status(cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=partway.splitlines()[0])
+        write_status(cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=names.first_line(partway))
         raise AIStopped(partway)
 
 
@@ -796,6 +806,7 @@ def stop_for_flat_notes(cfg: Config) -> None:
             f"folders first: {files.program()} migrate (to preview), then add --apply. Nothing was changed.",
             f"{len(flat)} role note{'s use' if len(flat) != 1 else ' uses'} the older layout. "
             f"Run {files.program()} migrate to see the move, then add --apply.",
+            cause=names.OLDER_DATA,
         )
         sys.exit(why)
 
@@ -849,8 +860,8 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
         batch = [j for j in batch if j.get("verdict")]
         if not any(decision(j) != "error" for j in batch):
             told = f"{names.short(e.why)} {e.next_run()}".strip()
-            raise AIStopped(names.Reason(f"Stopped before any role was added: {e}", told)) from None
-        stopped = names.Reason(str(e), f"{names.short(e.why)} {e.next_run(partway=True)}".strip())
+            raise AIStopped(names.Reason(f"Stopped before any role was added: {e}", told, cause=e.cause)) from None
+        stopped = names.Reason(str(e), f"{names.short(e.why)} {e.next_run(partway=True)}".strip(), cause=e.cause)
     if kept.again:
         log.info("%s of them rated already, by a run that was stopped, so the AI was not asked again", kept.again)
     for j in batch:
@@ -867,6 +878,7 @@ def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
         f"Stopped partway: {reviewed}, and {added} role{'s' if added != 1 else ''} added. The next run reviews the "
         f"rest. {why[:1].upper()}{why[1:]}",
         f"{reviewed}. {names.short(why)}",
+        cause=names.cause(why),
     )
 
 

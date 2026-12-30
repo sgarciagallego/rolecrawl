@@ -120,6 +120,7 @@ def hung_run() -> tuple[str, bool]:
         f"A run started at {start:%Y-%m-%d %H:%M} {STILL_GOING}. "
         f"If it hangs, end process {number}, or restart the computer. The next run then starts as usual.",
         f"The run from {start:%H:%M} is still going, so no other can start. If it hangs, restart the computer.",
+        cause=names.RUN_GOING,
     )
     return why, first
 

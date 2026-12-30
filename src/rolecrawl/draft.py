@@ -1261,10 +1261,11 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     after writing it.
     """
     if out.paused:
-        sys.exit(
+        why = (
             f"No draft was written: {out.paused} The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI "
             "answers again. Without the watcher, run this again then."
         )
+        sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
             out.away, f"the draft of {folder.name} stopped, and its card is still in {names.DRAFTING}"
@@ -1318,7 +1319,8 @@ def main() -> None:
     try:
         stop_if_it_cannot_start(cfg, folder, text)
     except (DraftError, llm.ClaudeError, SystemExit) as e:
-        sys.exit(f"Nothing was drafted: {said(e).rstrip('.')}." + (f" The card stays in {was}." if was else ""))
+        why = f"Nothing was drafted: {said(e).rstrip('.')}." + (f" The card stays in {was}." if was else "")
+        sys.exit(names.Reason(why, cause=names.cause(e)))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
             sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")

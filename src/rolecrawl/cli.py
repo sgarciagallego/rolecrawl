@@ -279,20 +279,25 @@ def carry_out(args: list[str]) -> None:
 
 
 def outside_fault(e: Exception) -> str:
-    """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other."""
+    """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other.
+
+    With the name of its cause (names.Reason).
+    """
     from . import files, settings_file
 
     if not isinstance(e, OSError) or not e.filename:
         return ""
     if folder := refused_folder(e):
-        return (
+        return names.Reason(
             f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
-            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}"
+            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}",
+            cause=names.NOT_WRITABLE,
         )
     path = Path(os.fsdecode(e.filename))
     if e.errno == errno.EIO:
-        return (
-            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again."
+        return names.Reason(
+            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again.",
+            cause=names.DISK_ERROR,
         )
     try:
         vault = Path(str(files.read_toml(settings_file.config_path()).get("vault") or "")).expanduser()
@@ -301,16 +306,21 @@ def outside_fault(e: Exception) -> str:
     if not vault.is_absolute() or vault not in path.parents:
         return ""
     if isinstance(e, FileNotFoundError):
-        return f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again."
+        return names.Reason(
+            f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
+            cause=names.NOTE_CHANGED,
+        )
     if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
-        return (
+        return names.Reason(
             f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
-            "Wait a moment, then run it again."
+            "Wait a moment, then run it again.",
+            cause=names.NOTE_CHANGED,
         )
     if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
-        return (
+        return names.Reason(
             f"{ui.short(path)} cannot be written to, so this stopped. Another program may have it open, or it belongs to "
-            "another user. Close it there or make it writable, then run this again."
+            "another user. Close it there or make it writable, then run this again.",
+            cause=names.NOT_WRITABLE,
         )
     return ""
 
@@ -503,13 +513,13 @@ def run(name: str, module: str, function: str, rest: list[str]) -> None:
     # What was loaded with a list that ships in place of yours never gets to its work: a run would pay for the wrong rules
     if name in SCHEDULED and (mistakes := files.put_back_lists()):
         command.cannot_start(mistakes)  # which ends here for --help and a wrong option
-        sys.exit("\n".join(mistakes.values()))
+        sys.exit(names.Reason("\n".join(mistakes.values()), cause=names.YOUR_COPY))
     getattr(command, function)()
 
 
 def stop_for(step: tuple[str, str] | None) -> None:
     if step:
-        sys.exit(f"{step[0]}\n{step[1]} Nothing was changed.")
+        sys.exit(names.Reason(f"{step[0]}\n{step[1]} Nothing was changed.", cause=names.OLDER_DATA))
 
 
 def make_ready(name: str, rest: list[str]) -> None:

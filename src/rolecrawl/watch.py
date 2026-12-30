@@ -102,6 +102,7 @@ from .saved_files import LOGS, DamagedError, StateBusyError, load_state, note_lo
 from .schedule import day_list, slots
 from .settings_file import Config, config, config_path, keep_settings, read_config
 from .status import (
+    ends_by_itself,
     no_column_why,
     tell_hung_run,
     tell_mistaken_lists,
@@ -1371,7 +1372,9 @@ class Watcher:
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
         what = names.WAITING if drafts and adds else names.DRAFT_WAITING if drafts else names.ADD_WAITING
-        return what, " ".join(dict.fromkeys(held.values()))
+        # With two of them, the cause is that of one that waits for you
+        causes = sorted(map(names.cause, held.values()), key=ends_by_itself)
+        return what, Reason(" ".join(dict.fromkeys(held.values())), cause=next(iter(causes), ""))
 
     def out_of_reach(self, kind: str) -> bool:
         """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.
@@ -1785,9 +1788,10 @@ class Watcher:
 
     def tell_run_stopped(self) -> None:
         """Say that a run went on past RUN_LIMIT, every way a run says that it stopped. It cannot say so itself."""
-        why = (
+        why = Reason(
             f"The run was still going after {RUN_LIMIT // 60} minutes, so it was stopped. The next run reads the "
-            "adverts it did not finish. pipeline.log shows how far it came."
+            "adverts it did not finish. pipeline.log shows how far it came.",
+            cause=names.TOO_LONG,
         )
         log.error("%s", why)
         told = f"It was still going after {RUN_LIMIT // 60} minutes. The next run reads what it missed."
@@ -2248,9 +2252,12 @@ def main() -> None:
     cfg = config()
     if (work := start_work_soon("watcher")) is None:
         sys.exit(
-            f"The board is already being watched on this computer, by the watcher that {files.program()} schedule "
-            "started or by one in another terminal. There is nothing to do: it acts on every card. To watch from here "
-            "instead, stop that one first."
+            Reason(
+                f"The board is already being watched on this computer, by the watcher that {files.program()} schedule "
+                "started or by one in another terminal. There is nothing to do: it acts on every card. To watch from "
+                "here instead, stop that one first.",
+                cause=names.WATCHER_GOING,
+            )
         )
     keep_settings(cfg)
     try:

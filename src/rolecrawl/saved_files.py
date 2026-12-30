@@ -58,6 +58,8 @@ class DamagedError(ValueError):
     `where` is the place of the damage, or its cause, when that is known, such as " on line 3".
     """
 
+    cause = "damaged-file"
+
     def __init__(self, path: Path, where: str = "") -> None:
         lost = LOST_WITHOUT.get(path.name, "rolecrawl makes a new one")
         self.what = f"{ui.short(path)} is damaged{where} and cannot be read"
@@ -182,6 +184,8 @@ OURS = frozenset(
 
 class StateBusyError(Exception):
     """Another process held the state lock for LOCK_WAIT seconds, so this piece of work stopped."""
+
+    cause = "busy"
 
 
 def _os_lock(system: str = os.name) -> tuple[Callable[[int], None], Callable[[int], None]]:

@@ -408,6 +408,8 @@ class ConfigError(SystemExit):
     only the settings and where to look, for a log, the journal or heartbeat_url, and its short form is for an alert.
     """
 
+    cause = names.SETTINGS
+
     def __init__(self, message: str, summary: str = "") -> None:
         super().__init__(message)
         self.summary = summary or message

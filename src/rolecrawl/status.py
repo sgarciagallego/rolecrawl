@@ -69,9 +69,13 @@ NOT_KNOWN = "not known"  # what a line says of what could not be read or asked, 
 KEPT = (LAST_RUN, LAST_ATTEMPT, NEXT_RUN, WATCHER, NO_START, *WAITS.values(), RULES, SETTINGS, DRAFTING, AI)
 # At the end of a stop, hidden in Obsidian: the code of the computer whose own files are the reason (decision 0081)
 COMPUTER, WHOSE = "computer", " %%computer {}%%"
+# And before it, what the stop is called. It opens with the same word, as earlier versions cut a line off there, and
+# find the code at its end (decision 0093)
+CAUSE, CALLED = "cause", " %%computer cause {}%%"
 # Also as a version that does not know it writes it back: with a backslash between the signs
 MARK = re.compile(r"\s*%\\?%\s*computer\b")
 MARKED = re.compile(MARK.pattern + r"\s+([0-9a-f]{6})\s*%\\?%\s*$")
+NAMED_CAUSE = re.compile(MARK.pattern + r"\s+cause\s+([a-z][a-z-]*)\s*%\\?%")
 # A watcher that cannot start is tried every half minute: it looks at the note once an hour, and renews its line once a
 # day. GONE is how old a line can be, for "Last attempt" one of another computer.
 LOOKS, AGAIN = timedelta(hours=1), timedelta(days=1)
@@ -95,6 +99,7 @@ class Problem(NamedTuple):
     what: str
     fix: str
     each: tuple[str, ...] = ()  # each mistake in the settings, for the screen alone, as one can quote a value
+    cause: str = ""  # what it is called, for a program (names.cause)
 
 
 @dataclass
@@ -274,15 +279,26 @@ def whose(label: str) -> str:
     return f"{COMPUTER}, {label}"
 
 
+def cause_of(label: str) -> str:
+    """Where status_lines puts the name of the cause that is hidden in that line."""
+    return f"{CAUSE}, {label}"
+
+
+def named(why: str) -> str:
+    """The name to keep of the cause of this. "" for one with no name of its own: its words are all there is to go by."""
+    return cause if (cause := names.cause(why)) != names.STOPPED else ""
+
+
 def status_lines(path: Path) -> dict[str, str]:
     """What Status.md says now, by label, so a run and the watcher each change their own lines only."""
     found = {}
     for line in files.note_text(path).splitlines() if path.exists() else []:
         m = re.match(r"- \*\*(.+?):\*\* (.*)$", line)
         if m and m.group(1) in KEPT:
-            code = MARKED.search(m.group(2))
+            code, cause = MARKED.search(m.group(2)), NAMED_CAUSE.search(m.group(2))
             found[m.group(1)] = as_said(MARK.split(m.group(2), maxsplit=1)[0])
             found[whose(m.group(1))] = code[1] if code else ""
+            found[cause_of(m.group(1))] = cause[1] if cause else ""
     return found
 
 
@@ -327,7 +343,14 @@ def note(s: Standing) -> str:
         planned = ", ".join(filter(None, (s.plan.at.strftime(WRITTEN), s.plan.words)))
     lines = kept | {NEXT_RUN: planned, AI: s.ai}
     needs = {p.label: kept.get(p.label) or f"{p.what} {p.fix}" for p in s.problems}
-    marks = {label: WHOSE.format(code) for label in KEPT if (code := kept.get(whose(label)))}
+    marks = {
+        label: "".join(
+            mark.format(value)
+            for mark, value in ((CALLED, kept.get(cause_of(label))), (WHOSE, kept.get(whose(label))))
+            if value
+        )
+        for label in KEPT
+    }
     out = [f"**Needs you:** {counted(len(needs), 'thing')}." if needs else nothing_needed(s), ""]
     if needs:
         out += [*(f"- **{label}:** {in_markdown(text)}{marks.get(label, '')}" for label, text in needs.items()), ""]
@@ -368,6 +391,7 @@ def write_status(
             stopped = problem.startswith("Stopped ")  # a problem can open with the word: said once
             lines[LAST_ATTEMPT] = f"{when}, {'s' + problem[1:] if stopped else 'stopped: ' + problem}"
             lines[whose(LAST_ATTEMPT)] = this_computer() if for_own_files(cfg, problem) else ""
+            lines[cause_of(LAST_ATTEMPT)] = named(problem)
         else:
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
@@ -504,8 +528,10 @@ def write_watcher_status(
             lines.pop(NO_START, None)
         label = WAITS[what]
         if (label, waiting) != waits(lines):  # the same reason keeps the time it was first seen
-            lines |= dict.fromkeys(WAITS.values(), "")
+            lines |= dict.fromkeys((*WAITS.values(), *map(cause_of, WAITS.values())), "")
             lines[label] = f"since {when}, {waiting}" if waiting else ""
+        if waiting:
+            lines[cause_of(label)] = named(waiting)
         lines[DRAFTING] = (
             f"{', '.join(sorted(drafting))}. A draft usually takes {names.DRAFT_TAKES}." if drafting else ""
         )
@@ -577,7 +603,8 @@ class Vault:
             return whole
         so_far = replace(self)
         what = f"Your vault at {ui.short(self.cfg['vault'])} did not answer within {ANSWER_WITHIN:.0f} seconds."
-        so_far.problems = [Problem(VAULT, what, "Check the drive that it is on, or what syncs it. Then try again.")]
+        fix = "Check the drive that it is on, or what syncs it. Then try again."
+        so_far.problems = [Problem(VAULT, what, fix, cause=names.VAULT_AWAY)]
         return so_far
 
 
@@ -614,6 +641,7 @@ def disk_full(folder: Path, what: str, need: int = ROOM) -> Problem | None:
                 DISK,
                 f"The disk with {what} has {disk.free // 1_000_000} MB left, and it needs {need // 1_000_000} MB.",
                 "Free some space there, as the runs and the drafts stop without it.",
+                cause=names.DISK_FULL,
             )
     return None
 
@@ -629,9 +657,8 @@ def vault_away(cfg: Config, look: Callable[[Config], bool]) -> Problem | None:
         look(cfg)
     except roles.VaultAwayError as e:
         what = f"{e.what}, so no run starts and nothing acts on your cards."
-        return Problem(
-            VAULT, what, e.says("no run starts and nothing acts on your cards", "").removeprefix(what).strip()
-        )
+        fix = e.says("no run starts and nothing acts on your cards", "").removeprefix(what).strip()
+        return Problem(VAULT, what, fix, cause=e.cause)
     return None
 
 
@@ -641,7 +668,8 @@ def no_evidence(cfg: Config) -> Problem | None:
         with suppress(OSError):
             evidence_file.stop_for_unfilled_evidence(cfg)
     except SystemExit as e:  # files.NotTextError too
-        return Problem("Your evidence", *in_two(str(e.code).removesuffix(" Nothing was changed.")))
+        what, fix = in_two(str(e.code).removesuffix(" Nothing was changed."))
+        return Problem("Your evidence", what, fix, cause=names.EVIDENCE)
     return None
 
 
@@ -685,7 +713,7 @@ def mistaken_lists() -> list[Problem]:
     for name in files.own_lists():
         rel = f"data/{name}.toml"
         for what, fix in map(in_two, mistakes_in(rel)):
-            found.setdefault(what, Problem(f"Your copy of {rel}", what, fix or correct_it(rel)))
+            found.setdefault(what, Problem(f"Your copy of {rel}", what, fix or correct_it(rel), cause=names.YOUR_COPY))
     return list(found.values())
 
 
@@ -706,10 +734,11 @@ def damaged_files() -> list[Problem]:
                             f"{ui.short(path)} has {counted(len(names_of), 'job board')} that no run can read: "
                             f"{listed(names_of)}.",
                             f"Correct the platform or the name there. This version knows {known}.",
+                            cause=names.DAMAGED,
                         )
                     )
             except saved_files.DamagedError as e:
-                found.append(Problem(path.name, f"{e.what}.", e.fix))
+                found.append(Problem(path.name, f"{e.what}.", e.fix, cause=e.cause))
     return found
 
 
@@ -748,7 +777,9 @@ def standing(
         disk_full(made(STATE), "rolecrawl's own files"),
         *lists,
         *vault.problems,
-        Problem(SETTINGS, *in_two(wrong)) if wrong and not any(what in wrong for what in named) else None,
+        Problem(SETTINGS, *in_two(wrong), cause=names.SETTINGS)
+        if wrong and not any(what in wrong for what in named)
+        else None,
         long_run(now),
         ai_away,
         None if any(what in stopped_why(lines) for what in named) else stopped_run(lines, now),
@@ -781,12 +812,31 @@ def long_run(now: datetime) -> Problem | None:
                 "The run",
                 f"The run that began {on(datetime.fromtimestamp(began), now)} {work_marks.STILL_GOING}.",
                 f"If it hangs, end process {number}, or restart the computer. The next run then starts as usual.",
+                cause=names.RUN_GOING,
             )
     return None
 
 
-def goes_away(why: str) -> bool:
-    """Whether what stopped a run or the AI ends by itself, such as a plan's limit, by the words that llm.py and run.py use."""
+FAULTS = {names.of_ai(fault.name): fault for fault in ai.Fault}
+BY_WORDS = {
+    "",
+    names.STOPPED,
+    names.of_ai(ai.Fault.BLOCKED.name),
+}  # an AI's program can be busy for a minute, or for good
+
+
+def ends_by_itself(cause: str) -> bool:
+    """Whether what is called this ends by itself, as a plan's limit does, so that nothing waits for you."""
+    return cause in names.END_BY_THEMSELVES or FAULTS.get(cause) in llm.PASSES
+
+
+def goes_away(why: str, cause: str = "") -> bool:
+    """Whether what stopped a run or the AI ends by itself: by the name of its cause, or by its words when it has none.
+
+    So it is in a line of an earlier version, or of one on another computer. The words are those of llm.py and run.py.
+    """
+    if cause not in BY_WORDS:
+        return ends_by_itself(cause)
     signs = ("Calls will work again when", "Calls start again at", "That is over in")
     return any(sign in why for sign in (*signs, work_marks.ALREADY_GOING, work_marks.STILL_GOING))
 
@@ -795,8 +845,8 @@ def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
     """The last run, when it stopped for something that you can put right."""
     at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).removesuffix(" Nothing was changed.")
     # What the watcher waits for is said by its own line, and one repair is enough for both
-    held = waits(lines)[1]
-    if not why or goes_away(why) or (held and held in why) or corrected(lines):
+    held, cause = waits(lines)[1], lines.get(cause_of(LAST_ATTEMPT), "")
+    if not why or goes_away(why, cause) or (held and held in why) or corrected(lines):
         return None
     what, fix = in_two(why)
     run = f"The run {on(at, now)}" if at else "The last run"
@@ -808,7 +858,9 @@ def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
         )
     what = f"{run} s{what[1:]}" if what.startswith("Stopped ") else f"{run} stopped. {what}"
     log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
-    return Problem(LAST_ATTEMPT, what, fix or f"{log} To try again, run {files.program()} run.")
+    return Problem(
+        LAST_ATTEMPT, what, fix or f"{log} To try again, run {files.program()} run.", cause=cause or names.STOPPED
+    )
 
 
 def for_own_files(cfg: Config, why: str) -> bool:
@@ -851,13 +903,14 @@ def waits(lines: dict[str, str]) -> tuple[str, str]:
 def waiting(cards: Board, lines: dict[str, str], now: datetime) -> Problem | None:
     """What the watcher found when it last asked the AI, unless it ends by itself."""
     label, why = waits(lines)
-    if not why or goes_away(why):
+    cause = lines.get(cause_of(label), "")
+    if not why or goes_away(why, cause):
         return None
     what, fix = in_two(why)
     who = f"{counted(n, 'card')} wait{'s' if n == 1 else ''}" if (n := cards.waiting(label)) else label
     at = when_said(lines[label])
     seen = f" (seen {on(at, now)})" if at else ""
-    return Problem(label, f"{who}: {what[:-1]}{seen}.", fix)
+    return Problem(label, f"{who}: {what[:-1]}{seen}.", fix, cause=cause or names.STOPPED)
 
 
 def no_ai(cfg: Config) -> Problem | None:
@@ -869,6 +922,7 @@ def no_ai(cfg: Config) -> Problem | None:
         "The AI",
         what,
         f"{fix} Or run {files.program()} init --only ai, which sets up this AI with you, or another.".strip(),
+        cause=why.cause,
     )
 
 
@@ -1180,9 +1234,9 @@ def trouble() -> tuple[Config | None, list[Problem]]:
     """Your settings, or None and why there are none to work with, and whether init has a move left to make."""
     path, me, step = settings_file.config_path(), files.program(), []
     with suppress(OSError):
-        step = [Problem("Setup", *said)] if (said := after_update.to_move()) else []
+        step = [Problem("Setup", *said, cause=names.OLDER_DATA)] if (said := after_update.to_move()) else []
     if not path.is_file():
-        return None, step or [Problem("Setup", NOT_SET_UP_HERE, f"Run {me} init to do that.")]
+        return None, step or [Problem("Setup", NOT_SET_UP_HERE, f"Run {me} init to do that.", cause=names.NOT_SET_UP)]
     try:
         raw = files.read_toml(path)
         if "places" in files.left_out:  # what these can be is in your copy, so whether they are right is not known
@@ -1193,10 +1247,13 @@ def trouble() -> tuple[Config | None, list[Problem]]:
         wrong = sorted({m.partition(":")[0] for m in mistakes if ":" in m})  # never the rest, which quotes the value
         what = f"{ui.short(path)} has a mistake, in: {', '.join(wrong)}."
         fix = f"The runs stop until you correct it there. {me} init checks it, and asks for what is missing."
-        return None, [*step, Problem(SETTINGS, what, fix, tuple(mistakes))]
+        return None, [*step, Problem(SETTINGS, what, fix, tuple(mistakes), names.SETTINGS)]
     except SystemExit as e:  # no TOML
         what, fix = in_two(str(e.code))
-        return None, [*step, Problem(SETTINGS, what, fix or "The runs stop until you correct it there.")]
+        return None, [
+            *step,
+            Problem(SETTINGS, what, fix or "The runs stop until you correct it there.", cause=names.cause(e)),
+        ]
 
 
 @settings_file.keeps_settings
@@ -1218,7 +1275,7 @@ def main() -> None:
             vault.lines.pop(SETTINGS, None)  # read just now, and right
         s = standing(cfg, vault, ask_system(), ai_away=in_time(signed))
         if vault.step and not problems:
-            problems = [Problem("Setup", *vault.step)]
+            problems = [Problem("Setup", *vault.step, cause=names.OLDER_DATA)]
         s.problems[:0] = problems
         problems = s.problems
     else:
@@ -1241,7 +1298,7 @@ def as_json(cfg: Config | None, s: Standing | None, problems: list[Problem]) -> 
     spent, budget = cost(cfg) if cfg else (None, None)
     return {
         "ok": not problems,
-        "problems": [{"what": p.what, "fix": p.fix} for p in problems],
+        "problems": [{"what": p.what, "fix": p.fix, "cause": p.cause or None} for p in problems],
         "last_run": stamp(when_was((s.lines or {}).get(LAST_RUN, ""), s.now)) if s else None,
         "next_run": stamp(s.plan.at) if s else None,
         "watcher": s.watching.state or None if s else None,
@@ -1289,7 +1346,9 @@ def last_run_words(s: Standing) -> str:
         return "not known, as Status.md could not be read"
     if stop and not (elsewhere(lines) and at and at > stop):  # that one stays, though a run has ended here since
         why = stopped_why(lines)
-        stopped = f"stopped {on(stop, s.now)}" + (f": {why.rstrip('.')}" if goes_away(why) else "")
+        stopped = f"stopped {on(stop, s.now)}" + (
+            f": {why.rstrip('.')}" if goes_away(why, lines.get(cause_of(LAST_ATTEMPT), "")) else ""
+        )
         return f"{stopped}. The last to finish was {done}" if done else f"{stopped}. None has finished yet"
     return done or "none has finished yet"
 

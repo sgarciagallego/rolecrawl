@@ -17,6 +17,7 @@ def unfilled_evidence(cfg: Config) -> list[str]:
         why = names.Reason(
             f"evidence_file in config.toml names {ui.short(evidence)}, and there's no file there. {files.program()} init creates one to fill in.",
             f"Your evidence file is not where config.toml says. {files.program()} init makes a new one.",
+            cause=names.EVIDENCE,
         )
         sys.exit(why)
     template = set(re.findall(r"\[[^\]\n]{4,}\]", files.find("templates/Evidence.md").read_text(encoding="utf-8")))
@@ -33,6 +34,7 @@ def stop_for_unfilled_evidence(cfg: Config, then: str = "") -> None:
             "replace them with your own facts first. While the file is still the template, "
             f"{files.program()} init --from <your CV> starts it from your CV. Nothing was changed.",
             f"Your evidence file still has {len(left)} placeholders. Replace them with your own facts. {then}".strip(),
+            cause=names.EVIDENCE,
         )
         sys.exit(why)
 
@@ -41,6 +43,9 @@ def read_evidence(path: Path) -> str:
     """The text of your evidence file, or a stop that says how to make one."""
     if not path.is_file():
         raise SystemExit(
-            f"evidence_file in config.toml names {ui.short(path)}, and there's no file there. {files.program()} init creates one to fill in."
+            names.Reason(
+                f"evidence_file in config.toml names {ui.short(path)}, and there's no file there. {files.program()} init creates one to fill in.",
+                cause=names.EVIDENCE,
+            )
         )
     return files.own_text(path)

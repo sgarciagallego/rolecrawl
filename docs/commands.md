@@ -383,25 +383,28 @@ Use an option's full name there, as it explains itself.
 | Never wait for an answer | Add `--no-input` |
 | Set up, and change older notes too | `rolecrawl init --defaults --force` |
 | Tell success from failure | Read the exit code. For `status`, read `ok` in its JSON |
+| Tell why a run stopped | Read `cause` in [the JSON of `status`](#the-status-as-json) |
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
 
 ## The status as JSON
 
-`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones may come, so let a script pass over what it does not know.
+`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones and new causes may come, so let a script pass over what it does not know.
 
 | Field | What it holds |
 |---|---|
 | `ok` | `true` when nothing needs you |
-| `problems` | A list, each with `what` happened and the `fix`. It can name a role or a file |
+| `problems` | A list, each with `what` happened, the `fix` and its `cause`. It can name a role or a file |
 | `last_run` | When the last run finished, to the minute. `null` when there was none, or `Status.md` cannot be read |
 | `next_run` | When the next run starts. `null` when none is planned, or it cannot be told |
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
 | `ai` | The AI and its calls, below |
 
-A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without settings, or with a mistake in them, `problems` says so and every field after it is `null`.
+A `cause` is a short name, such as `no-network` or `ai-signed-out`. `stopped` is any stop without a name of its own, and a problem that is not a stop can have `null`.
+
+A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without settings, or with a mistake in them, `problems` says so and every field from `last_run` on is `null`.
 
 | In `ai` | What it holds |
 |---|---|

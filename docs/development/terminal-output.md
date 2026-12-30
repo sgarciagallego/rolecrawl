@@ -56,6 +56,11 @@ These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
 Stop a command with `sys.exit("message")`. `cli.py` shows the message as a red ✗ line on stderr, last on screen where it's read, and exits with code 1. Write the message for a person: what's wrong, then how to fix it, such as "The salary must be a whole number, such as 60000."
 
+The cause of a stop has a name, by which `status` judges it, and which a script can read ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)). `CAUSES` in `names.py` has the names. A failure of an AI is called by its member of `ai.Fault`, as in `ai-signed-out`, so that needs no entry there.
+
+- **When a stop has a name there, give it:** `sys.exit(names.Reason("…", cause=names.VAULT_AWAY))`. Any other is called `stopped`.
+- **Add a name** when `status` has to judge the stop, or a script would act on it. A name never changes, as scripts read it.
+
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean …?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
 
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `ROLECRAWL_DEBUG` shows the traceback on screen too.
