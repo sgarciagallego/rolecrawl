@@ -61,7 +61,7 @@ from rolecrawl import (
 from rolecrawl.names import Reason, short
 from rolecrawl.settings_file import Config
 
-from .support import CFG, TEST_CONFIG, failed_review, in_the_container, own_state_folder, posix_only
+from .support import CFG, TEST_CONFIG, failed_review, in_the_container, listing, own_state_folder, posix_only
 
 
 class Alerts(unittest.TestCase):
@@ -981,6 +981,8 @@ class EveryAlert(unittest.TestCase):
             notify.not_added(self.cfg, {ROLE: short(ended.why)})
         for fault in ai.ONE_QUESTION:  # which an advert's own review can end with
             notify.not_added(self.cfg, {ROLE: short(add.why_review_failed({"verdict": failed_review(fault, YOURS)}))})
+        for job in self.reviews_that_failed_here():
+            notify.not_added(self.cfg, {ROLE: short(add.why_review_failed(job))})
         with self.site_rests(), mock.patch.object(run, "stop_for_flat_notes"):
             resting = add.add_advert(self.cfg, "https://jobs.example/1", dry_run=True)
         notify.not_added(self.cfg, {ROLE: short(resting.problem)})
@@ -992,6 +994,13 @@ class EveryAlert(unittest.TestCase):
             mock.patch.object(one_advert, "advert", return_value=one_advert.Advert(one_advert.Outcome.NO_ANSWER)),
         ):
             yield
+
+    def reviews_that_failed_here(self) -> Iterator[dict[str, Any]]:
+        """Adverts whose review a fault of rolecrawl's own ended, or of its files."""
+        damaged = saved_files.DamagedError(Path(YOURS) / "usage.json")
+        for error in (ValueError(YOURS), OSError(28, YOURS), damaged, saved_files.StateBusyError(YOURS)):
+            with mock.patch.object(llm, "verdict", side_effect=error):
+                yield listing() | {"verdict": review.review_one(listing(), self.cfg, "evidence")}
 
     def ends_of_a_run(self) -> None:
         added, closed = [self.role(more="skills: High\n")] * 1200, [Path()] * 1200
@@ -1021,6 +1030,8 @@ class EveryAlert(unittest.TestCase):
                 run.main()
         with mock.patch.object(bugs, "keep", return_value=None):  # its report could not be written
             run.report_stop(bugs.said(ValueError(YOURS)))
+        for job in self.reviews_that_failed_here():
+            run.report_stop(run.none_reviewed([job] * 1200, self.cfg))
 
     def shut(self, path: Path) -> bool:
         """Take away the right to read a file, where that stops anybody: neither on Windows nor for root."""
@@ -1060,7 +1071,9 @@ class EveryAlert(unittest.TestCase):
     def failed_drafts(self) -> None:
         plain = list(self.plain_failures())
         self.assertEqual(len(plain), 10)
-        ends: list[draft.Outcome | Exception] = [draft.Outcome(bad=[each]) for each in (f"Not {YOURS}", *plain)]
+        ends: list[draft.Outcome | Exception] = [
+            draft.Outcome(bad=[each]) for each in (f"Not {YOURS}", *plain, draft.said(ValueError(YOURS)))
+        ]
         for how in (*ends, ValueError(YOURS)):
             self.role("Drafting")
             out: Future[draft.Outcome] = Future()

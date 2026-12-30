@@ -30,6 +30,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     cards,
     draft,
     files,
@@ -397,9 +398,12 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
         research.research_one(advert, cfg)
     except llm.UnavailableError:
         raise
-    except Exception:
+    except llm.ClaudeError:
         log.exception("the research of %s failed", folder.name)
         return _stays(FAILED)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card moves on, and its Log says why
+        why = bugs.said(e)
+        return _stays(Reason(ai.with_more(why, ONCE_MORE), names.short(why)))
     if not layout.from_light(advert["research"]):
         return _stays(FAILED)
     reads = "" if advert["src"] == PASTED else roles.shaped(advert)

@@ -179,6 +179,20 @@ class MovedCards(RoleBoard):
             send.call_args.args[2], "rolecrawl cannot read Acme/Index.md. Check the lines between the --- at its top."
         )
 
+    def test_a_card_that_stops_at_a_bug_is_not_told_as_a_mistake_in_its_note(self) -> None:
+        self.role("Acme", "To draft")
+        with (
+            mock.patch.object(notify, "send") as send,
+            mock.patch.object(cards, "met", side_effect=KeyError("a slip of ours")),
+            mock.patch.object(saved_files, "LOGS", self.roles.parent / "logs"),
+            self.assertLogs(level="ERROR"),
+        ):
+            self.assertFalse(self.watcher().look())
+            [kept] = saved_files.LOGS.glob("crash-*.log")
+        self.assertIn("which is a bug", send.call_args.args[2])
+        self.assertIn(kept.name, send.call_args.args[2])
+        self.assertNotIn("Check the lines", send.call_args.args[2])
+
     def test_a_role_archived_while_it_was_drafted_is_logged_without_an_alert(self) -> None:
         self.role("Acme", "To draft")
         moved = draft.Outcome(moved="Acme was moved or archived while it was drafted, so nothing was saved.")

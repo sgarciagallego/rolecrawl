@@ -474,21 +474,24 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
             return ""
         reasons = lasting or every
     commonest, times = reasons.most_common(1)[0]
-    why, fix = commonest.why, commonest.fix
+    one_of_them = next(j for j in failed if review_failure(j) == commonest)
+    why, fix, told, cause = commonest.why, commonest.fix, failure_told(one_of_them), failure_cause(one_of_them)
+    of_no_ai = cause in names.CAUSES  # rolecrawl's own fault, or that of the disk, and `told` says what to do
     used = llm.chosen(cfg, "review").provider
     if not fix and used.program:
         fix = "To see whether the AI answers, run {program} init --only ai."
     elif not fix and used.status_page:
         fix = f"{used.status_page} says whether the AI has a fault."
-    because = f": {why}" if times == len(failed) else f", {times} of them because {why}"
+    because = f", {times} of them because {why}" if times < len(failed) else "" if of_no_ai else f": {why}"
     one = len(failed) == 1
     none = f"{'The only advert could not' if one else f'None of the {len(failed)} adverts could'} be reviewed{because}."
     then = f"No role was added, and the next run tries {'it' if one else 'them'} again."
-    one_of_them = next(j for j in failed if review_failure(j) == commonest)
+    if of_no_ai:
+        return names.Reason(ai.with_more(none, told, then), f"{none} {names.short(told, why)}", cause=cause)
     return names.Reason(
-        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), failure_told(one_of_them)),
+        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), told),
         f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
-        cause=failure_cause(one_of_them),
+        cause=cause,
     )
 
 
@@ -535,7 +538,7 @@ def main() -> None:
         raise
     except Exception as e:
         if not preview:
-            report_stop(bugs.said(e))
+            report_stop(bugs.said(e, log=False))  # the command ends with it, and logs it then
         raise
     look_for_companies(args, began)
 

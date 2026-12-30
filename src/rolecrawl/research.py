@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from . import ai, binned, cards, files, layout, llm, names, places, roles, ui, website
+from . import ai, binned, bugs, cards, files, layout, llm, names, places, roles, ui, website
 from .evidence_file import read_evidence
 from .files import DATA, as_data  # shared with review.py, so both mark adverts as data the same way
 from .index_note import Role
@@ -242,9 +242,8 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
             return f"research stopped: {e}"  # the reviews are already paid for, so the roles are still written
         except llm.ClaudeError as e:
             return f"{job['co']}, {job['title']}: research failed. {e}"
-        except Exception:  # its own words can hold anything, so they stay in the log
-            log.exception("the research of %s, %s failed", job["co"], job["title"])
-            return f"{job['co']}, {job['title']}: research failed. The log has the error."
+        except Exception as e:  # noqa: BLE001 - its own words can hold anything, so they stay in the report
+            return f"{job['co']}, {job['title']}: research failed. {bugs.said(e)}"
         return None
 
     jobs = list(jobs)[: cfg.get("max_research_per_run", 10)]

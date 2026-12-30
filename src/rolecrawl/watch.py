@@ -69,6 +69,7 @@ from . import (
     add,
     ai,
     binned,
+    bugs,
     cards,
     check_docs,
     draft,
@@ -228,11 +229,24 @@ def failed(out: draft.Outcome) -> str:
     return f"{FAILED}. The first: {first}" if isinstance(first, Plain) else FAILED
 
 
+def why_skipped(name: str, e: Exception) -> str:
+    """Why nothing can be done with a role's card: the note that is no text, its properties, a file, or a bug."""
+    if isinstance(e, files.NotTextError):  # it names the note, which can be another than Index
+        return e.summary
+    if isinstance(e, ValueError):
+        return Reason(
+            f"rolecrawl cannot read the properties of {name}/Index.md. Open the note and check the lines "
+            "between the --- at the top, the status line above all.",
+            f"rolecrawl cannot read {name}/Index.md. Check the lines between the --- at its top.",
+        )
+    return bugs.said(e, log=False)
+
+
 def failed_in_short(out: draft.Outcome) -> str:
-    """What an alert says of a failed draft after the role's name: its first failure too, when that is Plain."""
+    """What an alert says of a failed draft after the role's name: its first failure too, when that is Plain or a bug."""
     first = out.bad[0] if out.bad else None
     note_says = "its Application note says what to fix."
-    return short(first, note_says) if isinstance(first, Plain) else note_says
+    return short(first, note_says) if isinstance(first, Plain) or names.cause(first) == names.CRASHED else note_says
 
 
 @dataclass
@@ -422,15 +436,7 @@ class Watcher:
                 name = roles.name_of(index)
                 if name not in self.unreadable:
                     self.unreadable.add(name)
-                    why = (
-                        e.summary
-                        if isinstance(e, files.NotTextError)  # it names the note, which can be another than Index
-                        else Reason(
-                            f"rolecrawl cannot read the properties of {name}/Index.md. Open the note and check the lines "
-                            "between the --- at the top, the status line above all.",
-                            f"rolecrawl cannot read {name}/Index.md. Check the lines between the --- at its top.",
-                        )
-                    )
+                    why = why_skipped(name, e)
                     log.exception("cannot act on %s, and every other card is still handled. %s", name, why)
                     notify.send(self.cfg, names.ALERT + names.SKIPPING, short(why))
         self.tell_left_alone()

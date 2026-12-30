@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import time
 import unittest
@@ -415,15 +416,46 @@ class TheVaultGoes(DraftCase):
             ):
                 self.assertIs(draft.generate(self.cfg, self.folder).away, shut)
 
-    def test_an_error_nobody_foresaw_is_in_the_log_once_with_its_cause(self) -> None:
+    def test_an_error_nobody_foresaw_is_told_as_a_bug_with_the_file_that_has_its_traceback(self) -> None:
+        logs_of = Path(self.out) / "logs"
         with (
+            mock.patch.object(saved_files, "LOGS", logs_of),
             mock.patch.object(draft, "draft", side_effect=KeyError("a slip of ours")),
-            self.assertLogs(draft.logger) as logged,
+            self.assertLogs("rolecrawl") as logged,
         ):
             out = draft.generate(self.cfg, self.folder)
+        [kept] = logs_of.iterdir()
+        self.assertIn("a slip of ours", kept.read_text(encoding="utf-8"))
         self.assertEqual(len(logged.records), 1)
-        self.assertIn("a slip of ours", logged.output[0])
-        self.assertIn("this can be reported as a bug", out.bad[0])
+        note = (self.folder / "Application.md").read_text(encoding="utf-8").replace("\\", "")
+        for where, said in (("note", note), ("outcome", out.bad[0]), ("alert", watch.failed_in_short(out))):
+            with self.subTest(where):
+                self.assertIn("Something went wrong in rolecrawl itself, which is a bug.", said)
+                self.assertIn(kept.name, said)
+                self.assertNotIn("a slip of ours", said)
+        self.assertNotIn(str(logs_of), watch.failed_in_short(out))
+        self.assertEqual(names.cause(out.bad[0]), names.CRASHED)
+
+    def test_an_error_nobody_foresaw_while_your_edit_is_checked_is_not_told_as_a_mistake_in_it(self) -> None:
+        with (
+            mock.patch.object(saved_files, "LOGS", Path(self.out) / "logs"),
+            mock.patch("rolecrawl.check_docs.check", side_effect=KeyError("a slip of ours")),
+            self.assertLogs("rolecrawl"),
+        ):
+            out = draft.recheck(self.cfg, self.folder)
+        note = (self.folder / "Application.md").read_text(encoding="utf-8")
+        self.assertIn("a bug", out.bad[0])
+        self.assertNotIn("does not pass", note)
+        self.assertNotIn("fails these checks", note)
+
+    @unittest.skipIf(sys.platform == "win32" or os.geteuid() == 0, "a file's permissions stop neither")
+    def test_a_file_that_cannot_be_read_is_named_and_not_its_folder(self) -> None:
+        cv = Path(self.cfg["master_cv_path"])
+        cv.chmod(0)
+        out = draft.generate(self.cfg, self.folder)
+        self.assertIn("CV.html cannot be read: Permission denied.", out.bad[0])
+        self.assertNotIn("write to that folder", out.bad[0])
+        self.assertEqual(names.cause(out.bad[0]), names.NOT_READABLE)
 
     def test_the_command_says_so_and_its_card_is_drafted_again_once_by_the_watcher(self) -> None:
         def command() -> None:

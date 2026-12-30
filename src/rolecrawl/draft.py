@@ -28,7 +28,6 @@ the top of the Application note's "Reasons to want this job" for you to check.
 
 from __future__ import annotations
 
-import errno
 import html
 import json
 import logging
@@ -45,6 +44,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     cards,
     check_look,
     files,
@@ -703,22 +703,23 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
     return bad
 
 
-def said(e: BaseException) -> str:
+def said(e: BaseException) -> names.Reason:
     """What went wrong, in words for a note or an alert: our own messages as written, anything else named plainly."""
     if isinstance(e, (DraftError, binned.BinError, render.RenderError, llm.ClaudeError, SystemExit)):
-        return str(e)
+        return names.Reason(str(e), cause=names.cause(e))
     if isinstance(e, FileNotFoundError) and e.filename:
-        return f"{e.filename} is missing or not installed, and a draft needs it."
+        return names.Reason(f"{e.filename} is missing or not installed, and a draft needs it.")
     if disk_full(e):  # a write that finds no room can name no file
-        return "the disk is full. Free some space first."
+        return names.Reason("the disk is full. Free some space first.", cause=names.DISK_FULL)
+    if why := bugs.no_bug(e):
+        return why
     if isinstance(e, OSError) and e.filename and e.strerror:
-        where = ui.short(Path(e.filename).parent)
-        check = (
-            " Check that you may write to that folder." if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS) else ""
-        )
-        return f"A file in {where} could not be read or saved: {e.strerror}.{check}"
-    logger.exception("the draft stopped unexpectedly")
-    return "something unexpected went wrong. The log has the details, so this can be reported as a bug."
+        where = ui.short(Path(e.filename))
+        if e.errno not in bugs.REFUSED:
+            return names.Reason(f"{where} could not be used: {e.strerror}.")
+        text = f"{where} could not be saved: {e.strerror}. Check that you may write to that folder."
+        return names.Reason(text, cause=names.NOT_WRITABLE)
+    return bugs.said(e)
 
 
 def preflight(cfg: Config, printed: bool = True) -> None:
@@ -1093,18 +1094,24 @@ def recheck(cfg: Config, folder: Path) -> Outcome:
         for page in pages:
             render.to_pdf(page, cfg)
         out.bad, out.warn = check_docs.check(roles.documents_folder(cfg, folder.name))
+        stopped = False
     except (Exception, SystemExit) as e:  # noqa: BLE001 - written where you'll see it, never lost in a log
-        out.bad = [said(e)]
+        out.bad, stopped = [said(e)], True  # no check failed, so nothing is said to be wrong with your edit
     line = "your edit was printed to PDF again; " + (
         "every check passed" + (f", with {len(out.warn)} to reread: " + "; ".join(out.warn) if out.warn else ".")
         if out.ok
         else "it fails these checks: " + "; ".join(out.bad) + " Fix them in the HTML and save it again."
     )
+    if stopped:
+        line = ai.with_more(f"your edit could not be printed and checked: {out.bad[0]}", NEXT_STEP)
     if layout.fixed(folder):
         printed = "printed your edit to PDF again. " + (
             "Every check passed." if out.ok else f'It does not pass: "{layout.REREAD}" says why.'
         )
-        layout.record(cfg, folder, layout.Drafted(out.bad, out.warn, next_step=NEXT_STEP, log=printed), again=True)
+        if stopped:
+            printed = f'your edit could not be printed and checked. "{layout.REREAD}" says why.'
+        came_to = layout.Drafted(out.bad, out.warn, next_step=NEXT_STEP, log=printed, stopped=stopped)
+        layout.record(cfg, folder, came_to, again=True)
     else:
         log(cfg, folder, line)
     index = folder / f"{roles.INDEX}.md"
@@ -1234,7 +1241,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     except (Exception, SystemExit) as e:  # noqa: BLE001 - whatever stopped it is written where you'll see it
         if gone := no_note_left(cfg, folder):
             return gone
-        why = names.Reason(said(e), cause=names.cause(e))  # once, as an error that nobody foresaw is logged there
+        why = said(e)
         out = Outcome(bad=[why])
         say_stopped(cfg, folder, why, still_there(cfg, folder, before))
     else:

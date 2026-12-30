@@ -6,6 +6,7 @@ import contextlib
 import errno
 import functools
 import io
+import logging
 import os
 import platform
 import sys
@@ -14,11 +15,29 @@ import threading
 import unittest
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
-from rolecrawl import bugs, cli, files, job_boards, logs, names, saved_files, settings_file, systems
+from rolecrawl import (
+    add,
+    bugs,
+    cli,
+    files,
+    job_boards,
+    llm,
+    logs,
+    names,
+    publish,
+    research,
+    review,
+    run,
+    saved_files,
+    settings_file,
+    systems,
+    ui,
+)
 
-from .support import TEST_CONFIG, own_state_folder
+from .support import CFG, TEST_CONFIG, listing, own_state_folder
 
 
 def raised(e: BaseException) -> BaseException:
@@ -213,6 +232,96 @@ class ABug(unittest.TestCase):
     def test_a_full_disk_is_no_bug_and_leaves_no_report(self) -> None:
         self.assertEqual(bugs.said(raised(OSError(errno.ENOSPC, "no room"))), files.DISK_FULL)
         self.assertEqual(self.reports(), [])
+
+
+class WhereABugIsTold(unittest.TestCase):
+    """A bug in a review or in research is told as one, with the file that has its traceback, and not as the AI's."""
+
+    def setUp(self) -> None:
+        self.logs = Path(self.enterContext(tempfile.TemporaryDirectory())) / "logs"
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
+        self.enterContext(mock.patch.object(bugs, "_kept", {}))
+        self.enterContext(mock.patch.object(bugs, "_logged", set()))
+        self.quiet = self.enterContext(self.assertLogs("rolecrawl", "ERROR"))
+        logging.getLogger("rolecrawl").error("tried")  # as not every test here logs one
+
+    def reviewed(self, where: str, e: Exception) -> dict[str, Any]:
+        with mock.patch.object(llm, "verdict", return_value={}), mock.patch(where, side_effect=e):
+            return listing() | {"verdict": review.review_one(listing(), CFG, "evidence")}
+
+    def names_the_report(self, said: str, last: bool = True) -> None:
+        [kept] = self.logs.glob(logs.CRASHES)
+        self.assertIn("Something went wrong in rolecrawl itself, which is a bug.", said)
+        self.assertTrue(said.endswith(f"Details: {ui.short(kept)}") if last else kept.name in said, said)
+        self.assertIn("KeyError", kept.read_text(encoding="utf-8"))
+        self.assertNotIn("Marisol", said)
+
+    def test_in_a_review_it_is_told_as_one_in_the_log_the_status_note_and_the_alert(self) -> None:
+        for where in ("rolecrawl.llm.verdict", "rolecrawl.review.settle_location"):
+            with self.subTest(where):
+                failed = [self.reviewed(where, KeyError("Marisol")) for _ in range(3)]
+                run.log_without_reasons(failed[:1], closed=False)
+                self.names_the_report(self.quiet.output[-1])
+                why = run.none_reviewed(failed, CFG)
+                self.names_the_report(why)
+                self.assertNotIn("the AI", why)
+                self.assertNotIn("init --only ai", why)
+                self.assertEqual(names.cause(why), names.CRASHED)
+                self.names_the_report(names.short(why), last=False)
+                self.assertNotIn(os.sep, names.short(why))
+                for kept in self.logs.iterdir():
+                    kept.unlink()
+
+    def test_the_notes_list_says_so_too_in_its_own_few_words(self) -> None:
+        self.assertEqual(
+            publish.review_failure(self.reviewed("rolecrawl.review.settle_location", KeyError("Marisol"))).why,
+            "something in rolecrawl went wrong",
+        )
+
+    def test_in_the_review_of_an_advert_you_add_nobody_is_told_to_try_later(self) -> None:
+        why = add.why_review_failed(self.reviewed("rolecrawl.review.settle_location", KeyError("Marisol")))
+        self.names_the_report(why)
+        self.assertTrue(why.startswith("The advert was not reviewed. "), why)
+        self.assertNotIn("Try again later", why)
+        self.names_the_report(names.short(why), last=False)
+
+    def test_what_is_no_bug_in_a_review_is_named_for_what_it_is(self) -> None:
+        for e, cause, said in (
+            (OSError(errno.ENOSPC, "no room"), names.DISK_FULL, "The disk is full"),
+            (
+                saved_files.StateBusyError("Another part of rolecrawl was busy."),
+                names.BUSY,
+                "Another part of rolecrawl",
+            ),
+        ):
+            with self.subTest(cause):
+                failed = self.reviewed("rolecrawl.llm.verdict", e)
+                why = run.none_reviewed([failed], CFG)
+                self.assertIn(said, why)
+                self.assertNotIn("the AI", why)
+                self.assertEqual(names.cause(why), cause)
+                self.assertNotIn("the AI", publish.review_failure(failed).why)
+        self.assertEqual(list(self.logs.glob("*")), [])
+
+    def test_in_the_research_of_new_roles(self) -> None:
+        jobs = [listing(), listing(co="Bolt")]
+        with mock.patch.object(research, "research_one", side_effect=KeyError("Marisol")):
+            said = research.research_jobs(jobs, CFG)
+        self.assertEqual(len(said), 2)
+        for each in said:
+            self.names_the_report(each)
+
+    def test_the_log_has_one_line_for_it_with_its_kind_and_its_place(self) -> None:
+        for _ in range(3):
+            self.reviewed("rolecrawl.review.settle_location", KeyError("Marisol"))
+        [line] = self.quiet.output[1:]
+        self.assertRegex(line, r"KeyError at line \d+ of review\.py\. The details are in crash-[\d-]+\.log\.")
+        self.assertNotIn("Marisol", line)
+
+    def test_when_no_report_can_be_kept_the_log_has_the_traceback(self) -> None:
+        with mock.patch.object(files, "write_text", side_effect=OSError(errno.EROFS, "Read-only file system")):
+            self.reviewed("rolecrawl.review.settle_location", KeyError("types"))
+        self.assertIn("KeyError: 'types'", self.quiet.output[-1])
 
 
 class Companies(unittest.TestCase):

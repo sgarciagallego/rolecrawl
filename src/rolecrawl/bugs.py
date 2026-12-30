@@ -1,7 +1,7 @@
 """What to say of an error that nothing foresaw: what a disk or a drive refused, or else a bug in rolecrawl.
 
-`said` tells them apart, for a message that goes on, such as the reason for one advert that was not reviewed. `no_bug`
-has the first kind alone, for a command that ends.
+`said` tells them apart, for work that goes on, such as the reason for one advert that was not reviewed. `no_bug` has
+the first kind alone, for a command that ends.
 
 A bug is told as one, and never as a fault of the AI, a site or a note. `report` keeps its traceback in a file of its own
 in the logs folder, and the message names that file. A traceback can quote an advert or a note, so nothing of it is said
@@ -27,12 +27,27 @@ _log = logging.getLogger(__name__)
 REFUSED = (errno.EACCES, errno.EPERM, errno.EROFS)
 WRONG = "Something went wrong in rolecrawl itself, which is a bug."
 _kept: dict[tuple[object, ...], Path] = {}  # by the lines each came from, as one can come for every advert
+_logged: set[Path | None] = set()  # the reports that the log names already
 _keeping = threading.Lock()  # some reviews run side by side
 
 
-def said(e: BaseException) -> names.Reason:
-    """Why an error that nothing foresaw stopped something: what was refused, or that it is a bug, with its report."""
-    return no_bug(e) or a_bug(report(e))
+def said(e: BaseException, log: bool = True) -> names.Reason:
+    """Why an error that nothing foresaw stopped something: what was refused, or that it is a bug, with its report.
+
+    The log gets the kind of a bug, its place and its report once, or its traceback when no report could be written.
+    Not without `log`, for a command that ends with it, as cli.perform logs that.
+    """
+    if isinstance(e, (saved_files.StateBusyError, saved_files.DamagedError)):  # each says itself what to do
+        busy = "Another part of rolecrawl was busy for too long."
+        return names.Reason(str(e), str(getattr(e, "summary", busy)), cause=e.cause)
+    if why := no_bug(e):
+        return why
+    kept = report(e)
+    if log and kept not in _logged:
+        _logged.add(kept)
+        details = f" The details are in {kept.name}." if kept else ""
+        _log.error("%s %s.%s", type(e).__name__, place(e), details, exc_info=None if kept else e)
+    return a_bug(kept)
 
 
 def a_bug(kept: Path | None) -> names.Reason:

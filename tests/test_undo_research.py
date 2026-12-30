@@ -336,7 +336,7 @@ class ResearchedAgain(Board):
 
         def answer(*_: Any) -> dict[str, str]:
             out.append(self.away())
-            raise TypeError("research came back without its JSON")
+            raise llm.ClaudeError("Claude's answer could not be read.")
 
         self.claude.side_effect = answer
         with self.assertLogs("watch"):
@@ -1058,7 +1058,7 @@ class ResearchedAgain(Board):
         self.assertEqual(self.status(index), "Shortlisted")
 
     def test_research_that_fails_keeps_the_old_and_says_so_without_quoting_it(self) -> None:
-        self.claude.side_effect = TypeError("research came back without its JSON: secret words")
+        self.claude.side_effect = llm.ClaudeError("Claude's answer could not be read.", said="secret words")
         index = self.role("Shortlisted", documents=False)
         with self.assertLogs("watch", "ERROR"):
             self.moved_back(index, "To add")
@@ -1067,6 +1067,23 @@ class ResearchedAgain(Board):
         self.assertEqual(self.in_bin(), {})
         self.assertIn("The AI's research failed", self.log_of(index))
         self.assertNotIn("secret words", self.log_of(index) + self.alert.call_args.args[2])
+
+    def test_a_bug_in_it_is_told_as_one_and_not_as_the_ai_s(self) -> None:
+        self.claude.side_effect = KeyError("secret words")
+        index = self.role("Shortlisted", documents=False)
+        with (
+            mock.patch.object(saved_files, "LOGS", self.cfg["tracker_dir"].parent / "logs"),
+            self.assertLogs("rolecrawl", "ERROR"),
+        ):
+            self.moved_back(index, "To add")
+            [kept] = saved_files.LOGS.glob("crash-*.log")
+        self.assertEqual(self.status(index), "Shortlisted")
+        self.assertIn("KeyError: 'secret words'", kept.read_text(encoding="utf-8"))
+        for said in (self.log_of(index).replace("\\", ""), self.alert.call_args.args[2]):
+            self.assertIn("Something went wrong in rolecrawl itself, which is a bug.", said)
+            self.assertIn(kept.name, said)
+            self.assertNotIn("The AI's research failed", said)
+            self.assertNotIn("secret words", said)
 
     def test_an_ai_that_does_no_research_on_the_web_ends_it_and_names_the_setting(self) -> None:
         index = self.role("Shortlisted", documents=False)

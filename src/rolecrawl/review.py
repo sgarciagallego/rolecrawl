@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import ai, files, llm, places, settings, towns
+from . import bugs, files, llm, names, places, settings, towns
 from .listings import Job
 from .saved_files import today
 from .settings import OLD_EMPLOYMENT, hours_taken
@@ -297,8 +297,9 @@ def review_one(job: Job, cfg: Config, evidence: str, kept: Kept | None = None) -
     except llm.ClaudeError as e:  # recorded as an error verdict and retried next run
         reason = f"review failed: {e.said or e}"
         return {"decision": "error", "fault": e.fault.name, "reason": reason, "told": str(e)}
-    except Exception as e:  # noqa: BLE001 - anything else, such as a prompt that cannot be filled in, is too
-        return {"decision": "error", "fault": ai.Fault.BROKEN.name, "reason": f"review failed: {e}"}
+    except Exception as e:  # noqa: BLE001 - a bug, or a disk that refused something: the run goes on, and says which
+        told = bugs.said(e)
+        return {"decision": "error", "fault": names.cause(told), "reason": f"review failed: {e!r}", "told": told}
     if kept:
         kept.add(code, v)
     return v
