@@ -162,7 +162,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
-It changes none of your files and asks the AI nothing. So it can say that you are signed in, but not that your plan has calls left.
+It changes none of your files and asks the AI nothing. So it says whether there is a sign-in or a key, and not whether the AI accepts it or your plan has calls left. To test that, run `rolecrawl init --only ai`.
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 
@@ -398,6 +398,15 @@ Use an option's full name there, as it explains itself.
 | Never wait for an answer | Add `--no-input` |
 | Set up, and change older notes too | `rolecrawl init --defaults --force` |
 | Tell success from failure | Read the exit code. For `status`, read `ok` in its JSON |
+
+A script can rely on these from one minor version to the next:
+
+- the exit codes, and whether something goes to stdout or stderr
+- the full names of commands and options
+- the fields of `status --json`
+- the names of [the logs](files.md#logs)
+
+The words of a message and the lines of a log can change in any version, so do not search for them.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>

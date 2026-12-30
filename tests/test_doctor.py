@@ -28,6 +28,7 @@ from rolecrawl import (
     doctor,
     draft,
     files,
+    llm,
     names,
     render,
     research,
@@ -150,12 +151,15 @@ class TheScreen(Fixture):
             [
                 "",
                 "  ok Find jobs: your settings have no mistake and job boards answer",
-                "  ok Rate them: you are signed in to Claude Code and your evidence is filled in",
+                "  ok Rate them: Claude Code says that you are signed in and your evidence is filled in",
                 "  ok Draft a CV and letter: your master CV is filled in and chromium makes PDFs",
                 "  ok See them: your vault is there, and can be written to",
                 "  ok Run every day: the next run is tomorrow at 07:00 and the board is watched",
                 "",
-                "Everything you have set up works.",
+                "  The AI was asked nothing, and only a question shows whether your account may use it.",
+                f"  To ask one, run {files.program()} init --only ai.",
+                "",
+                "Everything that was tested works.",
             ],
         )
         self.assertEqual(code, 0)
@@ -175,7 +179,7 @@ class TheScreen(Fixture):
         self.assertEqual(code, 0)
         self.assertIn("  - Draft a CV and letter: Node.js is not here, so a letter's prose is not checked.", said)
         self.assertIn("  - Run every day: no runs are planned, so each starts only when you start it.", said)
-        self.assertTrue(said.endswith("\n\nEverything you have set up works.\n"), said)
+        self.assertIn("\n\nEverything that was tested works.\n", said)
 
     def test_it_changes_no_file_with_any_ai(self) -> None:
         def read(p: Path) -> bytes:
@@ -389,6 +393,22 @@ class RateThem(Fixture):
         self.assertNotIn("Mistral", repr(groups[doctor.RATE]))
         self.cfg["master_cv_path"] = None
         self.assertNotIn("Mistral", repr(self.checks()))
+
+    def test_what_a_sign_in_or_a_key_does_not_show_is_said_and_nothing_is_asked(self) -> None:
+        only = "only a question shows whether your account may use it"
+        with mock.patch.object(llm, "writing", side_effect=AssertionError("doctor asked the AI")):
+            self.assertIn(only, self.doctor()[0])
+            self.assertIn(only, self.doctor("--report")[0])
+            with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "fake-key-0000"}):
+                self.cfg["ai_provider"] = "gemini"
+                self.assertIn(only, self.doctor()[0])
+            self.cfg |= {"ai_provider": "ollama", "ai_url": ""}  # a server of your own has no account
+            said, _ = self.doctor()
+            self.assertNotIn(only, said)
+            self.assertIn("Everything you have set up works.", said)
+            self.cfg["ai_provider"] = "claude-code"
+            self.claude_says('{"loggedIn": false}')  # its own line says what is wrong
+            self.assertNotIn(only, self.doctor()[0])
 
     def test_calls_that_are_switched_off_are_said(self) -> None:
         with mock.patch.dict(os.environ, {"ROLECRAWL_NO_AI": "1"}):
@@ -751,7 +771,7 @@ class ForABugReport(Fixture):
 
     def test_a_home_full_of_personal_details_leaves_none_when_all_is_well(self) -> None:
         said = self.report()
-        self.assertIn("ok Rate them: you are signed in to Claude Code", said)
+        self.assertIn("ok Rate them: Claude Code says that you are signed in", said)
         self.assertIn("ok Draft a CV and letter: your master CV is filled in and the browser makes PDFs", said)
         self.assertIn("ok Run every day: the next run is planned and the board is watched", said)  # not when: a setting
 
