@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-28
+Accepted, 2026-12-28. [0093](0093-how-errors-are-said-and-logged.md) changes when step 7 is asked: also when Claude Code is the only AI ready and does not work.
 
 It changes these parts of earlier decisions:
 

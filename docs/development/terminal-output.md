@@ -65,6 +65,8 @@ Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-h
 
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean …?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
 
+An AI's failure ends with `Details:` and the path of `ai-error.log`, whenever that file was written. The path stays last, as that is where people look for it: add words to such a message with `ai.with_more`, never by joining them on. An alert leaves the path out, as nobody can open it from a phone.
+
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `--debug` shows the traceback on screen too.
 
 | Code | Means |
@@ -264,6 +266,12 @@ A setting that only the user can answer goes in one of these places, and a test 
 | `--only jobs`, in `parts.PARTS` | What drops an advert, which is easier to say after seeing a list |
 | `--only skills`, in `parts.PARTS` | How to weigh the evidence, which is easier to say after seeing ratings |
 | `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Settings](../configuration.md) describes it |
+
+### What setup says of the AI
+
+Setup says only what it has tested. It asks the AI one short question (`llm.first_question`), and `choose_ai.answer` has the four things that it can say of the result. Every fault is in one of them, and a test holds each. A new fault counts as a refusal unless you put it elsewhere.
+
+When Claude Code is the only AI that is ready, it is tested before the first question. So the number of steps is right from the start. If it works, setup does not ask which AI to use. If it does not, that question comes in its usual place, with the reason, and the first search waits.
 
 <a id="checking-a-change"></a>
 

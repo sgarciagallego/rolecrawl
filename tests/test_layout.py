@@ -422,6 +422,12 @@ class LightResearch(Tracker):
         self.assertTrue(said.endswith(f"\n\n- **More on pay:** {self.MORE}"), said)
         self.assertEqual(rows(said), layout.ROWS[roles.COMPANY, layout.BENEFITS])
 
+    def test_a_path_at_the_end_of_a_message_gets_no_full_stop(self) -> None:
+        self.assertEqual(
+            layout.sentence("it failed. Details: ~/logs/ai-error.log"), "It failed. Details: ~/logs/ai-error.log"
+        )
+        self.assertEqual(layout.sentence("it failed"), "It failed.")
+
     def test_a_sentence_is_never_cut_however_long(self) -> None:
         long = f"They hire in {', '.join(f'Country {n}' for n in range(30))} and nowhere else."
         said = self.company(hires_from=long)[layout.GLANCE]

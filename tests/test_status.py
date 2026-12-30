@@ -44,6 +44,7 @@ from .support import (
     CFG,
     NOTHING_SET_UP,
     ai_allowed,
+    blocked_by_organisation,
     in_the_container,
     only_in_cloud,
     own_state_folder,
@@ -54,6 +55,7 @@ from .support import (
 NOW = datetime(2026, 12, 24, 16, 50)  # a Thursday
 SIGNED_OUT = "Claude is signed out. Run `claude`, then /login."
 WAITING = status.WAITS[names.WAITING]
+DETAILS = f"{ai.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log"
 AT_LIMIT = "Claude's usage limit is reached for now (resets at 18:00). Calls will work again when it resets."
 
 
@@ -187,6 +189,27 @@ class WhatNeedsYou(Fixture):
         p = self.problem()
         self.assertEqual(p.what, "The run today at 07:01 stopped. Claude is signed out.")
         self.assertEqual(p.fix, "Run `claude`, then /login.")
+
+    def test_a_run_that_the_ai_refused_says_the_cause_what_to_do_and_the_file(self) -> None:
+        said = ai.with_more(str(blocked_by_organisation()), "Nothing was changed.")
+        self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {said}"
+        p = self.problem()
+        self.assertEqual(
+            p.what,
+            "The run today at 07:01 stopped. Your organisation does not allow Claude Code on its Claude subscription.",
+        )
+        self.assertEqual(
+            p.fix,
+            f"Ask its admin to turn on Claude Code. Or use an API key instead. Run `{files.program()} init --only ai`, and "
+            f"choose an AI with a key. Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
+        )
+
+    def test_a_run_and_a_card_that_wait_for_one_repair_are_one_problem_whichever_names_the_file(self) -> None:
+        for run_says, card_says in (("", ""), (DETAILS, ""), ("", DETAILS), (DETAILS, DETAILS)):
+            with self.subTest(run=run_says, card=card_says):
+                self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {SIGNED_OUT}{run_says}"
+                self.lines[WAITING] = f"since 2026-12-24 16:40, {SIGNED_OUT}{card_says}"
+                self.assertEqual(self.problem().label, WAITING)
 
     def test_a_run_that_stopped_with_no_advice_names_the_log(self) -> None:
         self.lines[status.LAST_ATTEMPT] = "2026-12-24 07:01, stopped: something odd went wrong"

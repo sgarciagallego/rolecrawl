@@ -61,10 +61,12 @@ from rolecrawl import (
     publish,
     render,
     research,
+    review,
     roles,
     saved_files,
     sources,
     systems,
+    ui,
     undo,
     watch,
     web,
@@ -980,6 +982,58 @@ class ProgramRules:
             self.assertTrue(text)
         self.assertFalse(self.row.billed)
         self.assertLessEqual(ai_program.numbers(self.row.lowest), ai_program.numbers(self.row.tested))
+
+
+def events(result: Mapping[str, Any], *before: Mapping[str, Any]) -> str:
+    """What Claude Code prints with `stream-json`: an event on each line, and the result last."""
+    started = {"type": "system", "subtype": "init", "tools": []}
+    return "".join(json.dumps(event) + "\n" for event in (started, *before, {"type": "result"} | dict(result)))
+
+
+def refused_as(name: str, said: str = "") -> dict[str, Any]:
+    """The event that holds Anthropic's name for a failure, as Claude Code 2.1.358 prints it before the result."""
+    content = [{"type": "text", "text": said}]
+    return {"type": "assistant", "message": {"role": "assistant", "content": content}, "error": name}
+
+
+# What a server says, from Anthropic's list of errors, with an ending that no message may repeat.
+A_BLOCK = "Your organization has disabled Claude subscription access for Claude Code · QUOTED"
+
+
+def blocked_by_organisation() -> llm.UnavailableError:
+    """The stop that Claude Code gives where a company does not allow it, as every command is told of it."""
+    failed = ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK, status=403, upstream="oauth_org_not_allowed")
+    with mock.patch.object(llm, "config", return_value=CFG):  # a test of setup has no settings yet
+        stop = llm.explained(ai.PROVIDERS["claude-code"], failed, ai.Ask(rules="", prompt="", model="sonnet"))
+    assert isinstance(stop, llm.UnavailableError)
+    return stop
+
+
+def failed_review(fault: ai.Fault, said: str = "QUOTED") -> dict[str, Any]:
+    """The verdict on an advert whose review failed for this fault, as review.py really gives it."""
+    failed = llm.explained(
+        ai.PROVIDERS["claude-code"], ai.Failed(fault, said), ai.Ask(rules="", prompt="", model="sonnet")
+    )
+    with mock.patch.object(llm, "verdict", side_effect=failed):
+        return review.review_one(listing(), CFG, "evidence")
+
+
+def tells_of_the_block(test: unittest.TestCase, said: str, *more: str) -> None:
+    """The message names the cause and both ways out, then `more`, and ends with the file that has the AI's words."""
+    said = " ".join(said.split())
+    last = -1
+    for part in (
+        "Your organisation does not allow Claude Code on its Claude subscription.",
+        "Ask its admin to turn on Claude Code.",
+        f"Or use an API key instead. Run `{files.program()} init --only ai`, and choose an AI with a key.",
+        *more,
+    ):
+        test.assertIn(part, said)
+        test.assertGreater(said.index(part), last, part)
+        last = said.index(part)
+    test.assertTrue(said.endswith(f" Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"), said)
+    test.assertEqual(said.count("Details: "), 1)
+    test.assertNotIn("QUOTED", said)
 
 
 def claude_answers(test: unittest.TestCase) -> mock.Mock:

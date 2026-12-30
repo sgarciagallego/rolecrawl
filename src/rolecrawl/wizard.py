@@ -15,9 +15,9 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import ai, answers, choose_ai, colours, files, heron, places, questions, settings_file, systems, ui
+from . import ai, answers, choose_ai, colours, files, heron, llm, places, questions, settings_file, systems, ui
 from .asking import BackError
-from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick
+from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick, indented
 from .questions import Setup, Step
 from .screen import Screen
 from .typing_box import Paths, Words
@@ -239,7 +239,9 @@ def ai_page(q: Question, s: Setup, was: Any) -> Page:
     ]
     start = was or now or next((row.name for row, how in usable if how == "ready"), "")
     take = partial(take_ai, s, now, of_the_ai(s.have))
-    return Pick(q.tag, q.label, take, options=options, start=start, wait=ai_wait)
+    why = choose_ai.tried.get(start)
+    hint = choose_ai.result(ai.PROVIDERS[start], why) if why else ""
+    return Pick(q.tag, q.label, take, hint=hint, options=options, start=start, wait=ai_wait)
 
 
 def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
@@ -249,14 +251,10 @@ def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
 
 
 def ai_wait(name: str) -> str:
-    """What is said while an AI is tried at once. Claude Code says itself, and fast, whether it can work."""
+    """What is said while an AI is tried at once, or "" for one whose key or model is asked for first."""
     row = ai.PROVIDERS[name]
     asked_later = needs_a_key(row) or (row.own_server and not row.pick)
-    return "" if name == "claude-code" or asked_later else trying(row)
-
-
-def trying(row: ai.Provider) -> str:
-    return f"Asking {choose_ai.title(row)} one short question..."
+    return "" if asked_later else choose_ai.trying(row)
 
 
 def needs_a_key(row: ai.Provider) -> bool:
@@ -284,8 +282,6 @@ def take_ai(s: Setup, now: str, held: dict[str, Any], name: str) -> None:
         lacks, _ = choose_ai.not_ready(row)
         if lacks:
             raise ValueError(f"{lacks}. {choose_ai.how_to_sign_in(row)}")
-        if name == "claude-code":
-            return
     if not needs_a_key(row) and not asks_model(s):
         try_it(s, row)
 
@@ -302,10 +298,9 @@ def try_it(s: Setup, row: ai.Provider, given: str = "") -> None:
         return  # the next page asks for one
     if why and s.doubted != (row.name, given):
         s.doubted = (row.name, given)
-        raise ValueError(f"{choose_ai.title(row)} did not answer. {why} To go on with it, press Enter again.")
-    if why:
-        s.of_ai.append(f"{choose_ai.title(row)} did not answer. {why}")
-    elif row.billed and not s.have.get("monthly_budget"):
+        raise ValueError(ai.with_more(choose_ai.result(row, why), "To go on with it, press Enter again."))
+    s.of_ai.append(choose_ai.result(row, why))
+    if not why and row.billed and not s.have.get("monthly_budget"):
         s.of_ai.append("To stop the AI at an amount each month, set monthly_budget in config.toml.")
 
 
@@ -325,7 +320,7 @@ def model_page(q: Question, s: Setup, was: Any) -> Page:
         try_it(s, row)
 
     start = was if was is not None else s.have.get("review_model") or ""
-    return Line(q.tag, q.label, read, start=start, wait=lambda typed: trying(row) if typed else "")
+    return Line(q.tag, q.label, read, start=start, wait=lambda typed: choose_ai.trying(row) if typed else "")
 
 
 def asks_key(s: Setup) -> bool:
@@ -352,7 +347,9 @@ def key_page(q: Question, s: Setup, was: Any) -> Page:  # noqa: ARG001, half a k
             s.of_ai.append(f"{why}. Put {row.keys[0]}=<key> there.")
 
     hint = f"Get one at {row.key_page.removeprefix('https://')}." if row.key_page else ""
-    return Line(q.tag, q.called(s), read, hint=hint, secret=True, wait=lambda typed: trying(row) if typed else "")
+    return Line(
+        q.tag, q.called(s), read, hint=hint, secret=True, wait=lambda typed: choose_ai.trying(row) if typed else ""
+    )
 
 
 # ---------- where it all goes ----------
@@ -540,11 +537,16 @@ def finished(screen: Screen, s: Setup, q: Question) -> list[str]:
 
 def first(s: Setup) -> None:
     """The questions of a first setup. Every answer stays on the screen, so there is no page to check them on."""
-    steps = questions.steps_of(s)
-    begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
-    # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
-    s.answered = [label for label in s.answered if label != steps[-1].label]
+    alone = questions.claude_code_alone()
     with Screen() as screen:
+        why = try_claude_code(screen, s) if alone else None
+        steps = questions.steps_of(s, works=alone and not why)
+        begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
+        # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
+        again = [steps[-1].label]
+        if why and choose_ai.chosen(s.have).name == choose_ai.CLAUDE_CODE:  # taken all the same, before it was stopped
+            again.append(questions.AI.label)
+        s.answered = [label for label in s.answered if label not in again]
         title = [f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"]
         screen.begin(title, heron.film(screen.look) if begins else [], ROOM)
         go_through(screen, s, of_steps(steps), SEARCH)
@@ -552,6 +554,19 @@ def first(s: Setup) -> None:
     for title in s.have["job_titles"]:
         if found_too := questions.BROAD.get(title.casefold()):
             s.said.append(f"{title} alone also finds {found_too}.")
+
+
+def try_claude_code(screen: Screen, s: Setup) -> llm.ClaudeError | None:
+    """What is wrong with Claude Code, the only AI that is ready. The page on the AI shows it, so its Enter goes on."""
+    row = ai.PROVIDERS[choose_ai.CLAUDE_CODE]
+    screen.draw([screen.look.paint(line, colours.GREY) for line in indented(choose_ai.trying(row), screen)])
+    with screen.working():
+        why = questions.try_claude_code()
+    if why:
+        s.doubted = (row.name, "")
+    else:
+        s.of_ai.append(choose_ai.result(row, why))
+    return why
 
 
 def fill_gaps(s: Setup) -> None:

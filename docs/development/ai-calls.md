@@ -62,7 +62,7 @@ When Claude declines a question asked with a key, another Claude model can answe
 
 ## When the AI is out of reach
 
-The AI is out of reach when no call would work, whatever it asked. You are signed out, a limit is reached, the account has no credit, the model does not exist or the computer is offline. A usage limit can last for days, and an account that is signed out stays so until you sign in. The first card that meets such a stop goes back to its column, and one alert says why. That kind of work then pauses for 30 minutes. For the day's limit of calls, all of it pauses until midnight.
+The AI is out of reach when no call would work, whatever it asked. You are signed out, a limit is reached, the account has no credit, the model does not exist or the computer is offline. Or your organisation, your plan or your network [does not allow it](#how-a-failure-of-claude-is-told). A usage limit can last for days, and an account that is signed out stays so until you sign in. The first card that meets such a stop goes back to its column, and one alert says why. That kind of work then pauses for 30 minutes. For the day's limit of calls, all of it pauses until midnight.
 
 Drafting, adding and researching a company again pause apart, as each asks its own models. A plan can have a limit for one family of models, as Claude's do. So with Opus at its limit, a card you add is still reviewed by Sonnet.
 
@@ -74,6 +74,39 @@ Drafting, adding and researching a company again pause apart, as each asks its o
 | Researching a company again | `research_model` |
 
 If a card needs the AI after the pause, the watcher first asks each of those models one short question, which holds nothing of yours. A long draft does not hold up the question for adding. The card moves once they have all answered. If one refuses, there is another pause. No note changes meanwhile, but for `Status.md`, which gives the reason. You get another alert only if the reason changes, if the AI has worked in between, or if the watcher was started again.
+
+<a id="how-a-failure-of-claude-is-told"></a>
+
+## How a failure of Claude is told
+
+rolecrawl asks Claude Code for `stream-json`, which prints an event on each line. The last one, of the type `result`, holds the answer or what went wrong. The `json` format prints that event alone, and so leaves out what Anthropic calls the failure. `ai_claude_code.read_answer` reads the events, and decides in this order:
+
+1. **Claude Code's own sentence,** as it says the most. `SIGNS` in `ai_claude_code.py` has the parts that stay the same from version to version, and `SIGNS` in `ai_anthropic.py` those that the API gives too.
+2. **Anthropic's name for the failure,** which is the `error` of the last `assistant` event. `NAMES` has what each means here. An `api_retry` event has an `error` as well. It belongs to a try that may have been followed by one that worked, so it is never used.
+3. **The HTTP status.** A 403 that nothing explains stops a run at its first call, as every other call would get one too. For the other AIs, 403 means what their own table says.
+
+A status of 500 or more outranks a sentence that reads as if this computer had no network. A server that answers has been reached, so "connection refused" there is about something behind it. The run then goes on with the next advert.
+
+Three of the names say less than they seem to:
+
+| Name | What it stands for |
+|---|---|
+| `oauth_org_not_allowed` | Claude Code gives it with a sentence about a plan that has ended, a late payment or a missing seat. Anthropic documents it for an organisation that blocks Claude Code too. On its own, it is told as a plan that cannot be used |
+| `authentication_failed` | Every 401 that we tried, and every 403 whose sentence the server wrote. So the status decides |
+| `server_error` | A server's fault, and also a computer with no network. So it decides nothing |
+
+This was tried with Claude Code 2.1.358 against a stand-in for Anthropic's server, on made-up sign-ins and with no network. The sentences come from [Anthropic's list](https://code.claude.com/docs/en/errors.md).
+
+When Claude Code refuses to start, it prints why on stderr, and in most cases no event. That text is read the same way. When an organisation's settings did not load, the text also says why, such as a server that could not be reached. `NOT_LOADED` turns that reason into the cause.
+
+Two sentences have more than one cause, so their words name each one:
+
+| What Claude Code says | What can be behind it |
+|---|---|
+| "… does not have access to Claude" | An account with no access. Before 2.1.287, also a sign-in that was taken back |
+| "Claude Code may not be enabled for your organization" | An admin who has it turned off, or [a gateway, a proxy or a firewall](https://code.claude.com/docs/en/claude-apps-gateway-deploy.md) that answered 403 |
+
+Text with no event in it is no answer, whatever the exit code. It comes from another program under Claude Code's name, such as one that says that this computer does not allow it.
 
 <a id="what-claude-code-is-given"></a>
 

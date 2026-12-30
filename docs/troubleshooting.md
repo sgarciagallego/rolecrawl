@@ -112,6 +112,25 @@ The message names your AI assistant, and says how to sign in or where to look. O
 
 Cards wait in To add and To draft meanwhile. rolecrawl asks the AI a short question every 30 minutes and goes on once it answers, and the next run covers the same adverts.
 
+### Your organisation, plan or network says no
+
+You are signed in, and Claude still refuses. rolecrawl then stops at the first question, and says who can change it. On a server that runs the container, the message gives the steps to take there.
+
+| What you see | What to do |
+|---|---|
+| "Your organisation does not allow Claude Code on its Claude subscription" | Ask its admin to turn on Claude Code. Without that, [use an AI with a key](choosing-an-ai.md#use-an-ai-with-a-key) |
+| "Claude Code may not be turned on for your organisation, or a gateway, proxy or firewall on the way refused it" | Ask your admin whether it is turned on. If it is, ask whoever looks after the network |
+| "Claude gives your account no access, or your sign-in is no longer valid" | Sign in again first. If that does not help, ask your organisation's admin for access |
+| "Claude Code cannot use your Claude plan" | Check the plan and its payments. On a work plan, ask the admin whether your seat includes Claude Code |
+| "Claude does not accept your account for now" | Run `claude` on the computer where rolecrawl runs, as it can say why |
+| "Claude refused the request" | Check your plan first. On a work network, ask whether a proxy or a firewall blocks Claude |
+| "Your organisation requires an API key for Claude" | [Use Claude with a key](ais.md#use-claude-with-a-key) |
+| "Claude Code has no working sign-in to your organisation" | Run `claude`, and sign in with your work account |
+| "… the settings that your organisation requires could not be loaded" | Go online, on the work network or its VPN if there is one. Try again in a few minutes |
+| "A rule of your network blocks Claude" | Try another network, such as your phone's. Only whoever looks after this one can change the rule |
+| "Your organisation requires a newer version of Claude Code" | Run `claude update`. In the container, [update rolecrawl](deployment.md#updating) |
+| "Your organisation does not allow the model …", or "The model … needs data retention" | Name another in [the model settings](configuration.md#how-the-ai-reviews) |
+
 ### Where a scheduled run looks
 
 A scheduled run does not read your shell's `PATH`, so it can miss a program that your terminal finds.
@@ -125,15 +144,18 @@ Calls start again at midnight. An ordinary day stays far below the limit, so loo
 
 ### Other messages about the AI
 
+When a message ends with "Details" and a path, that file has the AI's own words. They can quote what the AI was sent, so take out what is personal before you show them to anyone.
+
 | What you see | What to do |
 |---|---|
 | "… declined to answer this one", "stopped before it finished", "took too long to answer" or "did not have the form rolecrawl asked for" | Nothing else failed, and the next run asks again. For a draft, move the card back into **To draft** |
-| "… reported an error that rolecrawl does not know" | Read `ai-error.log`, in the [logs folder](files.md#logs). If it goes on, [report it](#report-a-problem) |
-| "None of the … adverts could be reviewed" | The message says why. The error itself is in the day's file in `reviews/`, in your [data folder](files.md#what-is-worth-a-backup) |
+| "… reported an error that rolecrawl does not know" | Read the file that the message names after "Details". If it goes on, [report it](#report-a-problem) |
+| "… could not be started", with the system's reason | Start that program in a terminal of its own. If it does not start there, install it again |
+| "None of the … adverts could be reviewed" or "The only advert could not be reviewed" | The message says why, and what to do. Each error is in `reviews/`, in your [data folder](files.md#what-is-worth-a-backup) |
 | "Your Claude plan does not include this model without usage credits" | Take `[1m]` off the model's name in `config.toml`, if it is there. Otherwise do what the message says |
 | "… never said what a question cost", in the log | Look at the true amount on the AI's own page. The month's total here can be too low |
 
-An advert that the AI has declined twice is [not asked about again](development/pipeline.md#when-a-review-fails). `ai-error.log` can quote what the AI was sent, so take out what is personal before you show it to anyone. [Choosing an AI](choosing-an-ai.md) has the set-up of each one.
+An advert that the AI has declined twice is [not asked about again](development/pipeline.md#when-a-review-fails). [Choosing an AI](choosing-an-ai.md) has the set-up of each one.
 
 <a id="runs"></a>
 

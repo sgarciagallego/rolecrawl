@@ -151,6 +151,7 @@ def send(
                 answer = read(read_json(raw))
                 return replace(answer, usage=known(provider, question, answer.usage, unsure + (answer.usage is None)))
             failed = refused(said := refusal(status, error_body(raw)))
+            failed.status = status
             did_nothing = status < 500 or status in DID_NOTHING
             passes = status not in GAVE_UP and FOR_TODAY not in said.codes and answered.get("x-should-retry") != "false"
             again = failed.fault in FOR_NOW and passes and (did_nothing or not (unsure or question.searches))
@@ -165,7 +166,7 @@ def send(
         time.sleep(wait * random.uniform(1, 1.2))  # noqa: S311 - so calls made together do not come back together
     why = first if first and failed.fault is Fault.SLOW else failed  # it says more than that the time then ran out
     detail = why.detail if why.fault in (Fault.BLOCKED, Fault.MISSING) else clean(why.detail, key, question)
-    raise Failed(why.fault, detail, known(provider, question, failed.usage, unsure))
+    raise Failed(why.fault, detail, known(provider, question, failed.usage, unsure), status=why.status)
 
 
 def known(provider: Provider, question: Ask, usage: Usage | None, unsure: int) -> Usage | None:

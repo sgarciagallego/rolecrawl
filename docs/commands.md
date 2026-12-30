@@ -25,7 +25,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 | `rolecrawl init` | Sets rolecrawl up. Later, checks your setup and moves what an older version saved |
 | `rolecrawl init --only jobs` | Asks what drops an advert: the lowest pay, words in a title, kinds of role. Also which companies to check |
 | `rolecrawl init --only skills` | Asks for your strengths, the skills you lack, the tools you could pick up, and what is outside your field |
-| `rolecrawl init --only ai` | Asks which AI does the work, and tries its key at once |
+| `rolecrawl init --only ai` | Asks which AI does the work, and [tests it](#what-setup-says-of-your-ai) |
 | `rolecrawl init --from <your CV>` | Starts `Evidence.md` from your CV, word for word |
 | `rolecrawl init --plain` | Asks in plain lines, one after the other, which suits a screen reader |
 | `rolecrawl init --defaults` | Sets up without a question, for a machine with no terminal |
@@ -62,6 +62,21 @@ With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The firs
 
 A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
 
+<a id="what-setup-says-of-your-ai"></a>
+
+### What setup says of your AI
+
+Setup asks your AI one short question, which holds nothing of yours. It then says one of these:
+
+| It says | What it means |
+|---|---|
+| "… works" | The AI answered, so it can rate jobs |
+| "… refused" | The AI does not accept your account or the request. The message says why, and what to do |
+| "… could not be reached" | No answer came. Check your connection, or try again later |
+| "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
+
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again, run `rolecrawl init --only ai`.
+
 <a id="more-on-init---plain"></a>
 
 ### init --plain in detail
@@ -88,7 +103,7 @@ In a container, put the file in `profile/` first, and give its name alone.
 
 ### init --defaults in detail
 
-Every setting that you have not set takes its default, and nothing is scheduled. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
+Every setting that you have not set takes its default, nothing is scheduled, and the AI is not tested. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
 
 It never gives [older roles the same headings](older-roles.md), also with `--force`, as that takes calls to the AI.
 
@@ -156,9 +171,9 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
-It changes none of your files and asks the AI nothing. So it can say that you are signed in, but not that your plan has calls left.
+It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left.
 
-An AI that refused your account needs fixing until it accepts it again. `rolecrawl init --only ai` asks the one that reviews adverts. To ask one that you set for drafts or research alone, draft or research a role.
+An AI that refused your account needs fixing until it accepts it again. To test the one that reviews adverts, run `rolecrawl init --only ai`. To test any other, draft or research a role.
 
 With `--report`, it also has the time and the cause's name of each last failure.
 
@@ -403,8 +418,9 @@ Use an option's full name there, as it explains itself.
 These stay the same until a new major version, so a script may rely on them:
 
 - the exit codes, and what goes to stdout and stderr
-- the names of the options and of the logs
-- the fields of the status as JSON.
+- the full names of commands and options
+- the fields of the status as JSON
+- the names of [the logs](files.md#logs).
 
 The words of a message and the lines of a log can change in any version. Never search them for a word.
 

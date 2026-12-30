@@ -37,7 +37,7 @@ Two things limit the choice. What an AI says about a failure can quote the CV or
 
 ```text
 Error: Your organisation does not allow Claude Code on its Claude subscription.
-Ask its admin to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml.
+Ask its admin to turn on Claude Code. Or use an API key instead. Run `rolecrawl init --only ai`, and choose an AI with a key.
 Details: ~/.local/state/rolecrawl/logs/ai-error.log
 ```
 

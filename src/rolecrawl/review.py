@@ -295,7 +295,8 @@ def review_one(job: Job, cfg: Config, evidence: str, kept: Kept | None = None) -
     except llm.UnavailableError:
         raise  # no point asking again for the next advert: the run stops and says why
     except llm.ClaudeError as e:  # recorded as an error verdict and retried next run
-        return {"decision": "error", "fault": e.fault.name, "reason": f"review failed: {e.said or e}"}
+        reason = f"review failed: {e.said or e}"
+        return {"decision": "error", "fault": e.fault.name, "reason": reason, "told": str(e)}
     except Exception as e:  # noqa: BLE001 - anything else, such as a prompt that cannot be filled in, is too
         return {"decision": "error", "fault": ai.Fault.BROKEN.name, "reason": f"review failed: {e}"}
     if kept:

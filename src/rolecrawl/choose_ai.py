@@ -31,6 +31,14 @@ NOTES = {
 }
 MODEL = "Which of its models should it use?"
 REFUSED = (ai.Fault.SIGNED_OUT, ai.Fault.WAY_IN)
+CLAUDE_CODE = "claude-code"
+Fault = ai.Fault
+NOT_REACHED = (Fault.UNREACHED, Fault.BLOCKED_BY_NETWORK, Fault.SLOW, Fault.BUSY, Fault.OVERLOADED, Fault.DROPPED)
+# Nothing was asked, or what came back says nothing of the account. rolecrawl's own limits are BROKEN too
+NOT_TESTED = (Fault.OFF, Fault.MISSING, Fault.NO_KEY, Fault.BLOCKED, Fault.NO_SEARCH, Fault.BROKEN)
+# What was wrong with each AI that this setup has tried, None for nothing. For the whole process, as the questions fill it
+# and what init does after them reads it, with no object that both have
+tried: dict[str, llm.ClaudeError | None] = {}
 AGAIN = "init --only ai"
 SERVER = "host.docker.internal"  # the name compose.yaml gives the server, inside the container
 
@@ -43,6 +51,21 @@ def title(row: ai.Provider) -> str:
 def first_know(row: ai.Provider) -> str:
     """What someone could regret not knowing before they choose it, or "" when its row says nothing."""
     return str(getattr(row, "first_know", ""))
+
+
+def answer(why: llm.ClaudeError | None) -> str:
+    """What the short question showed of an AI. Setup says one of these four, and no more than was tested."""
+    if why is None:
+        return "works"
+    if why.fault in NOT_REACHED:
+        return "could not be reached"
+    asked = why.fault is Fault.BLOCKED and why.said  # the AI's own words, and rolecrawl knows what to do about them
+    return "was not tested" if why.fault in NOT_TESTED and not asked else "refused"
+
+
+def result(row: ai.Provider, why: llm.ClaudeError | None) -> str:
+    """The same as a sentence or more, with the reason: "Claude Code works.", or "Claude Code refused. Your …"."""
+    return ai.with_more(f"{title(row)} {answer(why)}.", *([str(why)] if why else []))
 
 
 def has_key(row: ai.Provider) -> bool:
@@ -138,7 +161,7 @@ def about(row: ai.Provider, is_ready: bool) -> str:
     line = f"{title(row)}: {costs}.{'' if row.web else ' No company research.'}"
     if not row.checked:
         line += " Not checked yet."
-    return line + (" Ready to use." if is_ready else "")
+    return line + (" Ready to use." if is_ready and not tried.get(row.name) else "")
 
 
 def chosen(have: dict[str, Any]) -> ai.Provider:
@@ -153,6 +176,8 @@ def ai_line(have: dict[str, Any]) -> str:
     text = title(row) + ("" if row.program_name or row.own_server else ", paid by use")
     text += "".join(f". {name} does the {step}" for name, step in others.items())
     lacks = not_ready(row)[0]
+    if not lacks and (why := tried.get(row.name)):
+        lacks = f"It {answer(why)}{'' if why.fault in NOT_TESTED else ' when it was tested'}"
     return f"{text}. {lacks}" if lacks else text
 
 
@@ -253,14 +278,11 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
         if lacks:
             ui.warn(lacks, f"{fix.rstrip('.')}. Then run {files.program()} {AGAIN}")
             return False
-        if row.name == "claude-code":  # signed in, which it has just said itself
-            return True
     typed, needed = "", needs_key(row)
     while True:
         if needed and not has_key(row) and not (typed := ask_key(row)):
             return False
-        ui.say(f"Asking {title(row)} one short question.", indent="  ")
-        why = try_out(whole())
+        why = try_out(whole(), say=True)
         if why and why.fault in REFUSED and row.keys and not row.program_name:
             if has_key(row):
                 ui.warn(f"{title(row)} refused that key", "copy the whole of it, or make another")
@@ -272,14 +294,21 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
             continue
         if typed:
             keep_key(row, typed)
+        say_result(row, why)
         if why:
-            ui.warn(f"{title(row)} is set, and did not answer", str(why))
-            ui.say(f"Run {files.program()} {AGAIN} to try it again.", indent="  ")
-        else:
-            ui.ok(f"{title(row)} answers")
-            if row.billed and not have.get("monthly_budget"):
-                ui.say("To stop it at an amount each month, set monthly_budget in config.toml.", indent="  ")
+            again = f"To test it again, or to use another AI, run {files.program()} {AGAIN}."
+            ui.say(f"It is set all the same. {again}", indent="  ")
+        elif row.billed and not have.get("monthly_budget"):
+            ui.say("To stop it at an amount each month, set monthly_budget in config.toml.", indent="  ")
         return True
+
+
+def say_result(row: ai.Provider, why: llm.ClaudeError | None) -> None:
+    """Show what the short question showed, line by line."""
+    if why:
+        ui.warn(f"{title(row)} {answer(why)}", str(why))
+    else:
+        ui.ok(f"{title(row)} {answer(why)}")
 
 
 def ask_key(row: ai.Provider) -> str:
@@ -331,11 +360,20 @@ def save_key(row: ai.Provider, key: str) -> str:
     return ""
 
 
-def try_out(raw: dict[str, Any]) -> llm.ClaudeError | None:
+def trying(row: ai.Provider) -> str:
+    """What is said while an AI is tried, which can take a minute."""
+    return f"Asking {title(row)} one short question..."
+
+
+def try_out(raw: dict[str, Any], say: bool = False) -> llm.ClaudeError | None:
     """What is wrong when the AI in these settings, which may not be written yet, is asked one short question."""
     cfg = settings.load(raw)
+    row = llm.chosen(cfg, "review").provider
+    if say:
+        ui.say(trying(row), indent="  ")
     settings_file.keep_settings(cfg)
     try:
-        return llm.first_question(cfg)
+        tried[row.name] = why = llm.first_question(cfg)
     finally:
         settings_file.keep_settings(None)
+    return why

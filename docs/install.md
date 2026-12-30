@@ -185,7 +185,7 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |
 | Contract types | Permanent, fixed-term, and so on |
 | Your hours | Full-time, part-time, or either |
-| Your AI | The one to rate jobs, unless only Claude Code is ready |
+| Your AI | The one to rate jobs, unless only Claude Code works |
 | A folder | Your Obsidian vault, or a new folder, `Notes` |
 
 **Setup needs a CV,** as every job is rated against it. If you have none, give it a text file with your jobs, skills and education.
@@ -194,7 +194,7 @@ On Windows, or with `rolecrawl init --plain` for a screen reader, it [asks in pl
 
 ### After the questions
 
-1. A search starts, which takes several minutes and downloads about 350 MB. The AI then rates ten adverts, which a key pays for.
+1. If your AI works, a search takes several minutes and downloads about 350 MB. The AI rates ten adverts, which a key pays for.
 2. [Open the board, and correct your evidence](../README.md#quick-start), steps 5 and 6 of the quick start.
 3. To search every day and watch your board, run `rolecrawl schedule`.
 

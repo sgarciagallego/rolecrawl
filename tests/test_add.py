@@ -19,6 +19,7 @@ from unittest import mock
 
 from rolecrawl import (
     add,
+    ai,
     calibrate,
     changes,
     collect,
@@ -41,12 +42,23 @@ from rolecrawl import (
     run,
     saved_files,
     status,
+    ui,
     web,
 )
 from rolecrawl.one_advert import Advert, Outcome, Route
 from rolecrawl.saved_files import StateBusyError, today
 
-from .support import CFG, Trace, listing, nothing_slow_under_the_lock, one_day, own_state_folder
+from .support import (
+    CFG,
+    Trace,
+    blocked_by_organisation,
+    failed_review,
+    listing,
+    nothing_slow_under_the_lock,
+    one_day,
+    own_state_folder,
+    tells_of_the_block,
+)
 from .test_tracker import as_obsidian_saves
 
 BOARD_URL = "https://jobs.ashbyhq.com/acme/1111-2222"
@@ -418,6 +430,39 @@ class TheStages(Added):
         self.assertEqual((r.outcome, r.problem), (add.FAILED, add.REVIEW_FAILED))
         self.assertFalse(self.cfg["roles_dir"].exists())
         self.assertEqual(self.seen(), [])
+
+    def test_a_failed_review_says_what_went_wrong_with_the_ai_and_the_file_that_has_more(self) -> None:
+        path = f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"
+        for fault, cause, then in (
+            (ai.Fault.SLOW, "Claude took too long to answer", "Try again later."),
+            (ai.Fault.OVERLOADED, "Claude's servers had a fault", "Try again later."),
+            (
+                ai.Fault.BROKEN,
+                "an error that rolecrawl does not know",
+                "If it goes on, read the file with the details.",
+            ),
+            (ai.Fault.REFUSED, "Claude declined to answer this one", "If it fails again, read the advert yourself."),
+            (ai.Fault.CUT_SHORT, "this one took more than fits in one call", "read the advert yourself."),
+        ):
+            with self.subTest(fault):
+                self.verdict = failed_review(fault)
+                r = self.add_advert()
+                self.assertEqual(r.outcome, add.FAILED)
+                self.assertTrue(r.problem.startswith("The AI's review of the advert failed. "), r.problem)
+                self.assertIn(cause, r.problem)
+                self.assertIn(then, r.problem)
+                self.assertTrue(r.problem.endswith(path), r.problem)
+                self.assertNotIn("QUOTED", r.problem)
+                self.assertEqual(self.seen(), [])
+
+    def test_the_alert_for_a_failed_review_has_the_cause_and_no_path(self) -> None:
+        self.verdict = failed_review(ai.Fault.SLOW)
+        said = names.short(self.add_advert().problem)
+        self.assertEqual(said, "the AI took too long to answer. Move the card back into To add to try again.")
+
+    def test_a_failure_that_left_no_file_names_none(self) -> None:
+        self.verdict = failed_review(ai.Fault.BROKEN, "")
+        self.assertNotIn("details", self.add_advert().problem.lower())
 
 
 class AlwaysPublished(Added):
@@ -1082,6 +1127,15 @@ class TheCommand(Added):
         self.assertIn("Claude is signed out", err)
         self.assertNotIn(second, self.seen())
         self.assertIn(BOARD_URL, self.seen())
+
+    def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
+        second = "https://jobs.ashbyhq.com/acme/3333-4444"
+        for links, more in (((BOARD_URL,), "Nothing was remembered"), ((BOARD_URL, second), "1 more link was skipped")):
+            with self.subTest(more), mock.patch.object(add, "review", side_effect=blocked_by_organisation()):
+                code, _, err = self.command(*links)
+            self.assertEqual(code, 1)
+            tells_of_the_block(self, err, more, "Run the command again")
+            self.assertNotIn("0 more", err)
 
     def test_the_day_limit_of_calls_skips_the_rest_and_names_the_setting(self) -> None:
         second = "https://jobs.ashbyhq.com/acme/3333-4444"

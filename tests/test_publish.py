@@ -59,6 +59,7 @@ from .support import (
     NOTHING_SET_UP,
     ai_allowed,
     drive_that_goes,
+    events,
     fixture_vault,
     listing,
     nothing_slow_under_the_lock,
@@ -1760,15 +1761,19 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_each_way_a_review_fails_has_its_own_words(self) -> None:
         def said(result: str) -> str:
-            return json.dumps({"is_error": True, "result": result})
+            return events({"is_error": True, "result": result})
 
         for stdout, why in (
-            ("<html>not an answer</html>", "the AI's answer could not be read"),
-            ("", "the AI reported an error"),
-            (json.dumps({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
-            (json.dumps({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
-            (json.dumps({"result": "Here is my verdict"}), "the AI's answer could not be read"),
-            (json.dumps({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
+            (
+                "<html>not an answer</html>",
+                "the review ended in an error that rolecrawl does not know",
+            ),  # no event at all
+            ('{"type": "result", "structured_outp', "the AI's answer could not be read"),
+            ("", "the review ended in an error that rolecrawl does not know"),
+            (events({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
+            (events({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
+            (events({"result": "Here is my verdict"}), "the AI's answer could not be read"),
+            (events({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
             (
                 said("Claude's response exceeded the 32000 output token maximum. To configure this behavior, ..."),
                 "the AI stopped before it finished",
@@ -1776,7 +1781,7 @@ class WhyAReviewFailed(unittest.TestCase):
             (said("API Error: Repeated 529 Overloaded errors"), "the AI was too busy to answer"),
             (said("Request timed out"), "the AI took too long to answer"),
             (said("Connection lost mid-response."), "the connection to the AI was lost"),
-            (said("Something nobody has seen before"), "the AI reported an error"),
+            (said("Something nobody has seen before"), "the review ended in an error that rolecrawl does not know"),
         ):
             with self.subTest(stdout):
                 self.assertEqual(self.reviewed_by(stdout), why)
@@ -1815,7 +1820,7 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_an_error_kept_by_an_earlier_version_has_no_fault_and_is_still_explained(self) -> None:
         kept = {"verdict": {"decision": "error", "reason": "review failed: Claude took longer than 4 minutes"}}
-        self.assertEqual(publish.review_failure(kept).why, "the AI reported an error")
+        self.assertEqual(publish.review_failure(kept).why, "the review ended in an error that rolecrawl does not know")
 
     def test_a_key_a_path_or_the_prompt_in_the_reason_never_reaches_the_note(self) -> None:
         told = "usage limit for sk-ant-SECRET, /home/alex/evidence.md, You are reviewing adverts for Alex"

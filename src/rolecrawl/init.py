@@ -31,9 +31,11 @@ from pathlib import Path
 from typing import Any
 
 from . import (
+    ai,
     answers,
     binned,
     calibrate,
+    choose_ai,
     cv,
     doctor,
     draft,
@@ -346,6 +348,11 @@ def first_settings(
         return raw, False, given
     ui.say()
     ui.ok(f"Wrote {ui.short(path)}")
+    if d:
+        test = f"To test it, run {files.program()} {choose_ai.AGAIN}."
+        ui.say(
+            f"{choose_ai.title(choose_ai.chosen(raw))} was not tested, as --defaults asks nothing. {test}", indent="  "
+        )
     say_example(raw)
     settings_file.say_one_day(raw, chosen=True)
     return raw, False, given
@@ -1464,7 +1471,7 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
             failed = f"What the AI wrote for {len(refused)} of them failed the check." if refused else ""
             ui.warn(
                 f"{count(left, 'role still has its', 'roles still have their')} older notes, which work as they are",
-                f"{stop} {failed}".strip(),
+                ai.with_more(stop, failed) if stop or failed else "",
             )
             once_more = " It asks the AI about those once more." if refused else ""
             ui.hint(f"Run {files.program()} init again to go on from there.{once_more}")
@@ -1543,7 +1550,11 @@ def first_look(cfg: dict[str, Any]) -> bool:
 
 def cannot_rate(cfg: dict[str, Any]) -> str:
     """Why no advert can be rated yet, or ""."""
+    row = llm.chosen(cfg, "review").provider
     why = str(llm.signed_out(cfg, ("review",)) or "")
+    if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
+        test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
+        why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
     if not why and (copies := doctor.copies_to_mend()):
         why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
     return why

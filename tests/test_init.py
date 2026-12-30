@@ -21,6 +21,7 @@ from rolecrawl import (
     binned,
     cards,
     changes,
+    choose_ai,
     cv,
     doctor,
     draft,
@@ -47,6 +48,7 @@ from .support import (
     EXAMPLE,
     TEST_CONFIG,
     Trace,
+    blocked_by_organisation,
     held_files,
     in_the_container,
     index_note,
@@ -226,7 +228,9 @@ class MadeUpPerson(SettingsStep):
             raw, existed, _ = init.your_settings(True)
         self.assertEqual((raw["applicant_name"], raw["country"], existed), ("Alex Example", "United Kingdom", False))
         self.assertEqual(settings.problems(files.read_toml(self.path)), [])
-        self.assertIn("These settings are about a made-up person, Alex Example", " ".join(said.getvalue().split()))
+        shown = " ".join(said.getvalue().split())
+        self.assertIn("These settings are about a made-up person, Alex Example", shown)
+        self.assertIn("Claude Code was not tested, as --defaults asks nothing. To test it, run ", shown)
 
     def test_a_later_setup_says_so_until_the_name_is_yours(self) -> None:
         old = files.read_toml(TEST_CONFIG)
@@ -997,13 +1001,21 @@ class FirstLook(unittest.TestCase):
     """The offer to look for jobs at once, at the end of a first setup."""
 
     def look(
-        self, *, signed_out: Any = None, copies: Any = (), filled: bool = True, yes: bool = True, code: int = 0
+        self,
+        *,
+        signed_out: Any = None,
+        copies: Any = (),
+        filled: bool = True,
+        yes: bool = True,
+        code: int = 0,
+        tried: Any = None,
     ) -> tuple[bool, str]:
         said = io.StringIO()
         with (
             mock.patch.object(doctor, "copies_to_mend", return_value=copies),
             mock.patch.object(cv, "untouched", return_value=not filled),
             mock.patch.object(llm, "signed_out", return_value=signed_out),
+            mock.patch.dict(choose_ai.tried, tried or {}, clear=True),
             mock.patch.object(init, "yes", return_value=yes) as self.asked,
             mock.patch("subprocess.run", return_value=mock.Mock(returncode=code)) as self.ran,
             contextlib.redirect_stderr(said),
@@ -1022,6 +1034,7 @@ class FirstLook(unittest.TestCase):
             ({"signed_out": llm.SignInError("Claude is signed out.")}, "Claude is signed out."),
             ({"filled": False}, "waits until it is filled in"),
             ({"copies": ["your copy of prompts/review.md"]}, "There is a mistake in your copy of prompts/review.md"),
+            ({"tried": {"claude-code": blocked_by_organisation()}}, "Claude Code refused when it was tested. Run "),
         ):
             with self.subTest(why):
                 looked, said = self.look(**state)
