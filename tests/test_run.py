@@ -896,6 +896,7 @@ class PipelineSteps(unittest.TestCase):
                 )
                 self.assertNotIn("QUOTED", str(p.stop.code))
                 self.assertNotIn("Details", names.short(p.stop.code))
+                self.assertEqual(names.cause(p.stop), names.of_ai(faults[-1].name))
                 # At a terminal too, as report_stop is silent there: `status` reads it from this note
                 self.assertEqual(fakes["write_status"].call_args.kwargs["problem"], p.stop.code)
 

@@ -455,6 +455,14 @@ class TheStages(Added):
                 self.assertNotIn("QUOTED", r.problem)
                 self.assertEqual(self.seen(), [])
 
+    def test_a_failed_review_has_the_name_of_its_cause_for_the_log(self) -> None:
+        for fault in sorted(ai.ONE_QUESTION, key=str):
+            with self.subTest(fault):
+                self.verdict = failed_review(fault)
+                self.assertEqual(names.cause(self.add_advert().problem), names.of_ai(fault.name))
+        self.verdict = {"decision": "error", "fault": "BROKEN"}  # as for a prompt that could not be filled in
+        self.assertEqual(names.cause(self.add_advert().problem), names.STOPPED)
+
     def test_the_alert_for_a_failed_review_has_the_cause_and_no_path(self) -> None:
         self.verdict = failed_review(ai.Fault.SLOW)
         said = names.short(self.add_advert().problem)

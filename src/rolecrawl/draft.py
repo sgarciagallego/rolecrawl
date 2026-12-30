@@ -1234,7 +1234,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     except (Exception, SystemExit) as e:  # noqa: BLE001 - whatever stopped it is written where you'll see it
         if gone := no_note_left(cfg, folder):
             return gone
-        why = said(e)  # once, as an error that nobody foresaw is logged there
+        why = names.Reason(said(e), cause=names.cause(e))  # once, as an error that nobody foresaw is logged there
         out = Outcome(bad=[why])
         say_stopped(cfg, folder, why, still_there(cfg, folder, before))
     else:
@@ -1282,7 +1282,8 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
             f"The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the card into "
             f"{names.TO_DRAFT}.{still_there(cfg, folder, before)}"
         )
-        sys.exit(ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then))
+        why = ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then)
+        sys.exit(names.Reason(why, cause=names.cause(out.bad[0])))
     with ui.result():  # the report below is what was asked for: stdout
         ui.heading(folder.name)
         for b in out.bad:

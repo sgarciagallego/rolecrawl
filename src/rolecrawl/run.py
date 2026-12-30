@@ -65,6 +65,7 @@ from .log_lines import setup_logging
 from .pay import pay
 from .publish import (
     declined_twice,
+    failure_cause,
     failure_told,
     folder_of,
     known_roles,
@@ -482,10 +483,11 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
     one = len(failed) == 1
     none = f"{'The only advert could not' if one else f'None of the {len(failed)} adverts could'} be reviewed{because}."
     then = f"No role was added, and the next run tries {'it' if one else 'them'} again."
-    told = next((failure_told(j) for j in failed if review_failure(j) == commonest), "")
+    one_of_them = next(j for j in failed if review_failure(j) == commonest)
     return names.Reason(
-        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), told),
+        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), failure_told(one_of_them)),
         f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
+        cause=failure_cause(one_of_them),
     )
 
 

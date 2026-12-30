@@ -173,6 +173,7 @@ def why_review_failed(job: Job) -> Reason:
     return Reason(
         ai.with_more(f"The AI's review of the advert failed. {told}", then),
         f"{failure.why}. {BACK[0].upper()}{BACK[1:]} to try again.",
+        cause=publish.failure_cause(job),
     )
 
 
