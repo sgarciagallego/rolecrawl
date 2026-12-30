@@ -149,6 +149,9 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 
 Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. A mistake in the settings is logged by its `summary`, which names the setting alone.
 
+- **What was typed** is every value on the command line, and all that follows `--`. A path brings each folder above it, and whatever a message names in those. Only your home folder and rolecrawl's own folders stay. A link brings its site.
+- **A setting's value** is any text in `config.toml`, also in a list or a table. The kinds of setting in `logs.NO_TEXT` hold none. A test fails for a new kind until it is put there or tried.
+
 The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. When it then stops for the same reason on the same day, neither its start nor its stop is written again (`logs.last_stop`). `last-failures.json` has the time of the last one.
 
 A command is logged by `cli.py`, before it does anything and however it ends. Nothing is written while `init` still has older data to move, as a new file would block that. A log that cannot be written never stops a command, nor hides its message.

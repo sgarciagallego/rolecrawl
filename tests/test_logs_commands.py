@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from unittest import mock
 
 from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, ui
@@ -384,6 +384,76 @@ class WhatIsKeptOut(Command):
         for secret in (*self.SECRETS, "someone", "list.json", "cv of mine", "example.com"):
             self.assertNotIn(secret, kept)
 
+    def test_no_part_of_a_typed_path_is_there_nor_what_is_below_or_beside_it(self) -> None:
+        here = Path.cwd()
+        for typed in (
+            "/nowhere/secret/roles.csv",
+            "/nowhere/secret stuff/my roles.csv",
+            "/secret.csv",
+            "~/secret/roles.csv",
+            "secret/roles.csv",
+            "../secret/roles.csv",
+            "./secret/more/../roles.csv",
+            "secret.csv",
+        ):
+            path = Path(typed).expanduser()
+            ways = {path, path.absolute(), path.resolve()}
+            named = {way for each in ways for way in (each, *each.parents) if "secret" in str(way)}
+            named |= {each.parent / "secret of another.txt" for each in ways if "secret" in str(each.parent)}
+            named |= {each / "the secret below.md" for each in ways}
+            for given in ([typed], [f"--output={typed}"], ["--output", typed], [f"-qo{typed}"], ["--", typed]):
+                for way in named:
+                    for shown in (str(way), ui.short(way), repr(str(way))):
+                        with self.subTest(given=given, shown=shown):
+                            said = logs.clean(f"The folder {shown} does not exist. Create it.", given)
+                            self.assertNotIn("secret", said)
+                            self.assertTrue(said.startswith("The folder ") and said.endswith(" Create it."), said)
+        self.assertEqual(
+            logs.clean(f"{here.parent} and {ui.short(here.parent)}.", ["secret.csv"]).count("[what you typed]"),
+            0 if any(own.is_relative_to(here.parent) for own in (Path.home(), files.ROOT)) else 2,
+        )
+
+    def test_your_home_folder_and_those_that_rolecrawl_has_everywhere_stay(self) -> None:
+        home = Path.home()
+        for typed in (
+            "~/secret/roles.csv",
+            f"{home}/secret.csv",
+            "roles.csv",
+            str(saved_files.CACHE / "listings/x.json"),
+        ):
+            for folder in (home, *home.parents, files.user_dir(), saved_files.STATE, saved_files.CACHE / "listings"):
+                said = f"See {folder / 'x.toml'} or {ui.short(folder)} first."
+                with self.subTest(typed=typed, folder=folder):
+                    self.assertEqual(logs.clean(said, [typed]), said)
+
+    def test_all_that_follows_two_hyphens_was_typed(self) -> None:
+        for command in cli.COMMANDS:
+            if command in logs.NO_LOG:
+                continue
+            for typed in (
+                "--secret",
+                "-secret",
+                "--dry-run=secret",
+                "-n",
+                "--",
+                "secret=1",
+                "https://secret.example/1",
+            ):
+                with self.subTest(command=command, typed=typed):
+                    said = logs.clean(f'No role matches "{typed}".', ["-q", "--", "first", typed])
+                    self.assertEqual(said, 'No role matches "[what you typed]".' if typed != "--" else said)
+        self.assertEqual(logs.clean("The --output option and -q stay.", ["-q", "--output=x.csv"]).count("["), 0)
+
+    def test_the_site_of_a_typed_link_is_part_of_it(self) -> None:
+        link = "https://jobs.secret.example:8443/apply/12?ref=me"
+        said = logs.clean(f"{link}, jobs.secret.example:8443 and jobs.secret.example gave no answer.", [link])
+        self.assertEqual(said, "[what you typed], [what you typed] and [what you typed] gave no answer.")
+
+    def test_what_stands_in_for_a_word_is_not_looked_at_again(self) -> None:
+        self.assertEqual(logs.clean("No you, what or typed.", ["you", "what", "typed"]).count("[what you typed]"), 3)
+        own = f"Report it at {ui.ISSUES}."
+        self.assertEqual(logs.clean(own, ["rolecrawl", "issues"]), own)
+
     def test_the_options_for_every_command_are_there_too(self) -> None:
         self.ends("--no-color", "run", "-nq")
         self.assertIn("run started with --no-color, --dry-run, --quiet.", self.log("pipeline.log")[0])
@@ -415,6 +485,57 @@ class WhatIsKeptOut(Command):
             logs.clean(said, [], logs.yours()),
             f"[vault]{os.sep}Rolecrawl{os.sep}Acme and [vault] are not there, [applicant_name].",
         )
+
+    # What somebody could write for each kind of setting that holds words of their own. A new kind needs a line here.
+    WRITTEN: ClassVar[dict[str, Any]] = {
+        "text": "Zebra Kwame",
+        "distance": "17 zebra miles",
+        "path": "~/Zebra/of Kwame.md",
+        "list": ["Zebra Kwame", "~/Zebra/how Kwame writes.md"],
+        "words": ["zebra kwame", "re:zebra|kwame"],
+        "places": [{"company": "Zebra Kwame", "url": "https://zebra.example/kwame", "why": "a zebra"}],
+        "rules": [{"pattern": "zebra+", "message": "says Zebra Kwame"}],
+        "money": {"ZBR": 1.25},
+    }
+
+    def written(self, value: Any) -> list[str]:
+        """Each text in a value, with the ways a message can name one that is a path."""
+        if isinstance(value, str):
+            path = Path(value).expanduser()
+            ways = (path, path.parent) if path.is_absolute() else ()
+            return [value, *(shown for way in ways for shown in (str(way), ui.short(way)))]
+        if isinstance(value, dict):
+            return [text for name, each in value.items() for text in self.written(name if each == 1.25 else each)]
+        return [text for each in value for text in self.written(each)]
+
+    def test_no_text_of_any_setting_is_in_an_end(self) -> None:
+        for name, setting in settings.SETTINGS.items():
+            if setting.kind in logs.NO_TEXT or setting.choices:
+                continue
+            with (
+                self.subTest(name),
+                mock.patch.object(files, "read_toml", return_value={name: self.WRITTEN[setting.kind]}),
+            ):
+                for text in self.written(self.WRITTEN[setting.kind]):
+                    said = logs.clean(f"{name} names {text}, which is not there.", [], logs.yours())
+                    self.assertNotRegex(said, "(?i)zebra|kwame|ZBR")
+                    self.assertTrue(said.startswith(f"{name} names [") and said.endswith(", which is not there."), said)
+
+    def test_a_kind_without_words_of_yours_holds_numbers_or_words_that_rolecrawl_chose(self) -> None:
+        kinds = {setting.kind for setting in settings.SETTINGS.values()}
+        self.assertEqual(kinds - logs.NO_TEXT - self.WRITTEN.keys(), set())
+        self.assertEqual(logs.NO_TEXT & self.WRITTEN.keys(), set())
+
+    def test_a_setting_that_is_not_known_and_a_list_of_yours_with_a_mistake_hide_as_much(self) -> None:
+        with mock.patch.object(files, "read_toml", return_value={"roles_folder": "Zebra/Rolls", "vault": "/Zebra"}):
+            self.assertNotIn("Zebra", logs.clean("'Zebra/Rolls' in /Zebra is not there.", [], logs.yours()))
+            with mock.patch.dict(sys.modules, {"rolecrawl.settings": None}):  # it could not be loaded
+                self.assertNotIn("Zebra", logs.clean("'Zebra/Rolls' in /Zebra is not there.", [], logs.yours()))
+
+    def test_the_name_of_an_ai_stays_whatever_your_settings_say(self) -> None:
+        with mock.patch.object(files, "read_toml", return_value={"strengths": ["Claude", "Zebra"]}):
+            said = logs.clean("Claude is signed out, Zebra.", [], logs.yours())
+        self.assertEqual(said, "Claude is signed out, [strengths].")
 
     def test_a_link_or_a_company_is_hidden_as_a_whole_word_only(self) -> None:
         self.assertEqual(logs.clean("Acme is no Acmeology.", ["Acme"]), "[what you typed] is no Acmeology.")

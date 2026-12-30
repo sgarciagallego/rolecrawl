@@ -17,12 +17,14 @@ import re
 import sys
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from io import FileIO
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
 
 from . import ai, files, last_failures, log_lines, names, saved_files, systems, ui
 
@@ -379,7 +381,7 @@ def ai_failed(asked: str, known: Iterable[str], said: str) -> None:
 
 # ---------- what is kept out ----------
 
-LINK = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s\"'<>)\]]*[^\s\"'<>)\].,;:!?]", re.I)
+LINK = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s\"'<>)\]]*[^\s\"'<>)\].,;:!?]")
 
 
 def options_in(command: str, typed: Iterable[str]) -> list[str]:
@@ -398,36 +400,119 @@ def options_in(command: str, typed: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def values_in(typed: Iterable[str]) -> list[str]:
-    """What was typed beside the options: a link, a company, a path, each also as a message can name it."""
-    found: list[str] = []
-    words = []
+def typed_in(typed: Iterable[str]) -> Iterator[tuple[str, bool]]:
+    """Each value in a command line, and whether it stands by itself. All that follows a lone -- is one."""
+    options_over = False
     for word in typed:
         letters, joined = names.split_letters(word)
-        value = word.partition("=")[2] if word.startswith("--") else joined if letters else word
-        words += [] if word.startswith("-") else [word]
-        with suppress(OSError, RuntimeError, ValueError):
-            path = Path(value).expanduser()
-            found += [str(path), ui.short(path), str(path.absolute()), ui.short(path.absolute())]
-            found += [path.name] if len(path.parts) > 1 else []
-        found.append(value)
-    found.append(" ".join(words))  # a company of several words comes back as one
-    # A number says nothing of you, and a lone letter or a - would be found all over a message
-    return [value for value in dict.fromkeys(found) if len(value.strip(" ./\\-")) > 1 and not value.isdecimal()]
+        if options_over or not word.startswith("-"):
+            yield word, True
+        elif word == "--":
+            options_over = True
+        else:
+            yield word.partition("=")[2] if word.startswith("--") else joined if letters else word, False
+
+
+def yours_alone(folder: Path) -> bool:
+    """Whether the name of a folder says something of you.
+
+    Your home folder, those above it and those where rolecrawl keeps its files are the same for everybody.
+    """
+    kept = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
+    here = folder.expanduser().absolute()
+    everybodys = {way for own in (Path.home(), files.ROOT, *kept) for way in (own, own.resolve())}
+    return not (any(own.is_relative_to(here) for own in everybodys) or any(here.is_relative_to(own) for own in kept))
+
+
+def ways_to_name(value: str) -> tuple[set[str], set[str]]:
+    """How a message can name a path, and each folder above it that says something of you."""
+    itself, above = set[Path](), set[Path]()
+    with suppress(OSError, RuntimeError, ValueError):
+        given = Path(value)
+        for path in (given, given.expanduser(), given.expanduser().absolute(), given.expanduser().resolve()):
+            itself.add(path)
+            above |= {folder for folder in path.parents if yours_alone(folder)}
+    return shown(itself), shown(above - itself)
+
+
+def shown(paths: Iterable[Path]) -> set[str]:
+    """Each as a message writes it: whole, with ~ for your home folder, and as Python quotes it."""
+    ways = {way for path in paths for way in (str(path), ui.short(path))}
+    return ways | {way.replace("\\", "\\\\") for way in ways}
+
+
+TYPED = "[what you typed]"
+# What follows a folder that was typed, or one above it: to the end of the sentence, as a name can have spaces
+BELOW = r"""(?:[\\/][^\n"`]*?(?=['"`\n]|[.,:;!?]?$|[.:;!?]\s))?"""
+
+
+def values_in(typed: Iterable[str]) -> dict[str, bool]:
+    """What was typed beside the names of the options, as a message can name it, and whether it is a folder or a file.
+
+    A folder above a path that was typed counts as typed, and so does the site of a link.
+    """
+    found: dict[str, bool] = {}
+    alone = []
+    for value, by_itself in typed_in(typed):
+        alone += [value] if by_itself else []
+        if "://" in value:
+            with suppress(ValueError):
+                site = urlsplit(value)
+                found |= dict.fromkeys((value, site.netloc, site.hostname or ""), False)
+            continue
+        itself, above = ways_to_name(value)
+        found |= dict.fromkeys(itself | above, True) | {value: True}
+        if len(Path(value).parts) > 1:
+            found[Path(value).name] = False
+    found.setdefault(" ".join(alone), False)  # a company of several words comes back as one
+    return {value: is_path for value, is_path in found.items() if says_something(value)}
+
+
+def says_something(value: str) -> bool:
+    """Whether to look for this in a message. A number says nothing of you, and a lone letter or a - is all over one."""
+    bare = value.strip(" ./\\~-")
+    return bool(bare) and (len(bare) > 1 or value != bare) and not value.isdecimal()
+
+
+# The kinds of setting that hold a number, or a word that rolecrawl chose. Any other can hold words of yours
+NO_TEXT = frozenset({"number", "yes/no", "choice", "times", "days", "colour", "size"})
+
+
+def texts(value: object) -> Iterator[str]:
+    """Each text in the value of a setting, a currency in a table of rates included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        yield from (name for name, each in value.items() if isinstance(each, (int, float)))
+        for each in value.values():
+            yield from texts(each)
+    elif isinstance(value, list):
+        for each in value:
+            yield from texts(each)
 
 
 def yours() -> dict[str, str]:
-    """Each text or path in config.toml that is not the default, as a message can name it, with its setting."""
-    found: dict[str, str] = {}
-    with suppress(OSError, SystemExit, RuntimeError):
-        from . import settings  # here: a mistake in a list of your own stops it as it loads
+    """Each text of yours in config.toml, as a message can name it, with what stands in for it there."""
+    known: dict[str, Any] = {}
+    with suppress(ImportError, SystemExit):  # a mistake in a list of your own stops it as it loads: then all is yours
+        from . import settings
 
-        for name, value in files.read_toml(files.config_path()).items():
-            setting = settings.SETTINGS.get(name)
-            if setting and setting.kind in ("text", "path") and isinstance(value, str) and value != setting.default:
-                paths = (str(Path(value).expanduser()), ui.short(Path(value).expanduser()))
-                found |= dict.fromkeys((value, *paths) if setting.kind == "path" else (value,), name)
-    return {value: name for value, name in found.items() if len(value) > 2}
+        known = settings.SETTINGS
+    raw: dict[str, Any] = {}
+    with suppress(OSError, SystemExit):
+        raw = files.read_toml(files.config_path())
+    found: dict[str, str] = {}
+    for name, value in raw.items():
+        if (setting := known.get(name)) and (setting.kind in NO_TEXT or setting.choices):
+            continue
+        for text in set(texts(value)) - set(texts(setting.default if setting else None)):
+            found[text] = f"[{name}]"
+            with suppress(RuntimeError, ValueError):
+                if "://" not in text and Path(text).expanduser().is_absolute():
+                    itself, above = ways_to_name(text)
+                    found = dict.fromkeys(above, f"[a folder of {name}]") | found | dict.fromkeys(itself, f"[{name}]")
+    ours = {"rolecrawl", *(row.label for row in ai.PROVIDERS.values())}
+    return {value: name for value, name in found.items() if len(value) > 2 and value not in ours}
 
 
 def clean(words: str, typed: Iterable[str], settings: dict[str, str] | None = None) -> str:
@@ -435,14 +520,20 @@ def clean(words: str, typed: Iterable[str], settings: dict[str, str] | None = No
 
     A link to rolecrawl's own pages, or to those of an AI, is no secret and stays.
     """
+    typed = list(typed)
     pages = " ".join(row.key_page + " " + row.money_page + " " + row.status_page for row in ai.PROVIDERS.values())
     ours = (ui.ISSUES.removesuffix("/issues"), *LINK.findall(pages))
+    hidden = {value: (TYPED, BELOW if is_path else "") for value, is_path in values_in(typed).items()}
+    literally = {value for value, _ in typed_in(typed)}
+    hidden |= {value: (name, "") for value, name in (settings or {}).items() if value not in literally}
+    # In one pass, the longest first, so that nothing is looked for in what stands in for something else
+    ways = sorted(hidden, key=len, reverse=True)
+    find = "|".join([*(rf"((?<!\w){re.escape(way)}(?!\w){hidden[way][1]})" for way in ways), f"({LINK.pattern})"])
 
-    def link(found: re.Match[str]) -> str:
+    def stand_in(found: re.Match[str]) -> str:
+        at = (found.lastindex or 1) - 1
+        if at < len(ways):
+            return hidden[ways[at]][0]
         return found[0] if any(found[0].startswith(own) for own in ours) else "[link]"
 
-    hidden = dict.fromkeys(values_in(typed), "[what you typed]")
-    hidden |= {value: f"[{name}]" for value, name in (settings or {}).items() if value not in hidden}
-    for value in sorted(hidden, key=len, reverse=True):
-        words = re.sub(rf"(?<![\w]){re.escape(value)}(?![\w])", lambda _, v=value: hidden[v], words)  # type: ignore[misc]  # a default binds it
-    return LINK.sub(link, words)
+    return re.sub(find, stand_in, words)
