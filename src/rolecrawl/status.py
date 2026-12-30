@@ -785,7 +785,9 @@ def standing(
         else None,
         long_run(now),
         ai_away,
-        None if any(what in stopped_why(lines) for what in named) else stopped_run(lines, now),
+        None
+        if any(what in stopped_why(lines) for what in named) or (failures and answered_since(cfg, failures, lines, now))
+        else stopped_run(lines, now),
         Problem(RULES, *in_two(lines[RULES])) if lines.get(RULES) else None,
         None if any(what in waits(lines)[1] for what in named) else waiting(cards, lines, now),
         watching.problem,
@@ -875,7 +877,28 @@ SEEN_NOW = {
     *(names.VAULT_AWAY, names.EVIDENCE, names.SETTINGS, names.NOT_SET_UP, names.YOUR_COPY, names.DAMAGED),
     *(names.OLDER_DATA, names.DISK_FULL),
 }
+AS_IT_STOPPED = timedelta(minutes=2)  # what is written of one stop in two places is written within this
 FOR_A_WEEK = timedelta(days=7)  # how long `status` tells of a command that failed and was not tried again
+
+
+def taken_again(cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], cause: str) -> bool:
+    """Whether what stopped for this is over: an AI refused you, and no AI in use still does."""
+    refused = {f.cause for name, f in failures[last_failures.REFUSALS].items() if name in in_use(cfg)}
+    return FAULTS.get(cause) in llm.REFUSES_YOU and cause not in refused
+
+
+def in_use(cfg: Config) -> set[str]:
+    """The names of the AIs that do something here."""
+    return {did["provider"] for did in llm.current(cfg).values() if did}
+
+
+def answered_since(
+    cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], lines: dict[str, str], now: datetime
+) -> bool:
+    """Whether the run in Status.md stopped here as the AI refused you, and that is over."""
+    run, told = failures[last_failures.COMMANDS].get("run"), when_was(lines.get(LAST_ATTEMPT, ""), now)
+    here = run and told and abs(run.at - told) < AS_IT_STOPPED
+    return bool(run and here and taken_again(cfg, failures, run.cause))
 
 
 def failed_here(
@@ -890,20 +913,21 @@ def failed_here(
         run
         and not (run.cause in SEEN_NOW and (run.cause != names.YOUR_COPY or looked_at(run.words)))  # not at a prompt
         and not goes_away(run.words, run.cause)
-        and not (told and run.at - told < timedelta(minutes=2))
+        and not (told and run.at - told < AS_IT_STOPPED)
+        and not taken_again(cfg, failures, run.cause)
     ):
-        what, fix = in_two(run.words.removesuffix(" Nothing was changed."))
+        what, fix = in_two(run.words.replace(" Nothing was changed.", ""))
         log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
         fix = fix or f"{log} To try again, run {me} run."
         found.append(Problem(LAST_ATTEMPT, f"The run {on(run.at, now)} stopped. {what}", fix, cause=run.cause))
-    used = {did["provider"] for did in llm.current(cfg).values() if did}
     refused = failures[last_failures.REFUSALS]
     # What failed since a refusal can need you too, such as a model that is not there
     since = [(n, f) for n, f in failures[last_failures.AIS].items() if n not in refused or refused[n].cause != f.cause]
     for name, failure in (*refused.items(), *since):
-        if name in used and waits_for_you(failure):
+        if name in in_use(cfg) and waits_for_you(failure):
             what, fix = in_two(failure.words)
-            fix = f"{fix} {asks_again(cfg, name)}".strip()
+            fix = ai.with_more(fix, asks_again(cfg, name))
+            found = [p for p in found if (p.label, p.cause) != (LAST_ATTEMPT, failure.cause)]  # the run it stopped
             found.append(
                 Problem("The AI", f"{what} That was its answer {on(failure.at, now)}.", fix, cause=failure.cause)
             )
@@ -1366,11 +1390,14 @@ def main() -> None:
     else:
         problems += [*mistaken_lists(), *damaged_files()]
     stopped = stopped_commands(failures, datetime.now())
+    if cfg:
+        stopped = [stop for stop in stopped if not taken_again(cfg, failures, stop.cause)]
     if args.json:
         ui.out(json.dumps(as_json(cfg, s, problems, stopped), indent=2, ensure_ascii=False))
         return
+    said_of = {p.cause for p in problems} - {names.STOPPED, names.CRASHED}
     with ui.result():
-        show(tracker, s, problems, stopped)
+        show(tracker, s, problems, [stop for stop in stopped if stop.cause not in said_of])
 
 
 def stamp(at: datetime | None) -> str | None:

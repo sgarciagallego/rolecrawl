@@ -55,6 +55,10 @@ from .support import (
 NOW = datetime(2026, 12, 24, 16, 50)  # a Thursday
 SIGNED_OUT = "Claude is signed out. Run `claude`, then /login."
 WAITING = status.WAITS[names.WAITING]
+BLOCKED = (
+    "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin to turn on Claude Code."
+)
+BLOCKED_CAUSE = "ai-blocked-by-organisation"
 DETAILS = f"{ai.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log"
 AT_LIMIT = "Claude's usage limit is reached for now (resets at 18:00). Calls will work again when it resets."
 
@@ -1291,6 +1295,51 @@ class WhatFailedLast(Fixture):
                 self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out"])
         self.failed("ais", "claude-code", "The model is not there. Name another.", "ai-no-model")
         self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out", "ai-no-model"])
+
+    def test_the_file_with_the_details_stays_last_whatever_is_said_after_a_failure(self) -> None:
+        self.failed("ais", "claude-code", SIGNED_OUT + DETAILS, "ai-signed-out")
+        self.failed(
+            "commands", "run", f"No model of that name. Name another. Nothing was changed.{DETAILS}", "ai-no-model"
+        )
+        run, refused = [p["fix"] for p in self.fields()["problems"]]
+        self.assertEqual(run, f"Name another.{DETAILS}")
+        self.assertRegex(refused, rf"^Run `claude`, then /login\. .* tests it again\.{re.escape(DETAILS)}$")
+
+    def test_a_refusal_that_stopped_a_run_and_a_command_is_told_once(self) -> None:
+        for kind, name in (("refusals", "claude-code"), ("commands", "run"), ("commands", "add")):
+            self.failed(kind, name, BLOCKED + DETAILS, BLOCKED_CAUSE)
+        screen = " ".join(self.screen().split())
+        self.assertEqual(screen.count("does not allow Claude Code"), 1, screen)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [BLOCKED_CAUSE])
+        self.assertEqual([stop["command"] for stop in self.fields()["stopped_commands"]], ["add"])
+
+    def test_two_ais_that_refused_you_for_one_reason_are_both_told(self) -> None:
+        self.save_config('draft_provider = "gemini"')
+        for name in ("claude-code", "gemini"):
+            self.failed("refusals", name, f"The account of {name} has no credit. Add some.", "ai-no-credit")
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]].count("ai-no-credit"), 2)
+
+    def test_what_a_refusal_stopped_is_over_once_that_ai_answers(self) -> None:
+        def stopped(cause: str = BLOCKED_CAUSE) -> None:
+            for kind, name in (("refusals", "claude-code"), ("commands", "run"), ("commands", "draft")):
+                self.failed(kind, name, BLOCKED + DETAILS, cause)
+            self.lines[status.LAST_ATTEMPT] = f"2026-12-24 15:50, stopped: {BLOCKED} %%computer cause {cause}%%"
+
+        stopped()
+        self.assertFalse(self.fields()["ok"])
+        last_failures.worked("ais", "claude-code")
+        said = self.fields()
+        self.assertEqual((said["ok"], said["stopped_commands"]), (True, []))
+        self.assertIn("Nothing needs you.", self.screen())
+        for here in (True, False):  # a stop on another computer says nothing of the AI of this one
+            with self.subTest(an_older_one_here=here):
+                last_failures.worked("commands", "run")
+                if here:
+                    self.failed("commands", "run", BLOCKED, BLOCKED_CAUSE, ago=timedelta(hours=5))
+                self.assertEqual([p["cause"] for p in self.fields()["problems"]], [BLOCKED_CAUSE])
+        stopped("ai-no-model")  # an answer to another question says nothing of this one
+        last_failures.worked("ais", "claude-code")
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-no-model"])
 
     def test_a_refusal_is_told_once_although_it_is_the_last_failure_too(self) -> None:
         llm.keep_last("claude-code", ai.Fault.SIGNED_OUT, SIGNED_OUT)

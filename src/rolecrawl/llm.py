@@ -311,8 +311,10 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
 # and an organisation's settings often do not load because of the network
 REFUSES_YOU = KINDS_OF_STOP.keys() - PASSES - {Fault.MISSING, Fault.NO_KEY, Fault.ORGANISATION_SETTINGS}
 
-# An AI that says one of these has taken your account, whatever became of the question
-TAKES_YOU = {Fault.LIMIT, Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE}
+# An AI that says one of these answered the question, though its answer is of no use
+ANSWERED = {Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS}
+# and with one of these it has taken your account
+TAKES_YOU = {Fault.LIMIT, *ANSWERED}
 
 
 def keep_last(name: str, fault: ai.Fault, words: str) -> None:
@@ -976,7 +978,7 @@ def first_question(cfg: Config) -> ClaudeError | None:
     try:
         writing(*SHORT_QUESTION, by=chosen(cfg, "review"), max_tokens=64, timeout=60)
     except ClaudeError as e:
-        return None if e.fault in (Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS) else e
+        return None if e.fault in ANSWERED else e
     return None
 
 

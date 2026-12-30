@@ -1536,6 +1536,7 @@ class WhatTheAISaid(unittest.TestCase):
                 "It failed. No help. So did this. Details: a.log",
             ),
             (("It failed", ""), "It failed."),
+            (("Details: a.log", "Try it."), "Try it. Details: a.log"),  # the rest of a message of one sentence
             (("It failed.", "Try it."), "It failed. Try it."),
             (("It failed.", "It failed. Details: a.log"), "It failed. Details: a.log"),  # one reason, said once
             (("It failed. Details: a.log", "It failed. Details: a.log", "Wait."), "It failed. Wait. Details: a.log"),
@@ -1648,7 +1649,7 @@ class WhatTheAISaid(unittest.TestCase):
             "KEY_REQUIRED",
             "ORGANISATION_SIGN_IN",
         }
-        taken = {"LIMIT", "REFUSED", "CUT_SHORT", "UNREADABLE"}
+        taken = {"LIMIT", "REFUSED", "CUT_SHORT", "UNREADABLE", "USED_TOOLS"}
         with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
             for fault in ai.Fault:
                 with self.subTest(fault):
@@ -1669,6 +1670,14 @@ class WhatTheAISaid(unittest.TestCase):
             for what, answers in cases.items():
                 with self.subTest(what):
                     self.assertEqual(self.refusal_after(*answers), "")
+
+    def test_an_ai_that_works_by_the_question_of_setup_is_not_one_that_refused_you(self) -> None:
+        own_state_folder(self)
+        for fault in ai.Fault:
+            llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK), QUESTION)
+            with self.subTest(fault), mock.patch.object(ai, "ask", side_effect=ai.Failed(fault, "Said.")):
+                if llm.first_question(CFG) is None:
+                    self.assertEqual(last_failures.read()["refusals"], {})
 
     def test_a_question_too_long_to_send_says_nothing_of_the_account(self) -> None:
         own_state_folder(self)

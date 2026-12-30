@@ -528,6 +528,13 @@ class LastRefused(Fixture):
         self.assertIn("Rate them: Claude Code last refused your account, today", " ".join(said.split()))
         self.assertNotIn("ai-signed-out", said)
 
+    def test_the_file_with_the_details_stays_last(self) -> None:
+        self.refused(words=f"{self.WORDS} Details: ~/ai-error.log")
+        self.assertEqual(
+            self.the_one(WRONG).fix,
+            "Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: ~/ai-error.log",
+        )
+
     def test_its_next_answer_ends_it(self) -> None:
         self.refused()
         last_failures.worked(last_failures.AIS, "claude-code")

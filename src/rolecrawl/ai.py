@@ -110,8 +110,9 @@ def without_details(why: str) -> str:
 
 def with_more(why: str, *more: str) -> str:
     """A message about an AI with more after it, each thing said once. The path of the file with the details stays last."""
-    parts = [part.partition(DETAILS) for part in (why, *more) if part]
-    said = (words if words.endswith((".", "?", "!")) else f"{words}." for words, _, _ in parts)
+    parts = [f" {part}".partition(DETAILS) for part in (why, *more)]  # a part can be the path alone
+    each = [words.strip() for words, _, _ in parts]
+    said = (words if words.endswith((".", "?", "!")) else f"{words}." for words in each if words)
     words = " ".join(dict.fromkeys(said))
     path = next((path for _, _, path in parts if path), "")
     return f"{words}{DETAILS}{path}" if path else words

@@ -162,6 +162,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 - **A run that stopped** needs you until the next one works.
 - **An AI that refused you** needs you until it answers, or says that a limit was reached. A failure of the network changes nothing.
+- **What a refusal stopped** is over once that AI answers.
 - **Any other command that failed** is named for a week, or until it works. It leaves `ok` true in the JSON.
 - **What passes by itself,** such as a limit of your plan, needs nobody.
 

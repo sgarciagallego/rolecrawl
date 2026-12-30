@@ -165,7 +165,7 @@ def last_refusal(cfg: Config, by: llm.Chosen, now: Check) -> Check:
     text, (what, fix) = f"{choose_ai.title(by.provider)} last refused your account", in_two(last.words)
     again = status.asks_again(cfg, by.provider.name)
     said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
-    return Check(WRONG, text, f"{fix} {again}".strip(), said.rstrip("."))
+    return Check(WRONG, text, ai.with_more(fix, again), said.rstrip("."))
 
 
 def server(by: llm.Chosen) -> Check:
