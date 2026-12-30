@@ -95,9 +95,7 @@ class AVaultThatCannotBeRead(unittest.TestCase):
             "Your vault cannot be read. Check its drive or its sync tool. Once that is fixed, the next run catches up.",
         )
         self.assertFalse(heartbeat.call_args.kwargs["ok"])
-        self.assertIn(
-            "Your vault cannot be read (Permission denied), so nothing was done.", heartbeat.call_args.kwargs["detail"]
-        )
+        self.assertEqual(heartbeat.call_args.kwargs["detail"], alert.call_args.args[2])
 
 
 class AFolderItCannotWriteTo(unittest.TestCase):

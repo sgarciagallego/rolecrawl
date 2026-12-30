@@ -354,13 +354,19 @@ class ToldOfAStop(Lists):
         self.assertEqual(len(self.alerts()), 1)
         self.assertIn("- **Last attempt:** ", self.said_now())
 
-    def test_wrong_settings_and_a_vault_that_is_away_are_left_as_they_were(self) -> None:
+    def test_beside_a_mistake_in_the_settings_the_watcher_leaves_it_to_the_run_to_tell_you(self) -> None:
         self.save("hosts")
         before = self.said_now()
         self.save_config(*self.addresses(), "office_days_max = 9")
-        for command in self.BY_SCHEDULE.values():
-            self.assertIn("hosts.toml has a mistake on line 1", self.start(*command))
+        self.assertIn("hosts.toml has a mistake on line 1", self.start(*self.BY_SCHEDULE["watch"]))
         self.assertEqual((self.sent, self.said_now(), self.remembered()), ([], before, {}))
+        self.assertIn("hosts.toml has a mistake on line 1", self.start(*self.BY_SCHEDULE["run"]))
+        self.assertEqual(([title for title, _ in self.alerts()], len(self.beats())), ([self.TITLE], 1))
+        self.assertIn("hosts.toml has a mistake on line 1", status.as_said(self.said_now()))
+
+    def test_a_vault_that_is_away_is_left_as_it_is(self) -> None:
+        self.save("hosts")
+        before = self.said_now()
         away = self.vault.rename(self.root / "away")
         self.save_config(*self.addresses())
         for command in self.BY_SCHEDULE.values():

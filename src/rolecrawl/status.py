@@ -409,7 +409,7 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
     why, first = work_marks.hung_run()
     if first:
         alerts.send(cfg, names.ALERT + names.RUN_STOPPED, names.short(why))
-        alerts.heartbeat(cfg, ok=False, detail=why)
+        alerts.heartbeat(cfg, ok=False, detail=names.short(why))
         try:
             write_status(cfg, when, problem=why)
         except (OSError, ValueError, saved_files.StateBusyError):

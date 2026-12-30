@@ -1138,6 +1138,22 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
             + f"\nEvery setting is described in {files.page('configuration.md')}.",
             summary=summary(found, raw, where),
         )
+    return _made_ready(raw)
+
+
+def right_ones(raw: dict[str, Any]) -> dict[str, Any]:
+    """The settings in `raw` that have no mistake, as load gives them, and for the rest their default, or nothing.
+
+    For telling you of the mistake alone: a rule that is left out here is not kept, so no work may go by these.
+    """
+    wrong = {found.partition(":")[0] for found in problems(raw)}
+    nothing: dict[str, Any] = {k: "" for k, s in SETTINGS.items() if s.default is REQUIRED}
+    right = {k: value for k, value in raw.items() if k in SETTINGS and k not in wrong}
+    return _made_ready(nothing | right)
+
+
+def _made_ready(raw: dict[str, Any]) -> dict[str, Any]:
+    """Settings that were checked, with the defaults, the paths and what was not set."""
     c = resolve(with_defaults(keep_old_tracker(raw)))
     # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
     c["employment_unset"] = "employment_types" not in raw

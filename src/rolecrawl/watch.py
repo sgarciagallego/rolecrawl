@@ -490,7 +490,7 @@ class Watcher:
         log.warning("%s", why)
         told = f"It is waiting. {short(away)} Fix that today, and the run still starts."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
-        notify.heartbeat(self.cfg, ok=False, detail=why)
+        notify.heartbeat(self.cfg, ok=False, detail=told)
 
     def work_ended(self) -> None:
         """Report work already started that has ended, so --once can stop, while nothing new may start."""
@@ -1810,7 +1810,7 @@ class Watcher:
         last_failures.failed(last_failures.COMMANDS, "run", why.cause, why)
         told = f"It was still going after {RUN_LIMIT // 60} minutes. The next run reads what it missed."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
-        notify.heartbeat(self.cfg, ok=False, detail=why)
+        notify.heartbeat(self.cfg, ok=False, detail=told)
         try:
             write_status(self.cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=why)
         except (OSError, ValueError, StateBusyError):

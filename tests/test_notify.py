@@ -4,19 +4,25 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import http.client
 import io
 import json
 import logging
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
+import urllib.error
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
 from datetime import datetime
+from email.message import Message
 from functools import partial
 from itertools import product
 from pathlib import Path
@@ -101,11 +107,45 @@ class Alerts(unittest.TestCase):
         with (
             mock.patch.object(notify, "get", return_value=None),
             mock.patch("shutil.which", return_value=None),
-            self.assertLogs("notify") as logs,
+            self.assertLogs("rolecrawl.notify") as logs,
         ):
             notify.send(CFG | {"notify_url": "https://example.org/hook"}, "rolecrawl: a draft failed", "Leeds")
         self.assertIn("rolecrawl: a draft failed", logs.output[0])
         self.assertNotIn("Leeds", logs.output[0])
+
+    def test_one_that_is_not_sent_is_logged_with_its_reason_and_never_its_address(self) -> None:
+        yours = "https://hooks.example/services/T0/zephyrine"
+        mismatch = ssl.SSLCertVerificationError(1, "x")
+        mismatch.verify_message = "Hostname mismatch, certificate is not valid for 'hooks.example'."
+        for error, why in (
+            (urllib.error.HTTPError(yours, 403, "no", Message(), None), "refused to answer (HTTP 403)"),
+            (urllib.error.HTTPError(yours, 404, "no", Message(), None), "not there (HTTP 404)"),
+            (urllib.error.HTTPError(yours, 500, "no", Message(), None), "no answer (HTTP 500)"),
+            (
+                urllib.error.URLError(socket.gaierror(-2, "Name or service not known")),
+                "no answer (Name or service not known)",
+            ),
+            (urllib.error.URLError(mismatch), "no answer (Hostname mismatch)"),
+            (TimeoutError("timed out"), "no answer (it took too long)"),
+            (http.client.RemoteDisconnected(yours), "no answer (RemoteDisconnected)"),
+            (None, "it has a space or a control character in it"),
+        ):
+            address = yours if error else f"{yours} x"
+            with (
+                self.subTest(why),
+                mock.patch("urllib.request.urlopen", side_effect=error),
+                mock.patch("shutil.which", return_value=None),
+                self.assertLogs("rolecrawl.notify", "WARNING") as logs,
+            ):
+                notify.send(CFG | {"notify_url": address}, "rolecrawl: a draft failed", "Leeds")
+                notify.heartbeat(CFG | {"heartbeat_url": address}, ok=False, detail="no network")
+            alert, beat = logs.output
+            self.assertTrue(
+                alert.endswith(f'"rolecrawl: a draft failed" could not be sent to notify_url: {why}'), alert
+            )
+            self.assertTrue(beat.endswith(f"the heartbeat could not be sent to heartbeat_url: {why}"), beat)
+            for word in ("hooks.example", "zephyrine", "Leeds"):
+                self.assertNotIn(word, alert + beat)
 
     def test_sending_says_whether_the_message_arrived(self) -> None:
         url = "https://example.org/hook"
@@ -235,7 +275,7 @@ class Alerts(unittest.TestCase):
                 self.subTest(url),
                 mock.patch("urllib.request.urlopen", side_effect=OSError) as opened,
                 mock.patch("shutil.which", return_value=None),
-                self.assertLogs("notify", "WARNING") as logs,
+                self.assertLogs("rolecrawl.notify", "WARNING") as logs,
             ):
                 notify.send(CFG | raw, "t", "m")
                 notify.heartbeat(CFG | raw, ok=True)
@@ -341,7 +381,7 @@ class DesktopAlerts(unittest.TestCase):
         with (
             mock.patch("sys.platform", "win32"),
             mock.patch.object(notify, "_said", set()),
-            self.assertLogs("notify", "INFO") as logs,
+            self.assertLogs("rolecrawl.notify", "WARNING") as logs,  # which --quiet shows too
         ):
             notify.desktop("rolecrawl: a draft failed", "Acme")
             notify.desktop("rolecrawl", "No new roles today", urgent=False)
@@ -362,14 +402,18 @@ class DesktopAlerts(unittest.TestCase):
     def test_a_desktop_alert_that_fails_is_logged_by_its_title_and_forgotten(self) -> None:
         import subprocess
 
-        for error in (OSError("gone"), ValueError("embedded null byte"), subprocess.TimeoutExpired("osascript", 10)):
+        for error, why in (
+            (PermissionError(13, "Permission denied", "/home/alex/bin"), "Permission denied"),
+            (ValueError("embedded null byte"), "it has a character that no program takes"),
+            (subprocess.TimeoutExpired("osascript", 10), "it took too long"),
+        ):
             for platform in ("linux", "darwin"):
                 self.started.side_effect = error
-                with self.subTest(platform, error=error), self.assertLogs("notify") as logs:
+                with self.subTest(platform, error=error), self.assertLogs("rolecrawl.notify") as logs:
                     with mock.patch("sys.platform", platform):
                         notify.desktop("rolecrawl: a draft failed", "Acme, a secret line")
-                    self.assertIn("rolecrawl: a draft failed", logs.output[0])
-                    self.assertNotIn("Acme", logs.output[0])
+                    said = f'the desktop alert "rolecrawl: a draft failed" could not be shown: {why}'
+                    self.assertEqual(logs.output, [f"WARNING:rolecrawl.notify:{said}"])
 
     def test_alerts_muted_for_the_tests_show_nothing_on_any_system(self) -> None:
         import os
@@ -552,30 +596,6 @@ class StoppedRuns(unittest.TestCase):
             notify.leave_word()  # and one that cannot be left stops nothing
             touched.assert_called_once()
 
-    def test_a_settings_error_reaches_the_alert_and_heartbeat_without_your_values(self) -> None:
-        from rolecrawl import run, settings
-
-        def bad_settings(_: object) -> None:
-            settings.load({"country": "Narnia", "salary_floor": "sixty grand"})
-
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            mock.patch.object(run, "config", return_value=CFG | {"tracker_dir": Path(tmp), "run_times": ["10:00"]}),
-            mock.patch.object(run, "run", side_effect=bad_settings),
-            mock.patch.object(notify, "send") as send,
-            mock.patch.object(notify, "heartbeat") as beat,
-            mock.patch("sys.argv", ["rolecrawl run"]),
-            self.assertRaises(SystemExit) as stop,
-        ):
-            run.main()
-        self.assertIn("Narnia", str(stop.exception.code))  # your own screen still shows what you typed
-        sent = [str(send.call_args), str(beat.call_args)]
-        for told in sent:
-            self.assertNotIn("Narnia", told)
-            self.assertNotIn("sixty grand", told)
-        self.assertIn("country", beat.call_args.kwargs["detail"])
-        self.assertIn("salary_floor", beat.call_args.kwargs["detail"])
-
     def test_a_review_that_failed_or_a_role_closed_to_you_is_logged_without_its_reason(self) -> None:
         from rolecrawl import run
 
@@ -731,6 +751,142 @@ class SettingsReadOnce(unittest.TestCase):
                 )  # check_docs reads verify_claims' too
 
 
+CFG_RAW = tomllib.loads(TEST_CONFIG.read_text(encoding="utf-8"))
+
+
+class SettingsWithAMistake(unittest.TestCase):
+    """An unattended run that a mistake in config.toml stops still tells you, by the settings in it that are right."""
+
+    HOOK, PING = "https://hooks.example/abc", "https://ping.example/xyz"
+
+    def setUp(self) -> None:
+        self.state = own_state_folder(self)
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.board = self.home / "Notes" / "Rolecrawl"
+        (self.board / "Roles").mkdir(parents=True)
+        files.write_text(self.home / "Evidence.md", "- Built websites in React for six years.\n")
+        self.enterContext(
+            mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(self.home / "config.toml"), "NO_COLOR": "1"})
+        )
+        os.environ.pop("ROLECRAWL_NO_ALERTS", None)
+        self.sent: dict[str, str] = {}
+        self.enterContext(mock.patch.object(notify, "get", self.keep))
+        self.enterContext(mock.patch.object(notify, "desktop", return_value=False))
+        self.enterContext(mock.patch.object(run, "attended", return_value=False))
+
+    def keep(self, url: str, data: bytes | None = None, **_: object) -> str:
+        self.sent[url.removesuffix("/fail")] = (data or b"").decode()
+        return "ok"
+
+    def settings(self, **others: str) -> str:
+        """The text of a config.toml that is right, but for the settings given here, as they are written in it."""
+        written = {
+            "applicant_name": '"Zephyrine Example"',
+            "candidate": '"a frontend engineer"',
+            "vault": json.dumps(str(self.board.parent)),
+            "evidence_file": json.dumps(str(self.home / "Evidence.md")),
+            "job_titles": '["engineer"]',
+            "search_terms": '["engineer"]',
+            "notify_url": f'"{self.HOOK}"',
+            "heartbeat_url": f'"{self.PING}"',
+        }
+        return "".join(f"{key} = {value}\n" for key, value in (written | others).items() if value)
+
+    def run_with(self, text: str | bytes) -> str:
+        """Start a run as a timer does, and return what the log and the screen have of it."""
+        self.sent.clear()
+        (self.board / "Status.md").unlink(missing_ok=True)
+        (self.home / "config.toml").write_bytes(text if isinstance(text, bytes) else text.encode())
+        err = io.StringIO()
+        with (
+            self.assertLogs(level="DEBUG") as logged,
+            contextlib.redirect_stderr(err),
+            contextlib.redirect_stdout(err),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            logging.getLogger().debug("tried")
+            cli.main(["run"])
+        self.assertEqual(stop.exception.code, 1)
+        return "\n".join([*logged.output, err.getvalue()])
+
+    def told(self) -> dict[str, str]:
+        note = self.board / "Status.md"
+        return {
+            "alert": self.sent.get(self.HOOK, ""),
+            "heartbeat": self.sent.get(self.PING, ""),
+            "note": note.read_text(encoding="utf-8").replace("\\", "") if note.exists() else "",
+        }
+
+    def test_each_way_you_are_told_works_and_none_has_your_value(self) -> None:
+        good = self.settings()
+        for text, named in (
+            (self.settings(salary_floor='"Narnia"'), "salary_floor"),
+            (self.settings(country='"Narnia"', max_reviews_per_run='"Narnia"'), "country"),
+            (self.settings(candidate=""), "candidate"),
+            (self.settings(applicant_name="[]"), "applicant_name"),
+            (self.settings(evidence_file="3"), "evidence_file"),
+            (good + 'sallary_floor = "Narnia"\n', "sallary_floor"),
+            (self.settings(salary_floor="60,000"), "config.toml"),
+            (good + "salary_floor = \n", "config.toml"),
+            ('title_exclude = ["Narnia"\n' + good, "config.toml"),
+            (good + '[[claim_rules]]\npattern = "Narnia\n', "config.toml"),
+            (f'candidate = "Ren\xe9"\n{self.settings(candidate="")}'.encode("latin-1"), "config.toml"),
+        ):
+            with self.subTest(text[-60:]):
+                logged = self.run_with(text)
+                told = self.told()
+                for way in ("alert", "note"):
+                    self.assertIn(named if named != "config.toml" or way == "note" else "Status.md", told[way], way)
+                self.assertTrue(told["heartbeat"])
+                for way, said in told.items():
+                    self.assertNotIn("Narnia", said, way)
+                self.assertNotIn(str(self.home), told["alert"] + told["heartbeat"])
+                self.assertNotIn("could not report", logged)
+                self.assertNotIn("Traceback", logged)
+
+    def test_a_mistake_in_one_way_leaves_the_others(self) -> None:
+        for wrong, left in (("notify_url", "heartbeat"), ("heartbeat_url", "alert"), ("vault", "alert")):
+            with self.subTest(wrong):
+                self.run_with(self.settings(**{wrong: '["Narnia"]'}))
+                told = self.told()
+                self.assertTrue(told[left])
+                self.assertIn(wrong, told[left])
+
+    def test_no_folder_is_made_where_the_board_may_not_be(self) -> None:
+        files.write_text(self.home / "config.toml", "")
+        before, elsewhere = sorted(self.home.rglob("*")), json.dumps(str(self.home / "Elsewhere"))
+        for text in (self.settings(vault=""), self.settings(vault=elsewhere, salary_floor='"x"')):
+            self.run_with(text)
+            self.assertEqual(sorted(self.home.rglob("*")), before)
+            self.assertTrue(self.told()["alert"])
+            self.assertNotIn("Status.md", self.told()["alert"])
+
+    def test_a_mistake_in_the_toml_and_no_board_to_say_it_on_sends_you_to_the_log(self) -> None:
+        self.run_with(self.settings(vault="", salary_floor="60,000"))
+        self.assertIn("The end of pipeline.log says what.", self.told()["alert"])
+
+    def test_settings_that_nobody_may_read_leave_nobody_to_tell_and_one_line_in_the_log(self) -> None:
+        def shut(path: Path, errors: str = "strict") -> str:
+            if path.name == "config.toml":
+                raise PermissionError(13, "Permission denied", str(path))
+            return path.read_text(encoding="utf-8-sig", errors=errors)
+
+        with mock.patch.object(files, "read_text", shut):
+            logged = self.run_with(self.settings())
+        self.assertEqual(self.told(), {"alert": "", "heartbeat": "", "note": ""})
+        self.assertNotIn("Traceback", logged)
+
+    def test_the_settings_that_are_right_are_found_whatever_a_mistake_is(self) -> None:
+        """Every setting in turn, with each kind of value, as nothing may stop the telling."""
+        for key, wrong in product(settings.SETTINGS, ([], [3], {}, {"x": 1}, 3, -1, 2.5, True, "", "Narnia")):
+            raw = {"notify_url": self.HOOK, "heartbeat_url": self.PING, "vault": str(self.board.parent), key: wrong}
+            with self.subTest(key, wrong=wrong):
+                cfg = settings.right_ones(raw)
+                self.assertEqual(set(cfg), set(settings.load(CFG_RAW)))
+                for other in {"notify_url", "heartbeat_url", "vault"} - {key}:
+                    self.assertEqual(cfg[other], raw[other])
+
+
 ROLE = "Fennelbridge Learning, Senior Learning Designer"  # a role's folder, as long as most are
 YOURS = "Zephyrine"  # in each setting, path and answer that the alerts below are made from, and so in none of them
 SENDS = {("notify", "send"), ("alerts", "send"), ("alerts", "post"), ("", "send"), ("", "post"), ("", "desktop")}
@@ -801,6 +957,7 @@ class EveryAlert(unittest.TestCase):
         }
         self.cfg["roles_dir"].mkdir(parents=True)
         self.sent: list[tuple[str, str]] = []
+        self.all_sent: list[tuple[str, str]] = []
         for module, name in ((notify, "send"), (notify, "post"), (publish, "desktop")):
             self.enterContext(mock.patch.object(module, name, self.keep))
         self.beat = self.enterContext(mock.patch.object(notify, "heartbeat"))
@@ -1306,12 +1463,16 @@ class EveryAlert(unittest.TestCase):
         )
         for do, said, where in cases:
             with self.subTest(said, where=where.name):
+                self.all_sent += self.sent
                 self.sent.clear()
                 with self.assertLogs(level="DEBUG") as logged:
                     logging.getLogger().debug("tried")  # as some keep it in a note alone
                     do()
                 self.assertNotIn(said, " ".join(message for _, message in self.sent))
                 self.assertIn(said, "\n".join(logged.output) if where is log else where.read_text(encoding="utf-8"))
-        details = "\n".join(call.kwargs["detail"] for call in self.beat.call_args_list)
-        for said in (why, "pipeline.log shows how far it came.", "end process", "the next one due"):
-            self.assertIn(said, details)
+        self.all_sent += self.sent
+        for call in self.beat.call_args_list:  # a monitoring service gets no more than an alert does
+            detail = call.kwargs["detail"]
+            self.assertIn(detail, [message for _, message in self.all_sent])
+            self.assertNotIn(os.sep, detail.replace("./rolecrawl", ""))
+        self.assertGreaterEqual(self.beat.call_count, 5)

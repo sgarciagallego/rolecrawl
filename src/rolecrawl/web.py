@@ -8,6 +8,7 @@ import http.client
 import json
 import logging
 import math
+import ssl
 import threading
 import time
 import urllib.error
@@ -446,6 +447,7 @@ class Fetched:
     body: str | None
     refused: Refusal = Refusal.NONE
     url: str = ""  # the address that answered, after any redirect; "" with no body
+    detail: str = ""  # with no body, its HTTP status or what this computer said, for a log. It names no address
 
 
 def _why_not_allowed(url: str) -> Refusal:
@@ -481,6 +483,25 @@ def why_no_answer() -> Refusal:
     return refused or Refusal.ODD
 
 
+def why_it_failed() -> str:
+    """The same for a log, with its HTTP status or what this computer said of it: "refused to answer (HTTP 403)"."""
+    detail = getattr(_last_fetch, "detail", "")
+    return f"{why_no_answer()} ({detail})" if detail else why_no_answer()
+
+
+def _said_of(e: object) -> str:
+    """What this computer says of a connection that failed, without the site that the error can name."""
+    if isinstance(e, (connections.UnreachedError, connections.NotPublicError)):  # the reason says it all
+        return ""
+    if isinstance(e, ssl.SSLCertVerificationError):
+        return str(getattr(e, "verify_message", "")).partition(",")[0].rstrip(".") or "a wrong certificate"
+    if isinstance(e, TimeoutError):
+        return "it took too long"
+    if isinstance(e, OSError) and e.strerror and not isinstance(e, ssl.SSLError):
+        return e.strerror
+    return type(e).__name__
+
+
 def answered_at(url: str) -> str:
     """The address that this thread's last fetch of `url` led to, for callers of `get`. It is `url` without a redirect."""
     asked, answered = getattr(_last_fetch, "led", ("", ""))
@@ -496,7 +517,7 @@ def fetch(
 ) -> Fetched:
     """Fetch a URL: its body as text, or None with the reason it was refused or failed (see `_fetch`)."""
     found = _fetch(url, timeout, data, headers, polite)
-    _last_fetch.refused = found.refused
+    _last_fetch.refused, _last_fetch.detail = found.refused, found.detail
     _last_fetch.led = url, found.url
     return found
 
@@ -546,12 +567,13 @@ def _fetch(
             if not polite and attempt == 1 and wait is not None and wait <= pace.LONGEST_WAIT:
                 time.sleep(wait)
                 continue
-            return Fetched(None, _why_error(e.code, wait))
+            return Fetched(None, _why_error(e.code, wait), detail=f"HTTP {e.code}")
         except urllib.error.URLError as e:  # urllib wraps the socket's error, NotPublicError included
             why = Refusal.UNREACHED if isinstance(e.reason, connections.UnreachedError) else Refusal.NO_ANSWER
-            return Fetched(None, Refusal.NOT_PUBLIC if isinstance(e.reason, connections.NotPublicError) else why)
-        except Exception:  # noqa: BLE001 - any network or HTTP error means "no answer" to the callers
-            return Fetched(None, Refusal.NO_ANSWER)
+            why = Refusal.NOT_PUBLIC if isinstance(e.reason, connections.NotPublicError) else why
+            return Fetched(None, why, detail=_said_of(e.reason))
+        except Exception as e:  # noqa: BLE001 - any network or HTTP error means "no answer" to the callers
+            return Fetched(None, Refusal.NO_ANSWER, detail=_said_of(e))
     return Fetched(None, Refusal.NO_ANSWER)
 
 

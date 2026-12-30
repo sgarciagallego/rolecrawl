@@ -1275,7 +1275,7 @@ class OneRunAtATime(unittest.TestCase):
             "Your vault is not where config.toml says. Connect its drive or let it sync. If you moved it, correct vault "
             "there. Once that is fixed, the next run catches up.",
         )
-        self.assertIn("Your vault is not where config.toml says, so nothing was done.", beat.call_args.kwargs["detail"])
+        self.assertEqual(beat.call_args.kwargs["detail"], alert.call_args.args[2])
         for told in (alert.call_args.args[2], beat.call_args.kwargs["detail"], *logs.output):
             self.assertNotIn(str(self.state), told)
         self.assertEqual(len(logs.output), 1)  # Status.md was left as it was, with no traceback

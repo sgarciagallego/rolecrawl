@@ -604,9 +604,7 @@ class TheLoop(Board):
             "still starts.",
         )
         beat.assert_called_once()
-        in_full = beat.call_args.kwargs["detail"]
-        self.assertIn("so the run that is due has not started.", in_full)
-        self.assertNotIn(str(self.cfg["vault"]), in_full)
+        self.assertEqual(beat.call_args.kwargs["detail"], said)
 
     @unittest.skipIf(sys.platform == "win32" or os.geteuid() == 0, "needs a folder that this user cannot list")
     def test_a_roles_folder_that_really_cannot_be_listed_fails_the_look(self) -> None:

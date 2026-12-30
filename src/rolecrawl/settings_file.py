@@ -102,6 +102,17 @@ def read_config(ref: dict[str, Any] | None = None) -> Config:
     return loaded
 
 
+def right_settings() -> Config | None:
+    """What config.toml has right when it has a mistake (settings.right_ones). None when it is not there or is shut.
+
+    By these a run that the mistake stopped is told of, and nothing else is done.
+    """
+    try:
+        return settings.right_ones(files.toml_in_part(files.read_text(config_path(), errors="replace")))
+    except OSError:
+        return None
+
+
 _said_overlaps: set[settings.Overlap] = set()
 
 

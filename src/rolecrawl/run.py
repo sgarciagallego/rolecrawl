@@ -49,6 +49,8 @@ from . import (
     research,
     roles,
     sent,
+    settings,
+    settings_file,
     ui,
     web,
 )
@@ -564,13 +566,14 @@ def tell_of_stop(cfg: Config, why: str) -> None:
 
 
 STATUS_SAYS = "Something has to be put right first. Status.md says what."
+LOG_SAYS = "Something has to be put right first. The end of pipeline.log says what."
 
 
 def report_stop(why: str) -> None:
     """Say that a run stopped and why, every way that's set up. Never raises: the stop itself is what matters.
 
-    An alert has the short form of the reason (names.Reason). A stop that has none is a check before work, which can
-    quote a path, so the alert sends you to Status.md, which has the reason in full.
+    An alert and the heartbeat have the short form of the reason (names.Reason). A stop that has none is a check before
+    work, which can quote a path, so they send you to Status.md, which has the reason in full.
 
     A run you started at a terminal has already told you on screen, so this is for an unattended one alone (the timer,
     the watcher, cron). One at a terminal that the AI stopped, or in which no review worked, has written Status.md
@@ -579,20 +582,32 @@ def report_stop(why: str) -> None:
     """
     if attended():
         return
-    try:
-        cfg = config()
-    except SystemExit:  # no settings, or a mistake in them, which is why this run stopped: its end in the log says so
-        return
-    except Exception:
-        log.exception("could not report that the run stopped")
+    cfg, noted = settings_to_tell_by()
+    if not cfg:
         return
     when, first = datetime.now().strftime("%Y-%m-%d %H:%M"), names.first_line(why)
+    told = names.short(why, STATUS_SAYS if noted else LOG_SAYS)
     ways: dict[str, Callable[[], object]] = {
-        "an alert": lambda: tell_of_stop(cfg, names.short(why, STATUS_SAYS)),
-        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=why),
-        "Status.md": lambda: write_status(cfg, when, problem=first),
+        "an alert": lambda: tell_of_stop(cfg, told),
+        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=told),
     }
+    if noted:
+        ways["Status.md"] = lambda: write_status(cfg, when, problem=first)
     each_way(ways)
+
+
+def settings_to_tell_by() -> tuple[Config | None, bool]:
+    """Your settings, or with a mistake in them those that are right, and whether Status.md can say why a run stopped.
+
+    None when there are none to go by. With a mistake, only a tracker that is there is written in: its folder may be
+    what is wrong.
+    """
+    try:
+        return config(), True
+    except (Exception, SystemExit):  # noqa: BLE001 - often why this run stopped, and its end in the log says so
+        cfg = settings_file.right_settings()
+    settings_file.keep_settings(cfg)  # what is asked for them while you are told would meet the same mistake
+    return cfg, bool(cfg and cfg["vault"] and settings.is_there(cfg["tracker_dir"]))
 
 
 def each_way(ways: dict[str, Callable[[], object]]) -> None:
@@ -610,18 +625,20 @@ def cannot_start(mistakes: dict[str, str]) -> None:
     if args.dry_run or args.no_review or attended():
         return
     setup_logging(LOGS / "pipeline.log")
-    if not (cfg := trouble()[0]):
+    cfg, noted = trouble()[0], True
+    if not cfg:
+        cfg, noted = settings_to_tell_by()
+    if not cfg:
         return
     when, until = datetime.now().strftime("%Y-%m-%d %H:%M"), "No run starts until then."
-    each_way(
-        {
-            "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
-            "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
-            "Status.md": lambda: write_status(
-                cfg, when, problem=names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
-            ),
-        }
-    )
+    said = names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
+    ways: dict[str, Callable[[], object]] = {
+        "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
+        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
+    }
+    if noted:
+        ways["Status.md"] = lambda: write_status(cfg, when, problem=said)
+    each_way(ways)
 
 
 def run(args: argparse.Namespace) -> None:

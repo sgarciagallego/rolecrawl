@@ -23,6 +23,7 @@ import errno
 import glob
 import importlib
 import importlib.resources
+import itertools
 import json
 import math
 import os
@@ -948,6 +949,28 @@ def parse_toml(path: Path, text: str, above: int = 0) -> dict[str, Any]:
     except tomllib.TOMLDecodeError as e:
         why = f"{ui.short(path)} has {toml_mistake(text, e, above)}"
         raise SystemExit(names.Reason(why, cause=_whose(path))) from e
+
+
+# Where a setting begins at the start of a line, and the first table, after which nothing is a setting of its own
+_SETTING = re.compile(r"(?m)^[ \t]*([A-Za-z0-9_-]+)[ \t]*=")
+_TABLE = re.compile(r"(?m)^[ \t]*\[\[?[A-Za-z0-9_-]+\]\]?[ \t]*(?:#.*)?$")
+
+
+def toml_in_part(text: str) -> dict[str, Any]:
+    """The settings that TOML with a mistake in it still gives, each read by itself. All of them when it has none.
+
+    For telling you of the mistake, by the settings that say how. No work may go by what is found here.
+    """
+    try:
+        return tomllib.loads(f"{text}\n")
+    except tomllib.TOMLDecodeError:
+        text = _TABLE.split(text, maxsplit=1)[0]
+    found: dict[str, Any] = {}
+    starts = [m.start() for m in _SETTING.finditer(text)]
+    for start, end in itertools.pairwise([*starts, len(text)]):
+        with suppress(tomllib.TOMLDecodeError):
+            found = tomllib.loads(f"{text[start:end]}\n") | found  # the first, when one is there twice
+    return found
 
 
 def _whose(path: Path) -> str:

@@ -32,9 +32,9 @@ from . import files, names
 from .files import SHIPPED
 from .settings import address_fault
 from .settings_file import Config
-from .web import get
+from .web import get, why_it_failed
 
-log = logging.getLogger("notify")
+log = logging.getLogger(__name__)
 
 SAYS_WHY = f"Each card in {names.ADD_FAILED} says why."
 
@@ -71,10 +71,12 @@ def post(cfg: Config, title: str, message: str) -> bool:
         return False
     body = json.dumps({"title": title, "message": message, "text": f"{title}: {message}"}).encode()
     # A malformed address was named when the settings were read (settings.corrections): here it is only not opened.
-    if address_fault(url) or get(url, data=body, headers={"Content-Type": "application/json"}, polite=False) is None:
-        log.warning("the notification to notify_url could not be sent: %s", title)
-        return False
-    return True
+    why = address_fault(url)
+    if not why and get(url, data=body, headers={"Content-Type": "application/json"}, polite=False) is None:
+        why = why_it_failed()
+    if why:
+        log.warning('the alert "%s" could not be sent to notify_url: %s', title, why)
+    return not why
 
 
 def new_roles(cfg: Config, n: int, high: int) -> None:
@@ -165,7 +167,7 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
     if sys.platform == "win32":
         if "windows" not in _said:
             _said.add("windows")
-            log.info(
+            log.warning(
                 "Windows shows no desktop alerts from rolecrawl: set notify_url to be told (%s)",
                 files.page("alerts.md"),
             )
@@ -181,15 +183,21 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
     try:
         # Its own complaints (no desktop session, no notification service) are not for the terminal or the log.
         return subprocess.run([program, *args], check=False, capture_output=True, timeout=DESKTOP_WAIT).returncode == 0
-    except (OSError, ValueError, subprocess.SubprocessError):  # ValueError: a null character, which no argument holds
-        log.warning("the desktop notification could not be shown: %s", title)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        why = getattr(e, "strerror", "") or "it took too long"
+        if isinstance(e, ValueError):  # a null character, which no argument holds
+            why = "it has a character that no program takes"
+        log.warning('the desktop alert "%s" could not be shown: %s', title, why)
         return False
 
 
 def heartbeat(cfg: Config, ok: bool, detail: str = "") -> None:
-    """Tell a monitoring service that a run finished, or that it stopped and why."""
+    """Tell a monitoring service that a run finished, or that it stopped and why, in the short words of an alert."""
     url = str(cfg.get("heartbeat_url") or "").strip().rstrip("/")
     if not url or muted():
         return
-    if address_fault(url) or get(url if ok else f"{url}/fail", data=detail.encode() or None, polite=False) is None:
-        log.warning("the heartbeat to heartbeat_url could not be sent")
+    why = address_fault(url)
+    if not why and get(url if ok else f"{url}/fail", data=detail.encode() or None, polite=False) is None:
+        why = why_it_failed()
+    if why:
+        log.warning("the heartbeat could not be sent to heartbeat_url: %s", why)
