@@ -72,7 +72,8 @@ NO_ADVERT = Reason(
     f"its Index note has no link to the advert. {STAYED}",
 )
 ONCE_MORE = f"Move the card into {names.TO_ADD} to try again."
-FAILED = Reason(f"The AI's research failed. {ONCE_MORE}", f"the AI's research failed. {ONCE_MORE}")
+NO_RESEARCH = "The AI's research failed."
+FAILED = Reason(f"{NO_RESEARCH} {ONCE_MORE}", f"the AI's research failed. {ONCE_MORE}")
 UNEXPECTED = Reason(
     f"Something in rolecrawl went wrong. {ONCE_MORE} If it fails again, report it as a bug: the end of the watcher's log "
     "says what happened.",
@@ -397,6 +398,10 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
         research.research_one(advert, cfg)
     except llm.UnavailableError:
         raise
+    except llm.ClaudeError as e:
+        said = ai.with_more(f"{NO_RESEARCH} {e}", ONCE_MORE)
+        short = ai.without_details(said)  # an alert has no use for the file
+        return _stays(Reason(said, f"{short[0].lower()}{short[1:]}"))
     except Exception:
         log.exception("the research of %s failed", folder.name)
         return _stays(FAILED)
