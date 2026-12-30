@@ -71,7 +71,7 @@ Setup asks your AI one short question, which holds nothing of yours. It then say
 | It says | What it means |
 |---|---|
 | "… works" | The AI answered, so it can rate jobs |
-| "… refused" | The AI does not take the question from you. The message says why, and what to do |
+| "… refused" | The AI does not accept your account or the request. The message says why, and what to do |
 | "… could not be reached" | No answer came. Check your connection, or try again later |
 | "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
 
@@ -162,7 +162,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
-It changes none of your files and asks the AI nothing. So it says whether there is a sign-in or a key, and not whether the AI accepts it or your plan has calls left. To test that, run `rolecrawl init --only ai`.
+It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left. To test that, run `rolecrawl init --only ai`.
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 

@@ -36,7 +36,9 @@ Fault = ai.Fault
 NOT_REACHED = (Fault.UNREACHED, Fault.BLOCKED_BY_NETWORK, Fault.SLOW, Fault.BUSY, Fault.OVERLOADED, Fault.DROPPED)
 # Nothing was asked, or what came back says nothing of the account. rolecrawl's own limits are BROKEN too
 NOT_TESTED = (Fault.OFF, Fault.MISSING, Fault.NO_KEY, Fault.BLOCKED, Fault.NO_SEARCH, Fault.BROKEN)
-tried: dict[str, llm.ClaudeError | None] = {}  # what was wrong with each AI that this setup has tried, None for nothing
+# What was wrong with each AI that this setup has tried, None for nothing. For the whole process, as the questions fill it
+# and what init does after them reads it, with no object that both have
+tried: dict[str, llm.ClaudeError | None] = {}
 AGAIN = "init --only ai"
 SERVER = "host.docker.internal"  # the name compose.yaml gives the server, inside the container
 

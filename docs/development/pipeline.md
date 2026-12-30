@@ -248,7 +248,7 @@ A failed review says nothing about the role. So the advert is not remembered as 
 
 When no review worked, the run may end as a stopped run does. It then gives an error, sends the alert and says why in `Status.md`, also when you started it at a terminal. How many it takes depends on the cause:
 
-| The reviews failed because | The run stops from |
+| Why the reviews failed | Failures that stop the run |
 |---|---|
 | The AI's answer could not be read, or the error is one that rolecrawl does not know | One |
 | The AI was too slow or too busy, or the connection was lost, all of which pass | Three |
