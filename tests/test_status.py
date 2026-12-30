@@ -199,8 +199,8 @@ class WhatNeedsYou(Fixture):
         )
         self.assertEqual(
             p.fix,
-            'Ask its admin to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml. '
-            f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
+            f"Ask its admin to turn on Claude Code. Or use an API key instead. Run `{files.program()} init --only ai`, and "
+            f"choose an AI with a key. Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
         )
 
     def test_a_run_and_a_card_that_wait_for_one_repair_are_one_problem_whichever_names_the_file(self) -> None:

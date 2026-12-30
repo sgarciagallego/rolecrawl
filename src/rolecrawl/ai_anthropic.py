@@ -61,9 +61,10 @@ SIGNS: Signs = (
             "organization has been disabled",
             "organization has disabled",
             "usage is paused for your organization",
-            "does not have access to claude",
         ),
     ),
+    # Before 2.1.287, Claude Code said this of a sign-in that was taken back too
+    (Fault.NO_ACCESS, None, ("does not have access to claude",)),
     (Fault.REQUEST_NOT_ALLOWED, None, ("request not allowed",)),
     (
         Fault.WAY_IN,  # what signs Claude Code in is a cloud provider, a gateway, an organisation or a script
@@ -176,8 +177,14 @@ STATUSES = {401: Fault.WAY_IN, 402: Fault.NO_CREDIT, 403: Fault.REQUEST_NOT_ALLO
 
 
 def fault_of(said: str, status: int | None, signs: Signs = SIGNS, named: Fault | None = None) -> Fault:
-    """What went wrong: by Claude's own words first, then by what its maker calls it (`named`), then by the HTTP status."""
+    """What went wrong: by Claude's own words first, then by what its maker calls it (`named`), then by the HTTP status.
+
+    A status of 500 or more is of a server that was reached. So words such as "connection refused" are about what lies
+    behind it, and never about this computer.
+    """
     by_words = fault_in(said, None, signs)
+    if by_words is Fault.UNREACHED and (status or 0) >= 500:
+        by_words = Fault.OVERLOADED
     return by_words if by_words is not Fault.BROKEN else named or STATUSES.get(status or 0) or fault_in("", status, ())
 
 

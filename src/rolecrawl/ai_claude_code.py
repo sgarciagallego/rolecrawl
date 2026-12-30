@@ -14,8 +14,8 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
-from . import ai_program
-from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, Signs, named
+from . import ai_program, files, systems
+from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, Signs, fault_in, named, sign_in
 from .ai_anthropic import SIGNS as OF_CLAUDE
 from .ai_anthropic import fault_of
 from .sites import NEVER_READ, NEVER_READ_NAMES
@@ -100,7 +100,8 @@ MAX_TURNS = 50
 # `-p` takes `stream-json` only with `--verbose` (https://code.claude.com/docs/en/headless.md).
 AS_EVENTS = ("--output-format", "stream-json", "--verbose")
 RENEW_WAIT = 5.0  # seconds before the one more try, once another Claude Code was renewing the sign-in
-# What rolecrawl knows better words for than the fault's own: the parts of what it says then, and what you read.
+# What rolecrawl knows better words for than the fault's own: the parts of what it says then, and what you read. {update}
+# and {sign_in} are steps that differ in the container (`own_words`).
 CREDITS = (
     ("usage credits required", "requires usage credits", "uses usage credits"),
     (
@@ -110,13 +111,13 @@ CREDITS = (
 )
 TOO_OLD = (
     ("does not support this model",),
-    "The Claude Code here is too old for the model it was asked for. Update it, or name another model in config.toml.",
+    "The Claude Code here is too old for the model it was asked for. {update} Or name another model in config.toml.",
 )
 RENEWING = (
     ("another claude code process",),
     (
         "Claude Code could not renew its sign-in, as another Claude Code was renewing it. That is over in a minute. "
-        "If it goes on, close the other Claude Code windows, or run `claude` where rolecrawl runs and sign in again."
+        "If it goes on, close the other Claude Code. If that does not help, {sign_in}."
     ),
 )
 DISK_FULL = (
@@ -133,10 +134,12 @@ SIGNS: Signs = (
         None,
         (
             "disabled claude subscription access",
-            "code may not be enabled for your organization",
             "code access has not been granted",
         ),
     ),
+    # It says "may", and is right: a gateway, a proxy or a firewall that answers 403 gives the same sentence
+    # (https://code.claude.com/docs/en/claude-apps-gateway-deploy.md#troubleshooting)
+    (Fault.NOT_ENABLED, None, ("code may not be enabled for your organization",)),
     (
         Fault.NO_USABLE_PLAN,
         None,
@@ -155,6 +158,14 @@ SIGNS: Signs = (
         ("or later is required for your organization", "older than the minimum version required by your organization"),
     ),
     *OF_CLAUDE,
+)
+# Why the settings of an organisation did not load, which Claude Code says beside that they did not. Where none of these is
+# there, they stay ORGANISATION_SETTINGS (https://code.claude.com/docs/en/errors.md#couldnt-load-your-organizations-settings).
+NOT_LOADED: Signs = (
+    (Fault.BLOCKED_BY_NETWORK, None, ("from a network proxy",)),
+    (Fault.UNREACHED, None, ("could not connect", "timed out", "network or server problem")),
+    (Fault.OVERLOADED, None, ("returned an error", "retry shortly")),
+    (Fault.SIGNED_OUT, None, ("session has expired",)),
 )
 # Anthropic's names for a failure (https://code.claude.com/docs/en/agent-sdk/typescript), when Claude Code's words are
 # new. `server_error`, `invalid_request` and `unknown` are left out, as they say too little: the first also comes with no
@@ -196,7 +207,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
     try:
         out = run()
     except Failed as e:
-        if e.detail != RENEWING[1]:
+        if e.detail != own_words(RENEWING[1]):
             raise
         time.sleep(RENEW_WAIT)  # rolecrawl starts three calls at once, so the other one can be its own
         out = run()
@@ -280,7 +291,9 @@ def no_answer(r: ai_program.Done, other: str, too_deep: bool) -> Failed:
             return failed
     if r.returncode < 0 or r.returncode > 128:  # a signal ended it, as Ctrl+C does. A launcher adds 128 to its number
         return Failed(Fault.DROPPED, said[:SAID])
-    if too_deep or other:  # only an answer that is there can be asked for again
+    # Only an answer that is there can be asked for again. Any other text is of a program in Claude Code's place, such as
+    # one that says that this computer does not allow it.
+    if r.returncode == 0 and (too_deep or any(line.startswith("{") for line in other.splitlines())):
         return Failed(Fault.UNREADABLE, said[:SAID])
     return Failed(Fault.BROKEN, said[:SAID] or f"Claude Code ended with exit code {r.returncode} and gave no answer")
 
@@ -295,5 +308,20 @@ def failure(said: str, status: int | None, name: str = "") -> Failed:
     for signs, own in (CREDITS, TOO_OLD, DISK_FULL, RENEWING):
         if any(sign in words.lower() for sign in signs):
             more = "" if own in (DISK_FULL[1], RENEWING[1]) else said  # those two say all that Claude Code did
-            return Failed(Fault.BLOCKED, own, said=more, status=status, upstream=name)
-    return Failed(fault_of(words, status, SIGNS, NAMES.get(name)), said, status=status, upstream=name)
+            return Failed(Fault.BLOCKED, own_words(own), said=more, status=status, upstream=name)
+    fault = fault_of(words, status, SIGNS, NAMES.get(name))
+    if fault is Fault.ORGANISATION_SETTINGS and (reason := fault_in(words, None, NOT_LOADED)) is not Fault.BROKEN:
+        fault = reason
+    return Failed(fault, said, status=status, upstream=name)
+
+
+def update() -> str:
+    """How to have a newer Claude Code. The container's own is part of rolecrawl's image."""
+    if systems.in_image():
+        return f"Update rolecrawl's image on the server, as {files.page('deployment.md#updating')} says."
+    return "Update it with `claude update`."
+
+
+def own_words(text: str) -> str:
+    """One of the texts above, with the steps that can be done where rolecrawl runs."""
+    return text.replace("{update}", update()).replace("{sign_in}", sign_in(PROVIDERS["claude-code"]))

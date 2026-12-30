@@ -471,7 +471,7 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
     why, fix = commonest.why, commonest.fix
     used = llm.chosen(cfg, "review").provider
     if not fix and used.program:
-        fix = f"Run `{used.program}` where rolecrawl runs, to see whether it answers."
+        fix = "To see whether the AI answers, run {program} init --only ai."
     elif not fix and used.status_page:
         fix = f"{used.status_page} says whether the AI has a fault."
     because = f": {why}" if times == len(failed) else f", {times} of them because {why}"

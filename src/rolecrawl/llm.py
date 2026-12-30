@@ -126,6 +126,8 @@ KINDS_OF_STOP: dict[ai.Fault, type[ClaudeError]] = {
     Fault.SIGNED_OUT: SignInError,
     Fault.WAY_IN: SignInError,
     Fault.NOT_ALLOWED: SignInError,
+    Fault.NO_ACCESS: SignInError,
+    Fault.NOT_ENABLED: SignInError,
     Fault.BLOCKED_BY_ORGANISATION: SignInError,
     Fault.NO_USABLE_PLAN: SignInError,
     Fault.REQUEST_NOT_ALLOWED: SignInError,
@@ -150,10 +152,15 @@ WORDS: dict[ai.Fault, str] = {
     "in the way.",
     Fault.SIGNED_OUT: "{ai} is signed out. To fix it, {sign_in}.{unused}",
     Fault.WAY_IN: "The sign-in or key that is set up for {ai} was refused. If a cloud provider, a gateway or your "
-    "organisation gives it, the person who looks after that can help. {row.look}{unused}",
-    Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {row.look}",
+    "organisation gives it, the person who looks after that can help. {look}{unused}",
+    Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {look}",
+    Fault.NO_ACCESS: "{ai} gives your account no access, or your sign-in is no longer valid. To fix it, {sign_in}. If "
+    "that does not help, ask your organisation's admin for access.",
     Fault.BLOCKED_BY_ORGANISATION: "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin "
-    'to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml.',
+    "to turn on Claude Code. Or use an API key instead. {with_a_key}.",
+    Fault.NOT_ENABLED: "Claude Code may not be turned on for your organisation, or a gateway, proxy or firewall on the way "
+    "refused it. Ask your organisation's admin whether it is turned on. If it is, ask the person who looks after the "
+    "network. Or use an API key instead. {with_a_key}.",
     Fault.NO_USABLE_PLAN: "Claude Code cannot use your Claude plan. It may have ended, a payment may be late, or you may "
     "have no seat. Check the plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its admin "
     "to check the plan and your seat.",
@@ -162,14 +169,14 @@ WORDS: dict[ai.Fault, str] = {
     Fault.KEY_REQUIRED: "Your organisation requires an API key for Claude. Ask its admin for one. Or make one at "
     "{claude_keys}. Then run `{program} init --only ai`, choose Claude with a key, and paste it.",
     Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. It may have ended, or your "
-    "organisation may have removed you. Sign in again: run `claude` where rolecrawl runs. If that does not help, ask your "
-    "organisation's admin.",
+    "organisation may have removed you. To fix it, {sign_in}. If that does not help, ask your organisation's admin.",
     Fault.ORGANISATION_SETTINGS: "Claude Code did not start, as the settings that your organisation requires could not be "
-    "loaded. Check that this computer is online. If it is, ask your organisation's admin.",
+    "loaded. Check that this computer is online. Then try again in a few minutes. If it goes on, ask your organisation's "
+    "admin.",
     Fault.BLOCKED_BY_NETWORK: "A rule of your network blocks {ai}. Ask the person who looks after the network to allow it. "
     "Or use another network.",
-    Fault.VERSION_TOO_OLD: "Your organisation requires a newer version of Claude Code. Update it with `claude update`. If "
-    "your IT team manages updates, ask that team for a newer version.",
+    Fault.VERSION_TOO_OLD: "Your organisation requires a newer version of Claude Code. {update} If that does not help, ask "
+    "your IT team for a newer version. Or use an API key instead. {with_a_key}.",
     Fault.NO_CREDIT: "{ai} stopped the request, as the account is out of credit. Add some at {row.money_page}.",
     Fault.SPENT: "{ai} stopped at a limit on spending. Raise it at {row.money_page}, or ask the person who looks after your "
     "organisation's plan. Some of these limits reset by themselves.",
@@ -201,8 +208,10 @@ SHORT: dict[ai.Fault, str] = {
     Fault.NO_KEY: "{key} is not set. Status.md says where to make a key and where to put it.",
     Fault.UNREACHED: "{ai} cannot be reached. Check your internet connection.",
     Fault.SIGNED_OUT: "{ai} is signed out. {again}",
-    Fault.WAY_IN: "{ai} refused your sign-in or key. {row.look_short}",
-    Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {row.look_short}",
+    Fault.WAY_IN: "{ai} refused your sign-in or key. {look}",
+    Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {look}",
+    Fault.NO_ACCESS: "{ai} gives your account no access. {again} Or ask your organisation's admin.",
+    Fault.NOT_ENABLED: "Claude Code may be off for your organisation, or blocked on the way. Status.md says what to do.",
     Fault.BLOCKED_BY_ORGANISATION: "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, "
     "or use an API key.",
     Fault.NO_USABLE_PLAN: "Claude Code cannot use your Claude plan. Check it at claude.ai/settings/billing.",
@@ -211,7 +220,7 @@ SHORT: dict[ai.Fault, str] = {
     Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. Status.md says what to do.",
     Fault.ORGANISATION_SETTINGS: "Claude Code could not load your organisation's settings. Status.md says what to do.",
     Fault.BLOCKED_BY_NETWORK: "A rule of your network blocks {ai}. Ask the person who looks after the network.",
-    Fault.VERSION_TOO_OLD: "Your organisation requires a newer Claude Code. Update it with claude update.",
+    Fault.VERSION_TOO_OLD: "Your organisation requires a newer Claude Code. {update}",
     Fault.NO_CREDIT: "Your {ai} account is out of credit. Add some at {money}.",
     Fault.SPENT: "{ai} stopped at a limit on spending. Raise it at {money}.",
     Fault.LIMIT: "{ai}'s usage limit is reached{when}.",
@@ -267,6 +276,9 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         ai=provider.label,
         row=provider,
         sign_in=ai.sign_in(provider),
+        look=ai.look(provider),
+        update=ai_claude_code.update(),
+        with_a_key=f"Run `{files.program()} init --only ai`, and choose an AI with a key",
         detail=failed.detail,
         unused=f" {ai_claude_code.KEY_UNUSED}"
         if provider.name == "claude-code" and ai_claude_code.key_unused(config())
@@ -277,7 +289,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         key=next(iter(provider.keys), "its key"),
         env=ui.short(files.env_file()),
         wrong=wrong_with(failed),
-        check=provider.look_first or provider.look,
+        check=provider.look_first or ai.look(provider),
         claude_keys=ai.PROVIDERS["anthropic"].key_page,
         program=files.program(),
         settings=settings,
@@ -298,13 +310,19 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, se
         again = provider.renew_short
     elif provider.renewed and systems.in_image():  # nobody can sign in there: a token stands in for it
         again = f"Put {provider.renewed} in .env on the server."
-    named = {Fault.NO_KEY: key, Fault.SIGNED_OUT: again, Fault.NO_CREDIT: money, Fault.SPENT: money}
+    look, update = provider.look_short, "Update it with claude update."
+    if systems.in_image():
+        look = look.replace("on the computer with rolecrawl", "on your own computer")
+        update = "Update rolecrawl's image on the server."
+    named = {Fault.NO_KEY: key, Fault.NO_CREDIT: money, Fault.SPENT: money}
+    named |= dict.fromkeys((Fault.SIGNED_OUT, Fault.NO_ACCESS), again)
     words = SHORT.get(fault, "") if named.get(fault, "nothing to name") else ""
     return words.format(
         ai=provider.label,
-        row=provider,
         key=key,
         again=again,
+        look=look,
+        update=update,
         money=money,
         when=when,
         correct=correct,

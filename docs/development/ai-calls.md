@@ -85,6 +85,8 @@ rolecrawl asks Claude Code for `stream-json`, which prints an event on each line
 2. **Anthropic's name for the failure,** which is the `error` of the last `assistant` event. `NAMES` has what each means here. An `api_retry` event has an `error` as well. It belongs to a try that may have been followed by one that worked, so it is never used.
 3. **The HTTP status.** A 403 that nothing explains stops a run at its first call, as every other call would get one too. For the other AIs, 403 means what their own table says.
 
+A status of 500 or more outranks a sentence that reads as if this computer had no network. A server that answers has been reached, so "connection refused" there is about something behind it. The run then goes on with the next advert.
+
 Three of the names say less than they seem to:
 
 | Name | What it stands for |
@@ -95,7 +97,16 @@ Three of the names say less than they seem to:
 
 This was tried with Claude Code 2.1.358 against a stand-in for Anthropic's server, on made-up sign-ins and with no network. The sentences come from [Anthropic's list](https://code.claude.com/docs/en/errors.md).
 
-When Claude Code refuses to start, it prints why on stderr, and in most cases no event. That text is read the same way.
+When Claude Code refuses to start, it prints why on stderr, and in most cases no event. That text is read the same way. When an organisation's settings did not load, the text also says why, such as a server that could not be reached. `NOT_LOADED` turns that reason into the cause.
+
+Two sentences have more than one cause, so their words name each one:
+
+| What Claude Code says | What can be behind it |
+|---|---|
+| "… does not have access to Claude" | An account with no access. Before 2.1.287, also a sign-in that was taken back |
+| "Claude Code may not be enabled for your organization" | An admin who has it turned off, or [a gateway, a proxy or a firewall](https://code.claude.com/docs/en/claude-apps-gateway-deploy.md) that answered 403 |
+
+Text with no event in it is no answer, whatever the exit code. It comes from another program under Claude Code's name, such as one that says that this computer does not allow it.
 
 <a id="what-claude-code-is-given"></a>
 

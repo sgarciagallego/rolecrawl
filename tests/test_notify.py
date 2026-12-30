@@ -1156,6 +1156,7 @@ class EveryAlert(unittest.TestCase):
             **dict.fromkeys((fault.BLOCKED_BY_ORGANISATION, fault.NO_USABLE_PLAN, fault.REQUEST_NOT_ALLOWED), fixed),
             **dict.fromkeys((fault.KEY_REQUIRED, fault.ORGANISATION_SIGN_IN, fault.ORGANISATION_SETTINGS), fixed),
             **dict.fromkeys((fault.MODEL_NOT_ALLOWED, fault.DATA_RETENTION, fault.VERSION_TOO_OLD), fixed),
+            **dict.fromkeys((fault.NO_ACCESS, fault.NOT_ENABLED), fixed),
             fault.BLOCKED_BY_NETWORK: fixed,
             fault.OFF: fixed,
         }

@@ -117,6 +117,15 @@ def missing(provider: Provider) -> Failed:
     )
 
 
+def not_started(provider: Provider, error: OSError) -> Failed:
+    """The stop for a program that is here and that the system does not start, with the system's reason."""
+    instead = f"Start {provider.program_name} in a terminal of its own. If it does not start there, install it again."
+    if systems.in_image():
+        instead = "Build or download the image again, outside the container."
+    why = f" ({error.strerror})" if error.strerror else ""
+    return Failed(Fault.BLOCKED, f"{provider.program_name} could not be started{why}. {instead}")
+
+
 def switched_off() -> bool:
     """Whether no AI may be reached from here: ROLECRAWL_NO_AI is set, as the tests and scripts/sandboxed.sh set it."""
     return bool(os.environ.get("ROLECRAWL_NO_AI"))
@@ -187,6 +196,8 @@ def run(
             raise Failed(Fault.SLOW) from None
         except FileNotFoundError:  # removed between finding it and starting it
             raise missing(provider) from None
+        except OSError as e:  # no right to run it, a file for another kind of computer, or no memory
+            raise not_started(provider, e) from e
 
 
 def numbers(version: str) -> tuple[int, ...]:

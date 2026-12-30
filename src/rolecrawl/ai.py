@@ -30,6 +30,8 @@ class Fault(Enum):
     SIGNED_OUT = "the sign-in, key or token was refused"
     WAY_IN = "a cloud provider, a gateway or an organisation in between refused it"
     NOT_ALLOWED = "the account is not accepted"  # signing in again does not help
+    NO_ACCESS = "the account has no access, or its sign-in was taken back"  # its words do not say which
+    NOT_ENABLED = "the organisation does not have it turned on, or something on the way refused it"  # nor do these
     BLOCKED_BY_ORGANISATION = "the organisation does not allow this program on its plan"
     NO_USABLE_PLAN = "the plan has ended or is not paid, or gives this account no seat"
     REQUEST_NOT_ALLOWED = "it refused the request, and its answer does not say why"
@@ -197,6 +199,7 @@ class Provider:
     sign_in: str = ""  # how to sign in again, to follow "To fix it,"
     sign_in_server: str = ""  # sign_in in rolecrawl's container, where nobody can sign in to a program
     look: str = ""  # where to see why an account or a way in is not accepted
+    look_server: str = ""  # look in rolecrawl's container, where nobody can start a program by hand
     sign_in_short: str = ""  # sign_in for an alert, as a sentence. "" when a key that works is all it takes
     look_short: str = "Status.md says where to look."  # look for an alert, as a sentence
     look_first: str = ""  # what to check when it refuses a request and does not say why. "" means that look says it
@@ -222,6 +225,11 @@ def sign_in(row: Provider) -> str:
     return row.sign_in_server
 
 
+def look(row: Provider) -> str:
+    """Where to see why an account or a way in is not accepted, in sentences."""
+    return row.look_server if systems.in_image() and row.look_server else row.look
+
+
 CLAUDE_MODELS = ("claude", "sonnet", "opus", "haiku", "fable")  # by their full names, and by Claude's short ones
 
 # The name of each row is what ai_provider, research_provider and draft_provider take.
@@ -239,9 +247,12 @@ PROVIDERS = {
             "irm https://claude.ai/install.ps1 | iex",
             sign_in="run `claude` where rolecrawl runs and sign in, or renew CLAUDE_CODE_OAUTH_TOKEN with "
             "`claude setup-token`",
-            sign_in_server="run `claude setup-token` on your own computer, put the token in .env on the server as "
-            "CLAUDE_CODE_OAUTH_TOKEN, and run docker compose up -d there",
+            sign_in_server="run `claude setup-token` on your own computer. Put the token in .env on the server as "
+            "CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose up -d there",
             look="Run `claude` where rolecrawl runs to see why, or sign in there with another account.",
+            look_server="Run `claude` on your own computer to see why. To use another account, run `claude setup-token` "
+            "with it there. Put that token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose up -d "
+            "there.",
             look_first="Check your plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its "
             "admin what your account may do.",
             sign_in_short="Run claude on the computer with rolecrawl, and sign in.",

@@ -673,7 +673,7 @@ class EveryDay(Fixture):
             fixes = {c.text: c.fix for c in self.checks() if c.mark != FINE}
         said = " ".join(fixes.values())
         self.assertIn("deployment.md#cannot-be-written-to", said)
-        self.assertIn("put the token in .env on the server", said)
+        self.assertIn("Put the token in .env on the server", said)
         self.assertIn("build or download the image again", said)
         for nobody_can in ("Run claude to see", "CHROME_PATH", "Let your account"):
             self.assertNotIn(nobody_can, said)

@@ -44,6 +44,7 @@ from .support import (
     blocked_by_organisation,
     events,
     imported,
+    in_the_container,
     listing,
     made_up_ai,
     nested,
@@ -803,12 +804,16 @@ STOPS: dict[tuple[str, str], tuple[str, ...]] = {
     ("SignInError", "Claude does not accept your account for now"): (
         "API Error: 400 This organization has been disabled.",
         "Your account is on hold and can't use Claude Code. View details or appeal: https://claude.ai/restricted",
+    ),
+    ("SignInError", "If that does not help, ask your organisation's admin for access"): (
         "Your account does not have access to Claude. Please login again or contact your administrator.",
         "Failed to authenticate. API Error: 403 Your organization does not have access to Claude. Please login again.",
     ),
     ("SignInError", "Ask its admin to turn on Claude Code. Or use an API key"): (
         "Your organization has disabled Claude subscription access for Claude Code · Use an Anthropic API key instead",
         "API Error: 403 Your organization has disabled Claude subscription access for Claude Code",
+    ),
+    ("SignInError", "or a gateway, proxy or firewall on the way refused it"): (
         "Claude Code may not be enabled for your organization",
     ),
     ("SignInError", "Check the plan at https://claude.ai/settings/billing"): (
@@ -832,7 +837,6 @@ STOPS: dict[tuple[str, str], tuple[str, ...]] = {
     ("SignInError", "the settings that your organisation requires could not be loaded"): (
         "Your organization requires remote managed settings to load, but they could not be loaded",
         "Couldn\u2019t load your organization\u2019s settings. Check your connection, then restart Claude Code.",
-        "Claude Code couldn't reach Anthropic to load your organization's settings (could not connect).",
         "Claude Code can't start this session yet",
     ),
     ("UnavailableError", "A rule of your network blocks Claude"): (
@@ -1030,6 +1034,82 @@ class CannotBeReached(unittest.TestCase):
             llm.verdict("rules", "advert", {"type": "object"}, by=ON_YOUR_PLAN)
         self.assertIn("is missing where rolecrawl runs", str(stop.exception))
 
+    def test_a_program_that_is_there_and_cannot_be_started_says_so_and_what_to_do(self) -> None:
+        for error in (
+            PermissionError(errno.EACCES, "Permission denied", "/home/alex/.local/bin/claude"),
+            OSError(errno.ENOEXEC, "Exec format error", "/home/alex/.local/bin/claude"),
+            OSError(errno.EINVAL, "%1 is not a valid Win32 application"),
+            OSError(errno.ENOMEM, "Cannot allocate memory"),
+        ):
+            for row, name in ((ai.PROVIDERS["claude-code"], "Claude Code"), (ai.PROVIDERS["codex"], "Codex")):
+                with (
+                    self.subTest(name=name, error=error.strerror),
+                    ai_allowed(),
+                    mock.patch("rolecrawl.ai_program.finished", side_effect=error),
+                    self.assertRaises(ai.Failed) as stop,
+                ):
+                    ai_program.run(row, ["/home/alex/.local/bin/program"], "", env={}, timeout=1)
+                said = str(llm.explained(row, stop.exception, QUESTION))
+                self.assertIs(stop.exception.fault, ai.Fault.BLOCKED)
+                self.assertTrue(said.startswith(f"{name} could not be started ({error.strerror})."), said)
+                self.assertIn("install it again", said)
+                self.assertNotIn("alex", said)
+
+
+class InTheContainer(unittest.TestCase):
+    """There, nobody can sign in to Claude Code or update it: each step is one for the server or your own computer."""
+
+    BY_HAND = r"`claude` where rolecrawl runs|claude update|on the computer with rolecrawl|Claude Code windows"
+
+    def test_no_step_there_needs_claude_code_started_or_updated_by_hand(self) -> None:
+        own_state_folder(self)
+        for fault in ai.Fault:
+            for said in ("", "New words"):
+                with self.subTest(fault=fault, said=said), in_the_container():
+                    own = fault in (ai.Fault.MISSING, ai.Fault.BLOCKED)
+                    told = llm.explained(CLAUDE_CODE, ai.Failed(fault, "Do this." if own else said), QUESTION)
+                    self.assertNotRegex(str(told), self.BY_HAND)
+                    self.assertNotRegex(names.short(told.why), self.BY_HAND)
+        for texts in STOPS.values():
+            for said in texts:
+                with self.subTest(said), in_the_container():
+                    self.assertNotRegex(ai_claude_code.failure(said, None).detail, self.BY_HAND)
+
+    def test_each_of_those_steps_has_another_one_there(self) -> None:
+        own_state_folder(self)
+        for fault, here, there, alert in (
+            (
+                ai.Fault.NOT_ALLOWED,
+                "Run `claude` where rolecrawl runs to see why",
+                "Run `claude` on your own computer to see why.",
+                "Run claude on your own computer to see why.",
+            ),
+            (
+                ai.Fault.VERSION_TOO_OLD,
+                "Update it with `claude update`.",
+                f"Update rolecrawl's image on the server, as {files.page('deployment.md#updating')} says.",
+                "Update rolecrawl's image on the server.",
+            ),
+            (
+                ai.Fault.ORGANISATION_SIGN_IN,
+                "run `claude` where rolecrawl runs and sign in",
+                "run `claude setup-token` on your own computer",
+                "Status.md says what to do.",
+            ),
+            (
+                ai.Fault.NO_ACCESS,
+                "run `claude` where rolecrawl runs and sign in",
+                "run `claude setup-token` on your own computer",
+                "Put CLAUDE_CODE_OAUTH_TOKEN in .env on the server.",
+            ),
+        ):
+            with self.subTest(fault):
+                self.assertIn(here, str(llm.explained(CLAUDE_CODE, ai.Failed(fault), QUESTION)))
+                with in_the_container():
+                    told = llm.explained(CLAUDE_CODE, ai.Failed(fault), QUESTION)
+                    self.assertIn(there, str(told))
+                    self.assertIn(alert, names.short(told.why))
+
 
 class WhatClaudeCodeReports(unittest.TestCase):
     """Its events give a failure in three ways. Its words decide first, then Anthropic's name for it, then the status."""
@@ -1120,6 +1200,52 @@ class WhatClaudeCodeReports(unittest.TestCase):
         result = {"is_error": True, "subtype": "error_during_execution", "errors": [said]}
         failed = self.failed(events(result))
         self.assertEqual((failed.fault, failed.said), (ai.Fault.ORGANISATION_SETTINGS, said))
+
+    def test_settings_that_did_not_load_are_told_by_the_reason_that_claude_code_gives(self) -> None:
+        reached = "Claude Code couldn\u2019t reach Anthropic to load your organization\u2019s settings"
+        loaded = "Claude Code couldn't load your organization's settings"
+        needed = "Example Ltd requires them before a session can start."
+        # The first is what 2.1.358 printed with no network
+        offline = (
+            "Your organization requires remote managed settings to load, but they could not be loaded. This is a network "
+            "or server problem, so signing in again won't help. Check your network connection, try again in a few minutes, "
+            "or contact your administrator."
+        )
+        for said, fault in (
+            (offline, ai.Fault.UNREACHED),
+            (f"{reached} (could not connect). {needed}", ai.Fault.UNREACHED),
+            (f"{reached} (timed out). {needed}", ai.Fault.UNREACHED),
+            (f"{loaded} (the reply came from a network proxy, not Anthropic). {needed}", ai.Fault.BLOCKED_BY_NETWORK),
+            (f"{loaded} (Anthropic returned an error). {needed}", ai.Fault.OVERLOADED),
+            (f"{loaded} (Anthropic asked it to retry shortly). {needed}", ai.Fault.OVERLOADED),
+            (f"{loaded}. Your Claude session has expired. {needed}", ai.Fault.SIGNED_OUT),
+            (f"{loaded} (still loading). {needed}", ai.Fault.ORGANISATION_SETTINGS),
+            (
+                f"{loaded} (none of the settings the server returned could be applied as written). {needed}",
+                ai.Fault.ORGANISATION_SETTINGS,
+            ),
+            ("Your organization requires remote managed settings to load", ai.Fault.ORGANISATION_SETTINGS),
+        ):
+            with self.subTest(said):
+                self.assertIs(self.failed(stderr=said).fault, fault)
+
+    def test_a_server_that_answered_with_a_fault_of_its_own_is_never_told_as_no_network(self) -> None:
+        for said in STOPS["UnavailableError", "Check that it is online"]:
+            for status in (500, 502, 503, 504, 529):
+                with self.subTest(said=said, status=status):
+                    self.assertIs(self.reported(said, "server_error", status).fault, ai.Fault.OVERLOADED)
+                    self.assertIs(ai_anthropic.fault_of(said, status), ai.Fault.OVERLOADED)
+            with self.subTest(said=said, status=None):
+                self.assertIs(self.reported(said, "server_error").fault, ai.Fault.UNREACHED)
+        envoy = "API Error: 503 upstream connect error. reset reason: connection refused"
+        self.assertIs(self.reported(envoy).fault, ai.Fault.OVERLOADED)
+
+    def test_what_a_program_that_is_no_claude_code_prints_is_no_answer(self) -> None:
+        for said in ("This program is not allowed on this computer.", "Not JSON", "[]", "null", "OK"):
+            for code in (0, 1, 2, 126):
+                with self.subTest(said=said, code=code):
+                    failed = self.failed(said, code=code)
+                    self.assertEqual((failed.fault, failed.said), (ai.Fault.BROKEN, said))
 
     def test_events_without_a_result_are_never_kept_as_what_it_said(self) -> None:
         cut = events({}, {"type": "user", "message": {"content": "SECRET page"}}).rsplit("\n", 2)[0]
@@ -1235,16 +1361,14 @@ class EveryAnswerIsChecked(unittest.TestCase):
 
     def test_only_an_answer_that_is_there_is_asked_for_again(self) -> None:
         for stdout, stderr, code, fault in (
-            ("Not JSON", "", 0, ai.Fault.UNREADABLE),
             (nested(200_000), "", 0, ai.Fault.UNREADABLE),
+            (nested(200_000), "", 1, ai.Fault.BROKEN),
             (
                 f'{{"type": "result", "result": {"9" * 5_000}}}',
                 "",
                 0,
                 ai.Fault.UNREADABLE,
             ),  # a number longer than Python reads
-            ("[]", "", 0, ai.Fault.UNREADABLE),
-            ("null", "", 0, ai.Fault.UNREADABLE),
             ("", "", -2, ai.Fault.DROPPED),
             ("", "Interrupted", 130, ai.Fault.DROPPED),
             ("", "node: No such file or directory", 127, ai.Fault.BROKEN),

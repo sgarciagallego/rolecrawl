@@ -821,7 +821,7 @@ class PipelineSteps(unittest.TestCase):
         assert p.stop is not None, "the run ended as if nothing were wrong"
         why = (
             "None of the 3 adverts could be reviewed: the AI took too long to answer. No role was added, and the next "
-            "run tries them again. Run `claude` where rolecrawl runs, to see whether it answers."
+            f"run tries them again. To see whether the AI answers, run {files.program()} init --only ai."
         )
         self.assertEqual(p.stop.code, why)
         stats = fakes["write_run_note"].call_args.args[1]
@@ -1017,11 +1017,11 @@ class PipelineSteps(unittest.TestCase):
 
     def test_the_stop_names_the_commonest_reason_and_what_to_do_about_it(self) -> None:
         cases = [
-            (["SLOW"] * 3, "the AI took too long to answer. ", "Run `claude` where rolecrawl runs"),
+            (["SLOW"] * 3, "the AI took too long to answer. ", "To see whether the AI answers, run "),
             (
                 ["words nobody knows"] * 3,
                 "the review ended in an error that rolecrawl does not know. ",
-                "Run `claude` where",
+                "init --only ai.",
             ),
             (
                 ["OVERLOADED", "OVERLOADED", "UNREADABLE"],

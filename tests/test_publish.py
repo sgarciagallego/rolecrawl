@@ -1764,7 +1764,11 @@ class WhyAReviewFailed(unittest.TestCase):
             return events({"is_error": True, "result": result})
 
         for stdout, why in (
-            ("<html>not an answer</html>", "the AI's answer could not be read"),
+            (
+                "<html>not an answer</html>",
+                "the review ended in an error that rolecrawl does not know",
+            ),  # no event at all
+            ('{"type": "result", "structured_outp', "the AI's answer could not be read"),
             ("", "the review ended in an error that rolecrawl does not know"),
             (events({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
             (events({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),

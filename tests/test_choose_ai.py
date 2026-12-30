@@ -194,7 +194,7 @@ class Choosing(unittest.TestCase):
         self.enterContext(in_the_container())
         with mock.patch.object(ai_program, "find"):
             said = self.choose("1", have={"ai_provider": ""})[1]
-        self.assertIn("put the token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN, and run docker compose", said)
+        self.assertIn("Put the token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose", said)
         for name, instead in (("claude-code", "Set CLAUDE_CODE=1 in .env, then run docker"), ("codex", "On a server")):
             stop = ai_program.missing(ai.PROVIDERS[name])
             with self.subTest(name):

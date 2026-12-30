@@ -1025,7 +1025,7 @@ def tells_of_the_block(test: unittest.TestCase, said: str, *more: str) -> None:
     for part in (
         "Your organisation does not allow Claude Code on its Claude subscription.",
         "Ask its admin to turn on Claude Code.",
-        'Or use an API key: set ai_provider = "anthropic" in config.toml.',
+        f"Or use an API key instead. Run `{files.program()} init --only ai`, and choose an AI with a key.",
         *more,
     ):
         test.assertIn(part, said)

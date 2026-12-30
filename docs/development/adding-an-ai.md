@@ -50,6 +50,7 @@ Add a `Provider` to `PROVIDERS` in `ai.py`. The comment beside each field there 
 | `sign_in_short`, `look_short` | What an alert says to do about a refused sign-in or account, each as one short sentence. Leave out the first when a new key is all it takes, and the second when `Status.md` is the place to look |
 | `look_first` | What to check when it refuses a request and does not say why, such as a page with the plan. Leave it out when `look` says that already |
 | `sign_in_server` | `sign_in` for the container, where nobody can sign in to a program. Fill it in for an AI on a plan that takes a token |
+| `look_server` | `look` for the container, where nobody can start a program by hand |
 | `billed` | True when each call costs money. `monthly_budget` applies then, and it needs prices |
 | `pick` | The model used while no setting names one. Leave it empty when there is no sound choice, and the settings ask for one |
 | `models_start` | How the names of its models start. It lets rolecrawl notice a model left behind after a switch. Leave it empty for a server that can hold any model |
