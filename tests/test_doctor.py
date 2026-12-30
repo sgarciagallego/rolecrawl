@@ -151,7 +151,7 @@ class TheScreen(Fixture):
             [
                 "",
                 "  ok Find jobs: your settings have no mistake and job boards answer",
-                "  ok Rate them: Claude Code says that you are signed in and your evidence is filled in",
+                "  ok Rate them: there is a sign-in for Claude Code and your evidence is filled in",
                 "  ok Draft a CV and letter: your master CV is filled in and chromium makes PDFs",
                 "  ok See them: your vault is there, and can be written to",
                 "  ok Run every day: the next run is tomorrow at 07:00 and the board is watched",
@@ -771,7 +771,7 @@ class ForABugReport(Fixture):
 
     def test_a_home_full_of_personal_details_leaves_none_when_all_is_well(self) -> None:
         said = self.report()
-        self.assertIn("ok Rate them: Claude Code says that you are signed in", said)
+        self.assertIn("ok Rate them: there is a sign-in for Claude Code", said)
         self.assertIn("ok Draft a CV and letter: your master CV is filled in and the browser makes PDFs", said)
         self.assertIn("ok Run every day: the next run is planned and the board is watched", said)  # not when: a setting
 

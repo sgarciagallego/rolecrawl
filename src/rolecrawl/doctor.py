@@ -149,7 +149,7 @@ def the_ai(by: llm.Chosen) -> Check:
     if not row.program:
         return Check(FINE, f"there is a key for {name}", unasked=True)
     if signed_in:
-        return Check(FINE, f"{name} says that you are signed in", unasked=True)
+        return Check(FINE, f"there is a sign-in for {name}", unasked=True)
     if row.renewed and os.environ.get(row.renewed):
         return Check(FINE, f"there is a token for {name}", unasked=True)
     return no_word(by)
