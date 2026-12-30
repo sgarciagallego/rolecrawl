@@ -543,7 +543,10 @@ def first(s: Setup) -> None:
         steps = questions.steps_of(s, works=alone and not why)
         begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
         # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
-        s.answered = [label for label in s.answered if label != steps[-1].label]
+        again = [steps[-1].label]
+        if why and choose_ai.chosen(s.have).name == choose_ai.CLAUDE_CODE:  # taken all the same, before it was stopped
+            again.append(questions.AI.label)
+        s.answered = [label for label in s.answered if label not in again]
         title = [f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"]
         screen.begin(title, heron.film(screen.look) if begins else [], ROOM)
         go_through(screen, s, of_steps(steps), SEARCH)

@@ -691,6 +691,30 @@ class TheAi(OnPages):
         self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", self.said)
         self.assertEqual(self.said.count("does not allow Claude Code"), 1)
 
+    def test_a_setup_that_goes_on_shows_again_why_the_ai_that_was_taken_does_not_work(self) -> None:
+        self.ready.return_value, self.states = ["claude-code"], {"claude-code": "ready"}
+        self.tries.return_value = blocked_by_organisation()
+        self.type(
+            *self.START, self.pick("claude-code"), CTRL_C
+        )  # taken all the same, then stopped at the last question
+        page = " ".join(self.page("", fresh=False).split())
+        self.assertIn("Step 7 of 8", page)
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", page)
+        self.type(*self.START, self.pick("claude-code"), CTRL_C)
+        self.type(self.pick("claude-code"), "\n", fresh=False)
+        self.assertEqual((self.ended, self.set()["ai_provider"]), ("", "claude-code"))
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", self.said)
+
+    def test_a_setup_that_goes_on_with_another_ai_is_not_asked_again_for_claude_code(self) -> None:
+        own = next(row for row in ai.PROVIDERS.values() if row.own_server and not row.pick)
+        self.ready.return_value, self.states = ["claude-code"], {"claude-code": "ready", own.name: "ready"}
+        self.tries.side_effect = lambda raw, *_, **__: (
+            blocked_by_organisation() if raw["ai_provider"] == "claude-code" else None
+        )
+        with mock.patch.object(choose_ai, "server_url", return_value="http://localhost:11434/v1"):
+            self.type(*self.START, self.pick(own.name), "qwen3:8b\n", CTRL_C)
+            self.assertIn("Step 8 of 8", self.page("", fresh=False))
+
     def test_what_can_be_no_key_is_refused_before_anything_is_sent(self) -> None:
         page = self.page(*self.START, self.pick("gemini"), "two words\n").replace("\n", " ")
         self.assertIn("That is no key", page)

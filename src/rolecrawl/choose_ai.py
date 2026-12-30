@@ -161,7 +161,7 @@ def about(row: ai.Provider, is_ready: bool) -> str:
     line = f"{title(row)}: {costs}.{'' if row.web else ' No company research.'}"
     if not row.checked:
         line += " Not checked yet."
-    return line + (" Ready to use." if is_ready else "")
+    return line + (" Ready to use." if is_ready and not tried.get(row.name) else "")
 
 
 def chosen(have: dict[str, Any]) -> ai.Provider:

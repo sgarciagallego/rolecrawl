@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import errno
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -138,6 +140,36 @@ class Choosing(unittest.TestCase):
         self.assertEqual(choose_ai.answer(llm.CallLimitError(200)), "was not tested")  # rolecrawl asked nothing
         own_words = llm.UnavailableError("Mend your key.", fault.BLOCKED, "HTTP 403: said by the AI")
         self.assertEqual(choose_ai.answer(own_words), "refused")
+
+    def test_a_program_that_gives_no_answer_of_an_ai_is_never_said_to_work_and_stops_no_setup(self) -> None:
+        blocked = "This program is not allowed on this computer."
+        ends: tuple[Any, ...] = (
+            PermissionError(errno.EACCES, "Permission denied"),
+            OSError(errno.ENOEXEC, "Exec format error"),
+            *(subprocess.CompletedProcess(["claude"], code, blocked, "") for code in (0, 1, 126)),
+            subprocess.CompletedProcess(["claude"], 1, "", blocked),
+        )
+        for end in ends:
+            with (
+                self.subTest(repr(end)),
+                ai_allowed(),
+                mock.patch.object(ai_program, "find", return_value="/bin/claude"),
+                mock.patch.object(ai_program, "finished", side_effect=[end]),
+                mock.patch.dict(choose_ai.tried, clear=True),
+            ):
+                why = choose_ai.try_out(files.read_toml(TEST_CONFIG) | {"ai_provider": "claude-code"})
+                self.assertEqual(choose_ai.answer(why), "was not tested")
+
+    def test_the_list_never_calls_an_ai_ready_that_has_just_failed(self) -> None:
+        row = ai.PROVIDERS["claude-code"]
+        for why, ready in (
+            (None, True),
+            (blocked_by_organisation(), False),
+            (llm.ClaudeError("", ai.Fault.SLOW), False),
+        ):
+            with self.subTest(why=why), mock.patch.dict(choose_ai.tried, {row.name: why}, clear=True):
+                self.assertEqual("Ready to use." in choose_ai.about(row, True), ready)
+                self.assertNotIn("Ready to use.", choose_ai.about(row, False))
 
     def test_without_a_key_the_ai_that_works_goes_on(self) -> None:
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": KEY}):
