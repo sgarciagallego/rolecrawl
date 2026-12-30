@@ -16,7 +16,16 @@ from unittest import mock
 
 from rolecrawl import cards, draft, files, layout, listings, llm, research, roles, saved_files
 
-from .support import CFG, imported, made_up_ai, one_day, origin, own_state_folder
+from .support import (
+    CFG,
+    blocked_by_organisation,
+    imported,
+    made_up_ai,
+    one_day,
+    origin,
+    own_state_folder,
+    tells_of_the_block,
+)
 
 
 def answer(headings: tuple[str, ...] | list[str], text: str = "Something about it.") -> str:
@@ -221,6 +230,17 @@ class ResearchThatClaudeCannotDo(unittest.TestCase):
             said = str(stop.exception.code)
             self.assertTrue(said.startswith("The research stopped, and no note was changed: "), said)
             self.assertTrue(said.endswith(says), said)
+
+    def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
+        with (
+            mock.patch.object(research, "find_role", return_value=Path("Roles/Acme")),
+            mock.patch.object(research, "deep", side_effect=blocked_by_organisation()),
+            mock.patch("sys.argv", ["rolecrawl research", "Acme"]),
+            mock.patch("sys.stderr"),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            research.main()
+        tells_of_the_block(self, str(stop.exception.code))
 
 
 # Settings that describe you, each set to a value no advert or prompt would hold by chance.

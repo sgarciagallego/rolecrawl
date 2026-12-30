@@ -58,6 +58,8 @@ Stop a command with `sys.exit("message")`. `cli.py` shows the message as a red â
 
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean â€¦?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
 
+An AI's failure ends with `Details:` and the path of `ai-error.log`, whenever that file was written. The path stays last, as that is where people look for it: add words to such a message with `ai.with_more`, never by joining them on. An alert leaves the path out, as nobody can open it from a phone.
+
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `ROLECRAWL_DEBUG` shows the traceback on screen too.
 
 | Code | Means |

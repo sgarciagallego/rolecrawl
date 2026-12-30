@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
+    ai,
     binned,
     cards,
     check_look,
@@ -1181,7 +1182,7 @@ def say_stopped(cfg: Config, folder: Path, why: str, more: str = "") -> None:
     """
     try_again = f"Move the card into {names.TO_DRAFT} to try again."
     if not layout.fixed(folder):
-        log(cfg, folder, f"the draft stopped: {why.rstrip('.')}. {try_again}{more}")
+        log(cfg, folder, ai.with_more(f"the draft stopped: {why}", f"{try_again}{more}"))
         return
     said = f'the draft stopped. "{layout.REREAD}" says why.{more}'
     layout.record(cfg, folder, layout.Drafted([why], next_step=try_again, log=said, stopped=True), again=True)
@@ -1218,12 +1219,15 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     except llm.UnavailableError as e:
         if gone := no_note_left(cfg, folder):
             return gone
-        waits = f"drafting is waiting: {e} The card is back in {names.TO_DRAFT} and will be drafted once that's fixed."
+        stays = still_there(cfg, folder, before)
+        waits = ai.with_more(
+            f"drafting is waiting: {e}",
+            f"The card is back in {names.TO_DRAFT} and will be drafted once that's fixed.{stays}",
+        )
         if layout.fixed(folder):  # the status note has the whole reason, and it can be the same one each day
-            waits = (
-                f"drafting is waiting, and the card is back in {names.TO_DRAFT}. {layout.sentence(names.short(e.why))}"
-            )
-        log(cfg, folder, f"{waits}{still_there(cfg, folder, before)}")
+            why = layout.sentence(names.short(e.why))
+            waits = f"drafting is waiting, and the card is back in {names.TO_DRAFT}. {why}{stays}"
+        log(cfg, folder, waits)
         researching = needs_research(folder)  # it writes nothing until all of it is there
         set_status(index, names.TO_DRAFT, only_from=names.DRAFTING)
         return Outcome(paused=e.why, paused_for_day=isinstance(e, llm.CallLimitError), researching=researching)
@@ -1262,8 +1266,11 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     """
     if out.paused:
         sys.exit(
-            f"No draft was written: {out.paused} The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI "
-            "answers again. Without the watcher, run this again then."
+            ai.with_more(
+                f"No draft was written: {out.paused}",
+                f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again. Without the "
+                "watcher, run this again then.",
+            )
         )
     if out.away:
         raise roles.VaultAwayStop(
@@ -1272,11 +1279,11 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     if out.moved:
         sys.exit(out.moved)
     if not out.ok and not out.files and in_place(cfg, folder) == before:
-        why = " ".join(f"{b.rstrip('.')}." for b in out.bad)
-        sys.exit(
-            f"Nothing was drafted: {why} The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the "
-            f"card into {names.TO_DRAFT}.{still_there(cfg, folder, before)}"
+        then = (
+            f"The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the card into "
+            f"{names.TO_DRAFT}.{still_there(cfg, folder, before)}"
         )
+        sys.exit(ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then))
     with ui.result():  # the report below is what was asked for: stdout
         ui.heading(folder.name)
         for b in out.bad:
@@ -1318,7 +1325,7 @@ def main() -> None:
     try:
         stop_if_it_cannot_start(cfg, folder, text)
     except (DraftError, llm.ClaudeError, SystemExit) as e:
-        sys.exit(f"Nothing was drafted: {said(e).rstrip('.')}." + (f" The card stays in {was}." if was else ""))
+        sys.exit(ai.with_more(f"Nothing was drafted: {said(e)}", f"The card stays in {was}." if was else ""))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
             sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")

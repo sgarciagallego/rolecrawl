@@ -11,7 +11,15 @@ from unittest import mock
 
 from rolecrawl import draft, llm, names, notify, vault_files, watch
 
-from .support import RoleBoard, StubBoard, claude_answers, made_up_ai, own_state_folder
+from .support import (
+    RoleBoard,
+    StubBoard,
+    blocked_by_organisation,
+    claude_answers,
+    made_up_ai,
+    own_state_folder,
+    tells_of_the_block,
+)
 
 WHETHER_CLAUDE_ANSWERS = llm.out_of_reach  # the real one, before a board puts a stand-in there
 
@@ -110,6 +118,25 @@ class ClaudeOutOfReach(RoleBoard):
         self.pass_time(w, 2)
         self.assertEqual(len(self.alerts()), 2)
         self.assertEqual(self.alerts()[1], "Claude is signed out. Your cards wait in To draft.")
+
+    def test_a_company_that_blocks_the_ai_is_told_in_full_in_the_status_note_and_in_short_in_the_alert(self) -> None:
+        self.stop = blocked_by_organisation()
+        w = self.watcher()
+        self.pass_time(w, 2)
+        tells_of_the_block(self, str(w.shown and w.shown[1]))
+        (alert,) = self.alerts()
+        self.assertEqual(
+            alert,
+            "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
+            "Your cards wait in To draft.",
+        )
+
+    def test_two_kinds_of_work_that_wait_for_two_reasons_name_the_file_once_and_last(self) -> None:
+        w = self.watcher()
+        w.wait_for_claude(watch.ADDS, "Claude is signed out.")
+        w.wait_for_claude(watch.DRAFTS, blocked_by_organisation().why)
+        tells_of_the_block(self, w.held_back()[1])
+        self.assertIn("Claude is signed out.", w.held_back()[1])
 
     def test_the_same_reason_is_told_again_after_a_draft_has_worked(self) -> None:
         self.ends = self.now + 3600

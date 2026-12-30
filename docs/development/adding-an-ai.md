@@ -48,6 +48,7 @@ Add a `Provider` to `PROVIDERS` in `ai.py`. The comment beside each field there 
 | `label` | The name in a sentence, such as "Claude is signed out." |
 | `keys` | The variables its maker names, best one first. A program's row has none, as no program is given a key |
 | `sign_in_short`, `look_short` | What an alert says to do about a refused sign-in or account, each as one short sentence. Leave out the first when a new key is all it takes, and the second when `Status.md` is the place to look |
+| `look_first` | What to check when it refuses a request and does not say why, such as a page with the plan. Leave it out when `look` says that already |
 | `sign_in_server` | `sign_in` for the container, where nobody can sign in to a program. Fill it in for an AI on a plan that takes a token |
 | `billed` | True when each call costs money. `monthly_budget` applies then, and it needs prices |
 | `pick` | The model used while no setting names one. Leave it empty when there is no sound choice, and the settings ask for one |
@@ -82,11 +83,11 @@ def ask(provider: Provider, question: Ask) -> Answer:
 
 #### When there is no answer
 
-Raise `Failed(fault, detail, usage)`. The names of the faults are in `ai.Fault`, and the words people read are in `llm.WORDS`. `usage` is what was paid for all the same.
+Raise `Failed(fault, detail, usage)`. The names of the faults are in `ai.Fault`, and the words people read are in `llm.WORDS`. `usage` is what was paid for all the same. Give it `status` too, when there was an HTTP status, and `upstream`, when the AI's maker has a name for the failure.
 
 - **The fault decides what happens next.** Those in `ai.ONE_QUESTION` fail that question alone. Any other stops the run and pauses the cards. So a fault about one advert must never raise one that stops everything, nor the other way round.
 - **`detail` is what the AI said,** and only a file in the logs folder holds it. For `MISSING` and `BLOCKED` it is the message itself, so write it in rolecrawl's own words, with what to do.
-- **Read the fields of an error first and its words last.** `ai.fault_in` takes a table of statuses and words, in lower case. Leave out any word with an apostrophe, as some makers write the curly one.
+- **Read the fields of an error first and its words last.** `ai.fault_in` takes a table of statuses and words, in lower case. Leave out any word with an apostrophe, as some makers write the curly one. A 403 can be about the account, a model or a proxy, so let the words decide first.
 
 #### A program
 

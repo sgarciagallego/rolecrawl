@@ -67,6 +67,7 @@ from typing import Any
 
 from . import (
     add,
+    ai,
     binned,
     cards,
     check_docs,
@@ -900,7 +901,8 @@ class Watcher:
             return
         self.worked(AGAIN)
         if ended.how == undo.KEPT:
-            self.tell_not_again(name, Reason(f"{ended.why} The research from before stays.", short(ended.why)))
+            stays = ai.with_more(ended.why, "The research from before stays.")
+            self.tell_not_again(name, Reason(stays, short(ended.why)))
         elif ended.how == undo.WAITS:
             if name not in self.again_at:  # said once
                 log.warning("the new research of %s is not in its notes yet; trying again: %s", name, ended.why)
@@ -1371,7 +1373,7 @@ class Watcher:
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
         what = names.WAITING if drafts and adds else names.DRAFT_WAITING if drafts else names.ADD_WAITING
-        return what, " ".join(dict.fromkeys(held.values()))
+        return what, ai.with_more(*dict.fromkeys(held.values())) if held else ""
 
     def out_of_reach(self, kind: str) -> bool:
         """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.

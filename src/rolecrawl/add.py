@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
+    ai,
     cards,
     changes,
     direct,
@@ -509,9 +510,13 @@ def main() -> None:
             result_line(FAILED, url)
             for rest in urls[n + 1 :]:
                 result_line(SKIPPED, rest)
+            left = len(urls) - n - 1
+            skipped = f", and {left} more link{' was' if left == 1 else 's were'} skipped" if left else ""
             sys.exit(
-                f"Stopped: {str(e).rstrip('.')}. Nothing was remembered for {url}, and {len(urls) - n - 1} more "
-                f"{'link was' if len(urls) - n - 1 == 1 else 'links were'} skipped. Run the command again once the AI can be reached."
+                ai.with_more(
+                    f"Stopped: {e}",
+                    f"Nothing was remembered for {url}{skipped}. Run the command again once the AI can be reached.",
+                )
             )
         except roles.VaultAwayError as e:
             raise roles.VaultAwayStop(e, f"nothing was added for {url} or any link after it") from e

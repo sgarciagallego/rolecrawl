@@ -206,7 +206,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
         if not provider.own_server or e.fault is not Fault.UNREACHED:
             raise
         words = f"{provider.label} does not answer at {address(provider)}. {provider.start}"
-        raise Failed(Fault.BLOCKED, words, said=e.detail) from None
+        raise Failed(Fault.BLOCKED, words, said=e.detail, status=e.status) from None
 
 
 def address(provider: Provider) -> str:

@@ -42,7 +42,14 @@ from rolecrawl import (
     work_marks,
 )
 
-from .support import CFG, held_files, made_up_ai, own_state_folder
+from .support import (
+    CFG,
+    blocked_by_organisation,
+    held_files,
+    made_up_ai,
+    own_state_folder,
+    tells_of_the_block,
+)
 
 MASTER = (
     '<!doctype html>\n<html lang="en-GB">\n<head>\n<title>Alex Example, CV</title>\n<style>\nbody { font-size: 10pt; }\n'
@@ -336,6 +343,20 @@ class TheCommandStops(DraftCase):
             "AI answers again. Without the watcher, run this again then.",
             said,
         )
+
+    def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
+        tells_of_the_block(self, self.command(blocked_by_organisation()), "The card waits in To draft.")
+        self.reachable.side_effect = blocked_by_organisation()
+        tells_of_the_block(self, self.command(AssertionError("it was asked")), "The card stays in To draft.")
+
+    def test_a_failure_of_one_draft_ends_with_the_file_too(self) -> None:
+        (self.folder / "Application.md").unlink()
+        question = ai.Ask(rules="", prompt="", model="sonnet")
+        unknown = llm.explained(ai.PROVIDERS["claude-code"], ai.Failed(ai.Fault.BROKEN, "New words"), question)
+        with mock.patch.object(research, "deep", side_effect=unknown):
+            said = self.command(AssertionError("the letter was asked for"))
+        self.assertIn("rolecrawl does not know. The card is in Draft failed.", said)
+        self.assertTrue(said.endswith(f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"), said)
 
 
 class TheVaultGoes(DraftCase):

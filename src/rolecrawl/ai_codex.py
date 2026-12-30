@@ -226,5 +226,6 @@ def usage(used: dict[str, int], model: str) -> Usage:
 
 def failure(said: str) -> Failed:
     """What Codex's words, or the HTTP status in them, say went wrong."""
-    status = STATUS.search(said)
-    return Failed(fault_in(said, int(status[1]) if status else None, SIGNS), said.strip()[:300])
+    found = STATUS.search(said)
+    status = int(found[1]) if found else None
+    return Failed(fault_in(said, status, SIGNS), said.strip()[:300], status=status)

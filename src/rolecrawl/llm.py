@@ -126,16 +126,23 @@ KINDS_OF_STOP: dict[ai.Fault, type[ClaudeError]] = {
     Fault.SIGNED_OUT: SignInError,
     Fault.WAY_IN: SignInError,
     Fault.NOT_ALLOWED: SignInError,
+    Fault.BLOCKED_BY_ORGANISATION: SignInError,
+    Fault.NO_USABLE_PLAN: SignInError,
+    Fault.REQUEST_NOT_ALLOWED: SignInError,
+    Fault.KEY_REQUIRED: SignInError,
+    Fault.ORGANISATION_SIGN_IN: SignInError,
+    Fault.ORGANISATION_SETTINGS: SignInError,
     Fault.NO_CREDIT: BudgetError,
     Fault.SPENT: LimitError,
     Fault.LIMIT: LimitError,
     Fault.BUSY: LimitError,
     Fault.TOO_MANY: LimitError,
 }
-# What you read for each fault: what happened, and what to do about it. The AI's own words are never in it (`keep`).
+# What you read for each fault: what happened, and what to do about it. The AI's own words are never in it: they are in
+# a file (`keep`), and its path comes after these words (`explained`).
 WORDS: dict[ai.Fault, str] = {
     Fault.OFF: "No AI is asked while ROLECRAWL_NO_AI is set. Unset it, then try again.",
-    Fault.MISSING: "{detail}{kept}",
+    Fault.MISSING: "{detail}",
     Fault.NO_KEY: 'rolecrawl is set to use "{row.name}", which needs a key, and {key} is not set. Make a key at '
     "{row.key_page}, then put {key}=<key> in {env}.",
     Fault.BLOCKED: "{detail}",
@@ -145,6 +152,24 @@ WORDS: dict[ai.Fault, str] = {
     Fault.WAY_IN: "The sign-in or key that is set up for {ai} was refused. If a cloud provider, a gateway or your "
     "organisation gives it, the person who looks after that can help. {row.look}{unused}",
     Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {row.look}",
+    Fault.BLOCKED_BY_ORGANISATION: "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin "
+    'to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml.',
+    Fault.NO_USABLE_PLAN: "Claude Code cannot use your Claude plan. It may have ended, a payment may be late, or you may "
+    "have no seat. Check the plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its admin "
+    "to check the plan and your seat.",
+    Fault.REQUEST_NOT_ALLOWED: "{ai} refused the request. The cause can be your plan, what your account or key may do, or "
+    "a proxy on the way. {check}",
+    Fault.KEY_REQUIRED: "Your organisation requires an API key for Claude. Ask its admin for one. Or make one at "
+    "{claude_keys}. Then run `{program} init --only ai`, choose Anthropic and paste the key.",
+    Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. It may have ended, or your "
+    "organisation may have removed you. Sign in again: run `claude` where rolecrawl runs. If that does not help, ask your "
+    "organisation's admin.",
+    Fault.ORGANISATION_SETTINGS: "Claude Code did not start, as the settings that your organisation requires could not be "
+    "loaded. Check that this computer is online. If it is, ask your organisation's admin.",
+    Fault.BLOCKED_BY_NETWORK: "A rule of your network blocks {ai}. Ask the person who looks after the network to allow it. "
+    "Or use another network.",
+    Fault.VERSION_TOO_OLD: "Your organisation requires a newer version of Claude Code. Update it with `claude update`. If "
+    "your IT team manages updates, ask that team for a newer version.",
     Fault.NO_CREDIT: "{ai} stopped the request, as the account is out of credit. Add some at {row.money_page}.",
     Fault.SPENT: "{ai} stopped at a limit on spending. Raise it at {row.money_page}, or ask the person who looks after your "
     "organisation's plan. Some of these limits reset by themselves.",
@@ -154,6 +179,10 @@ WORDS: dict[ai.Fault, str] = {
     Fault.TOO_MANY: "{ai}, or a gateway on the way to it, takes no more requests for now. Calls will work again when it "
     "does.",
     Fault.NO_MODEL: '{ai} has no model called "{model}", or your account cannot use it. {correct}',
+    Fault.MODEL_NOT_ALLOWED: 'Your organisation does not allow the model "{model}". Name another model in {settings} in '
+    "config.toml. Your organisation's admin knows which ones you may use.",
+    Fault.DATA_RETENTION: 'The model "{model}" needs data retention, which your organisation does not have. Name another '
+    "model in {settings} in config.toml. Or ask your organisation's admin to turn on data retention.",
     Fault.REFUSED: "{ai} declined to answer this one.",
     Fault.CUT_SHORT: "{ai} stopped before it finished, as this one took more than fits in one call.",
     Fault.SLOW: "{ai} took too long to answer, so the call was stopped.",
@@ -163,7 +192,7 @@ WORDS: dict[ai.Fault, str] = {
     Fault.USED_TOOLS: "{ai} tried to use a tool where it may use none, so its answer was thrown away.",
     Fault.NO_SEARCH: "{ai} did not search the web, or read a site that rolecrawl never reads, so its answer was thrown "
     "away.",
-    Fault.BROKEN: "{ai} reported an error that rolecrawl does not know. What it said is in {file}.",
+    Fault.BROKEN: "{ai} reported an error that rolecrawl does not know.",
 }
 # The same for an alert (names.Reason): what happened, and one next step when there is one. Whoever sends it says what
 # comes of it (ClaudeError.next_run). It never names your model, which can hold the number of an account.
@@ -174,12 +203,23 @@ SHORT: dict[ai.Fault, str] = {
     Fault.SIGNED_OUT: "{ai} is signed out. {again}",
     Fault.WAY_IN: "{ai} refused your sign-in or key. {row.look_short}",
     Fault.NOT_ALLOWED: "{ai} does not accept your account for now. {row.look_short}",
+    Fault.BLOCKED_BY_ORGANISATION: "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, "
+    "or use an API key.",
+    Fault.NO_USABLE_PLAN: "Claude Code cannot use your Claude plan. Check it at claude.ai/settings/billing.",
+    Fault.REQUEST_NOT_ALLOWED: "{ai} refused the request. Status.md says what to check.",
+    Fault.KEY_REQUIRED: "Your organisation requires an API key for Claude. Status.md says what to do.",
+    Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. Status.md says what to do.",
+    Fault.ORGANISATION_SETTINGS: "Claude Code could not load your organisation's settings. Status.md says what to do.",
+    Fault.BLOCKED_BY_NETWORK: "A rule of your network blocks {ai}. Ask the person who looks after the network.",
+    Fault.VERSION_TOO_OLD: "Your organisation requires a newer Claude Code. Update it with claude update.",
     Fault.NO_CREDIT: "Your {ai} account is out of credit. Add some at {money}.",
     Fault.SPENT: "{ai} stopped at a limit on spending. Raise it at {money}.",
     Fault.LIMIT: "{ai}'s usage limit is reached{when}.",
     Fault.BUSY: "{ai}'s servers are busy. This is not your plan's limit.",
     Fault.TOO_MANY: "{ai} takes no more requests for now.",
     Fault.NO_MODEL: "{ai} has no model of that name. {correct}",
+    Fault.MODEL_NOT_ALLOWED: "Your organisation does not allow the model in use. Name another one in {settings}.",
+    Fault.DATA_RETENTION: "The model in use needs data retention. Name another one in {settings}.",
 }
 # When a limit resets, as an AI says it: "resets 3:45pm", "resets Mon 12:00am". Nothing else of its words is kept.
 RESETS = re.compile(r"\bresets(?:,? (?:at|on|[A-Z][a-z]{2}|\d{1,4}(?::\d\d)?(?:[ap]m)?)(?![\w/]))+")
@@ -190,15 +230,26 @@ def wrong_with(failed: ai.Failed) -> str:
     return failed.wrong if isinstance(failed, Misfit) else "it was empty, or not whole"
 
 
+def named_in(model: str) -> list[str]:
+    """The settings that name this model."""
+    cfg = config()
+    return [key for _, key in ai.STEPS.values() if cfg.get(key) == model]
+
+
+def to_fill_in(provider: ai.Provider) -> str:
+    """The setting that would name a model for this AI, when rolecrawl's own choice is in use."""
+    cfg = config()
+    steps = [step for step in ai.STEPS if chosen(cfg, step).provider.name == provider.name]
+    return ai.model_named(cfg, steps[0] if steps else "review")[0]
+
+
 def correct_model(provider: ai.Provider, model: str) -> names.Reason:
     """Where to correct the name of a model that an AI does not have."""
-    cfg = config()
-    if named := [key for _, key in ai.STEPS.values() if cfg.get(key) == model]:
+    if named := named_in(model):
         lines = "those lines" if len(named) > 1 else "that line"
         here = f"Correct {' and '.join(named)} in config.toml"
         return names.Reason(f"{here}, or remove {lines} to use the default.", f"{here}.")
-    steps = [step for step in ai.STEPS if chosen(cfg, step).provider.name == provider.name]
-    setting = ai.model_named(cfg, steps[0] if steps else "review")[0]
+    setting = to_fill_in(provider)
     return names.Reason(
         f"Set {setting} in config.toml to a model that it has.", f"Name one that it has in {setting} in config.toml."
     )
@@ -208,8 +259,10 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     """The error for a fault, in rolecrawl's own words."""
     said = failed.said
     when = RESETS.search(said)
-    file = ui.short(keep(provider, said))
+    file = keep(provider, said)
     correct = correct_model(provider, question.model) if failed.fault is Fault.NO_MODEL else ""
+    of_a_model = failed.fault in (Fault.MODEL_NOT_ALLOWED, Fault.DATA_RETENTION)
+    settings = " and ".join(named_in(question.model) or [to_fill_in(provider)]) if of_a_model else ""
     words = WORDS[failed.fault].format(
         ai=provider.label,
         row=provider,
@@ -224,15 +277,20 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         key=next(iter(provider.keys), "its key"),
         env=ui.short(files.env_file()),
         wrong=wrong_with(failed),
-        kept=f" What it said is in {file}." if said else "",
-        file=file,
+        check=provider.look_first or provider.look,
+        claude_keys=ai.PROVIDERS["anthropic"].key_page,
+        program=files.program(),
+        settings=settings,
     )
+    if said:
+        words = f"{words.rstrip()}{ai.DETAILS}{ui.short(file)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
-    why = names.Reason(words, in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct)))
+    short = in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct), settings)
+    why = names.Reason(words, short)
     return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
 
 
-def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str) -> str:
+def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, settings: str) -> str:
     """The words of SHORT for a fault, or "" when it has none, or when the AI has no such page or key to name."""
     key, money = next(iter(provider.keys), ""), provider.money_page.partition(",")[0].removeprefix("https://")
     again = provider.sign_in_short or (key and f"Put a key that works in {key}.")
@@ -242,7 +300,16 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str) ->
         again = f"Put {provider.renewed} in .env on the server."
     named = {Fault.NO_KEY: key, Fault.SIGNED_OUT: again, Fault.NO_CREDIT: money, Fault.SPENT: money}
     words = SHORT.get(fault, "") if named.get(fault, "nothing to name") else ""
-    return words.format(ai=provider.label, row=provider, key=key, again=again, money=money, when=when, correct=correct)
+    return words.format(
+        ai=provider.label,
+        row=provider,
+        key=key,
+        again=again,
+        money=money,
+        when=when,
+        correct=correct,
+        settings=settings,
+    )
 
 
 def keep(provider: ai.Provider, said: str) -> Path:
@@ -851,7 +918,8 @@ def signed_out(cfg: Config, steps: Iterable[str]) -> UnavailableError | None:
 def stop_if_signed_out(cfg: Config, *steps: str) -> None:
     """Stop a command that needs the AI before it fetches or changes anything, when the AI cannot be reached as you."""
     if stop := signed_out(cfg, steps):
-        sys.exit(names.Reason(f"{stop} Nothing was changed.", f"{names.short(stop.why)} {stop.next_run()}".strip()))
+        told = ai.with_more(str(stop), "Nothing was changed.")
+        sys.exit(names.Reason(told, f"{names.short(stop.why)} {stop.next_run()}".strip()))
 
 
 SHORT_QUESTION = ("Answer with the word OK, and nothing else.", "Do you answer?")

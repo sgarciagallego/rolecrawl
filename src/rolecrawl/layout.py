@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
 
-from . import cards, files, names, roles, yaml_text
+from . import ai, cards, files, names, roles, yaml_text
 from .saved_files import note_lock, today
 from .settings_file import Config
 from .vault_files import change_note
@@ -121,7 +121,8 @@ def sentence(text: str) -> str:
     """Text on one line, with a capital at its start and a full stop at its end."""
     text = roles.inline(text).strip()
     text = text[:1].upper() + text[1:]
-    return text if not text or re.search(r"[.!?:][\"'”’)*_]*$", text) else f"{text}."
+    ends = ai.DETAILS in text or re.search(r"[.!?:][\"'”’)*_]*$", text)  # a full stop would pass for a part of the path
+    return text if not text or ends else f"{text}."
 
 
 def listed(items: Sequence[str]) -> str:

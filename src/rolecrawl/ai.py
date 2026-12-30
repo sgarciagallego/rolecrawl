@@ -30,12 +30,22 @@ class Fault(Enum):
     SIGNED_OUT = "the sign-in, key or token was refused"
     WAY_IN = "a cloud provider, a gateway or an organisation in between refused it"
     NOT_ALLOWED = "the account is not accepted"  # signing in again does not help
+    BLOCKED_BY_ORGANISATION = "the organisation does not allow this program on its plan"
+    NO_USABLE_PLAN = "the plan has ended or is not paid, or gives this account no seat"
+    REQUEST_NOT_ALLOWED = "it refused the request, and its answer does not say why"
+    KEY_REQUIRED = "the organisation wants an API key in place of a sign-in"
+    ORGANISATION_SIGN_IN = "the sign-in to the organisation has ended"
+    ORGANISATION_SETTINGS = "the settings that the organisation requires did not load"
+    BLOCKED_BY_NETWORK = "a rule of the network stopped it on the way"
+    VERSION_TOO_OLD = "its program is older than the organisation allows"
     NO_CREDIT = "the account is out of money"
     SPENT = "a limit on spending is reached, which someone has to raise"
     LIMIT = "the plan is at its limit, which resets by itself"
     BUSY = "its servers are busy, whatever your plan is"
     TOO_MANY = "too many requests, and nothing says whose limit it is"
     NO_MODEL = "it does not have this model, or the account cannot use it"
+    MODEL_NOT_ALLOWED = "the organisation does not allow this model"
+    DATA_RETENTION = "the model needs data retention, which the organisation does not have"
     REFUSED = "it declined this one"
     CUT_SHORT = "it ran out of turns or tokens"
     SLOW = "it took too long"
@@ -88,17 +98,39 @@ class Usage:
     also: tuple[Usage, ...] = ()  # what other models used for the same answer, as one that declined it first
 
 
+DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
+
+
+def with_more(why: str, *more: str) -> str:
+    """A message about an AI with more sentences after it. The path of the file with the details stays last, once."""
+    parts = [part.partition(DETAILS) for part in (why, *more) if part]
+    words = " ".join(words if words.endswith((".", "?", "!")) else f"{words}." for words, _, _ in parts)
+    path = next((path for _, _, path in parts if path), "")
+    return f"{words}{DETAILS}{path}" if path else words
+
+
 class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes the error you see from it
     """No answer, and why. `usage` is what was paid for anyway.
 
     `detail` is what the AI said, which nobody is shown, as it can quote anything (llm.explained). For MISSING and
     BLOCKED it is what you read, in rolecrawl's own words, and `said` is what a package or program said. Neither ever
-    holds a key, the question or an answer.
+    holds a key, the question or an answer. `status` is the HTTP status that came with it, and `upstream` the name that
+    the AI's maker gives the failure: a program can read both.
     """
 
-    def __init__(self, fault: Fault, detail: str = "", usage: Usage | None = None, *, said: str = "") -> None:
+    def __init__(
+        self,
+        fault: Fault,
+        detail: str = "",
+        usage: Usage | None = None,
+        *,
+        said: str = "",
+        status: int | None = None,
+        upstream: str = "",
+    ) -> None:
         super().__init__(detail)
         self.fault, self.detail, self.usage = fault, detail, usage
+        self.status, self.upstream = status, upstream
         self.said = said if fault in (Fault.MISSING, Fault.BLOCKED) else detail  # for ai-error.log alone
 
 
@@ -155,6 +187,7 @@ class Provider:
     look: str = ""  # where to see why an account or a way in is not accepted
     sign_in_short: str = ""  # sign_in for an alert, as a sentence. "" when a key that works is all it takes
     look_short: str = "Status.md says where to look."  # look for an alert, as a sentence
+    look_first: str = ""  # what to check when it refuses a request and does not say why. "" means that look says it
     renewed: str = ""  # the variable with what its program uses ahead of a sign-in, and that you renew
     renew_short: str = ""  # sign_in_short while that is set, as signing in again changes nothing then
     money_page: str = ""  # where to add credit or raise a limit, to follow "at"
@@ -197,6 +230,8 @@ PROVIDERS = {
             sign_in_server="run `claude setup-token` on your own computer, put the token in .env on the server as "
             "CLAUDE_CODE_OAUTH_TOKEN, and run docker compose up -d there",
             look="Run `claude` where rolecrawl runs to see why, or sign in there with another account.",
+            look_first="Check your plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its "
+            "admin what your account may do.",
             sign_in_short="Run claude on the computer with rolecrawl, and sign in.",
             look_short="Run claude on the computer with rolecrawl to see why.",
             renewed="CLAUDE_CODE_OAUTH_TOKEN",

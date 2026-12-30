@@ -46,7 +46,16 @@ from rolecrawl import (
 from rolecrawl.one_advert import Advert, Outcome, Route
 from rolecrawl.saved_files import StateBusyError, today
 
-from .support import CFG, Trace, listing, nothing_slow_under_the_lock, one_day, own_state_folder
+from .support import (
+    CFG,
+    Trace,
+    blocked_by_organisation,
+    listing,
+    nothing_slow_under_the_lock,
+    one_day,
+    own_state_folder,
+    tells_of_the_block,
+)
 from .test_tracker import as_obsidian_saves
 
 BOARD_URL = "https://jobs.ashbyhq.com/acme/1111-2222"
@@ -1082,6 +1091,15 @@ class TheCommand(Added):
         self.assertIn("Claude is signed out", err)
         self.assertNotIn(second, self.seen())
         self.assertIn(BOARD_URL, self.seen())
+
+    def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
+        second = "https://jobs.ashbyhq.com/acme/3333-4444"
+        for links, more in (((BOARD_URL,), "Nothing was remembered"), ((BOARD_URL, second), "1 more link was skipped")):
+            with self.subTest(more), mock.patch.object(add, "review", side_effect=blocked_by_organisation()):
+                code, _, err = self.command(*links)
+            self.assertEqual(code, 1)
+            tells_of_the_block(self, err, more, "Run the command again")
+            self.assertNotIn("0 more", err)
 
     def test_the_day_limit_of_calls_skips_the_rest_and_names_the_setting(self) -> None:
         second = "https://jobs.ashbyhq.com/acme/3333-4444"

@@ -59,6 +59,7 @@ from .support import (
     NOTHING_SET_UP,
     ai_allowed,
     drive_that_goes,
+    events,
     fixture_vault,
     listing,
     nothing_slow_under_the_lock,
@@ -1760,15 +1761,15 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_each_way_a_review_fails_has_its_own_words(self) -> None:
         def said(result: str) -> str:
-            return json.dumps({"is_error": True, "result": result})
+            return events({"is_error": True, "result": result})
 
         for stdout, why in (
             ("<html>not an answer</html>", "the AI's answer could not be read"),
             ("", "the AI reported an error"),
-            (json.dumps({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
-            (json.dumps({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
-            (json.dumps({"result": "Here is my verdict"}), "the AI's answer could not be read"),
-            (json.dumps({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
+            (events({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
+            (events({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
+            (events({"result": "Here is my verdict"}), "the AI's answer could not be read"),
+            (events({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
             (
                 said("Claude's response exceeded the 32000 output token maximum. To configure this behavior, ..."),
                 "the AI stopped before it finished",

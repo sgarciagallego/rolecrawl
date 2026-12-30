@@ -1149,6 +1149,10 @@ class EveryAlert(unittest.TestCase):
             fault.TOO_MANY: "The next run tries again.",
             **dict.fromkeys((fault.MISSING, fault.NO_KEY, fault.BLOCKED, fault.UNREACHED, fault.SIGNED_OUT), fixed),
             **dict.fromkeys((fault.WAY_IN, fault.NOT_ALLOWED, fault.NO_CREDIT, fault.SPENT, fault.NO_MODEL), fixed),
+            **dict.fromkeys((fault.BLOCKED_BY_ORGANISATION, fault.NO_USABLE_PLAN, fault.REQUEST_NOT_ALLOWED), fixed),
+            **dict.fromkeys((fault.KEY_REQUIRED, fault.ORGANISATION_SIGN_IN, fault.ORGANISATION_SETTINGS), fixed),
+            **dict.fromkeys((fault.MODEL_NOT_ALLOWED, fault.DATA_RETENTION, fault.VERSION_TOO_OLD), fixed),
+            fault.BLOCKED_BY_NETWORK: fixed,
             fault.OFF: fixed,
         }
         self.assertEqual(set(ends), set(ai.Fault) - ai.ONE_QUESTION)  # those stop an advert, and not a run

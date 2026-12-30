@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
+    ai,
     answers,
     binned,
     calibrate,
@@ -1461,7 +1462,7 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
             failed = f"What the AI wrote for {len(refused)} of them failed the check." if refused else ""
             ui.warn(
                 f"{count(left, 'role still has its', 'roles still have their')} older notes, which work as they are",
-                f"{stop} {failed}".strip(),
+                ai.with_more(stop, failed) if stop or failed else "",
             )
             once_more = " It asks the AI about those once more." if refused else ""
             ui.hint(f"Run {files.program()} init again to go on from there.{once_more}")

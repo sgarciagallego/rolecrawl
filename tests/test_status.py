@@ -43,6 +43,7 @@ from .support import (
     CFG,
     NOTHING_SET_UP,
     ai_allowed,
+    blocked_by_organisation,
     in_the_container,
     only_in_cloud,
     own_state_folder,
@@ -186,6 +187,20 @@ class WhatNeedsYou(Fixture):
         p = self.problem()
         self.assertEqual(p.what, "The run today at 07:01 stopped. Claude is signed out.")
         self.assertEqual(p.fix, "Run `claude`, then /login.")
+
+    def test_a_run_that_the_ai_refused_says_the_cause_what_to_do_and_the_file(self) -> None:
+        said = ai.with_more(str(blocked_by_organisation()), "Nothing was changed.")
+        self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {said}"
+        p = self.problem()
+        self.assertEqual(
+            p.what,
+            "The run today at 07:01 stopped. Your organisation does not allow Claude Code on its Claude subscription.",
+        )
+        self.assertEqual(
+            p.fix,
+            'Ask its admin to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml. '
+            f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
+        )
 
     def test_a_run_that_stopped_with_no_advice_names_the_log(self) -> None:
         self.lines[status.LAST_ATTEMPT] = "2026-12-24 07:01, stopped: something odd went wrong"
