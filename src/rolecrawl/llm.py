@@ -297,7 +297,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         program=files.program(),
         settings=settings,
     )
-    if said:
+    if said and kept:
         words = f"{words.rstrip()}{ai.DETAILS}{ui.short(kept)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
     if question.prompt:  # a question that was asked, and no look at whether one can be
@@ -349,15 +349,14 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, se
     )
 
 
-def keep(provider: ai.Provider, failed: ai.Failed) -> Path:
-    """Add a failure to a log of its own, with what the AI said of it, and return the file.
+def keep(provider: ai.Provider, failed: ai.Failed) -> Path | None:
+    """Add a failure to a log of its own, with what the AI said of it. The file, or None when it could not be written.
 
     That can quote anything, so nothing else repeats it. A message names the file, for whoever wants to read more.
     """
-    status, upstream = getattr(failed, "status", None), getattr(failed, "upstream", "")
-    known = (names.of_ai(failed.fault.name), f"HTTP {status}" if status else "", upstream)
-    logs.ai_failed(f"{provider.label} ({provider.name})", known, failed.said)
-    return saved_files.LOGS / logs.AI_ERRORS
+    known = (names.of_ai(failed.fault.name), f"HTTP {failed.status}" if failed.status else "", failed.upstream)
+    written = logs.ai_failed(f"{provider.label} ({provider.name})", known, failed.said)
+    return saved_files.LOGS / logs.AI_ERRORS if written else None
 
 
 def month() -> str:

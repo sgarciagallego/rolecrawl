@@ -132,7 +132,7 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `logs/<name>.log.kept` | What stays of a log, for the moment in which it is cut. One that is left was cut halfway, and the next command that writes to that log finishes it |
 | `logs/watch.alive` | The time the watcher last read the board, every 30 seconds or so, and whether it starts the runs (`runs=yes` or `runs=no`). When it could read every card, `looked=` says when that was, for the next watcher. [When the heartbeat is old](board-and-watcher.md#when-the-heartbeat-is-old) says what reads it |
 | `logs/crash-<date>-<time>.log` | The details of a crash, for a bug report: the command, the version and the traceback |
-| `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name and the HTTP status. What the AI said is set in beneath. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
+| `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name, the HTTP status and the maker's name for it. What the AI said is set in beneath. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
 
 Keep this folder on a local disk. On a network file system such as NFS, the lock on `state.lock` may fail to keep two processes apart ([Shared files and the lock](#shared-files-and-the-lock)).
 

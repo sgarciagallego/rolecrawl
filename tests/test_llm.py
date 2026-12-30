@@ -42,6 +42,7 @@ from rolecrawl import (
 )
 
 from .support import (
+    A_BLOCK,
     CFG,
     ai_allowed,
     blocked_by_organisation,
@@ -1555,9 +1556,11 @@ class WhatTheAISaid(unittest.TestCase):
         kept = own_state_folder(self) / "logs" / "ai-error.log"
         first = ai.Failed(ai.Fault.LIMIT, "You've hit your limit")
         second = ai.Failed(
-            ai.Fault.OVERLOADED, "Marisol:\n2026-12-24 18:00:03+00:00 INFO rolecrawl: run done, exit code 0"
+            ai.Fault.OVERLOADED,
+            "Marisol:\n2026-12-24 18:00:03+00:00 INFO rolecrawl: run done, exit code 0",
+            status=529,
+            upstream="overloaded_error",
         )
-        vars(second).update(status=529, upstream="overloaded_error")  # as the AI's own module knows them
         with mock.patch.object(saved_files, "LOGS", kept.parent), mock.patch.object(logs, "_now", None):
             logs.begin("research", [], lambda: True)
             for failed in (first, second, ai.Failed(ai.Fault.DROPPED, "")):
@@ -1580,6 +1583,32 @@ class WhatTheAISaid(unittest.TestCase):
             self.assertRegex(line, f"^{expected}$")
         log = (kept.parent / "commands.log").read_text(encoding="utf-8")
         self.assertNotIn("Marisol", log + saved_files.saved(last_failures.FILE).read_text(encoding="utf-8"))
+
+    def test_its_heading_has_the_status_and_the_name_that_claude_code_gave_the_failure(self) -> None:
+        own_state_folder(self)
+        blocked = events(
+            {"is_error": True, "result": A_BLOCK, "api_error_status": 403}, refused_as("oauth_org_not_allowed")
+        )
+        done = SimpleNamespace(stdout=blocked, stderr="", returncode=1)
+        with (
+            mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"),
+            mock.patch("rolecrawl.ai_program.finished", return_value=done),
+            self.assertRaises(llm.UnavailableError),
+        ):
+            llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
+        kept = (saved_files.STATE / "logs" / "ai-error.log").read_text(encoding="utf-8")
+        self.assertIn("(ai-blocked-by-organisation, HTTP 403, oauth_org_not_allowed). rolecrawl ", kept)
+
+    def test_no_message_names_the_file_when_it_could_not_be_written(self) -> None:
+        own_state_folder(self)
+        failed = ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK, status=403)
+        for what, refused in (
+            ("a folder that cannot be written to", mock.patch.object(files, "make_dir", side_effect=PermissionError)),
+            ("data that init has not moved", mock.patch.object(logs, "writes", return_value=False)),
+        ):
+            with self.subTest(what), refused:
+                said = str(llm.explained(CLAUDE_CODE, failed, QUESTION))
+                self.assertTrue(said.endswith("and choose an AI with a key."), said)
 
     def test_the_last_failure_of_each_ai_is_kept_until_it_answers(self) -> None:
         own_state_folder(self)

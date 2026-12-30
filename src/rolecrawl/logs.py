@@ -380,14 +380,14 @@ def open_for(command: str, env: dict[str, str]) -> FileIO:
     return log_lines.appending(log)
 
 
-def ai_failed(asked: str, known: Iterable[str], said: str) -> None:
+def ai_failed(asked: str, known: Iterable[str], said: str) -> bool:
     """Add a failure to ai-error.log: when, which AI, in which command, why, and what the AI said, which can quote anything.
 
-    `known` starts with the name of the cause. What is empty in it is left out.
+    `known` starts with the name of the cause. What is empty in it is left out. Whether it was written comes back.
     """
-    if writes():
-        heading = f"{asked} failed in {command_now()} ({', '.join(filter(None, known))}). {versions()}"
-        add(saved_files.LOGS / AI_ERRORS, f"{heading}\n{said}" if said else heading, logging.ERROR)
+    heading = f"{asked} failed in {command_now()} ({', '.join(filter(None, known))}). {versions()}"
+    text = f"{heading}\n{said}" if said else heading
+    return writes() and add(saved_files.LOGS / AI_ERRORS, text, logging.ERROR)
 
 
 # ---------- what is kept out ----------
