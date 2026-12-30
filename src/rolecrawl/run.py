@@ -494,8 +494,8 @@ def main() -> None:
     """A run, with any stop reported where you'll see it.
 
     A stop nobody is watching, as when a timer, cron or the watcher started the run, goes to Status.md,
-    notify_url and heartbeat_url. One at a terminal (attended) is only shown there, and so is a preview's
-    (--dry-run, --no-review), which is never reported.
+    notify_url and heartbeat_url. One at a terminal (attended) is shown there, and goes to Status.md as well when the
+    AI stopped the run or no review worked. A preview's (--dry-run, --no-review) is shown alone, and never reported.
     """
     args = options()  # read by the parser, so every way to type an option counts: -n, -nq, --dry
     preview, began = args.dry_run or args.no_review, time.monotonic()
@@ -561,9 +561,10 @@ def report_stop(why: str) -> None:
     An alert has the short form of the reason (names.Reason). A stop that has none is a check before work, which can
     quote a path, so the alert sends you to Status.md, which has the reason in full.
 
-    A run you started at a terminal has already told you on screen, so only an unattended one
-    (the timer, the watcher, cron) writes Status.md and sends alerts. Each is tried whatever became of the others,
-    and Status.md comes last: on a full disk it cannot be written, and the alerts can still be sent.
+    A run you started at a terminal has already told you on screen, so this is for an unattended one alone (the timer,
+    the watcher, cron). One at a terminal that the AI stopped, or in which no review worked, has written Status.md
+    itself by now. Each way is tried whatever became of the others, and Status.md comes last: on a full disk it cannot
+    be written, and the alerts can still be sent.
     """
     if attended():
         return
