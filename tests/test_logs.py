@@ -9,12 +9,13 @@ import subprocess
 import sys
 import time
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
+from io import FileIO
 from pathlib import Path
 from unittest import mock
 
-from rolecrawl import files, last_failures, logs, saved_files, settings_file
+from rolecrawl import files, last_failures, log_lines, logs, saved_files, settings_file
 
 from .support import own_state_folder
 
@@ -276,6 +277,70 @@ class AStopHalfway(ALog):
             self.assertEqual(self.cut(), before)
         self.assertEqual(sorted(p.name for p in saved_files.LOGS.iterdir()), ["pipeline.log"])
         self.assert_whole()
+
+    def test_a_disk_that_fills_up_once_the_log_is_emptied_loses_no_line_written_since(self) -> None:
+        save, news = logs._save_beside, [entry("2026-12-30", f"written since {n}") for n in range(2)]
+        left = list(news)
+
+        def another_writes(log: Path, stays: bytes) -> None:
+            save(log, stays)
+            if left:
+                with log.open("a", encoding="utf-8", newline="") as f:
+                    f.write(left.pop(0))
+
+        for target, name in ((logs, "fill"), (log_lines, "appending")):
+            with self.subTest(name):
+                self.write(entry(OLD, "goes"), *self.stays)
+                left[:] = news
+                logs._cut_on.clear()
+                with (
+                    mock.patch.object(logs, "_save_beside", another_writes),
+                    mock.patch.object(target, name, side_effect=OSError(28, "No space left on device")),
+                ):
+                    logs.cut(self.log)
+                self.assertEqual(self.text(), "")
+                self.assert_whole(*news)
+
+    def test_a_line_that_is_half_written_as_the_log_is_read_is_kept_whole(self) -> None:
+        news, real = entry("2026-12-30", "in two halves"), logs.read_on
+        for half in range(3):  # as the whole log is read, as what came since is, and just before it is emptied
+            reads = itertools.count()
+
+            def half_then_the_rest(f: FileIO, reads: Iterator[int] = reads, half: int = half) -> bytes:
+                now = next(reads)
+                if now in (half, half + 1):
+                    with self.log.open("a", encoding="utf-8", newline="") as out:
+                        out.write(news[:20] if now == half else news[20:])
+                return real(f)
+
+            with self.subTest(half=half):
+                self.write(entry(OLD, "goes"), *self.stays)
+                logs._cut_on.clear()
+                with mock.patch.object(logs, "read_on", half_then_the_rest):
+                    logs.cut(self.log)
+                self.assert_whole(news)
+
+    def test_a_line_that_nobody_ends_does_not_hold_the_cut_up(self) -> None:
+        self.write(entry(OLD, "goes"), *self.stays, "2026-12-30 18:00:03+00:00 INFO rolecrawl.run: the power went")
+        began = time.monotonic()
+        self.cut()
+        self.assertLess(time.monotonic() - began, 5)
+        self.assertTrue(self.text().endswith("the power went"))
+        self.assertNotIn("goes", self.text())
+
+    def test_a_program_that_never_stops_writing_does_not_hold_the_cut_up(self) -> None:
+        save, count = logs._save_beside, iter(range(1000))
+
+        def another_writes(log: Path, stays: bytes) -> None:
+            save(log, stays)
+            with log.open("a", encoding="utf-8", newline="") as f:
+                f.write(entry("2026-12-30", f"written since {next(count)}"))
+
+        with mock.patch.object(logs, "_save_beside", another_writes):
+            self.cut()
+        written = next(count)
+        self.assertLess(written, 20)
+        self.assert_whole(*(entry("2026-12-30", f"written since {n}") for n in range(written)))
 
     def test_a_program_that_is_really_killed_leaves_it_whole_too(self) -> None:
         dies = CHILD + "logs.fill = lambda *_: os._exit(9)\nlogs.cut(log)\n"

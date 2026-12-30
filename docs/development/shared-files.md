@@ -161,12 +161,12 @@ Other programs can have the file open, such as systemd or the watcher. So the fi
 
 | Step | When it is stopped after this step |
 |---|---|
-| 1. What stays is saved in `<name>.log.kept`, whole or not at all | The log is as it was. The next cut finds nothing missing, and removes the copy |
-| 2. The log is emptied. What came since step 1 is held in memory | The next cut puts the copy back, after any line written since |
+| 1. What stays is saved in `<name>.log.kept`, whole or not at all. What others write meanwhile is saved there too | The log is as it was. The next cut finds nothing missing, and removes the copy |
+| 2. The log is emptied | The next cut puts the copy back, after any line written since |
 | 3. What stays is added at the end, and saved to the disk | The next cut adds only the entries that are missing |
 | 4. The copy is removed once every entry is there | Nothing is left to do |
 
-A line that another program writes between the last read and the emptying is lost, as with logrotate. So is what was held in memory when the program is killed right then.
+A line that another program writes between the last read and the emptying is lost, as with logrotate. When one writes without a pause, the copy is saved six times at most. What came after the last is only in memory, so a kill or a full disk right then loses it. A read can meet a line that is half written, so it goes on to the end of that line (`logs.to_a_line_end`).
 
 Every program opens a log so that each write goes to its end (`log_lines.appending`). Without that, a program that had it open would write where it last left off, and leave a gap of empty bytes. On Windows, Python's own way to append has that fault, so the file is opened with `FILE_APPEND_DATA` there.
 

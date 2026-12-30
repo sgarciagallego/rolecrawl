@@ -14,6 +14,7 @@ import logging
 import os
 import platform
 import re
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable
 from contextlib import suppress
@@ -103,25 +104,45 @@ def cut(log: Path) -> None:
 def _take_out(log: Path, oldest: str) -> None:
     """Empty the log and fill it with what stays.
 
-    1. What stays is saved beside it, whole or not at all.
-    2. The log is emptied, with what was written since step 1 held in memory.
-    3. It is filled again, at the end of what others have written meanwhile.
+    1. What stays is saved beside it, whole or not at all, and again with each line that others wrote meanwhile.
+    2. The log is emptied.
+    3. It is filled again, at the end of what others have written since.
     4. What was saved is removed, once all of it is there.
 
     A stop before the end of 1 leaves the log as it was. After it, _put_back finds what was saved.
     """
-    whole = log.read_bytes()
-    all_of_it = entries(whole)
-    stays = [lines for day, lines in all_of_it if not day or day >= oldest]
-    if len(stays) == len(all_of_it):
-        return
-    _save_beside(log, b"".join(stays))
-    with log.open("r+b") as f:
-        f.seek(len(whole))
-        since = f.read()
+    with log.open("r+b", buffering=0) as f:
+        all_of_it = entries(to_a_line_end(f))
+        kept = [lines for day, lines in all_of_it if not day or day >= oldest]
+        if len(kept) == len(all_of_it):
+            return
+        stays = b"".join(kept)
+        _save_beside(log, stays)
+        for _ in range(TRIES):  # on the disk before the log is emptied, as a full one can stop the filling
+            if not (since := to_a_line_end(f)):
+                break
+            stays += since
+            _save_beside(log, stays)
+        stays += to_a_line_end(f)  # of a program that never stops writing
         f.truncate(0)
-    fill(log, b"".join(stays) + since)
+    fill(log, stays)
     _put_back(log)
+
+
+TRIES = 5  # to save what others write while a log is cut
+HALF_A_LINE = 0.2  # seconds to wait for the rest of a line, which takes far less unless its program was stopped
+
+
+def to_a_line_end(f: FileIO) -> bytes:
+    """The rest of a log. A read can meet a line that another program is writing, so it goes on to the end of that."""
+    said, until = read_on(f), time.monotonic() + HALF_A_LINE
+    while said and not said.endswith(b"\n") and time.monotonic() < until:
+        said += read_on(f)
+    return said
+
+
+def read_on(f: FileIO) -> bytes:
+    return f.readall()
 
 
 def _save_beside(log: Path, stays: bytes) -> None:
