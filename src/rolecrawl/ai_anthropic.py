@@ -131,7 +131,8 @@ SIGNS: Signs = (
     ),
     (Fault.LIMIT, None, ("hit your", "usage limit", "limit reached", "rate_limit_error", "rate limit")),
     (Fault.OVERLOADED, None, ("overloaded", "high load", "server error")),
-    (Fault.UNREADABLE, None, ("malformed", "no response from api", "before any complete data")),
+    (Fault.UNREACHED, None, ("malformed response", "before any complete data")),  # a proxy answered, or a sign-in page
+    (Fault.SLOW, None, ("no response from api",)),
     (Fault.SLOW, None, ("timed out", "timeout")),
     (
         Fault.DROPPED,

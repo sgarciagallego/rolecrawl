@@ -93,11 +93,12 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 
 The message names your AI assistant, and says how to sign in or where to look. On a plan, sign in again on the computer where rolecrawl runs, with `claude` for Claude Code or `codex login` for Codex.
 
-- **At a usage limit,** wait. Nothing needs starting again.
+- **At a usage limit,** wait.
+- **When it cannot be reached,** open any web page. The network may want you to sign in to it first.
 - **When a scheduled run has no key,** put it in [the key file](files.md#the-key-file). A run never sees the keys that your shell sets.
 - **When a scheduled run cannot find the AI's program,** put the program in a folder where [your system looks](#where-a-scheduled-run-looks).
 
-Cards wait in To add and To draft meanwhile. rolecrawl asks the AI a short question every 30 minutes and goes on once it answers, and the next run covers the same adverts.
+Cards wait in To add and To draft meanwhile, and nothing needs starting again. rolecrawl asks the AI a short question every 30 minutes and goes on once it answers. The next run covers the same adverts.
 
 ### Your organisation, plan or network says no
 
