@@ -29,6 +29,7 @@ from rolecrawl import (
     draft,
     files,
     last_failures,
+    llm,
     names,
     render,
     research,
@@ -492,11 +493,11 @@ class LastRefused(Fixture):
 
     def refused(self, fault: ai.Fault = ai.Fault.SIGNED_OUT, name: str = "claude-code", words: str = WORDS) -> None:
         with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:50:03+00:00"):
-            last_failures.failed(last_failures.AIS, name, names.of_ai(fault.name), words)
+            llm.keep_last(name, fault, words)
 
     def test_it_says_when_and_that_init_asks_it_again_and_exits_1(self) -> None:
         self.refused()
-        at = last_failures.read()["ais"]["claude-code"].at
+        at = last_failures.read()["refusals"]["claude-code"].at
         found = self.the_one(WRONG)
         self.assertEqual(
             found.said, f"Claude Code last refused your account, today at {at:%H:%M}. Claude is signed out"
@@ -517,9 +518,33 @@ class LastRefused(Fixture):
         refusals = {"SIGNED_OUT", "WAY_IN", "NOT_ALLOWED", "NO_CREDIT", "SPENT"}
         for fault in ai.Fault:
             with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
                 self.refused(fault)
                 marks = {c.mark for c in self.checks()}
                 self.assertEqual(marks, {FINE, WRONG} if fault.name in refusals else {FINE})
+
+    def test_a_failure_that_says_nothing_of_the_account_does_not_end_it(self) -> None:
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
+                self.refused(ai.Fault.NOT_ALLOWED)
+                self.refused(fault)
+                self.assertIn("last refused your account", self.the_one(WRONG).text)
+
+    def test_what_asks_it_again_depends_on_what_it_does_for_you(self) -> None:
+        self.cfg |= {"research_provider": "openai", "draft_provider": "gemini"}
+        for name, again in (
+            ("claude-code", "rolecrawl init --only ai tests it again."),
+            ("openai", "rolecrawl research <role> asks it again."),
+            ("gemini", "rolecrawl draft <role> asks it again."),
+        ):
+            with (
+                self.subTest(name),
+                mock.patch.object(doctor, "the_ai", return_value=doctor.Check(FINE, "it is ready")),
+            ):
+                self.refused(name=name)
+                self.assertTrue(self.the_one(WRONG).fix.endswith(again), self.the_one(WRONG).fix)
+                last_failures.worked(last_failures.AIS, name)
 
     def test_one_that_your_settings_do_not_use_does_not_count(self) -> None:
         self.refused(name="codex")
@@ -537,13 +562,17 @@ class LastRefused(Fixture):
         self.refused(words="Marisol is signed out. See Halyard.")
         with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:40:00+00:00"):
             last_failures.failed("commands", "add", "no-network", "Brightwater gave no answer.")
+        self.refused(ai.Fault.UNREACHED)
         said, code = self.doctor("--report")
         self.assertEqual(code, 1)
         self.assertIn("Rate them: Claude Code last refused your account", said)
         lines = [line.strip() for line in said.splitlines()]
         begins = lines.index("Last failures, each until it works again:")
         self.assertRegex(lines[begins + 1], r"^- add: no-network, 2026-12-24 \d\d:40:00[+-]\d\d:\d\d$")
-        self.assertRegex(lines[begins + 2], r"^- Claude Code: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$")
+        self.assertRegex(lines[begins + 2], r"^- Claude Code: ai-unreached, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$")
+        self.assertRegex(
+            lines[begins + 3], r"^- Claude Code, your account: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$"
+        )
         for private in PRIVATE:
             self.assertNotIn(private.lower(), said.lower())
         self.assertNotIn("Last failures", self.doctor()[0])  # your screen has `status` for them

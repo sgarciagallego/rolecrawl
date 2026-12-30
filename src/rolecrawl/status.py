@@ -881,7 +881,7 @@ FOR_A_WEEK = timedelta(days=7)  # how long `status` tells of a command that fail
 def failed_here(
     cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], lines: dict[str, str], now: datetime
 ) -> list[Problem]:
-    """A run that you started and that stopped, and each AI in use whose last answer was a refusal that waits for you."""
+    """A run that you started and that stopped, and each AI in use that refused what waits for you."""
     found, me = [], files.program()
     run = failures[last_failures.COMMANDS].get("run")
     # One that nobody watched has its own line in Status.md, written as it stopped
@@ -897,14 +897,25 @@ def failed_here(
         fix = fix or f"{log} To try again, run {me} run."
         found.append(Problem(LAST_ATTEMPT, f"The run {on(run.at, now)} stopped. {what}", fix, cause=run.cause))
     used = {did["provider"] for did in llm.current(cfg).values() if did}
-    for name, failure in failures[last_failures.AIS].items():
+    refused = failures[last_failures.REFUSALS]
+    # What failed since a refusal can need you too, such as a model that is not there
+    since = [(n, f) for n, f in failures[last_failures.AIS].items() if n not in refused or refused[n].cause != f.cause]
+    for name, failure in (*refused.items(), *since):
         if name in used and waits_for_you(failure):
             what, fix = in_two(failure.words)
-            fix = f"{fix} {me} init --only ai tests it again.".strip()
+            fix = f"{fix} {asks_again(cfg, name)}".strip()
             found.append(
                 Problem("The AI", f"{what} That was its answer {on(failure.at, now)}.", fix, cause=failure.cause)
             )
     return found
+
+
+def asks_again(cfg: Config, name: str) -> str:
+    """What asks this AI a question again. init asks the one that does the reviews, and no other (llm.first_question)."""
+    does = {step for step, by in llm.current(cfg).items() if by and by["provider"] == name}
+    if "review" in does:
+        return f"{files.program()} init --only ai tests it again."
+    return f"{files.program()} {'draft' if 'drafts' in does else 'research'} <role> asks it again."
 
 
 def waits_for_you(failure: last_failures.Failure) -> bool:

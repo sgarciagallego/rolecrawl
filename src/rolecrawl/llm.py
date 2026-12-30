@@ -232,9 +232,19 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     )
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
     if question.prompt:  # a question that was asked, and no look at whether one can be
-        last_failures.failed(last_failures.AIS, provider.name, names.of_ai(failed.fault.name), words)
+        keep_last(provider.name, failed.fault, words)
     why = names.Reason(words, in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct)))
     return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
+
+
+# An AI's account that it refused. That a program or a key is missing is seen without asking, and a limit passes by itself
+REFUSES_YOU = KINDS_OF_STOP.keys() - PASSES - {Fault.MISSING, Fault.NO_KEY}
+
+
+def keep_last(name: str, fault: ai.Fault, words: str) -> None:
+    """Keep this as the last failure of an AI. A refused account is kept beside it, until that AI answers."""
+    for kind in (last_failures.AIS, *((last_failures.REFUSALS,) if fault in REFUSES_YOU else ())):
+        last_failures.failed(kind, name, names.of_ai(fault.name), words)
 
 
 def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str) -> str:

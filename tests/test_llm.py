@@ -1274,6 +1274,24 @@ class WhatTheAISaid(unittest.TestCase):
                 llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
             self.assertEqual(list(last_failures.read()["ais"]), ["anthropic"])
 
+    def test_a_refused_account_stays_until_that_ai_answers_or_refuses_it_for_another_reason(self) -> None:
+        own_state_folder(self)
+        refusals = {"SIGNED_OUT", "WAY_IN", "NOT_ALLOWED", "NO_CREDIT", "SPENT"}
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            for fault in ai.Fault:
+                with self.subTest(fault):
+                    last_failures.worked("ais", CLAUDE_CODE.name)
+                    llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+                    llm.explained(CLAUDE_CODE, ai.Failed(fault, self.SAID), QUESTION)
+                    found = last_failures.read()
+                    refused = fault if fault.name in refusals else ai.Fault.NOT_ALLOWED
+                    self.assertEqual(found["refusals"][CLAUDE_CODE.name].cause, names.of_ai(refused.name))
+                    self.assertEqual(found["ais"][CLAUDE_CODE.name].cause, names.of_ai(fault.name))
+            done = SimpleNamespace(stdout='{"result": "OK"}', stderr="", returncode=0)
+            with mock.patch("rolecrawl.ai_program.finished", return_value=done):
+                llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
+            self.assertEqual(last_failures.read(), {"commands": {}, "ais": {}, "refusals": {}})
+
     def test_a_look_at_whether_an_ai_can_be_asked_is_no_failure_of_it(self) -> None:
         own_state_folder(self)
         with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):

@@ -37,7 +37,6 @@ from . import (
     files,
     last_failures,
     llm,
-    names,
     render,
     research,
     run,
@@ -157,17 +156,13 @@ def the_ai(by: llm.Chosen) -> Check:
     return no_word(by)
 
 
-# An AI's account that it refused. That a program or a key is missing is seen here, and a limit passes by itself
-REFUSALS = {names.of_ai(f.name) for f in llm.KINDS_OF_STOP.keys() - llm.PASSES - {ai.Fault.MISSING, ai.Fault.NO_KEY}}
-
-
-def last_refusal(by: llm.Chosen, now: Check) -> Check:
-    """This check of an AI, or that the last thing it said was that it refuses your account: only a call can say more."""
-    last = last_failures.read()[last_failures.AIS].get(by.provider.name)
-    if now.mark == WRONG or not last or last.cause not in REFUSALS:
+def last_refusal(cfg: Config, by: llm.Chosen, now: Check) -> Check:
+    """This check of an AI, or that it refused your account and has not answered since: only a call can say more."""
+    last = last_failures.read()[last_failures.REFUSALS].get(by.provider.name)
+    if now.mark == WRONG or not last:
         return now
     text, (what, fix) = f"{choose_ai.title(by.provider)} last refused your account", in_two(last.words)
-    again = f"{files.program()} init --only ai tests it again."
+    again = status.asks_again(cfg, by.provider.name)
     said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
     return Check(WRONG, text, f"{fix} {again}".strip(), said.rstrip("."))
 
@@ -489,7 +484,7 @@ def look(cfg: Config | None, problems: list[status.Problem]) -> list[Group]:
     used = writers | raters
     tried = {name: tries.start(asking(by), no_word(by)) for name, by in used.items()}
     evidence = tries.start(lambda: your_evidence(cfg), NO_EVIDENCE_YET)
-    asked = {name: partial(ready, by, tried[name]) for name, by in used.items()}
+    asked = {name: partial(ready, cfg, by, tried[name]) for name, by in used.items()}
     vault = tries.start(status.Vault(cfg).read_in_time, status.Vault(cfg))
     system = tries.start(status.ask_system, status.System(None, None))
     twice = tries.start(runs_twice, late=False)
@@ -519,8 +514,8 @@ def asking(by: llm.Chosen) -> Callable[[], Check]:
     return lambda: the_ai(by)
 
 
-def ready(by: llm.Chosen, answer: Callable[[], Check]) -> Check:
-    return last_refusal(by, answer())
+def ready(cfg: Config, by: llm.Chosen, answer: Callable[[], Check]) -> Check:
+    return last_refusal(cfg, by, answer())
 
 
 def about() -> str:
@@ -550,11 +545,14 @@ def show(groups: list[Group], report: bool = False) -> None:
 
 def failures() -> list[str]:
     """The last failure of each command and AI, for a report: its name and its cause's, and none of its words."""
-    kept, ais = last_failures.read(), {row.name: choose_ai.title(row) for row in ai.PROVIDERS.values()}
-    return [
-        f"{ais.get(name, name)}: {last.cause}, {last.at.astimezone().isoformat(sep=' ', timespec='seconds')}"
-        for name, last in (*kept[last_failures.COMMANDS].items(), *kept[last_failures.AIS].items())
-    ]
+    (commands, ais, refusals), titles = (
+        last_failures.read().values(),
+        {k: choose_ai.title(v) for k, v in ai.PROVIDERS.items()},
+    )
+    # A refused account is a line of its own when that AI has failed for something else since
+    refused = {f"{titles.get(k, k)}, your account": v for k, v in refusals.items() if ais.get(k, v).cause != v.cause}
+    found = commands | {titles.get(k, k): v for k, v in ais.items()} | refused
+    return [f"{name}: {last.cause}, {last_failures.in_full(last.at)}" for name, last in found.items()]
 
 
 def verdict(groups: list[Group]) -> str:

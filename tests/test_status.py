@@ -1260,6 +1260,32 @@ class WhatFailedLast(Fixture):
         last_failures.worked("ais", "claude-code")
         self.assertTrue(self.fields()["ok"])
 
+    def test_a_refusal_is_told_beside_a_later_failure_that_says_nothing_of_the_account(self) -> None:
+        self.failed("refusals", "claude-code", SIGNED_OUT, "ai-signed-out", timedelta(hours=2))
+        for fault in (*ai.ONE_QUESTION, *llm.PASSES, ai.Fault.UNREACHED, ai.Fault.OFF):
+            self.failed("ais", "claude-code", "Words.", names.of_ai(fault.name))
+            with self.subTest(fault):
+                self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out"])
+        self.failed("ais", "claude-code", "The model is not there. Name another.", "ai-no-model")
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out", "ai-no-model"])
+
+    def test_a_refusal_is_told_once_although_it_is_the_last_failure_too(self) -> None:
+        llm.keep_last("claude-code", ai.Fault.SIGNED_OUT, SIGNED_OUT)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out"])
+
+    def test_it_says_what_asks_the_ai_again_by_what_that_ai_does_for_you(self) -> None:
+        self.save_config('research_provider = "openai"', 'draft_provider = "gemini"')
+        for name, again in (
+            ("claude-code", "init --only ai tests it again."),
+            ("openai", "research <role> asks it again."),
+            ("gemini", "draft <role> asks it again."),
+        ):
+            with self.subTest(name):
+                self.failed("refusals", name, "It is signed out. Sign in.", "ai-signed-out")
+                [fix] = [p["fix"] for p in self.fields()["problems"] if p["cause"] == "ai-signed-out"]
+                self.assertTrue(fix.endswith(again), fix)
+                last_failures.worked("ais", name)
+
     def test_one_question_a_limit_the_network_and_an_ai_that_does_nothing_here_need_nobody(self) -> None:
         for fault in (*ai.ONE_QUESTION, *llm.PASSES, ai.Fault.UNREACHED, ai.Fault.OFF):
             self.failed("ais", "claude-code", "Words.", names.of_ai(fault.name))

@@ -1,8 +1,9 @@
 """The last failure of each command and of each AI, in last-failures.json, until that one works again (decision 0093).
 
 `status` shows them, and `doctor` an AI that refused your account. Each has its time, the name of its cause (names.cause)
-and rolecrawl's own words, so nothing here ever quotes an AI. A failure that cannot be saved is left out: what stopped a
-command matters more than a record of it, so nothing here raises.
+and rolecrawl's own words, so nothing here ever quotes an AI. An AI that refused your account has that kept beside its
+last failure: a network that is down later says nothing of the account. A failure that cannot be saved is left out: what
+stopped a command matters more than a record of it, so nothing here raises.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from typing import Any, NamedTuple
 from . import saved_files
 
 FILE = "last-failures.json"
-COMMANDS, AIS = "commands", "ais"
+COMMANDS, AIS, REFUSALS = "commands", "ais", "refusals"  # the last are of an AI too: when it last refused your account
 SINCE = "logs_kept_since"  # the day of the update from which logs are cut (logs.GRACE)
 WAIT = 5.0  # seconds for the lock on the shared files: a command never waits a minute for this
 
@@ -29,8 +30,8 @@ class Failure(NamedTuple):
 
 
 def read() -> dict[str, dict[str, Failure]]:
-    """Each last failure, by COMMANDS or AIS and then by name. An entry in another form than rolecrawl's is left out."""
-    found: dict[str, dict[str, Failure]] = {COMMANDS: {}, AIS: {}}
+    """Each last failure, by COMMANDS, AIS or REFUSALS and then by name. An entry in another form than rolecrawl's is left out."""
+    found: dict[str, dict[str, Failure]] = {COMMANDS: {}, AIS: {}, REFUSALS: {}}
     kept = _load()
     for kind, failures in found.items():
         entries = kept.get(kind)
@@ -41,16 +42,17 @@ def read() -> dict[str, dict[str, Failure]]:
     return found
 
 
-def failed(kind: str, name: str, cause: str, words: str) -> None:
-    """Keep this as the last failure of a command or an AI, in place of the one before."""
-    entry = {"at": now(), "cause": cause, "words": words}
+def failed(kind: str, name: str, cause: str, words: str, at: datetime | None = None) -> None:
+    """Keep this as the last failure of a command or an AI, in place of the one before. `at` is now unless it is given."""
+    entry = {"at": in_full(at) if at else now(), "cause": cause, "words": words}
     _change(lambda kept: kept | {kind: _entries(kept, kind) | {name: entry}})
 
 
 def worked(kind: str, name: str) -> None:
     """Forget the last failure of a command or an AI, as it has worked since."""
-    if name in _entries(_load(), kind):  # no lock and no write for each answer of an AI that has not failed
-        _change(lambda kept: kept | {kind: {n: e for n, e in _entries(kept, kind).items() if n != name}})
+    kinds, held = (AIS, REFUSALS) if kind == AIS else (kind,), _load()
+    if any(name in _entries(held, each) for each in kinds):  # no lock and no write for an AI that has not failed
+        _change(lambda kept: kept | {k: {n: e for n, e in _entries(kept, k).items() if n != name} for k in kinds})
 
 
 def since(today: date) -> date:
@@ -67,8 +69,12 @@ def keep_since(day: date) -> None:
 
 
 def now() -> str:
-    """The time with its offset, as every log has it."""
-    return datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
+    return in_full(datetime.now())
+
+
+def in_full(at: datetime) -> str:
+    """A time with its offset, as every log has it."""
+    return at.astimezone().isoformat(sep=" ", timespec="seconds")
 
 
 def _entries(kept: dict[str, Any], kind: str) -> dict[str, Any]:
