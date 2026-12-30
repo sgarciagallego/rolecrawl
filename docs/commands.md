@@ -285,6 +285,7 @@ Put these before or after the command.
 | Option | What it does |
 |---|---|
 | `-q`, `--quiet` | Prints only warnings, errors and results |
+| `-g`, `--debug` | Also shows each program that it starts, the name of a stop's cause, and the details of a crash |
 | `--no-input` | Never asks. `init` takes every default, and any other command says which option gives the answer it needs |
 | `--no-color` | Prints without colour, as [`NO_COLOR=1`](https://no-color.org/) does for many tools |
 
@@ -301,6 +302,7 @@ Every option can also be typed as one letter, except those that start with `--no
 | `--help` | `-h` | Every command |
 | `--version` | `-V` | `rolecrawl` alone |
 | `--quiet` | `-q` | Every command |
+| `--debug` | `-g` | Every command |
 | `--dry-run` | `-n` | `add`, `run`, `discover`, `migrate`, `tracker` |
 | `--force` | `-f` | `init` |
 | `--output` | `-o` | `export` |
@@ -483,8 +485,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `NO_COLOR`, `FORCE_COLOR` | Turns colour off, or keeps it on in a pipe or a file. `TERM=dumb` turns it off too |
 | `ROLECRAWL_NO_COLOR` | Any value: no colour from rolecrawl, whatever other tools do |
 | `ACCESSIBLE` | Any value but `0`, `false` or `no`: `init` asks as with `--plain`. `TERM=dumb` does the same |
-| `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET` | Any value: the same as `--no-input` and `--quiet` |
-| `ROLECRAWL_DEBUG` | Any value: a crash shows its details on screen, and no crash report is written |
+| `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET`, `ROLECRAWL_DEBUG` | Any value: the same as `--no-input`, `--quiet` and `--debug` |
 | `COLUMNS` | The width for messages in a pipe or a file, up to 88 |
 | `PYTHONIOENCODING` | `utf-8` keeps every symbol |
 

@@ -397,6 +397,14 @@ class ARealProgram(unittest.TestCase):
                 self.assertEqual(old in said, by_the_watcher)
                 self.assertIn("run stopped (settings), exit code 1: ", said[-1])
 
+    def test_debug_shows_what_a_stop_is_called_and_a_plain_stop_stays_plain(self) -> None:
+        for typed in (["--debug", "tracker"], ["tracker", "-g"]):
+            with self.subTest(typed):
+                said = self.start(*typed).stderr
+                self.assertIn("debug: cause: not-set-up", said)
+                self.assertNotIn("Traceback", said)
+        self.assertNotIn("debug:", self.start("tracker").stderr)
+
     def test_a_command_that_only_looks_leaves_no_folder(self) -> None:
         self.start("status")
         self.start("why", "Acme")

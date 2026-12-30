@@ -332,6 +332,8 @@ When your evidence has the number in another form, such as "1,000" for "1.000", 
 
 If nothing here helps, open an issue with the bug report form on the [issues page](https://github.com/sgarciagallego/rolecrawl/issues). Say what you typed, what you expected and what the message said, and paste what `rolecrawl doctor --report` prints. Leave out your settings, your CV and anything else personal.
 
+When a program that rolecrawl uses may be at fault, type the command again with `--debug`. It then shows the name of each program that it starts, and how that ended.
+
 When rolecrawl says "That's a bug, not something you did", it names a crash report. [Read it first](../CONTRIBUTING.md#read-a-crash-report), take out what is personal, and paste the rest in the issue.
 
 Report a security problem privately, as [SECURITY.md](../SECURITY.md) says.

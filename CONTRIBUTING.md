@@ -151,7 +151,7 @@ When a command stops with "That's a bug, not something you did", it has written 
 2. Check it for anything personal, such as a file path with your name, and replace that with `<removed>`.
 3. Paste what is left in the issue.
 
-To see the traceback on screen instead of in a file, run the command again with `ROLECRAWL_DEBUG=1` in front: `ROLECRAWL_DEBUG=1 ./rolecrawl run`.
+To see the traceback on screen too, run the command again with `--debug`, as in `./rolecrawl --debug run`. That also shows the name of each program that it starts, and how that program ended.
 
 ### Tests
 

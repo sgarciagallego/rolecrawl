@@ -490,7 +490,7 @@ rolecrawl/                 a clone of the repository
     colours.py        which colours a page is drawn in, so that they can be read in any theme
     heron.py          the heron above the first question of a first setup, from the frames in data/heron.txt
     typing_box.py     the box to type in on a page, and what Tab completes in it
-    log_lines.py      how a log line is written, for a person at a terminal and in a log file
+    log_lines.py      how a log line is written, for a person at a terminal and in a log file, and what --debug shows of a program
     logs.py           which command keeps which log, its start and end in there, and how old lines are taken out
     last_failures.py  the last failure of each command and AI, until it works again
     work_marks.py     which work is going on, or was cut off: a run, the watcher, each draft

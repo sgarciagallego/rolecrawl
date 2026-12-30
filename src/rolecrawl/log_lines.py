@@ -1,10 +1,14 @@
-"""How log lines are written: in full in a log file, and short and marked for a person at a terminal."""
+"""How log lines are written: in full in a log file, and short and marked for a person at a terminal.
+
+Also what `--debug` shows of the programs that rolecrawl starts.
+"""
 
 from __future__ import annotations
 
 import io
 import logging
 import os
+import subprocess
 import sys
 import threading
 from datetime import datetime
@@ -159,7 +163,12 @@ class Dated(io.TextIOBase):
     """
 
     encoding = "utf-8"
-    LEVELS: ClassVar[dict[str, int]] = {"!": logging.WARNING, "✗": logging.ERROR, "x": logging.ERROR}
+    LEVELS: ClassVar[dict[str, int]] = {
+        "!": logging.WARNING,
+        "✗": logging.ERROR,
+        "x": logging.ERROR,
+        ui.DEBUG: logging.DEBUG,
+    }
 
     def __init__(self, stream: TextIO) -> None:
         super().__init__()
@@ -201,3 +210,49 @@ def date_streams(log: Path) -> None:
                 os.dup2(anew.fileno(), stream.fileno())
             stream.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
             setattr(sys, name, Dated(cast("TextIO", stream)))
+
+
+class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for the class itself, whatever a program prints
+    """A program whose name `--debug` shows as it starts and as it ends. Its arguments can hold what is yours."""
+
+    _name, _code = "", None
+
+    def __init__(self, args: Any, *rest: Any, **known: Any) -> None:
+        self._name = program_name(args)
+        ui.debug(f"{self._name} started")
+        try:
+            super().__init__(args, *rest, **known)
+        except OSError as e:
+            ui.debug(f"{self._name} could not be started: {e.strerror or type(e).__name__}")
+            raise
+
+    @property
+    def returncode(self) -> Any:
+        return self._code
+
+    @returncode.setter
+    def returncode(self, code: int | None) -> None:
+        if code is not None and self._code is None:
+            ui.debug(
+                f"{self._name} was stopped by signal {-code}"
+                if code < 0
+                else f"{self._name} ended with exit code {code}"
+            )
+        self._code = code
+
+
+def program_name(args: Any) -> str:
+    """The name of the program in a command line, without its folder. One of rolecrawl's own has its command's name."""
+    words = [args] if isinstance(args, (bytes, os.PathLike)) else args.split()[:1] if isinstance(args, str) else [*args]
+    typed = [os.fsdecode(word) for word in words]
+    if typed[1:3] == ["-m", "rolecrawl"]:
+        return " ".join(["rolecrawl", *typed[3:4]])
+    return Path(typed[0]).name if typed else ""
+
+
+def show_programs() -> None:
+    """Show each program that is started from now on, under `--debug`.
+
+    In one place, as fourteen functions start one, and so do Python's own modules, such as webbrowser.
+    """
+    subprocess.Popen = _Shown  # type: ignore[misc]  # a class in place of a class, for this one process

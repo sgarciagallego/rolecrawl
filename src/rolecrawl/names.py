@@ -416,6 +416,7 @@ SHORT: dict[str, str] = {
     "--help": "-h",
     "--version": "-V",
     "--quiet": "-q",
+    "--debug": "-g",
     DRY_RUN: "-n",
     "--force": "-f",
     "--output": "-o",
@@ -443,7 +444,7 @@ SHORT: dict[str, str] = {
 }
 
 # The options every command takes: --help from argparse, the rest from cli.GLOBAL_OPTIONS.
-EVERY_COMMAND = ("--help", "--no-color", "--no-input", "--quiet")
+EVERY_COMMAND = ("--help", "--no-color", "--no-input", "--quiet", "--debug")
 
 # The options whose short form is followed by a value: what comes after the letter is the value, not more letters.
 WITH_VALUE = ("--output", "--folder", "--from", "--only", "--limit", TEXT_OPTION, COMPANY_OPTION, "--theme")

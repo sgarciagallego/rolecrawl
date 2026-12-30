@@ -185,6 +185,7 @@ GLOBAL_OPTIONS: dict[str, tuple[str, str]] = {
     "--no-color": ("NO_COLOR", "no colour, as NO_COLOR=1 does"),
     "--no-input": ("ROLECRAWL_NO_INPUT", "never ask: take defaults, or stop and say which option to use"),
     "--quiet": ("ROLECRAWL_QUIET", "only warnings, errors and results"),
+    "--debug": ("ROLECRAWL_DEBUG", "also show each program it starts, how that ended, and what a stop is called"),
 }
 
 
@@ -200,7 +201,7 @@ def usage() -> str:
         for heading, group in GROUPS.items()
     )
     options = [(names.with_letter(f), about) for f, (_, about) in GLOBAL_OPTIONS.items()]
-    typed = f"{me} [--no-color] [--no-input] [-q] <command> [options]"
+    typed = f"{me} [--no-color] [--no-input] [-q] [-g] <command> [options]"
     more = f"{me} <command> --help (or {names.SHORT['--help']}) shows a command's options and examples."
     return (
         f"{ui.beside(ui.paint('usage:', ui.BOLD) + ' ', typed)}\n"
@@ -248,7 +249,11 @@ def carry_out(args: list[str], typed: list[str]) -> None:
 
 
 def open_log(name: str, typed: list[str]) -> None:
-    """Log that a command starts."""
+    """Log that a command starts, and show under --debug each program that it starts."""
+    if os.environ.get("ROLECRAWL_DEBUG"):
+        from . import log_lines
+
+        log_lines.show_programs()
     if name in ALONE:  # it has to choose its folders before anything looks up yours
         return
     from . import logs, relocate
@@ -286,10 +291,9 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
             stop(files.DISK_FULL, names.cause(files.DISK_FULL))
         if said := outside_fault(e):
             stop(said, names.cause(said))
-        if os.environ.get("ROLECRAWL_DEBUG"):
-            logs_end("crashed", 1, names.CRASHED, f"{type(e).__name__}.")
-            raise
         report = crash_report(name)
+        if os.environ.get("ROLECRAWL_DEBUG"):
+            traceback.print_exc()
         stop(
             f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
             f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}",
@@ -319,9 +323,11 @@ def ended(code: int) -> None:
 
 
 def logs_end(how: str, code: int, cause: str = "", words: str = "", level: int = logging.ERROR) -> bool:
-    """Log how the command ended. Whether stderr has it now, as that log."""
+    """Log how the command ended, and show what it is called under --debug. Whether stderr has it now, as that log."""
     from . import logs
 
+    if cause:
+        ui.debug(f"cause: {cause}")
     level = logging.WARNING if cause == names.INTERRUPTED else level
     return logs.end(how, code, cause=cause, words=words, level=level) and logs.is_the_log(sys.stderr)
 

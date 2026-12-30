@@ -176,7 +176,9 @@ defines = [
     "llm.research",
     "llm.verdict",
     "llm.writing",
+    "log_lines.program_name",
     "log_lines.setup_logging",
+    "log_lines.show_programs",
     "names.SENT", # whose CV and letter never go to the bin
     "render.asked_for",
     "render.fill*",

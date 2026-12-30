@@ -1,4 +1,4 @@
-"""Tests for log_lines.py: each entry once, with its time, also on a full disk."""
+"""Tests for log_lines.py: each entry once, with its time, also on a full disk, and what --debug shows of a program."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import files, log_lines, saved_files
+
+from .support import posix_only
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 FULL = OSError(errno.ENOSPC, "No space left on device")
@@ -176,6 +178,61 @@ class Entries(unittest.TestCase):
             with mock.patch.object(sys, "stderr", other), mock.patch.object(sys, "stdout", None):
                 log_lines.date_streams(log)
                 self.assertIs(sys.stderr, other)
+
+
+class ProgramsShown(unittest.TestCase):
+    """--debug shows the name of each program and how it ended, and never what it was given."""
+
+    def shown(self, *code: str) -> list[str]:
+        begin = ["import subprocess, sys", "from rolecrawl import log_lines", "log_lines.show_programs()"]
+        done = subprocess.run(
+            [sys.executable, "-c", "\n".join([*begin, *code])],
+            env=os.environ | {"PYTHONPATH": str(SRC), "ROLECRAWL_DEBUG": "1"},
+            capture_output=True,
+            timeout=60,
+            check=False,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return done.stderr.splitlines()
+
+    def test_each_way_to_start_one_shows_its_start_and_its_end_once(self) -> None:
+        python = Path(sys.executable).name
+        ways = {
+            "subprocess.run([sys.executable, '-c', 'exit(3)', 'secret'])": "ended with exit code 3",
+            "subprocess.run([sys.executable, '-c', '', 'secret'], capture_output=True, check=True)": "ended with exit code 0",
+            "p = subprocess.Popen([sys.executable, '-c', '', 'secret']); p.wait(); p.poll(); p.wait()": "ended with exit code 0",
+            "subprocess.check_output([sys.executable, '-c', '', 'secret'])": "ended with exit code 0",
+        }
+        for way, ended in ways.items():
+            with self.subTest(way):
+                self.assertEqual(self.shown(way), [f"debug: {python} started", f"debug: {python} {ended}"])
+
+    def test_one_that_is_not_there_is_shown_too(self) -> None:
+        said = self.shown("try: subprocess.run(['/no/such/thing', 'secret'])", "except OSError: pass")
+        self.assertEqual(said[0], "debug: thing started")
+        self.assertRegex(said[1], "^debug: thing could not be started: ")
+        self.assertEqual(len(said), 2)
+
+    @posix_only("Windows has no signals")
+    def test_one_that_was_stopped_says_by_what(self) -> None:
+        said = self.shown(
+            "p = subprocess.Popen([sys.executable, '-c', 'input()'], stdin=-1); p.kill(); p.communicate()"
+        )
+        self.assertRegex(said[-1], "was stopped by signal 9$")
+
+    def test_the_name_of_a_program_holds_no_folder_and_no_argument(self) -> None:
+        names = {
+            ("/home/someone/bin/claude", "-p", "secret"): "claude",
+            ("/usr/bin/python3", "-m", "rolecrawl", "run", "--from", "secret"): "rolecrawl run",
+            ("python3",): "python3",
+            (): "",
+        }
+        for typed, name in names.items():
+            with self.subTest(typed):
+                self.assertEqual(log_lines.program_name(typed), name)
+        self.assertEqual(log_lines.program_name("sh -c secret"), "sh")
+        self.assertEqual(log_lines.program_name(Path("/bin/claude")), "claude")
 
 
 class ALogOnAFullDisk(unittest.TestCase):

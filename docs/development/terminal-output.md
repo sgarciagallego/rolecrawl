@@ -16,6 +16,7 @@ clig.dev's basics: "The primary output for your command should go to `stdout`" a
 - **No log line is written twice.** `run`, `watch` and `discover` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log. The error that a command stops with is then in the log's entry of its end alone (`cli.stop`).
 - **A stream may be missing.** Under `pythonw.exe`, which runs the watcher on Windows, Python has no stdout or stderr. `cli.replace_missing` puts a stream that goes nowhere in its place, before anything is printed.
 - **Threads print no result.** Work done in parallel hands its results back to the main thread, which prints them. A thread may log a warning, as one whole line.
+- **`-g` or `--debug`** (`ROLECRAWL_DEBUG`) adds lines that start with `debug:` on stderr (`ui.debug`). They have the name of each program that is started, how it ended, and what the cause of a stop is called. Never add a program's arguments or what an AI said, as both can hold your details.
 - **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `item`, `step`, `pairs` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
 
 The scheduled run, the watcher's daily run and the container all capture both streams, so moving a line between them never loses it. A script would notice, though, so a move is a [breaking change](checklists/settings.md#a-breaking-change). Tests pin each command's streams: its result on stdout and nothing else.
@@ -64,7 +65,7 @@ Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-h
 
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean …?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
 
-A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `ROLECRAWL_DEBUG` shows the traceback on screen too.
+A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `--debug` shows the traceback on screen too.
 
 | Code | Means |
 |---|---|
@@ -103,6 +104,7 @@ Docstrings, comments and the pages for contributors keep `./rolecrawl`, as they 
 | `--no-color` | `NO_COLOR` |
 | `--no-input` | `ROLECRAWL_NO_INPUT` |
 | `-q`, `--quiet` | `ROLECRAWL_QUIET` |
+| `-g`, `--debug` | `ROLECRAWL_DEBUG` |
 
 A new option every command needs goes in `GLOBAL_OPTIONS`, not in each parser, and in `EVERY_COMMAND` in `names.py`. Its name and letter follow the steps below.
 

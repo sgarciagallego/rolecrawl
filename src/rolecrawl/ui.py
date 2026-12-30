@@ -56,7 +56,7 @@ PAGES = "https://github.com/sgarciagallego/rolecrawl/blob/main/docs/"
 MORE = f"docs: {DOCS}\nfix a problem: {PAGES}troubleshooting.md\nreport a problem: {ISSUES}"  # every --help ends so
 
 
-GLOBAL_FLAGS = ["--no-color", "--no-input", "--quiet"]  # cli.py takes these from any command line
+GLOBAL_FLAGS = ["--no-color", "--no-input", "--quiet", "--debug"]  # cli.py takes these from any command line
 _results = False  # True inside `with result():`, where lines are the command's result, for stdout
 # Windows: whether the console behind stdout (1) or stderr (2) took escape codes, asked once each
 _CONSOLES: dict[int, bool] = {}
@@ -455,6 +455,17 @@ def error(text: str) -> None:
         sys.stdout.flush()  # anything already printed as a result comes first, so this stays last
     with writing():
         print("\n".join(lines), file=sys.stderr)
+
+
+DEBUG = "debug:"  # before each line that --debug adds
+
+
+def debug(text: str) -> None:
+    """A line that only --debug shows, on stderr: a name or a number, and never an argument or what an AI said."""
+    if os.environ.get("ROLECRAWL_DEBUG"):
+        with contextlib.suppress(OSError):  # it is an extra, so it stops nothing
+            sys.stderr.write(f"{DEBUG} {text}\n")
+            sys.stderr.flush()
 
 
 def plain(text: str) -> str:
