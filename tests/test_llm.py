@@ -736,6 +736,7 @@ STOPS: dict[tuple[str, str], tuple[str, ...]] = {
         "The model sonet is not available on your bedrock deployment.",
     ),
     ("UnavailableError", "Check that it is online"): (
+        "API returned an empty or malformed response (HTTP 200) — check for a proxy or gateway intercepting the request.",
         "Unable to connect to API. Check your internet connection",
         "Unable to connect to API (ECONNREFUSED)",
         "Connection refused — a firewall or proxy may be blocking it (ConnectionRefused)",
@@ -879,6 +880,7 @@ ORDINARY: dict[ai.Fault, tuple[str, ...]] = {
         "Request timed out",
         "Request timed out. Check your internet connection and proxy settings",
         "API Error: Stream idle timeout - no chunks received",
+        "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network ...",
     ),
     ai.Fault.OVERLOADED: (
         "API Error: 500 Internal server error",
@@ -897,10 +899,6 @@ ORDINARY: dict[ai.Fault, tuple[str, ...]] = {
         "Connection dropped (ECONNRESET)",
         "Socket is closed",
         "Part of the response never arrived",
-    ),
-    ai.Fault.UNREADABLE: (
-        "API returned an empty or malformed response (HTTP 200) — check for a proxy or gateway intercepting the request.",
-        "API Error: No response from API",
     ),
     ai.Fault.BROKEN: ("Something nobody has seen before",),
 }

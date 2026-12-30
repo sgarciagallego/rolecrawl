@@ -397,7 +397,8 @@ def write_status(
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
             )
-            lines[LAST_RUN] += "".join(f". {why[0].upper()}{why[1:].rstrip('.')}" for why in unresearched)
+            if whys := [f"{why[0].upper()}{why[1:]}" for why in unresearched]:
+                lines[LAST_RUN] = ai.with_more(lines[LAST_RUN], *whys).rstrip(".")
             if not elsewhere(lines):
                 lines.pop(LAST_ATTEMPT, None)
             lines[RULES] = rules

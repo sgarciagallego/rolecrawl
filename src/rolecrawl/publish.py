@@ -769,7 +769,8 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
         them = "it" if len(again) == 1 else "them"
         points.append(f"**{adverts(len(again))} could not be reviewed.**{because} The next run tries {them} again.")
     if points:
-        points[0] += f' "{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
+        lists = f'"{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
+        points[0] = ai.with_more(points[0], lists)
     if aside:  # all of them, as nothing names them again
         read = f"Read {'it' if len(aside) == 1 else 'them'} yourself: {reasons.both([advert_link(j) for j in aside])}."
         points.append(f"**{declined_twice(len(aside))}** {read}")
@@ -1090,8 +1091,8 @@ def unresearched(cfg: Config, stats: dict[str, Any], added: list[Path]) -> list[
         then = f"They are added without it. Moving one into {names.TO_DRAFT} researches its company first."
     else:
         return []
-    said = " ".join(layout.sentence(md_text(why)) for why in whys)
-    return [f"**Some new roles have no company research.** {said} {then}"]
+    said = ai.with_more(*(layout.sentence(md_text(why)) for why in whys), then)
+    return [f"**Some new roles have no company research.** {said}"]
 
 
 def turned_down(near: list[Job], borderline: list[Job] | tuple[Any, ...]) -> str:

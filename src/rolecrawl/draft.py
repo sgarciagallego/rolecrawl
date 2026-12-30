@@ -1049,7 +1049,8 @@ def record(cfg: Config, folder: Path, out: Outcome) -> None:
             )
             reasons = f"{kept}\n\n{used}" if kept and kept != roles.NOT_PREPARED else used
             text = roles.application_note(cfg, folder.name, {roles.REASONS: reasons}, text)
-        reread = f", with {len(out.warn)} to reread: " + "; ".join(out.warn) if out.warn else ""
+        warned = "; ".join(ai.without_details(w).rstrip(".") for w in out.warn)
+        reread = f", with {len(out.warn)} to reread: {warned}" if out.warn else ""
         if out.ok:
             line = f"drafted the CV and cover letter; every check passed{reread}."
         else:  # with what to reread too: a recheck of your edit never asks again what the letter leaves out
@@ -1057,7 +1058,7 @@ def record(cfg: Config, folder: Path, out: Outcome) -> None:
             line = f"the drafts were written but failed these checks: {failed}{reread}. {NEXT_STEP}"
         line = " ".join((f"{line.rstrip('.')}.", *(f"{how}." for how in out.fitted)))
         line = f"{line.rstrip('.')}.{LOGGED_FROM[out.yours]}" if out.reasons or out.yours == UNREAD else line
-        return roles.log_line(text, line)
+        return roles.log_line(text, ai.with_details(line, next((w for w in out.warn if ai.DETAILS in w), "")))
 
     if layout.fixed(folder):
         whose = REREAD_FROM[out.yours] if out.reasons or out.yours == UNREAD else ""

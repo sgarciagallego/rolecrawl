@@ -64,6 +64,8 @@ When Claude declines a question asked with a key, another Claude model can answe
 
 The AI is out of reach when no call would work, whatever it asked. You are signed out, a limit is reached, the account has no credit, the model does not exist or the computer is offline. Or your organisation, your plan or your network [does not allow it](#how-a-failure-of-claude-is-told). A usage limit can last for days, and an account that is signed out stays so until you sign in. The first card that meets such a stop goes back to its column, and one alert says why. That kind of work then pauses for 30 minutes. For the day's limit of calls, all of it pauses until midnight.
 
+A web page in place of an answer means the same, even with status 200. A proxy, a gateway or the sign-in page of a network sent it, so the AI never answered. `ai_http.read_json` tells that apart from an answer that was cut off, which fails one question alone. Either may have been paid for, so neither is asked again at once.
+
 Drafting, adding and researching a company again pause apart, as each asks its own models. A plan can have a limit for one family of models, as Claude's do. So with Opus at its limit, a card you add is still reviewed by Sonnet.
 
 | Work | The settings that name its models |

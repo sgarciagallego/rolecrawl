@@ -13,6 +13,7 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import (
+    ai,
     binned,
     cards,
     draft,
@@ -29,6 +30,7 @@ from rolecrawl import (
     restore,
     roles,
     saved_files,
+    ui,
     undo,
     watch,
 )
@@ -1056,6 +1058,25 @@ class ResearchedAgain(Board):
         self.wait(20)
         self.claude.assert_called_once()
         self.assertEqual(self.status(index), "Shortlisted")
+
+    def test_a_failure_of_the_ai_has_its_cause_in_the_log_and_the_alert_and_its_file_in_the_log_alone(self) -> None:
+        question = ai.Ask(rules="", prompt="", model="sonnet")
+        failed = ai.Failed(ai.Fault.SLOW, "secret words")
+        self.claude.side_effect = llm.explained(ai.PROVIDERS["claude-code"], failed, question)
+        index = self.role("Shortlisted", documents=False)
+        with self.assertLogs("watch", "WARNING") as log:
+            self.moved_back(index, "To add")
+        file, cause = (
+            f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
+            "Claude took too long to answer, so the",
+        )
+        again = "Move the card into To add to try again."
+        alert = self.alert.call_args.args[2]
+        [line] = [line for line in self.log_of(index).splitlines() if "researched again" in line]
+        self.assertIn(f"The AI's research failed. {cause} call was stopped. {again} {file}", line)
+        self.assertEqual(alert, f"{index.parent.name}: the AI's research failed. {cause} call was stopped. {again}")
+        self.assertEqual("\n".join(log.output).count("Traceback"), 0)
+        self.assertNotIn("secret words", line + alert + "\n".join(log.output))
 
     def test_research_that_fails_keeps_the_old_and_says_so_without_quoting_it(self) -> None:
         self.claude.side_effect = TypeError("research came back without its JSON: secret words")
