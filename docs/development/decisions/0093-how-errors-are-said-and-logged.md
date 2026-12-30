@@ -3,7 +3,7 @@
 
 ## Status
 
-Proposed
+Accepted, 2026-12-30
 
 ## Context
 
@@ -47,19 +47,21 @@ Details: ~/.local/state/rolecrawl/logs/ai-error.log
 
 **We will give each cause a short name,** such as `ai-blocked-by-organisation`. One table in the code has them: the failures of an AI, and what stops a run. Any other stop is called `stopped`. The name is in the log, in `doctor --report` and in a new `cause` field of `status --json`, and not on the screen. [0057](0057-a-page-for-what-the-message-cannot-say.md) still holds: no numbers, and no page to look them up.
 
-**We will keep the last failure of each command, and of the AI, in `last-failures.json`** in the state folder. It holds the time, the command, the cause's name and rolecrawl's own words. The next success of the same command, or the next answer of the AI, clears it. `status` reads it, also for a command that you ran by hand. It stops judging a failure by the words of its message.
+**We will keep the last failure of each command, and of each AI, in `last-failures.json`** in the state folder. It holds the time, the cause's name and rolecrawl's own words. The next success of that command, or the next answer of that AI, clears it. `status` shows a command that you ran by hand and that failed, for a week. Only a run, an AI or a card makes `ok` false there.
+
+**`status` will judge a stop by its cause's name.** The line in `Status.md` carries the name in a hidden comment, beside the one that says which computer stopped ([0081](0081-whose-stop-it-is.md)). A line that an earlier version wrote is still judged by its words.
 
 **We will log every command that changes something or calls the network or an AI.** `run`, `watch` and `discover` have their own files, and the others share a new `commands.log`. `status`, `doctor`, `why` and `demo` write none, as they only look. Each start is a line with the command, the names of its options and the versions, and never a value, a link or a company. Each end has the result, the cause's name and the exit code. A mistake in the settings is logged by its `summary`, which quotes no value. A time has its offset, as [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.txt) allows: `2026-12-29 18:00:03+00:00`. `ai-error.log` keeps every failure, each under such a line.
 
-**We will remove what is older than 30 days,** crash reports included. A new setting, `keep_logs_days`, changes that, and 0 keeps everything. Nothing goes in the first 30 days after the update, so there is time to set it. Whoever opens a log cuts it first, also before a run that then stops. The part to keep is saved beside the log, which is then emptied and filled in place. That is close to logrotate's [`copytruncate`](https://github.com/logrotate/logrotate/blob/main/logrotate.8.in), and suits a file that another program holds open.
+**We will remove what is older than 30 days,** crash reports included. A new setting, `keep_logs_days`, changes that, and 0 keeps everything. Nothing goes in the first 30 days after the update, so there is time to set it. Whoever opens a log cuts that one first, also before a run that then stops. It holds the state lock while it does, as two at once could empty the log. The part to keep is saved beside the log, which is then emptied and filled in place. That is close to logrotate's [`copytruncate`](https://github.com/logrotate/logrotate/blob/main/logrotate.8.in), and suits a file that another program holds open.
 
 **We will add `--debug` to every command,** and `ROLECRAWL_DEBUG` will do the same. Its letter is `-g`, as `-d` is `--draft` ([0031](0031-a-short-form-for-each-option.md)). It shows on stderr the name of each program that was started, how it ended and what the cause is called. It never shows a program's arguments or what an AI said, as both can hold your details. A crash then shows its traceback and still writes its report.
 
-**We will say only what was tested.** `doctor` still makes no call to an AI ([0051](0051-status-doctor-and-why.md)). It says that Claude Code reports a sign-in, and that only a real call shows whether the account may use it. When the last call was refused, it says so with ✗ and exits 1, until a call works. Setup will send Claude Code the one short question that every other AI gets, also when it is the only one ready. That changes [0050](0050-setup-in-six-questions.md) and [0090](0090-setup-in-pages.md). The answer is one of four: it works, it refused, it could not be reached, or it was not tested.
+**We will say only what was tested.** `doctor` still makes no call to an AI ([0051](0051-status-doctor-and-why.md)). It says that Claude Code reports a sign-in, and that only a real call shows whether the account may use it. When an AI that you use last refused your account, it shows ✗ with the time and exits 1. It also says that `init --only ai` tests the account again. Setup will send Claude Code the one short question that every other AI gets, also when it is the only one ready. That changes [0050](0050-setup-in-six-questions.md) and [0090](0090-setup-in-pages.md). The answer is one of four: it works, it refused, it could not be reached, or it was not tested.
 
 **We will make outside text safe where it comes in.** `listings.job` turns a line break in a title, a company or a place into a space. A name of a file or folder is cleaned where it is shown. In a log, every line after an entry's first is indented, so none can pass for an entry.
 
-**We will mend every wrong or missing cause that the audit found.** The issue lists them all as acceptance criteria.
+**We will mend every wrong or missing cause that the audit found.** The issues list them all as acceptance criteria.
 
 **We will promise only what a script needs:** exit codes, streams, options, the fields of `status --json`, and the names of the logs. The words of messages and the lines of logs may change.
 
