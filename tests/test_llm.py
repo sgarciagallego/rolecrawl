@@ -1216,8 +1216,8 @@ class WhatClaudeCodeReports(unittest.TestCase):
             (f"{reached} (could not connect). {needed}", ai.Fault.UNREACHED),
             (f"{reached} (timed out). {needed}", ai.Fault.UNREACHED),
             (f"{loaded} (the reply came from a network proxy, not Anthropic). {needed}", ai.Fault.BLOCKED_BY_NETWORK),
-            (f"{loaded} (Anthropic returned an error). {needed}", ai.Fault.OVERLOADED),
-            (f"{loaded} (Anthropic asked it to retry shortly). {needed}", ai.Fault.OVERLOADED),
+            (f"{loaded} (Anthropic returned an error). {needed}", ai.Fault.ORGANISATION_SETTINGS),
+            (f"{loaded} (Anthropic asked it to retry shortly). {needed}", ai.Fault.ORGANISATION_SETTINGS),
             (f"{loaded}. Your Claude session has expired. {needed}", ai.Fault.SIGNED_OUT),
             (f"{loaded} (still loading). {needed}", ai.Fault.ORGANISATION_SETTINGS),
             (
@@ -1227,7 +1227,15 @@ class WhatClaudeCodeReports(unittest.TestCase):
             ("Your organization requires remote managed settings to load", ai.Fault.ORGANISATION_SETTINGS),
         ):
             with self.subTest(said):
-                self.assertIs(self.failed(stderr=said).fault, fault)
+                failed = self.failed(stderr=said)
+                self.assertIs(failed.fault, fault)
+                # Claude Code did not start, so it is the same for each advert: the run stops, and a card waits
+                stop = llm.explained(CLAUDE_CODE, failed, QUESTION)
+                self.assertIsInstance(stop, llm.UnavailableError)
+                if fault in (ai.Fault.UNREACHED, ai.Fault.ORGANISATION_SETTINGS):  # somebody online has a step too
+                    self.assertRegex(
+                        str(stop), r"online.* try again in a few minutes\. .+ ask your organisation's admin\."
+                    )
 
     def test_a_server_that_answered_with_a_fault_of_its_own_is_never_told_as_no_network(self) -> None:
         for said in STOPS["UnavailableError", "Check that it is online"]:

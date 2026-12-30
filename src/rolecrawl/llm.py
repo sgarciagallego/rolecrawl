@@ -294,6 +294,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         program=files.program(),
         settings=settings,
     )
+    words = ai.with_more(words, failed.then) if failed.then else words
     if said:
         words = f"{words.rstrip()}{ai.DETAILS}{ui.short(file)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError

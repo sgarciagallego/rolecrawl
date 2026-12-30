@@ -129,7 +129,8 @@ class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes t
     `detail` is what the AI said, which nobody is shown, as it can quote anything (llm.explained). For MISSING and
     BLOCKED it is what you read, in rolecrawl's own words, and `said` is what a package or program said. Neither ever
     holds a key, the question or an answer. `status` is the HTTP status that came with it, and `upstream` the name that
-    the AI's maker gives the failure: a program can read both.
+    the AI's maker gives the failure: a program can read both. `then` is what you read after the words of the fault, in
+    rolecrawl's own words too, when the adapter knows one more thing to do.
     """
 
     def __init__(
@@ -141,10 +142,11 @@ class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes t
         said: str = "",
         status: int | None = None,
         upstream: str = "",
+        then: str = "",
     ) -> None:
         super().__init__(detail)
         self.fault, self.detail, self.usage = fault, detail, usage
-        self.status, self.upstream = status, upstream
+        self.status, self.upstream, self.then = status, upstream, then
         self.said = said if fault in (Fault.MISSING, Fault.BLOCKED) else detail  # for ai-error.log alone
 
 
