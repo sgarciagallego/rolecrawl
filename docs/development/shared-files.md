@@ -147,9 +147,12 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 | The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
 | Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets |
 
-Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. A mistake in the settings is logged by its `summary`, which names the setting alone.
+Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. What was typed is what the command's parser read (`ui.what_was_typed`). What the parser says of a mistake there is in no log. A mistake in the settings is logged by its `summary`, which names the setting alone.
 
-- **What was typed** is every value on the command line, and all that follows `--`. A path brings each folder above it, and whatever a message names in those. Only your home folder and rolecrawl's own folders stay. A link brings its site.
+- **A company or a role** is taken out as it was typed, and nothing around it.
+- **A path** is any value with a separator in it, or one for an option that takes a file. It brings the folders above it, except your home folder and rolecrawl's own. What a message names in one of them goes too, to the end of that path.
+- **A link** brings its site.
+- **One of an option's own choices** stays, as in `--only ai`, and so does a number.
 - **A setting's value** is any text in `config.toml`, also in a list or a table. The kinds of setting in `logs.NO_TEXT` hold none. A test fails for a new kind until it is put there or tried.
 
 The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. When it then stops for the same reason on the same day, neither its start nor its stop is written again (`logs.last_stop`). `last-failures.json` has the time of the last one.

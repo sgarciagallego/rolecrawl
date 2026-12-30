@@ -271,6 +271,7 @@ def begin(command: str, typed: list[str], ready: Callable[[], bool]) -> None:
     """Cut the log of a command, and write in it that the command starts. `typed` is all that follows its name."""
     global _now  # noqa: PLW0603 - a program is one command
     _now = _Command(command, typed, ready, datetime.now())
+    ui.what_was_typed.clear()
     if _now.looks:
         return
     if os.environ.pop(CUT, "") == _now.log.name:
@@ -288,7 +289,8 @@ def end(how: str, code: int, *, cause: str = "", words: str = "", level: int = l
     if now.looks or not now.may_write():
         return False
     named = f" ({cause})" if cause and cause not in (names.STOPPED, names.CRASHED) else ""  # which `how` says already
-    said = f": {clean(words, now.typed, yours())}" if words else ""
+    settings = yours()
+    said = f": {clean(words, ui.what_was_typed, settings)}" if words else ""
     text = f"{now.name} {how}{named}, exit code {code}{said}"
     if log_lines.held is not None and last_stop(now.log) == without_time(log_lines.entry(text, level)):
         log_lines.held, written = None, True  # it is there already, from earlier today
@@ -297,7 +299,9 @@ def end(how: str, code: int, *, cause: str = "", words: str = "", level: int = l
         written = add(now.log, text, level)
     if not any(option in PREVIEWS for option in now.options):
         if words and cause not in (names.INTERRUPTED, names.USAGE):
-            last_failures.failed(last_failures.COMMANDS, now.name, cause, clean(words, now.typed), now.stopped)
+            # `status` tells you these, so a folder of your settings stays as you know it
+            told = clean(words, ui.what_was_typed, {way: way for way in settings if os.sep in way})
+            last_failures.failed(last_failures.COMMANDS, now.name, cause, told, now.stopped)
         elif not code:
             last_failures.worked(last_failures.COMMANDS, now.name)
     return written
@@ -400,78 +404,65 @@ def options_in(command: str, typed: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def typed_in(typed: Iterable[str]) -> Iterator[tuple[str, bool]]:
-    """Each value in a command line, and whether it stands by itself. All that follows a lone -- is one."""
-    options_over = False
-    for word in typed:
-        letters, joined = names.split_letters(word)
-        if options_over or not word.startswith("-"):
-            yield word, True
-        elif word == "--":
-            options_over = True
-        else:
-            yield word.partition("=")[2] if word.startswith("--") else joined if letters else word, False
+TYPED = "[what you typed]"
+PATHS = ("FILE", "FOLDER", "CV")  # what --help calls a value that is a path (ui.Typed)
+# What a message names below a folder: to the end of that path, and the full stop after it stays
+BELOW = r"""(?:[\\/](?:[^\s"'`]*[^\s"'`.,:;!?)])?)?"""
 
 
 def yours_alone(folder: Path) -> bool:
-    """Whether the name of a folder says something of you.
-
-    Your home folder, those above it and those where rolecrawl keeps its files are the same for everybody.
-    """
-    kept = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
-    here = folder.expanduser().absolute()
-    everybodys = {way for own in (Path.home(), files.ROOT, *kept) for way in (own, own.resolve())}
-    return not (any(own.is_relative_to(here) for own in everybodys) or any(here.is_relative_to(own) for own in kept))
+    """Whether a folder says something of you. Your home folder, those above it and rolecrawl's own say nothing."""
+    own = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
+    everybodys = {way for place in (Path.home(), files.ROOT, *own) for way in (place, place.resolve())}
+    in_own = folder.is_dir() and any(folder.is_relative_to(place) for place in own)
+    return not (in_own or any(place.is_relative_to(folder) for place in everybodys))
 
 
 def ways_to_name(value: str) -> tuple[set[str], set[str]]:
     """How a message can name a path, and each folder above it that says something of you."""
-    itself, above = set[Path](), set[Path]()
+    itself, above = {value}, set[str]()
     with suppress(OSError, RuntimeError, ValueError):
         given = Path(value)
-        for path in (given, given.expanduser(), given.expanduser().absolute(), given.expanduser().resolve()):
-            itself.add(path)
-            above |= {folder for folder in path.parents if yours_alone(folder)}
-    return shown(itself), shown(above - itself)
+        itself |= shown(given)
+        for path in (given.expanduser().absolute(), given.expanduser().resolve()):
+            if not yours_alone(path):
+                return set(), set()
+            itself |= shown(path)
+            above |= {way for folder in path.parents if yours_alone(folder) for way in shown(folder)}
+    return itself, above - itself
 
 
-def shown(paths: Iterable[Path]) -> set[str]:
-    """Each as a message writes it: whole, with ~ for your home folder, and as Python quotes it."""
-    ways = {way for path in paths for way in (str(path), ui.short(path))}
+def shown(path: Path) -> set[str]:
+    """A path as a message writes it: whole, with ~ for your home folder, and as Python quotes it."""
+    ways = {str(path), ui.short(path)}
     return ways | {way.replace("\\", "\\\\") for way in ways}
 
 
-TYPED = "[what you typed]"
-# What follows a folder that was typed, or one above it: to the end of the sentence, as a name can have spaces
-BELOW = r"""(?:[\\/][^\n"`]*?(?=['"`\n]|[.,:;!?]?$|[.:;!?]\s))?"""
+def to_hide(typed: Iterable[ui.Typed], settings: dict[str, str]) -> dict[str, tuple[str, str]]:
+    """What to look for in a message, with what stands in for it there and the pattern of what goes with it.
 
-
-def values_in(typed: Iterable[str]) -> dict[str, bool]:
-    """What was typed beside the names of the options, as a message can name it, and whether it is a folder or a file.
-
-    A folder above a path that was typed counts as typed, and so does the site of a link.
+    A path that was typed brings the folders above it, and a link its site. Anything else is hidden as it was typed. A
+    folder above that is one of your settings too has the name of the setting.
     """
-    found: dict[str, bool] = {}
-    alone = []
-    for value, by_itself in typed_in(typed):
-        alone += [value] if by_itself else []
-        if "://" in value:
+    words, paths, above = set[str](), set[str](), set[str]()
+    for value, kind in typed:
+        link = "://" in value
+        if link or kind == names.LINK:
             with suppress(ValueError):
-                site = urlsplit(value)
-                found |= dict.fromkeys((value, site.netloc, site.hostname or ""), False)
-            continue
-        itself, above = ways_to_name(value)
-        found |= dict.fromkeys(itself | above, True) | {value: True}
-        if len(Path(value).parts) > 1:
-            found[Path(value).name] = False
-    found.setdefault(" ".join(alone), False)  # a company of several words comes back as one
-    return {value: is_path for value, is_path in found.items() if says_something(value)}
-
-
-def says_something(value: str) -> bool:
-    """Whether to look for this in a message. A number says nothing of you, and a lone letter or a - is all over one."""
-    bare = value.strip(" ./\\~-")
-    return bool(bare) and (len(bare) > 1 or value != bare) and not value.isdecimal()
+                site = urlsplit(value if link else f"//{value}")
+                words |= {site.netloc, site.hostname or ""}
+        if link and kind not in PATHS:
+            words |= {value, str(Path(value))}
+        elif kind in PATHS or not {"/", os.sep}.isdisjoint(value):
+            itself, folders = ways_to_name(value)
+            paths |= itself
+            above |= folders
+        else:
+            words.add(value)
+    found = dict.fromkeys(above, (TYPED, BELOW)) | {value: (name, "") for value, name in settings.items()}
+    found |= dict.fromkeys(paths, (TYPED, BELOW)) | dict.fromkeys(words, (TYPED, ""))
+    # A number says nothing of you, and a lone letter or a - is all over a message
+    return {v: way for v, way in found.items() if len(v) > 1 and re.search(r"\w", v) and not v.isdecimal()}
 
 
 # The kinds of setting that hold a number, or a word that rolecrawl chose. Any other can hold words of yours
@@ -515,17 +506,14 @@ def yours() -> dict[str, str]:
     return {value: name for value, name in found.items() if len(value) > 2 and value not in ours}
 
 
-def clean(words: str, typed: Iterable[str], settings: dict[str, str] | None = None) -> str:
+def clean(words: str, typed: Iterable[ui.Typed], settings: dict[str, str] | None = None) -> str:
     """rolecrawl's own words without what they quote: a link, what was typed, or the value of a setting.
 
     A link to rolecrawl's own pages, or to those of an AI, is no secret and stays.
     """
-    typed = list(typed)
     pages = " ".join(row.key_page + " " + row.money_page + " " + row.status_page for row in ai.PROVIDERS.values())
     ours = (ui.ISSUES.removesuffix("/issues"), *LINK.findall(pages))
-    hidden = {value: (TYPED, BELOW if is_path else "") for value, is_path in values_in(typed).items()}
-    literally = {value for value, _ in typed_in(typed)}
-    hidden |= {value: (name, "") for value, name in (settings or {}).items() if value not in literally}
+    hidden = to_hide(typed, settings or {})
     # In one pass, the longest first, so that nothing is looked for in what stands in for something else
     ways = sorted(hidden, key=len, reverse=True)
     find = "|".join([*(rf"((?<!\w){re.escape(way)}(?!\w){hidden[way][1]})" for way in ways), f"({LINK.pattern})"])

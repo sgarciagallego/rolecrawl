@@ -38,7 +38,7 @@ import textwrap
 import warnings
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import Any, NoReturn, TextIO
+from typing import Any, NamedTuple, NoReturn, TextIO
 
 try:  # arrow keys and history in prompts; absent on Windows, where input() still works
     import readline
@@ -562,6 +562,18 @@ class HelpFormatter(argparse.RawDescriptionHelpFormatter):
         return _fold(" ".join(text.splitlines()), width)  # from Python 3.14 the text can hold colour codes
 
 
+class Typed(NamedTuple):
+    """A text that was typed for a command, and what its --help calls such a one, as FILE or LINK."""
+
+    value: str
+    kind: str
+
+
+# What the parser of this command has read, for logs.clean. Before that only the parser can quote what was typed, and
+# what it says of a mistake is in no log
+what_was_typed: list[Typed] = []
+
+
 class Parser(argparse.ArgumentParser):
     """argparse, with its mistakes shown as clig.dev asks: what to type instead, and the error last."""
 
@@ -584,7 +596,14 @@ class Parser(argparse.ArgumentParser):
         for typed in given[: given.index("--")] if "--" in given else given:
             if self.one_hyphen(typed):
                 self.error(f"unrecognized arguments: {typed}")
-        return super().parse_known_args(given, namespace)
+        read, left = super().parse_known_args(given, namespace)
+        for action in self._actions:
+            found = getattr(read, action.dest, None)
+            if action.choices is None and found != action.default:  # a choice is a word of rolecrawl's own
+                values = found if isinstance(found, list) else [found]
+                texts = [value for value in values if isinstance(value, str) and value not in ("", "-")]  # - is stdin
+                what_was_typed.extend(Typed(text, str(action.metavar)) for text in texts)
+        return read, left
 
     def one_hyphen(self, typed: str) -> str:
         """The full name that `typed` is with a hyphen missing, whole or cut short, or "".

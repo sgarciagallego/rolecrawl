@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import functools
 import io
 import logging
 import os
@@ -17,12 +18,16 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, ui
+from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, theme, ui
 
 from .support import own_state_folder
+from .test_documentation import command_parsers
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 TIME = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d\d:\d\d"
+
+
+PARSERS = functools.cache(command_parsers)
 
 
 class Command(unittest.TestCase):
@@ -47,6 +52,15 @@ class Command(unittest.TestCase):
             except SystemExit as e:
                 return int(e.code or 0), err.getvalue()
         return 0, err.getvalue()
+
+    def stops(self, words: str | Exception, *typed: str) -> tuple[int, str]:
+        """The same of a command that reads what was typed, as each one does, and then stops with these words."""
+
+        def work(command: str, _module: str, _function: str, rest: list[str]) -> None:
+            PARSERS()[command].parse_known_args(rest)
+            raise words if isinstance(words, Exception) else SystemExit(words)
+
+        return self.ends(*typed, by=work)
 
     def log(self, name: str = "commands.log") -> list[str]:
         path = self.folder / name
@@ -322,11 +336,8 @@ class ALogThatCannotBeWritten(Command):
 
 class LastFailures(Command):
     def test_a_stop_is_kept_until_the_command_works_again(self) -> None:
-        self.ends(
-            "add",
-            "https://jobs.example.com/1",
-            by=SystemExit(names.Reason("No https://jobs.example.com/1.", cause="no-network")),
-        )
+        link = "https://jobs.example.com/1"
+        self.stops(names.Reason(f"No {link}.", cause="no-network"), "add", link)
         failure = last_failures.read()["commands"]["add"]
         self.assertEqual((failure.cause, failure.words), ("no-network", "No [what you typed]."))
         self.ends("draft")
@@ -363,10 +374,6 @@ class WhatIsKeptOut(Command):
     )
 
     def test_no_value_is_in_a_start_and_none_that_was_typed_is_in_an_end(self) -> None:
-        def quotes(_name: str, _module: str, _function: str, rest: list[str]) -> None:
-            typed = rest[-1].removeprefix("--from=").removeprefix("-ni")
-            sys.exit(f"Nothing for {typed!r}, {Path(typed).expanduser()} or {ui.short(Path(typed).expanduser())}.")
-
         for secret in self.SECRETS:
             for typed in (
                 ["add", secret],
@@ -375,7 +382,8 @@ class WhatIsKeptOut(Command):
                 ["run", f"-ni{secret}"],
             ):
                 with self.subTest(typed):
-                    code, said = self.ends(*typed, by=quotes)
+                    path = Path(secret).expanduser()
+                    code, said = self.stops(f"Nothing for {secret!r}, {path} or {ui.short(path)}.", *typed)
                     self.assertEqual(code, 1)
                     self.assertIn(secret, said)
         kept = "\n".join(
@@ -384,75 +392,210 @@ class WhatIsKeptOut(Command):
         for secret in (*self.SECRETS, "someone", "list.json", "cv of mine", "example.com"):
             self.assertNotIn(secret, kept)
 
-    def test_no_part_of_a_typed_path_is_there_nor_what_is_below_or_beside_it(self) -> None:
-        here = Path.cwd()
-        for typed in (
-            "/nowhere/secret/roles.csv",
-            "/nowhere/secret stuff/my roles.csv",
-            "/secret.csv",
-            "~/secret/roles.csv",
-            "secret/roles.csv",
-            "../secret/roles.csv",
-            "./secret/more/../roles.csv",
-            "secret.csv",
-        ):
-            path = Path(typed).expanduser()
-            ways = {path, path.absolute(), path.resolve()}
-            named = {way for each in ways for way in (each, *each.parents) if "secret" in str(way)}
-            named |= {each.parent / "secret of another.txt" for each in ways if "secret" in str(each.parent)}
-            named |= {each / "the secret below.md" for each in ways}
-            for given in ([typed], [f"--output={typed}"], ["--output", typed], [f"-qo{typed}"], ["--", typed]):
-                for way in named:
-                    for shown in (str(way), ui.short(way), repr(str(way))):
-                        with self.subTest(given=given, shown=shown):
-                            said = logs.clean(f"The folder {shown} does not exist. Create it.", given)
-                            self.assertNotIn("secret", said)
-                            self.assertTrue(said.startswith("The folder ") and said.endswith(" Create it."), said)
-        self.assertEqual(
-            logs.clean(f"{here.parent} and {ui.short(here.parent)}.", ["secret.csv"]).count("[what you typed]"),
-            0 if any(own.is_relative_to(here.parent) for own in (Path.home(), files.ROOT)) else 2,
-        )
+    # What a stop can say. {} is where it names something: the rest is the reason, which has to stay whole
+    REASONS = (
+        "The folder {} does not exist. Create it, or give a path in a folder that does.",
+        "{} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
+        "{} has a mistake on line 12: a setting is there twice. Keep one of them.",
+        'No role matches "{}" in the tracker. Check the spelling, or use part of a folder name there.',
+        "There is no terminal here. Run ./rolecrawl init --only ai in one, or change {} yourself.",
+        "Claude is signed out. What it said is in ~/.local/state/rolecrawl/logs/ai-error.log, and not in {}.",
+        "{}: No space left on device. Free some of it, then run ./rolecrawl export --output FILE again.",
+    )
 
-    def test_your_home_folder_and_those_that_rolecrawl_has_everywhere_stay(self) -> None:
-        home = Path.home()
-        for typed in (
-            "~/secret/roles.csv",
-            f"{home}/secret.csv",
-            "roles.csv",
-            str(saved_files.CACHE / "listings/x.json"),
+    def at_home(self) -> Path:
+        """A home folder with a vault, a role in it, and the settings that name them."""
+        home = self.enterContext(tempfile.TemporaryDirectory())
+        place = Path(home).resolve()
+        for folder in (
+            "Notes/Job Search/Roles/Acme, Engineer - UK",
+            "Notes/Job Search/Roles/Acme - Engineer",
+            ".config/rolecrawl",
+            "Documents",
         ):
-            for folder in (home, *home.parents, files.user_dir(), saved_files.STATE, saved_files.CACHE / "listings"):
-                said = f"See {folder / 'x.toml'} or {ui.short(folder)} first."
-                with self.subTest(typed=typed, folder=folder):
-                    self.assertEqual(logs.clean(said, [typed]), said)
+            (place / folder).mkdir(parents=True)
+        config = place / ".config/rolecrawl/config.toml"
+        files.write_text(config, 'vault = "~/Notes"\ntracker_folder = "Job Search"\ndocuments_dir = "~/Documents"\n')
+        self.enterContext(mock.patch.dict(os.environ, {"HOME": str(place), "USERPROFILE": str(place)}))
+        self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(config)}))
+        self.enterContext(mock.patch.object(files, "user_dir", lambda: config.parent))
+        return place
 
-    def test_all_that_follows_two_hyphens_was_typed(self) -> None:
-        for command in cli.COMMANDS:
-            if command in logs.NO_LOG:
-                continue
+    def said(self, words: str, *argv: str) -> tuple[str, str]:
+        """What the log and last-failures.json have of a command that was typed so and stopped with these words."""
+
+        self.stops(words, *argv)
+        log = "\n".join(self.log(logs.LOG_OF.get(argv[0], logs.OTHERS)))
+        end = log.rpartition("exit code 1: ")[2].replace("\n    ", "\n")
+        return end, last_failures.read()["commands"][argv[0]].words
+
+    def each_said(self, words: list[str], *argv: str) -> list[tuple[str, str, str]]:
+        """Each of these messages, with what the log and last-failures.json have of it."""
+        log, kept = (said.split("\n") for said in self.said("\n".join(words), *argv))
+        return list(zip(words, log, kept, strict=True))
+
+    def test_no_part_of_a_typed_path_is_there_and_all_of_the_reason_is(self) -> None:
+        home = self.at_home()
+        first, last = self.REASONS[0].split("{}")
+        for cwd in (home, home / "Notes", home / ".config/rolecrawl", home / "Documents"):
             for typed in (
-                "--secret",
-                "-secret",
-                "--dry-run=secret",
-                "-n",
-                "--",
-                "secret=1",
-                "https://secret.example/1",
+                "/nowhere/secret/roles.csv",
+                "/nowhere/secret stuff/my roles.csv",
+                "/secret.csv",
+                "~/secret/roles.csv",
+                "~/Notes/secret/roles.csv",
+                "secret/roles.csv",
+                "../secret/roles.csv",
+                "./secret/more/../roles.csv",
+                "secret.csv",
             ):
-                with self.subTest(command=command, typed=typed):
-                    said = logs.clean(f'No role matches "{typed}".', ["-q", "--", "first", typed])
-                    self.assertEqual(said, 'No role matches "[what you typed]".' if typed != "--" else said)
-        self.assertEqual(logs.clean("The --output option and -q stay.", ["-q", "--output=x.csv"]).count("["), 0)
+                with contextlib.chdir(cwd):
+                    path = Path(typed).expanduser()
+                    ways = {path.absolute(), path.resolve()}
+                named = {way for each in ways for way in (each, *each.parents) if "secret" in str(way)}
+                named |= {each.parent / "secret-of-another.txt" for each in ways if "secret" in str(each.parent)}
+                shown = {typed, *(way for each in named for way in (str(each), ui.short(each), repr(str(each))))}
+                for argv in (
+                    ["export", f"--output={typed}"],
+                    ["export", "--output", typed],
+                    ["export", f"--out={typed}"],
+                    ["export", f"-qo{typed}"],
+                    ["export", f"-o={typed}"],
+                    ["init", "--from", typed],
+                    ["add", "--text", typed, "https://a.example/1"],
+                ):
+                    with contextlib.chdir(cwd):
+                        found = self.each_said([self.REASONS[0].format(way) for way in sorted(shown)], *argv)
+                    for words, *there in found:
+                        for said in there:
+                            with self.subTest(cwd=cwd.relative_to(home), argv=argv, words=words):
+                                self.assertNotIn("secret", said)
+                                self.assertIn("[what you typed]", said)
+                                self.assertTrue(said.startswith(first) and said.endswith(last), said)
+
+    def test_what_was_not_typed_stays_wherever_the_command_was_started(self) -> None:
+        home = self.at_home()
+        tracker = home / "Notes/Job Search"
+        role = tracker / "Roles/Acme, Engineer - UK"
+        in_the_log = {
+            home / ".config/rolecrawl/config.toml": "",
+            saved_files.CACHE / "listings/2026-12-30_listings.json": "",
+            home / "Notes": "[vault]",
+            tracker / "Roles": "[vault]/[tracker_folder]/Roles",
+            home / "Documents": "[documents_dir]",
+            saved_files.STATE: "",
+            **dict.fromkeys((home, *home.parents[:-1]), ""),
+        }
+        files.make_dir(saved_files.CACHE / "listings")
+        messages = {
+            reason.format(ui.short(path)): reason.format(name or ui.short(path))
+            for path, name in in_the_log.items()
+            for reason in self.REASONS
+        }
+        no_path = (
+            ["draft", "Globex"],
+            ["restore", "--", "--globex"],
+            ["add", "--company", "", "https://a.example/1"],
+            ["run", "--limit", "12"],
+            ["export", "-o", "~"],
+            ["export", "-o", "-"],
+            ["export", "-o", ""],
+            ["init", "--only", "ai"],
+            ["preview", "--theme", next(iter(theme.THEMES))],
+        )
+        a_path = (
+            ["check", "Globex", "AI/ML Engineer"],
+            ["run", "--from", "globex.json"],
+            ["run", "--from", str(saved_files.CACHE / "listings/globex.json")],
+            ["export", "-o", "globex.csv"],
+            ["export", "-qo~/globex/roles.csv"],
+        )
+        elsewhere = (home, home / "Notes", home / ".config/rolecrawl", files.ROOT, Path("/"))
+        for cwd in (*elsewhere, tracker, tracker / "Roles", role):
+            # In a folder of the tracker, that folder is above a path that was typed, and so is hidden with it
+            for argv in (*no_path, *(() if cwd.is_relative_to(tracker) else a_path)):
+                with contextlib.chdir(cwd):
+                    found = self.each_said([*messages], *argv)
+                for words, log, kept in found:
+                    with self.subTest(cwd=str(cwd), argv=argv, words=words):
+                        self.assertEqual((log, kept), (messages[words], words))
+
+    def test_a_company_or_a_role_is_hidden_as_it_was_typed_and_nothing_else_is(self) -> None:
+        home = self.at_home()
+        roles = home / "Notes/Job Search/Roles"
+        note = "~/Notes/Job Search/Roles/{}/Index.md"
+        for cwd in (home, home / "Notes", roles, roles / "Acme - Engineer", home / ".config/rolecrawl"):
+            for typed in ("Acme", "Acme - Engineer", "Acme, Engineer - UK", "--Acme", "-n", "--dry-run=Acme", "Acme=1"):
+                for command in ("draft", "restore", "research", "check"):
+                    messages = {reason.format(note.format(typed)): reason for reason in self.REASONS}
+                    with contextlib.chdir(cwd):
+                        found = self.each_said([*messages], command, "--", typed)
+                    for words, log, kept in found:
+                        hidden = note.format("[what you typed]")
+                        named = hidden.replace("~/Notes/Job Search", "[vault]/[tracker_folder]")
+                        with self.subTest(cwd=cwd, typed=typed, command=command, words=words):
+                            self.assertEqual(kept, messages[words].format(hidden))
+                            self.assertEqual(log, messages[words].format(named))
+
+    def test_a_note_that_moves_while_its_role_is_drafted_keeps_the_reason(self) -> None:
+        home = self.at_home()
+        for typed, folder in (("Acme", "Acme, Engineer - UK"), ("Acme - Engineer", "Acme - Engineer")):
+            for cwd in (home, home / "Notes", home / "Notes/Job Search/Roles"):
+                with self.subTest(typed=typed, cwd=cwd), contextlib.chdir(cwd):
+                    note = home / "Notes/Job Search/Roles" / folder / "Index.md"
+                    self.stops(FileNotFoundError(errno.ENOENT, "No such file", str(note)), "draft", typed)
+                    rest = "was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again."
+                    said = f"Roles/{folder.replace(typed, '[what you typed]')}/Index.md {rest}"
+                    self.assertEqual(self.log()[-1].partition("exit code 1: ")[2], f"[vault]/[tracker_folder]/{said}")
+                    kept = last_failures.read()["commands"]["draft"].words
+                    self.assertEqual(kept, f"~/Notes/Job Search/{said}")
+
+    def test_a_role_with_a_slash_in_its_name_hides_none_of_the_words_around_it(self) -> None:
+        home = self.at_home()
+        for cwd in (home, home / "Notes", home / "Notes/Job Search/Roles", home / ".config/rolecrawl"):
+            with self.subTest(cwd), contextlib.chdir(cwd):
+                said = self.said("The AI knows no AI/ML Engineer, and the ML part is new.", "draft", "AI/ML Engineer")
+                self.assertEqual(said, ("The AI knows no [what you typed], and the ML part is new.",) * 2)
+
+    def test_what_a_message_names_below_a_folder_goes_to_the_end_of_that_path(self) -> None:
+        home = self.at_home()
+        for below, stays in (
+            ("/a/b.txt was not saved. Try again.", " was not saved. Try again."),
+            ("/a/b.txt. Try again.", ". Try again."),
+            ("/a/b.txt, and it stopped", ", and it stopped"),
+            (" is full", " is full"),
+        ):
+            for quote in ("", '"', "'"):
+                words = f"{quote}{home}/secret{below}" if not quote else f"{quote}{home}/secret/a{quote}{stays}"
+                with self.subTest(words), contextlib.chdir(home):
+                    log, kept = self.said(words, "export", "-o", "secret/roles.csv")
+                    self.assertEqual((log, kept), (f"{quote}[what you typed]{quote}{stays}",) * 2)
+
+    def test_each_text_that_a_command_takes_is_a_path_a_link_or_words_and_the_parser_says_which(self) -> None:
+        for command, parser in PARSERS().items():
+            for action in parser._actions:
+                if action.nargs != 0 and action.type is None and not action.choices:
+                    with self.subTest(command=command, action=action.dest):
+                        words = action.dest in ("role", "advert", "company")
+                        self.assertEqual(words, action.metavar not in (*logs.PATHS, names.LINK))
 
     def test_the_site_of_a_typed_link_is_part_of_it(self) -> None:
         link = "https://jobs.secret.example:8443/apply/12?ref=me"
-        said = logs.clean(f"{link}, jobs.secret.example:8443 and jobs.secret.example gave no answer.", [link])
-        self.assertEqual(said, "[what you typed], [what you typed] and [what you typed] gave no answer.")
+        for typed in (link, link.removeprefix("https://")):
+            log, _ = self.said(
+                f"{typed}, jobs.secret.example:8443 and jobs.secret.example gave no answer.", "add", typed
+            )
+            self.assertEqual(log, "[what you typed], [what you typed] and [what you typed] gave no answer.")
+
+    def test_the_name_of_an_option_is_nothing_of_yours(self) -> None:
+        words = "The --output option and -q stay."
+        self.assertEqual(self.said(words, "export", "-q", "--output=x.csv"), (words, words))
 
     def test_what_stands_in_for_a_word_is_not_looked_at_again(self) -> None:
-        self.assertEqual(logs.clean("No you, what or typed.", ["you", "what", "typed"]).count("[what you typed]"), 3)
+        log, _ = self.said("No you, what or typed.", "check", "you", "what", "typed")
+        self.assertEqual(log, "No [what you typed], [what you typed] or [what you typed].")
         own = f"Report it at {ui.ISSUES}."
-        self.assertEqual(logs.clean(own, ["rolecrawl", "issues"]), own)
+        self.assertEqual(self.said(own, "draft", "nothing"), (own, own))
 
     def test_the_options_for_every_command_are_there_too(self) -> None:
         self.ends("--no-color", "run", "-nq")
@@ -538,8 +681,8 @@ class WhatIsKeptOut(Command):
         self.assertEqual(said, "Claude is signed out, [strengths].")
 
     def test_a_link_or_a_company_is_hidden_as_a_whole_word_only(self) -> None:
-        self.assertEqual(logs.clean("Acme is no Acmeology.", ["Acme"]), "[what you typed] is no Acmeology.")
-        self.assertEqual(logs.clean("10 of 12", ["10", "-"]), "10 of 12")
+        self.assertEqual(self.said("Acme is no Acmeology.", "draft", "Acme")[0], "[what you typed] is no Acmeology.")
+        self.assertEqual(self.said("10 of 12 - so far", "check", "10", "--", "-")[0], "10 of 12 - so far")
 
 
 class ARealProgram(unittest.TestCase):
