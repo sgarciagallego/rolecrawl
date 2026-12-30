@@ -63,6 +63,16 @@ def command(*args: str) -> tuple[list[str], dict[str, str]]:
     return [sys.executable, "-m", "rolecrawl", *args], {**os.environ, "PYTHONPATH": path}
 
 
+def version() -> str:
+    """This version: from pyproject.toml in a clone (release-please bumps it there), else the installed one."""
+    pyproject = ROOT / "pyproject.toml"
+    if pyproject.is_file():
+        return str(read_toml(pyproject)["project"]["version"])
+    from importlib.metadata import version as installed
+
+    return installed("rolecrawl")
+
+
 def program_path(name: str, path: str | None = None) -> str | None:
     """The full path of an outside program, such as git, on PATH or on `path`, or None when it is not there.
 

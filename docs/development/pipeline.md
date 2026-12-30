@@ -491,6 +491,8 @@ rolecrawl/                 a clone of the repository
     heron.py          the heron above the first question of a first setup, from the frames in data/heron.txt
     typing_box.py     the box to type in on a page, and what Tab completes in it
     log_lines.py      how a log line is written, for a person at a terminal and in a log file
+    logs.py           which command keeps which log, its start and end in there, and how old lines are taken out
+    last_failures.py  the last failure of each command and AI, until it works again
     work_marks.py     which work is going on, or was cut off: a run, the watcher, each draft
     listings.py       one advert in the shape every stage passes on: each part cleaned and cut, its key, and the sites it links to
     saved_files.py    the files rolecrawl keeps for itself: their folders, how each is read and saved, and the lock on the shared ones

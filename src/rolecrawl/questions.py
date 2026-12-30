@@ -46,7 +46,7 @@ CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and neve
 BY_HAND = (
     *("home", "elevator_pitch", "personal_values", "personal_interests", "right_to_work", "doc_bans", "locale"),
     *("writing_guides", "tracker_folder", "evidence_file", "master_cv", "documents_dir", "run_days", "run_times"),
-    "max_calls_per_day",
+    *("max_calls_per_day", "keep_logs_days"),
 )
 
 

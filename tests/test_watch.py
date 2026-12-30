@@ -12,7 +12,7 @@ import threading
 import time
 import unittest
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -22,6 +22,8 @@ from rolecrawl import (
     cards,
     draft,
     files,
+    last_failures,
+    logs,
     names,
     notify,
     restore,
@@ -257,17 +259,21 @@ class MovedCards(RoleBoard):
         w = self.watcher()
         with (
             tempfile.TemporaryDirectory() as logs,
-            mock.patch.object(watch, "LOGS", Path(logs)),
+            mock.patch.object(saved_files, "LOGS", Path(logs)),
             mock.patch.object(watch, "load_state", return_value={}),
             mock.patch.object(watch, "save_state"),
             mock.patch.object(w, "due", return_value="2026-12-21 10:00"),
             mock.patch("subprocess.Popen") as popen,
             mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}),
         ):
+            popen.side_effect = lambda *_, stdout, **__: stdout.write(b"said there\n") and mock.DEFAULT
             w.daily_run()
+            self.assertEqual(Path(logs, "pipeline.log").read_bytes(), b"said there\n")
         # Messages are on stderr and a result on stdout (decision 0003): the log keeps both, in order.
         self.assertEqual(popen.call_args.kwargs["stderr"], subprocess.STDOUT)
-        self.assertEqual(Path(popen.call_args.kwargs["stdout"].name), Path(logs) / "pipeline.log")
+        self.assertEqual(
+            popen.call_args.kwargs["env"]["ROLECRAWL_LOG_CUT"], "pipeline.log"
+        )  # so that it leaves the file alone
         self.assertFalse("ROLECRAWL_QUIET" in popen.call_args.kwargs["env"])  # -q never thins pipeline.log
 
 
@@ -337,6 +343,11 @@ class TheLoop(Board):
             mock.patch.object(roles, "stubs", side_effect=hides("stubs")),
         ):
             yield broken.set, broken.clear
+
+    def test_a_watcher_that_could_not_start_has_worked_since_once_it_reads_the_board(self) -> None:
+        last_failures.failed("commands", "watch", names.SETTINGS, "config.toml has a mistake.")
+        self.loop()
+        self.assertNotIn("watch", last_failures.read()["commands"])
 
     def test_a_heartbeat_that_cannot_be_written_stops_nothing_and_is_written_again_once_it_can_be(self) -> None:
         index = self.role("Not applying", documents=False)
@@ -773,6 +784,28 @@ class TheBin(RoleBoard):
                     w.look()
                 self.assertEqual(empty.call_count, looks)
         empty.assert_called_with(self.cfg)
+
+    def test_its_own_log_and_the_crash_reports_are_cut_on_the_same_day_and_no_other_log(self) -> None:
+        w, folder = self.watcher(), Path(self.enterContext(tempfile.TemporaryDirectory()))
+        last_failures.keep_since(date(2026, 1, 1))
+        old, new = "2026-11-01 09:00:00+00:00 INFO watch: old\n", "2026-12-20 09:00:00+00:00 INFO watch: new\n"
+        for name in ("watch.log", "pipeline.log", "crash-2026-11-01-090000.log", "crash-2026-12-20-090000.log"):
+            (folder / name).write_text(old + new, encoding="utf-8", newline="\n")
+        with (
+            mock.patch.object(watch, "LOGS", folder),
+            mock.patch.object(saved_files, "LOGS", folder),
+            mock.patch.object(logs, "days_kept", return_value=30),
+            mock.patch.object(logs, "today", return_value=date(2026, 12, 23)) as today,
+        ):
+            with self.on("2026-12-23"):
+                w.look()
+            self.assertEqual((folder / "watch.log").read_text(encoding="utf-8"), new)
+            self.assertEqual((folder / "pipeline.log").read_text(encoding="utf-8"), old + new)
+            self.assertEqual([path.name for path in folder.glob("crash-*")], ["crash-2026-12-20-090000.log"])
+            today.return_value = date(2027, 1, 20)
+            with self.on("2027-01-20"):
+                w.look()
+            self.assertEqual((folder / "watch.log").read_text(encoding="utf-8"), "")
 
     def test_what_is_past_its_date_goes_and_the_log_says_so(self) -> None:
         docs = self.roles / "Acme"

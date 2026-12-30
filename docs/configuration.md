@@ -400,6 +400,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 | `notify_about` | `["problems", "new roles", "drafts"]` | Which alerts you want, there and on the desktop. `[]` means none at all |
 | `heartbeat_url` | none | A monitoring address called after each run, with `/fail` added after one that stops |
 | `keep_run_files_days` | `7` | Days to keep the adverts of each run, and what was dropped. The AI's verdicts stay |
+| `keep_logs_days` | `30` | Days to keep each line of [the logs](files.md#logs), and each crash report. `0` keeps everything |
 | `keep_binned_days` | `30` | Days until [the bin](undo.md#the-bin) deletes something for good. `0` keeps everything |
 | `keep_sent_days` | `0` | Days to keep [what you sent](undo.md#how-long-what-you-sent-is-kept) after you applied. `0` keeps it for good. A new setup has `365` |
 
@@ -407,6 +408,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 - **`"new roles"`** is the end of a run, and **`"drafts"`** a draft that you can read.
 - **With `[]`,** nothing tells you that a run stopped. On Linux, systemd still shows its own notice when a scheduled run fails.
 - **`heartbeat_url`** works with a service such as Healthchecks.io, which tells you when the runs themselves stop.
+- **`keep_logs_days`** takes nothing away in the first 30 days of a setup, nor in those after an update from a version without it.
 - **Neither address can hold a sign-in,** such as `https://name:password@your-server`. Nothing is sent to one that does, and each run says so.
 
 <a id="updating-from-an-older-version"></a>

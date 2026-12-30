@@ -13,6 +13,7 @@ A run and the watcher are separate programs, and both save some of the same file
 - Each change is made to the file as it is at that moment, never to a copy read earlier. So a run that reviews for ten minutes keeps what the watcher saved meanwhile.
 - A program that finds the lock taken tries again for up to a minute. Then that step stops with a message to try again in a minute. Nothing is half written.
 - Three saves only save time, or a request: robots.txt, salary figures and the sites that asked for a rest. When the lock stays busy, the work carries on without that copy.
+- A failure waits five seconds at most, and is then not kept. A log is not cut while the lock is busy, and waits for the next time.
 - A change to a role's notes, a run note or `watch.json` waits ten seconds at most, then goes ahead without the lock. So a run that hangs never stops a card or a finished draft.
 - An answer from the AI is kept even when the lock stays busy while its cost is recorded. The log says how much `usage.json` is missing.
 - A call to the AI goes ahead when the lock stays busy while it is counted, and is added to the next count. After three such calls, calls stop until one is counted.
@@ -28,6 +29,8 @@ The lock covers these:
 | The sites that asked to be left alone, and until when | `rests.json` in your state folder |
 | The last look at the bin | `bin.json` in your state folder |
 | Which messages and mistakes you have been told of | `notices.json` in your state folder |
+| The last failure of each command and AI | `last-failures.json` in your state folder |
+| A log, while old lines are taken out of it ([How a log is cut](#how-a-log-is-cut)) | `logs/` in your state folder |
 | What is known of each card | `cards.json` in your state folder |
 | What the watcher has done and has yet to do. `init` adds the cards whose old status it renames | `watch.json` in your state folder |
 | The job boards your runs found, and published salary figures | `companies.json`, `market_pay.json` in your data folder |
@@ -75,7 +78,7 @@ On Windows, an `APPDATA` or `LOCALAPPDATA` that is unset or relative is read as 
 
 [Files and folders](../files.md) is the short list, for users.
 
-Most files that are damaged stop what needs them, and the message says what to do. One in another form than rolecrawl's, such as `null`, is damaged too. `robots.json`, `rests.json`, `market_pay.json` and `registry.json` never stop anything. They hold only what a site said, so a damaged one counts as empty and is started again. A new file needs its name in `OURS` in `saved_files.py`, or `status` does not look at it.
+Most files that are damaged stop what needs them, and the message says what to do. One in another form than rolecrawl's, such as `null`, is damaged too. `robots.json`, `rests.json`, `market_pay.json`, `registry.json` and `last-failures.json` never stop anything. What they hold comes again by itself, so a damaged one counts as empty and is started again. A new file needs its name in `OURS` in `saved_files.py`, or `status` does not look at it.
 
 ### Worth backing up: `~/.local/share/rolecrawl/`
 
@@ -121,14 +124,51 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `ai/codex/` | The folder that Codex uses in place of `~/.codex` when rolecrawl starts it. It holds links to your own Codex's sign-in (`auth.json`, `auth.lock`), its list of models and an identifier it makes for itself. Anything else that Codex leaves there is deleted after each call. You can delete the folder while nothing runs, unless you signed in there for rolecrawl alone |
 | `state.lock` | An empty file that a run, the watcher and other commands lock in turn while they save shared files. Never delete it, even while nothing runs |
 | `working/` | A small file for each role drafted on this computer. There is one each for the watcher, the run and the alert about a mistaken list too. Each is locked while that work goes on, so a draft that was cut off is known from one still going. The names are codes, and the files hold no text of yours. Never delete one while rolecrawl runs |
-| `logs/pipeline.log` | What each run did, with timestamps, however it was started |
-| `logs/watch.log` | What the watcher did with your cards, with timestamps. On Linux the journal has the same log lines, and warnings about the key file too. On macOS the LaunchAgent adds anything else the watcher prints |
+| `last-failures.json` | Under `commands` and `ais`, the last failure of each: the time, the name of its cause and rolecrawl's own words, never the AI's. The next success of that command, or the next answer of that AI, removes it (`last_failures.py`). A preview, Ctrl+C and a mistake on the command line change nothing here. `logs_kept_since` is the day from which the first 30 days count, in which no log is cut |
+| `logs/pipeline.log` | What each run did, however it was started. [What an entry holds](#what-an-entry-of-a-log-holds) is the same in every log |
+| `logs/watch.log` | What the watcher did with your cards. On Linux the journal has the same log lines, and warnings about the key file too. On macOS the LaunchAgent adds anything else the watcher prints |
 | `logs/discover.log` | What each discovery sweep did. When a run starts the sweep, everything it prints goes here, results and messages alike, whether or not the run has `-q` |
+| `logs/commands.log` | The start and the end of every other command. `status`, `doctor`, `why` and `demo` write nothing there, as they only look (`logs.NO_LOG`) |
+| `logs/<name>.log.kept` | What stays of a log, for the moment in which it is cut. One that is left was cut halfway, and the next command that writes to that log finishes it |
 | `logs/watch.alive` | The time the watcher last read the board, every 30 seconds or so, and whether it starts the runs (`runs=yes` or `runs=no`). When it could read every card, `looked=` says when that was, for the next watcher. [When the heartbeat is old](board-and-watcher.md#when-the-heartbeat-is-old) says what reads it |
 | `logs/crash-<date>-<time>.log` | The details of a crash, for a bug report: the command, the version and the traceback |
-| `logs/ai-error.log` | What the AI said the last time a call failed, with the time and the AI's name. No message, note or alert repeats it, as it can quote what the AI was sent |
+| `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name and the HTTP status. What the AI said is set in beneath. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
 
 Keep this folder on a local disk. On a network file system such as NFS, the lock on `state.lock` may fail to keep two processes apart ([Shared files and the lock](#shared-files-and-the-lock)).
+
+<a id="what-an-entry-of-a-log-holds"></a>
+
+## What an entry of a log holds
+
+Each entry starts with its time and the offset from UTC, as [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.txt) allows, then the level and who wrote it. Any further line is set in by four spaces, so nothing that an entry quotes can pass for an entry (`log_lines.LogFormatter`). What another program prints into a scheduler's log gets a time too (`log_lines.Dated`).
+
+| Entry | What it holds |
+|---|---|
+| The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
+| Its end | `done`, `ended`, `stopped` or `crashed`, the cause's name, the exit code and rolecrawl's own words |
+
+Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. A mistake in the settings is logged by its `summary`, which names the setting alone.
+
+A command is logged by `cli.py`, before it does anything and however it ends. Nothing is written while `init` still has older data to move, as a new file would block that. A log that cannot be written never stops a command, nor hides its message.
+
+<a id="how-a-log-is-cut"></a>
+
+## How a log is cut
+
+What is older than `keep_logs_days` is taken out of a log by the program that opens it, once a day, before it writes there. A run does so also when it then stops. The watcher cuts its own log, and that of a run it starts. It tells the run so in `ROLECRAWL_LOG_CUT`, and the run leaves the file alone.
+
+Other programs can have the file open, such as systemd or the watcher. So the file stays the same one, close to logrotate's [`copytruncate`](https://github.com/logrotate/logrotate/blob/main/logrotate.8.in) (`logs.cut`). The program holds the state lock meanwhile, as two cuts at once could empty the log.
+
+| Step | When it is stopped after this step |
+|---|---|
+| 1. What stays is saved in `<name>.log.kept`, whole or not at all | The log is as it was. The next cut finds nothing missing, and removes the copy |
+| 2. The log is emptied. What came since step 1 is held in memory | The next cut puts the copy back, after any line written since |
+| 3. What stays is added at the end, and saved to the disk | The next cut adds only the entries that are missing |
+| 4. The copy is removed once every entry is there | Nothing is left to do |
+
+A line that another program writes between the last read and the emptying is lost, as with logrotate. So is what was held in memory when the program is killed right then.
+
+Every program opens a log so that each write goes to its end (`log_lines.appending`). Without that, a program that had it open would write where it last left off, and leave a gap of empty bytes. On Windows, Python's own way to append has that fault, so the file is opened with `FILE_APPEND_DATA` there.
 
 <a id="beside-a-sync-tool"></a>
 

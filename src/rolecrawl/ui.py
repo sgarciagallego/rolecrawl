@@ -457,6 +457,11 @@ def error(text: str) -> None:
         print("\n".join(lines), file=sys.stderr)
 
 
+def plain(text: str) -> str:
+    """The text without its colours."""
+    return _CODES.sub("", text)
+
+
 def _prompt(question: str, extra: str) -> str:
     if not interactive():  # never wait on input nobody can type (clig.dev, Interactivity)
         raise SystemExit(

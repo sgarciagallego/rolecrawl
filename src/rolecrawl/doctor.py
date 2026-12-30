@@ -501,13 +501,8 @@ def asking(by: llm.Chosen) -> Callable[[], Check]:
 
 def about() -> str:
     """This rolecrawl and what it runs on, as a bug report needs it."""
-    from .cli import version  # here: it starts this module
-
     kind = "the container" if systems.in_image() else "a clone" if (files.ROOT / "rolecrawl").is_file() else "installed"
-    system = {"darwin": f"macOS {platform.mac_ver()[0]}", "win32": f"Windows {platform.version()}"}.get(sys.platform)
-    here = systems.linux()
-    system = system or " ".join(filter(None, (here.get("NAME", platform.system()), here.get("VERSION_ID"))))
-    return f"rolecrawl {version()} ({kind}), {system}, Python {platform.python_version()}"
+    return f"rolecrawl {files.version()} ({kind}), {systems.described()}, Python {platform.python_version()}"
 
 
 SHOWN: dict[str, Callable[[str, str], None]] = {FINE: ui.ok, WRONG: ui.fail, LOOK: ui.warn, ASIDE: ui.aside}

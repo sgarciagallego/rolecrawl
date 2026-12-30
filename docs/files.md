@@ -115,13 +115,16 @@ In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can 
 
 ### Logs
 
+What is older than 30 days is removed, crash reports included. [`keep_logs_days`](configuration.md#housekeeping) changes that. [Fixing problems](troubleshooting.md#read-the-end-of-a-log) says how to read them.
+
 | File in `logs/` | What it is |
 |---|---|
 | `pipeline.log` | What each run did |
 | `watch.log` | What the watcher did with your cards |
 | `discover.log` | What each search for new companies did |
+| `commands.log` | When every other command started and ended, and why it stopped. `status`, `doctor`, `why` and `demo` leave no line there |
 | `crash-<date>-<time>.log` | The details of a crash, for [a bug report](troubleshooting.md#read-a-crash-report) |
-| `ai-error.log` | What the AI said the last time a call failed. It can quote what it was sent |
+| `ai-error.log` | Each call to the AI that failed, with what the AI said. That can quote what it was sent |
 | `watch.alive` | When the watcher last read the board ([When the heartbeat is old](development/board-and-watcher.md#when-the-heartbeat-is-old)) |
 
 ### What rolecrawl remembers
@@ -133,6 +136,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `seen.json` | Every advert already reviewed. To have one reviewed again, [add it](add-an-advert.md#review-a-role-again) |
 | `usage.json` | What your AI cost each month, and this month's calls by day |
 | `cv.json` | Where the CV is that you gave `rolecrawl init` |
+| `last-failures.json` | Why each command and each AI last failed, until it works again |
 | `state.lock` | An empty file, by which a run and the watcher take turns |
 | `working/` | Which drafts, watcher and run are going on now |
 

@@ -74,8 +74,10 @@ from . import (
     evidence_file,
     figures,
     files,
+    last_failures,
     listings,
     llm,
+    logs,
     names,
     notify,
     pace,
@@ -491,7 +493,7 @@ class Watcher:
         self.run_ended()
 
     def empty_bin(self) -> None:
-        """Put what you sent long ago in the bin, and delete what is past its date there, once a day.
+        """Put what you sent long ago in the bin, and delete what is past its date there and in the logs, once a day.
 
         Both settings are read again first: you may have raised one, or set it to 0, since the watcher started. While
         the settings cannot be read, nothing is moved or deleted.
@@ -499,6 +501,8 @@ class Watcher:
         if self.emptied == (day := binned.now().date()):
             return
         self.emptied = day
+        logs.cut(LOGS / logs.LOG_OF["watch"])  # the others are cut by whatever opens them
+        logs.remove_crash_reports()
         try:
             now = read_config()
             days, sent_days = now["keep_binned_days"], now.get("keep_sent_days", 0)
@@ -1757,8 +1761,7 @@ class Watcher:
             cmd, env = files.command("run")
             env.pop("ROLECRAWL_QUIET", None)  # pipeline.log is a record: -q on the watcher never thins it
             log.info("starting the run for %s", slot)
-            files.make_dir(LOGS)
-            with (LOGS / "pipeline.log").open("ab") as out:
+            with logs.open_for("run", env) as out:
                 self.run = subprocess.Popen(cmd, env=env, stdout=out, stderr=subprocess.STDOUT)
             self.run_began = self.clock()
 
@@ -1794,6 +1797,7 @@ class Watcher:
             cause=names.TOO_LONG,
         )
         log.error("%s", why)
+        last_failures.failed(last_failures.COMMANDS, "run", why.cause, why)
         told = f"It was still going after {RUN_LIMIT // 60} minutes. The next run reads what it missed."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
         notify.heartbeat(self.cfg, ok=False, detail=why)
@@ -2336,6 +2340,7 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             try:
                 beat(runs, looked=time.time() if watcher.read_all else 0.0)
                 last_beat, beat_refused = time.time(), False
+                last_failures.worked(last_failures.COMMANDS, "watch")  # it seldom ends, so its first good look says it
             except OSError as e:  # a full disk above all: the cards are still acted on, and the next look tries again
                 if not beat_refused:
                     log.warning("cannot write watch.alive, so the watcher seems not to answer; trying again: %s", e)

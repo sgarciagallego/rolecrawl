@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import files, names, pace, systems, ui, web, work_marks
+from . import files, logs, names, pace, systems, ui, web, work_marks
 from .ats import board
 from .ats_personio import personio_feed
 from .ats_workday import workday_search
@@ -41,7 +41,7 @@ from .gate import Rules
 from .job_boards import NO_COMPANY, add_companies, load_companies, slug_ok
 from .listings import job
 from .log_lines import setup_logging
-from .saved_files import load_state, save_state, saved
+from .saved_files import LOGS, load_state, save_state, saved
 from .settings_file import Config, config
 from .sources import SourceDownError, must_list, read_each
 from .wanted_jobs import title_ok
@@ -305,12 +305,12 @@ class Sweep:
 
 def main() -> None:
     """One search, unless another is going on, or a run, which reads the same sites and comes first."""
-    setup_logging()
     parser = ui.parser(
         __doc__.split("\n\n")[0], [f"{files.program()} discover --dry-run", f"{files.program()} discover"]
     )
     parser.add_argument("--dry-run", action="store_true", help="report what would be added, change nothing")
     dry = parser.parse_args().dry_run
+    setup_logging(LOGS / "discover.log")
     if run_going():
         why = "A run is going on, and it reads the same job boards. Look for new companies when it has ended."
         sys.exit(names.Reason(why, cause=names.RUN_GOING))
@@ -386,6 +386,7 @@ def search(dry: bool) -> None:
 def cli() -> None:
     """main(), then exit at once: don't wait for any board still hanging past the time limit."""
     main()
+    logs.done()
     web.save_robots()  # os._exit skips what a process does at its end
     ui.let_go()
     os._exit(0)

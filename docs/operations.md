@@ -70,7 +70,7 @@ When a scheduled run stops early, Linux and macOS show a notification. Your phon
 
 A run that was killed, or could not start, sends nothing to your phone. A [heartbeat](alerts.md#if-the-computer-itself-is-off) covers those.
 
-The logs have the rest: `pipeline.log` for runs, and `watch.log` for your cards ([how to read them](troubleshooting.md#read-the-end-of-a-log)). Nothing deletes old lines, so empty the files when they get large.
+The logs have the rest: `pipeline.log` for runs, `watch.log` for your cards, and `commands.log` for other commands ([how to read them](troubleshooting.md#read-the-end-of-a-log)). Lines older than 30 days are removed. To keep them for longer, set `keep_logs_days` in `config.toml`.
 
 <a id="stop-it"></a>
 

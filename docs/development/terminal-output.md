@@ -12,8 +12,8 @@ clig.dev's basics: "The primary output for your command should go to `stdout`" a
 - **Every `ui` helper writes to stderr,** apart from a question at a terminal ([Questions](#questions)). Progress, headings, confirmations, hints, warnings and errors are messages.
 - **A command's result goes to stdout:** the report it was asked for, a list, a path, lines to copy. Write it inside `with ui.result():`, where the same helpers write to stdout, or one plain line at a time with `ui.out(text)`. [Commands](../commands.md#output-and-exit-codes) lists each command's result. A list puts one record on each line, so another program can read it.
 - **A command whose job is to change something has no result:** what it did is a message. `git` does the same: "Switched to branch" is on stderr.
-- **Logs** (`logging`) go to stderr. In a terminal a line is just the message, with `!` for a warning and `✗` for an error. It has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the date, level and module, as it does in `pipeline.log` and `watch.log`.
-- **No log line is written twice.** `run` and `watch` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log.
+- **Logs** (`logging`) go to stderr. In a terminal a line is just the message, with `!` for a warning and `✗` for an error. It has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the time, level and module, as it does in every log ([What an entry holds](shared-files.md#what-an-entry-of-a-log-holds)).
+- **No log line is written twice.** `run`, `watch` and `discover` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log. The error that a command stops with is then in the log's entry of its end alone (`cli.stop`).
 - **A stream may be missing.** Under `pythonw.exe`, which runs the watcher on Windows, Python has no stdout or stderr. `cli.replace_missing` puts a stream that goes nowhere in its place, before anything is printed.
 - **Threads print no result.** Work done in parallel hands its results back to the main thread, which prints them. A thread may log a warning, as one whole line.
 - **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `item`, `step`, `pairs` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
@@ -56,10 +56,11 @@ These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
 Stop a command with `sys.exit("message")`. `cli.py` shows the message as a red ✗ line on stderr, last on screen where it's read, and exits with code 1. Write the message for a person: what's wrong, then how to fix it, such as "The salary must be a whole number, such as 60000."
 
-The cause of a stop has a name, by which `status` judges it, and which a script can read ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)). `CAUSES` in `names.py` has the names. A failure of an AI is called by its member of `ai.Fault`, as in `ai-signed-out`, so that needs no entry there.
+Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)). `CAUSES` in `names.py` has the names. A failure of an AI is called by its member of `ai.Fault`, as in `ai-signed-out`, so that needs no entry there.
 
 - **When a stop has a name there, give it:** `sys.exit(names.Reason("…", cause=names.VAULT_AWAY))`. Any other is called `stopped`.
 - **Add a name** when `status` has to judge the stop, or a script would act on it. A name never changes, as scripts read it.
+- **When the message sends the reader to what is on the screen,** give the log words of its own with `log=`.
 
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean …?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
 

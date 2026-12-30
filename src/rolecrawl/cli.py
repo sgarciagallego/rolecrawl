@@ -10,9 +10,11 @@ import codecs
 import errno
 import importlib
 import io
+import logging
 import os
 import string
 import sys
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import NoReturn
@@ -94,7 +96,10 @@ REMOVED: dict[str, str] = {
 GUESSES: dict[tuple[str, ...], str] = {
     ("update", "upgrade"): "To update, {update} and then run {me} init. {docs}upgrading.md#upgrade has the rest.",
     ("config", "settings", "edit"): "Your settings are in {settings}. After a change, {me} init checks them.",
-    ("log", "logs"): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board.",
+    (
+        "log",
+        "logs",
+    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, commands.log for the rest.",
     ("start", "restart"): "{me} schedule sets up the scheduled runs, and the watcher that acts on the board.",
     (
         "stop",
@@ -168,15 +173,9 @@ def program() -> str:
 
 
 def version() -> str:
-    """This version: from pyproject.toml in a clone (release-please bumps it there), else the installed one."""
     from . import files
 
-    pyproject = files.ROOT / "pyproject.toml"
-    if pyproject.is_file():
-        return str(files.read_toml(pyproject)["project"]["version"])
-    from importlib.metadata import version as installed
-
-    return installed("rolecrawl")
+    return files.version()
 
 
 # Options for every command, taken from anywhere on the line (clig.dev: "make arguments, flags and
@@ -218,15 +217,18 @@ def main(argv: list[str] | None = None) -> None:
     replace_missing()
     replace_unshowable()
     try:
-        carry_out(take_global_options(sys.argv[1:] if argv is None else argv))
+        typed = sys.argv[1:] if argv is None else argv
+        carry_out(take_global_options(typed), typed)
     except ui.ReaderGoneError:  # nobody is there to read a message
         raise SystemExit(1) from None
     finally:
         ui.let_go()
 
 
-def carry_out(args: list[str]) -> None:
-    """Do what was typed after the options that every command takes. Each stop that is no bug says what to do."""
+def carry_out(args: list[str], typed: list[str]) -> None:
+    """Do what was `typed`, which `args` is without the options that every command takes."""
+    if args and args[0] in COMMANDS and not asks_for_help(args[1:]):
+        open_log(args[0], typed)  # before anything is said, so that each line has its time in a scheduler's log
     if not args or args[0] not in ALONE:
         load_env()  # before any command is imported, so everything it starts finds the keys
     if not args or args[0] in ("-h", "--help", "help"):
@@ -242,40 +244,86 @@ def carry_out(args: list[str]) -> None:
     module, function, _ = COMMANDS[name]
     if name in DEPRECATED and not asks_for_help(rest):  # stderr only, so a script reading stdout sees no change
         ui.warn(deprecation(name))
+    perform(name, module, function, rest)
+
+
+def open_log(name: str, typed: list[str]) -> None:
+    """Log that a command starts."""
+    if name in ALONE:  # it has to choose its folders before anything looks up yours
+        return
+    from . import logs, relocate
+
+    at = typed.index(name)
+    # Nothing is written while older data has to move, as a new file there would block that
+    logs.begin(name, typed[:at] + typed[at + 1 :], ready=lambda: not relocate.pending())
+
+
+def perform(name: str, module: str, function: str, rest: list[str]) -> None:
+    """Run one command, and say and log how it ended. Each stop that is no bug says what to do."""
     try:
         run(name, module, function, rest)
     except SystemExit as e:
         if isinstance(e.code, str):  # a message for the user: shown as an error, last on screen (clig.dev)
             # Off a terminal it goes to a log or the journal, so settings errors name the setting, not your value.
-            ui.error(e.code if ui.watched(sys.stderr) else getattr(e, "summary", e.code))
-            raise SystemExit(1) from None
+            summary = str(getattr(e, "summary", "")) or e.code
+            stop(e.code if ui.watched(sys.stderr) else summary, names.cause(e), getattr(e.code, "log", "") or summary)
+        ended(int(e.code or 0))
         raise
     except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+D at a prompt: stop quietly, as a person asked
         print(file=sys.stderr)
-        ui.error("Stopped.")
-        raise SystemExit(130) from None
+        stop("Stopped.", names.INTERRUPTED, code=130)
     except Exception as e:  # a bug: a short message for the person, the whole traceback for whoever fixes it
         # Here: loaded by then, as the command that raised it read the state.
         from . import files
         from .saved_files import DamagedError, StateBusyError
 
-        if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
-            ui.error(str(e))
-            raise SystemExit(1) from None
-        if files.disk_full(e):  # not a bug either
-            ui.error(files.DISK_FULL)
-            raise SystemExit(1) from None
-        if os.environ.get("ROLECRAWL_DEBUG") or isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
+        if isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
+            logs_end("ended", 1, names.OUTPUT_CLOSED, level=logging.INFO)
             raise
+        if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
+            stop(str(e), names.cause(e), str(getattr(e, "summary", "")))
+        if files.disk_full(e):  # not a bug either
+            stop(files.DISK_FULL, names.cause(files.DISK_FULL))
         if said := outside_fault(e):
-            ui.error(said)
-            raise SystemExit(1) from None
+            stop(said, names.cause(said))
+        if os.environ.get("ROLECRAWL_DEBUG"):
+            logs_end("crashed", 1, names.CRASHED, f"{type(e).__name__}.")
+            raise
         report = crash_report(name)
-        ui.error(
+        stop(
             f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
-            f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}"
+            f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}",
+            names.CRASHED,
+            f"{type(e).__name__}. The details are in {report.name}.",
+            how="crashed",
         )
-        raise SystemExit(1) from None
+    ended(0)
+
+
+def stop(said: str, cause: str, logged: str = "", *, how: str = "stopped", code: int = 1) -> NoReturn:
+    """End the command with a message, in its log first. Under a scheduler stderr is that log, so it is said once."""
+    kept = logs_end(how, code, cause, logged or said)
+    if not kept:
+        ui.error(said)
+    raise SystemExit(code) from None
+
+
+def ended(code: int) -> None:
+    """Log the end of a command that said by itself what there was to say."""
+    if not code:
+        logs_end("done", 0, level=logging.INFO)
+    elif code == 2:  # the parser's own words quote what was typed
+        logs_end("stopped", 2, names.USAGE)
+    else:  # as when check finds something to correct
+        logs_end("ended", code, level=logging.INFO)
+
+
+def logs_end(how: str, code: int, cause: str = "", words: str = "", level: int = logging.ERROR) -> bool:
+    """Log how the command ended. Whether stderr has it now, as that log."""
+    from . import logs
+
+    level = logging.WARNING if cause == names.INTERRUPTED else level
+    return logs.end(how, code, cause=cause, words=words, level=level) and logs.is_the_log(sys.stderr)
 
 
 def outside_fault(e: Exception) -> str:
@@ -483,7 +531,6 @@ def bug_report(command: str) -> str:
 
 def crash_report(command: str) -> Path:
     """Write the traceback of the exception being handled to the logs folder, and return the file."""
-    import traceback
     from datetime import datetime
 
     from . import files

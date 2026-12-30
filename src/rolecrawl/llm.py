@@ -33,13 +33,13 @@ import re
 import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import ai, ai_anthropic, ai_claude_code, ai_program, files, names, saved_files, systems, ui
+from . import ai, ai_anthropic, ai_claude_code, ai_program, files, last_failures, logs, names, saved_files, systems, ui
 from .saved_files import StateBusyError, load_state, update_state
 from .settings import SETTINGS
 from .settings_file import Config, config
@@ -211,7 +211,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     """The error for a fault, in rolecrawl's own words."""
     said = failed.said
     when = RESETS.search(said)
-    file = ui.short(keep(provider, said))
+    file = ui.short(keep(provider, failed))
     correct = correct_model(provider, question.model) if failed.fault is Fault.NO_MODEL else ""
     words = WORDS[failed.fault].format(
         ai=provider.label,
@@ -227,10 +227,12 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         key=next(iter(provider.keys), "its key"),
         env=ui.short(files.env_file()),
         wrong=wrong_with(failed),
-        kept=f" What it said is in {file}." if said else "",
+        kept=f" What it said is in {file}." if said and logs.writes() else "",
         file=file,
     )
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
+    if question.prompt:  # a question that was asked, and no look at whether one can be
+        last_failures.failed(last_failures.AIS, provider.name, names.of_ai(failed.fault.name), words)
     why = names.Reason(words, in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct)))
     return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
 
@@ -248,17 +250,15 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str) ->
     return words.format(ai=provider.label, row=provider, key=key, again=again, money=money, when=when, correct=correct)
 
 
-def keep(provider: ai.Provider, said: str) -> Path:
-    """Write what the AI said to a file of its own, over what it said the time before, and return the file.
+def keep(provider: ai.Provider, failed: ai.Failed) -> Path:
+    """Add a failure to a log of its own, with what the AI said of it, and return the file.
 
-    It can quote anything, so nothing else repeats it. It is there for an error that rolecrawl does not know.
+    That can quote anything, so nothing else repeats it. It is there for an error that rolecrawl does not know.
     """
-    file = saved_files.LOGS / "ai-error.log"
-    if said:
-        with suppress(OSError):  # the message that this is part of matters more
-            files.make_dir(saved_files.LOGS)
-            files.write_text(file, f"{datetime.now():%Y-%m-%d %H:%M}, {provider.label} ({provider.name}):\n\n{said}\n")
-    return file
+    status, upstream = getattr(failed, "status", None), getattr(failed, "upstream", "")
+    known = (names.of_ai(failed.fault.name), f"HTTP {status}" if status else "", upstream)
+    logs.ai_failed(f"{provider.label} ({provider.name})", known, failed.said)
+    return saved_files.LOGS / logs.AI_ERRORS
 
 
 def month() -> str:
@@ -721,7 +721,9 @@ def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
                 answer = ai.ask(provider, asked)
             record(answer.usage, provider.name)
             if answer.unfinished is None:
-                return usable(answer.text, question.schema)
+                found = usable(answer.text, question.schema)
+                last_failures.worked(last_failures.AIS, provider.name)
+                return found
         except ai.Failed as e:
             record(e.usage, provider.name)
             if e.fault is not Fault.UNREADABLE or not question.schema or asked.prompt != question.prompt:

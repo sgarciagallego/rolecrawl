@@ -240,6 +240,8 @@ def short(why: object, otherwise: str = "") -> str:
     return str(getattr(why, "short", "") or otherwise or why)
 
 
+KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
+
 # ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------
 
 STOPPED = "stopped"  # any stop that has no name of its own
@@ -454,6 +456,12 @@ NO_SHORT: dict[str, str] = {
     "--no-discover": "The same",
     "--no-open": "The same",
 }
+
+
+def options_of(command: str) -> tuple[str, ...]:
+    """The long name of every option that a command takes."""
+    own = (row.option for row in NAMES if row.command == command and row.option.startswith("--"))
+    return (*own, *COMMAND_LINE_ONLY.get(command, ()), *EVERY_COMMAND)
 
 
 def with_letter(option: str) -> str:

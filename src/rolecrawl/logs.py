@@ -1,0 +1,384 @@
+"""The logs: which command keeps which, its start and its end in there, and how what is old is taken out.
+
+`cli.py` calls `begin` before a command does anything, and `end` when it has stopped, however it stopped. One that only
+looks keeps no log. A start names the options, and never what was typed with them: `clean` keeps that out of an end too.
+
+A log is cut by whoever opens it, once a day (`cut`). Other programs can have it open, so it is emptied and filled in
+place, as logrotate's copytruncate does, and what is to stay is saved beside it first (decision 0093). A log that cannot
+be written never stops a command, so nothing here raises.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import platform
+import re
+from collections import Counter
+from collections.abc import Callable, Iterable
+from contextlib import suppress
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from io import FileIO
+from pathlib import Path
+
+from . import ai, files, last_failures, log_lines, names, saved_files, systems, ui
+
+LOG_OF = {"run": "pipeline.log", "watch": "watch.log", "discover": "discover.log"}
+OTHERS = "commands.log"  # of every other command that changes something or calls the network or an AI
+NO_LOG = ("status", "doctor", "why", "demo")  # they only look, or work on what is made up
+AI_ERRORS = "ai-error.log"
+GRACE = timedelta(days=30)  # after an update to the first version that cuts, so there is time to set keep_logs_days
+CUT = "ROLECRAWL_LOG_CUT"  # names the log that whoever started this program has cut and opened for it
+CRASHES = "crash-*.log"
+CRASH_DAY = re.compile(r"crash-(\d{4}-\d\d-\d\d)-")
+# The start of an entry, also as versions before the offset wrote it
+STARTS = re.compile(rb"^(\d{4}-\d\d-\d\d)[ T]\d\d:\d\d", re.M)
+PREVIEWS = (names.DRY_RUN, "--no-review")  # one that fails or works says nothing of the command itself
+
+
+# ---------- what is old ----------
+
+_cut_on: dict[Path, date] = {}  # when this program last cut each log
+
+
+def today() -> date:
+    return date.today()
+
+
+def days_kept() -> int | None:
+    """keep_logs_days, or None while the settings cannot be read or have a mistake in it: then nothing is removed.
+
+    Read from the file, as settings.py stops for a mistake in a list of your own, and a log is opened before that.
+    """
+    try:
+        days = files.read_toml(files.config_path()).get("keep_logs_days", names.KEEP_LOGS_DAYS)
+    except (OSError, SystemExit):
+        return None
+    return days if type(days) is int and days >= 0 else None
+
+
+def oldest_kept() -> str:
+    """The first day whose entries stay, or "" while nothing is to be removed."""
+    days, now = days_kept(), today()
+    if not days or now < last_failures.since(now) + GRACE or days >= now.toordinal():
+        return ""
+    return (now - timedelta(days=days)).isoformat()
+
+
+def entries(log: bytes) -> list[tuple[str, bytes]]:
+    """Each entry with its day and its lines. A line with no time belongs to the entry before it.
+
+    What stands before the first entry goes with that one. With none, it has no day.
+    """
+    starts = list(STARTS.finditer(log))
+    if not starts:
+        return [("", log)] if log else []
+    ends = [*(at.start() for at in starts[1:]), len(log)]
+    found = [(at[1].decode(), log[at.start() : end]) for at, end in zip(starts, ends, strict=True)]
+    before = log[: starts[0].start()]
+    return [(found[0][0], before), *found] if before else found
+
+
+def beside(log: Path) -> Path:
+    """Where the part that stays is saved while a log is cut."""
+    return log.with_name(f"{log.name}.kept")
+
+
+def cut(log: Path) -> None:
+    """Take out of a log what is older than keep_logs_days, once a day, and first end a cut that was stopped halfway.
+
+    It holds the state lock, as two programs that cut one log at once could empty it. While that is busy, the cut waits
+    for the next time.
+    """
+    if _cut_on.get(log) == today():
+        return
+    with suppress(OSError, saved_files.StateBusyError), saved_files.locked(0):
+        _put_back(log)
+        if (oldest := oldest_kept()) and log.exists():
+            _take_out(log, oldest)
+        _cut_on[log] = today()
+
+
+def _take_out(log: Path, oldest: str) -> None:
+    """Empty the log and fill it with what stays.
+
+    1. What stays is saved beside it, whole or not at all.
+    2. The log is emptied, with what was written since step 1 held in memory.
+    3. It is filled again, at the end of what others have written meanwhile.
+    4. What was saved is removed, once all of it is there.
+
+    A stop before the end of 1 leaves the log as it was. After it, _put_back finds what was saved.
+    """
+    whole = log.read_bytes()
+    all_of_it = entries(whole)
+    stays = [lines for day, lines in all_of_it if not day or day >= oldest]
+    if len(stays) == len(all_of_it):
+        return
+    _save_beside(log, b"".join(stays))
+    with log.open("r+b") as f:
+        f.seek(len(whole))
+        since = f.read()
+        f.truncate(0)
+    fill(log, b"".join(stays) + since)
+    _put_back(log)
+
+
+def _save_beside(log: Path, stays: bytes) -> None:
+    half = log.with_name(f".{log.name}.tmp")
+    try:
+        with half.open("wb") as f:
+            f.write(stays)
+            files.to_disk(f)
+        files.replace(half, beside(log))
+    except OSError:  # a full disk above all, so nothing is left on it
+        half.unlink(missing_ok=True)
+        raise
+
+
+def _put_back(log: Path) -> None:
+    """End a cut that was stopped: whatever was saved and is not in the log goes back into it.
+
+    It holds whether the log was not emptied yet, was empty, or was filled in part, and for lines written since.
+    """
+    if not (saved := beside(log)).exists():
+        return
+    there = Counter(lines.rstrip() for _, lines in entries(log.read_bytes() if log.exists() else b""))
+    missing = []
+    for _, lines in entries(saved.read_bytes()):
+        if there[lines.rstrip()]:  # without its line end, which a write that was stopped can lack
+            there[lines.rstrip()] -= 1
+        else:
+            missing.append(lines)
+    if missing:
+        fill(log, b"".join(missing))
+    saved.unlink()
+
+
+def fill(log: Path, lines: bytes) -> None:
+    """Add these at the end of a log, and have them on the disk before what they were saved in is removed."""
+    with log_lines.appending(log) as f:
+        if not whole_lines(log):  # a write that was stopped partway
+            lines = b"\n" + lines
+        while lines:
+            lines = lines[f.write(lines) or 0 :]
+        files.to_disk(f)
+
+
+def whole_lines(log: Path) -> bool:
+    """Whether a log ends where a line does."""
+    with log.open("rb") as f:
+        if not f.seek(0, os.SEEK_END):
+            return True
+        f.seek(-1, os.SEEK_END)
+        return f.read(1) == b"\n"
+
+
+def remove_crash_reports() -> None:
+    """Delete each crash report that is older than keep_logs_days."""
+    with suppress(OSError):
+        oldest = oldest_kept()
+        for report in saved_files.LOGS.glob(CRASHES) if oldest else ():
+            if (day := CRASH_DAY.match(report.name)) and day[1] < oldest:
+                report.unlink(missing_ok=True)
+
+
+# ---------- what is written ----------
+
+
+def add(log: Path, text: str, level: int = logging.INFO, at: datetime | None = None) -> bool:
+    """Add an entry to a log, once that is cut. Whether it was written."""
+    try:
+        files.make_dir(log.parent)
+        cut(log)
+        with log_lines.appending(log) as f:
+            f.write(log_lines.entry(text, level, at).encode("utf-8", "backslashreplace"))
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+@dataclass
+class _Command:
+    """The command that this program is."""
+
+    name: str
+    typed: list[str]
+    ready: Callable[[], bool]  # whether init has moved what an older version saved
+    began: datetime
+    started: bool = False
+    ended: bool = False
+
+    @property
+    def looks(self) -> bool:
+        """Whether it changes nothing, so that it leaves nothing in the logs folder either."""
+        return self.name in NO_LOG
+
+    @property
+    def log(self) -> Path:
+        return saved_files.LOGS / LOG_OF.get(self.name, OTHERS)
+
+    @property
+    def options(self) -> list[str]:
+        return options_in(self.name, self.typed)
+
+    def may_write(self) -> bool:
+        """Whether older data is out of the way, as a new file here would block its move. The start is written then."""
+        with suppress(OSError):
+            if not self.started and self.ready():
+                given = f"with {', '.join(self.options)}" if self.options else "with no option"
+                add(self.log, f"{self.name} started {given}. {versions()}", at=self.began)
+                self.started = True  # also when it could not be written: its end can say more than a second try
+                remove_crash_reports()
+        return self.started
+
+
+_now: _Command | None = None
+
+
+def begin(command: str, typed: list[str], ready: Callable[[], bool]) -> None:
+    """Cut the log of a command, and write in it that the command starts. `typed` is all that follows its name."""
+    global _now  # noqa: PLW0603 - a program is one command
+    _now = _Command(command, typed, ready, datetime.now())
+    if _now.looks:
+        return
+    if os.environ.pop(CUT, "") == _now.log.name:
+        _cut_on[_now.log] = today()
+    _now.may_write()
+    with suppress(OSError):
+        log_lines.date_streams(_now.log)
+
+
+def end(how: str, code: int, *, cause: str = "", words: str = "", level: int = logging.ERROR) -> bool:
+    """Write how the command ended, once. Whether it is in the log."""
+    if (now := _now) is None or now.ended:
+        return False
+    now.ended = True
+    if now.looks or not now.may_write():
+        return False
+    named = f" ({cause})" if cause else ""
+    said = f": {clean(words, now.typed, yours())}" if words else ""
+    written = add(now.log, f"{now.name} {how}{named}, exit code {code}{said}", level)
+    if not any(option in PREVIEWS for option in now.options):
+        if words and cause not in (names.INTERRUPTED, names.USAGE):
+            last_failures.failed(last_failures.COMMANDS, now.name, cause, clean(words, now.typed))
+        elif not code:
+            last_failures.worked(last_failures.COMMANDS, now.name)
+    return written
+
+
+def done() -> None:
+    """Write that the command did all of its work."""
+    end("done", 0, level=logging.INFO)
+
+
+def is_the_log(stream: object) -> bool:
+    """Whether what is printed there already goes to the log of this command."""
+    return isinstance(stream, log_lines.Dated)
+
+
+def writes() -> bool:
+    """Whether this command may write in the logs folder now."""
+    return _now is None or _now.ended or (not _now.looks and _now.may_write())
+
+
+def command_now() -> str:
+    return _now.name if _now else "rolecrawl"
+
+
+def versions() -> str:
+    return f"rolecrawl {files.version()}, Python {platform.python_version()}, {systems.described()}"
+
+
+def open_for(command: str, env: dict[str, str]) -> FileIO:
+    """The log of a command that this one starts, cut and open, for all that the command prints.
+
+    `env`, which it is started with, tells it so, and it leaves the file alone. On Windows it writes where it last left
+    off, so a cut of its own would leave a gap of empty bytes.
+    """
+    log = saved_files.LOGS / LOG_OF[command]
+    files.make_dir(log.parent)
+    cut(log)
+    env[CUT] = log.name
+    return log_lines.appending(log)
+
+
+def ai_failed(asked: str, known: Iterable[str], said: str) -> None:
+    """Add a failure to ai-error.log: when, which AI, in which command, why, and what the AI said, which can quote anything.
+
+    `known` starts with the name of the cause. What is empty in it is left out.
+    """
+    if writes():
+        heading = f"{asked} failed in {command_now()} ({', '.join(filter(None, known))}). {versions()}"
+        add(saved_files.LOGS / AI_ERRORS, f"{heading}\n{said}" if said else heading, logging.ERROR)
+
+
+# ---------- what is kept out ----------
+
+LINK = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s\"'<>)\]]*[^\s\"'<>)\].,;:!?]", re.I)
+
+
+def options_in(command: str, typed: Iterable[str]) -> list[str]:
+    """The long names of the options in a command line, and nothing else of it: also from letters and cut short names."""
+    known, found = names.options_of(command), []
+    for word in typed:
+        if word == "--":
+            break
+        letters, _ = names.split_letters(word)
+        found += [name for letter in letters for name, short in names.SHORT.items() if short == f"-{letter}"]
+        name = word.partition("=")[0]
+        if name in known:
+            found.append(name)
+        elif len(name) > 2 and len(meant := [option for option in known if option.startswith(name)]) == 1:
+            found += meant  # as argparse takes it
+    return list(dict.fromkeys(found))
+
+
+def values_in(typed: Iterable[str]) -> list[str]:
+    """What was typed beside the options: a link, a company, a path, each also as a message can name it."""
+    found: list[str] = []
+    words = []
+    for word in typed:
+        letters, joined = names.split_letters(word)
+        value = word.partition("=")[2] if word.startswith("--") else joined if letters else word
+        words += [] if word.startswith("-") else [word]
+        with suppress(OSError, RuntimeError, ValueError):
+            path = Path(value).expanduser()
+            found += [str(path), ui.short(path), str(path.absolute()), ui.short(path.absolute())]
+            found += [path.name] if len(path.parts) > 1 else []
+        found.append(value)
+    found.append(" ".join(words))  # a company of several words comes back as one
+    # A number says nothing of you, and a lone letter or a - would be found all over a message
+    return [value for value in dict.fromkeys(found) if len(value.strip(" ./\\-")) > 1 and not value.isdecimal()]
+
+
+def yours() -> dict[str, str]:
+    """Each text or path in config.toml that is not the default, as a message can name it, with its setting."""
+    found: dict[str, str] = {}
+    with suppress(OSError, SystemExit, RuntimeError):
+        from . import settings  # here: a mistake in a list of your own stops it as it loads
+
+        for name, value in files.read_toml(files.config_path()).items():
+            setting = settings.SETTINGS.get(name)
+            if setting and setting.kind in ("text", "path") and isinstance(value, str) and value != setting.default:
+                paths = (str(Path(value).expanduser()), ui.short(Path(value).expanduser()))
+                found |= dict.fromkeys((value, *paths) if setting.kind == "path" else (value,), name)
+    return {value: name for value, name in found.items() if len(value) > 2}
+
+
+def clean(words: str, typed: Iterable[str], settings: dict[str, str] | None = None) -> str:
+    """rolecrawl's own words without what they quote: a link, what was typed, or the value of a setting.
+
+    A link to rolecrawl's own pages, or to those of an AI, is no secret and stays.
+    """
+    pages = " ".join(row.key_page + " " + row.money_page + " " + row.status_page for row in ai.PROVIDERS.values())
+    ours = (ui.ISSUES.removesuffix("/issues"), *LINK.findall(pages))
+
+    def link(found: re.Match[str]) -> str:
+        return found[0] if any(found[0].startswith(own) for own in ours) else "[link]"
+
+    hidden = dict.fromkeys(values_in(typed), "[what you typed]")
+    hidden |= {value: f"[{name}]" for value, name in (settings or {}).items() if value not in hidden}
+    for value in sorted(hidden, key=len, reverse=True):
+        words = re.sub(rf"(?<![\w]){re.escape(value)}(?![\w])", lambda _, v=value: hidden[v], words)  # type: ignore[misc]  # a default binds it
+    return LINK.sub(link, words)

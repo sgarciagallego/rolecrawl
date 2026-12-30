@@ -36,6 +36,7 @@ from rolecrawl import (
     run,
     saved_files,
     sent,
+    settings,
     ui,
     web,
     work_marks,
@@ -663,7 +664,7 @@ class PipelineSteps(unittest.TestCase):
         search.wait.side_effect = [KeyboardInterrupt, 130]
         with (
             tempfile.TemporaryDirectory() as logs,
-            mock.patch.object(run, "LOGS", Path(logs)),
+            mock.patch.object(saved_files, "LOGS", Path(logs)),
             mock.patch("subprocess.Popen", return_value=search),
             self.assertRaises(KeyboardInterrupt),
         ):
@@ -675,15 +676,19 @@ class PipelineSteps(unittest.TestCase):
 
         with (
             tempfile.TemporaryDirectory() as logs,
-            mock.patch.object(run, "LOGS", Path(logs)),
+            mock.patch.object(saved_files, "LOGS", Path(logs)),
             mock.patch("subprocess.Popen") as started,
             mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}),
         ):
+            started.side_effect = lambda *_, stdout, **__: stdout.write(b"said there\n") and mock.DEFAULT
             started.return_value.__enter__.return_value.wait.return_value = 0
             run.discover()
+            self.assertEqual(Path(logs, "discover.log").read_bytes(), b"said there\n")
         # Its log lines and anything it says are on stderr (decision 0003): the log keeps both.
         self.assertEqual(started.call_args.kwargs["stderr"], subprocess.STDOUT)
-        self.assertEqual(Path(started.call_args.kwargs["stdout"].name), Path(logs) / "discover.log")
+        self.assertEqual(
+            started.call_args.kwargs["env"]["ROLECRAWL_LOG_CUT"], "discover.log"
+        )  # so that it leaves the file alone
         self.assertFalse("ROLECRAWL_QUIET" in started.call_args.kwargs["env"])  # -q never thins discover.log
 
     def test_a_run_with_no_claude_credit_stops_before_adding_any_role(self) -> None:
@@ -1102,7 +1107,7 @@ class OneRunAtATime(unittest.TestCase):
         """What Status.md says after a run that nobody watches stopped for the one going on."""
         with (
             mock.patch("sys.argv", ["run"]),
-            self.assertLogs("rolecrawl.run", "WARNING"),
+            self.assertNoLogs("rolecrawl.run", "WARNING"),  # the end of the run in the log says it, and once is enough
             self.assertRaises(SystemExit),
         ):
             run.main()
@@ -1403,15 +1408,15 @@ class Output(unittest.TestCase):
             run.report_stop("stopped")
         status.assert_not_called()
 
-    def test_a_stop_for_missing_settings_is_one_line_in_the_log_with_no_traceback(self) -> None:
-        with (
-            mock.patch.object(run, "attended", return_value=False),
-            mock.patch.object(run, "config", side_effect=SystemExit("No config.toml: run rolecrawl init")),
-            self.assertLogs("rolecrawl.run", "ERROR") as said,
-        ):
-            run.report_stop("No config.toml")
-        self.assertEqual([r.exc_info for r in said.records], [None])
-        self.assertIn("run rolecrawl init", said.output[0])
+    def test_a_stop_for_settings_that_are_missing_or_wrong_is_left_to_the_end_of_the_run_in_the_log(self) -> None:
+        for stop in (SystemExit("No config.toml: run rolecrawl init"), settings.ConfigError("a value", "vault")):
+            with (
+                self.subTest(stop),
+                mock.patch.object(run, "attended", return_value=False),
+                mock.patch.object(run, "config", side_effect=stop),
+                self.assertNoLogs("rolecrawl", "ERROR"),
+            ):
+                run.report_stop("No config.toml")
 
 
 class CsvCopyAfterARun(unittest.TestCase):

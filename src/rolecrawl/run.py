@@ -42,6 +42,7 @@ from . import (
     files,
     layout,
     llm,
+    logs,
     names,
     places,
     research,
@@ -88,7 +89,6 @@ from .saved_files import (
     today,
     update_state,
 )
-from .settings import ConfigError
 from .settings_file import Config, config, keeps_settings
 from .sites import never_read, signed_in
 from .status import correct_lists, tell_hung_run, tell_mistaken_lists, trouble, write_status
@@ -148,8 +148,8 @@ def source_health(health: dict[str, dict[str, Any]]) -> dict[str, Any]:
 def prune(days: int) -> list[str]:
     """Delete daily listings and discards files older than `days`.
 
-    After their run, only `why` and `migrate` read them. The AI's verdicts (*_reviewed.json) and the logs are
-    kept, because calibration reads every verdict.
+    After their run, only `why` and `migrate` read them. The AI's verdicts (*_reviewed.json) are kept, because
+    calibration reads every one. The logs have a time of their own (`logs.cut`).
     """
     cutoff = (date.today() - timedelta(days=days)).isoformat()
     gone = []
@@ -262,7 +262,7 @@ def discover() -> None:
     discover_cmd, env = files.command("discover")
     env.pop("ROLECRAWL_QUIET", None)  # discover.log is a record: -q on this run never thins it
     with (
-        (LOGS / "discover.log").open("a", encoding="utf-8") as out,
+        logs.open_for("discover", env) as out,
         subprocess.Popen(discover_cmd, env=env, stdout=out, stderr=subprocess.STDOUT) as search,
     ):
         try:
@@ -295,7 +295,6 @@ def look_for_companies(args: argparse.Namespace, began: float) -> None:
             return
         if attended():
             ui.hint("The run is over. Ctrl+C stops the search for new companies, and keeps what it has found.")
-        files.make_dir(LOGS)
         discover()
     except KeyboardInterrupt:
         ui.say("Stopped looking for new companies.")
@@ -535,7 +534,6 @@ def report_other_run(why: str) -> None:
     """Say in the log and Status.md that an unattended run stopped for another one, which reports for the day."""
     if attended():
         return
-    log.warning("%s", why)
     try:
         cfg, when = config(), datetime.now().strftime("%Y-%m-%d %H:%M")
         if not tell_hung_run(cfg, when):
@@ -569,11 +567,7 @@ def report_stop(why: str) -> None:
         return
     try:
         cfg = config()
-    except ConfigError as e:  # the settings themselves are wrong: name them, never the values they quote
-        log.error("could not report that the run stopped: %s", e.summary)
-        return
-    except SystemExit as e:  # no settings, or a mistake in their TOML: one line, as the command itself says it
-        log.error("could not report that the run stopped: %s", e.code)
+    except SystemExit:  # no settings, or a mistake in them, which is why this run stopped: its end in the log says so
         return
     except Exception:
         log.exception("could not report that the run stopped")

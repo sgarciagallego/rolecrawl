@@ -1,0 +1,407 @@
+"""Tests for what each command writes of itself: its start, its end and why it stopped, and nothing that is private."""
+
+from __future__ import annotations
+
+import contextlib
+import errno
+import io
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+from rolecrawl import cli, files, last_failures, logs, names, relocate, saved_files, settings, ui
+
+from .support import own_state_folder
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+TIME = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d\d:\d\d"
+
+
+class Command(unittest.TestCase):
+    """Commands run in this process, in a state folder of their own, with their work given by the test."""
+
+    def setUp(self) -> None:
+        self.folder = own_state_folder(self) / "logs"
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.folder))
+        self.enterContext(mock.patch.object(relocate, "pending", lambda: False))
+        self.enterContext(mock.patch.dict(os.environ))
+        self.enterContext(mock.patch.object(logs, "_now", None))
+        self.enterContext(mock.patch.dict(logs._cut_on, clear=True))
+        for name in ("ROLECRAWL_DEBUG", "ROLECRAWL_QUIET", "ROLECRAWL_NO_INPUT", "NO_COLOR"):
+            os.environ.pop(name, None)
+
+    def ends(self, *typed: str, by: Any = None) -> tuple[int, str]:
+        """The exit code of a command whose work does this, and what it says on stderr."""
+        work = mock.Mock(side_effect=by or (lambda *_: None))
+        with mock.patch.object(cli, "run", work), contextlib.redirect_stderr(io.StringIO()) as err:
+            try:
+                cli.main([*typed])
+            except SystemExit as e:
+                return int(e.code or 0), err.getvalue()
+        return 0, err.getvalue()
+
+    def log(self, name: str = "commands.log") -> list[str]:
+        path = self.folder / name
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+
+class EachCommand(Command):
+    def test_each_has_its_start_and_its_end_in_one_log_and_those_that_only_look_have_none(self) -> None:
+        written = {}
+        for command in cli.COMMANDS:
+            self.ends(command)
+            there = sorted(p.name for p in self.folder.glob("*")) if self.folder.exists() else []
+            written[command] = there[0] if there else ""
+            for name in there:
+                start, end = self.log(name)
+                self.assertRegex(
+                    start,
+                    rf"^{TIME} INFO rolecrawl: {command} started with no option\. "
+                    r"rolecrawl \d+\.\d+\.\d+, Python 3\.\d+\.\d+\S*, .+$",
+                )
+                self.assertRegex(end, rf"^{TIME} INFO rolecrawl: {command} done, exit code 0$")
+                (self.folder / name).unlink()
+        others = "add research draft collect init schedule restore export calibrate check preview tracker migrate"
+        self.assertEqual(
+            written,
+            dict.fromkeys(others.split(), "commands.log")
+            | dict.fromkeys(("status", "doctor", "why", "demo"), "")
+            | {"run": "pipeline.log", "watch": "watch.log", "discover": "discover.log"},
+        )
+
+    def test_help_and_a_name_that_is_no_command_write_nothing(self) -> None:
+        for typed in (["add", "--help"], ["add", "-qh"], ["help", "add"], ["--help"], ["--version"], ["nothing"], []):
+            with self.subTest(typed), contextlib.redirect_stdout(io.StringIO()):
+                self.ends(*typed)
+                self.assertFalse(self.folder.exists())
+
+    def test_one_that_keeps_a_log_removes_old_crash_reports_and_one_that_looks_leaves_them(self) -> None:
+        last_failures.keep_since(date(2026, 1, 1))
+        report = saved_files.LOGS / "crash-2026-01-02-070000.log"
+        files.make_dir(report.parent)
+        files.write_text(report, "x")
+        with mock.patch.object(logs, "days_kept", return_value=30):
+            self.ends("status")
+            self.assertTrue(report.exists())
+            self.ends("tracker", by=SystemExit("It stopped."))
+        self.assertFalse(report.exists())
+
+    def test_nothing_is_written_until_older_data_has_moved(self) -> None:
+        waiting = True
+        with mock.patch.object(relocate, "pending", lambda: waiting):
+            self.ends("add", "x", by=SystemExit("Move it first."))
+            self.assertFalse(saved_files.STATE.joinpath("logs").exists())
+            self.assertEqual([*saved_files.STATE.iterdir()], [])
+
+            def init_moves_it(*_: object) -> None:
+                nonlocal waiting
+                self.assertFalse(self.folder.exists())
+                waiting = False
+
+            before = datetime.now().astimezone().replace(microsecond=0)
+            self.ends("init", by=init_moves_it)
+        start, end = self.log()
+        self.assertIn("init started", start)
+        self.assertGreaterEqual(datetime.fromisoformat(start[:25]), before)
+        self.assertIn("init done", end)
+
+
+class EachEnding(Command):
+    def ending(self, by: BaseException, *typed: str) -> tuple[int, str, str]:
+        code, said = self.ends(*(typed or ("tracker",)), by=by)
+        return code, said, self.log()[-1]
+
+    def test_a_stop_is_logged_with_its_cause_its_code_and_its_words(self) -> None:
+        stops: dict[str, BaseException] = {
+            "stopped (stopped), exit code 1: It is shut.": SystemExit("It is shut."),
+            "stopped (no-network), exit code 1: No network.": SystemExit(
+                names.Reason("No network.", cause="no-network")
+            ),
+            "stopped (busy), exit code 1: It is busy.": saved_files.StateBusyError("It is busy."),
+            f"stopped (disk-full), exit code 1: {files.DISK_FULL}": OSError(errno.ENOSPC, "full"),
+            "stopped (settings), exit code 1: config.toml has a mistake in: vault.": settings.ConfigError(
+                "vault: secret-value is no folder", "config.toml has a mistake in: vault."
+            ),
+        }
+        for logged, by in stops.items():
+            with self.subTest(logged):
+                code, said, end = self.ending(by)
+                self.assertRegex(end, rf"^{TIME} ERROR rolecrawl: tracker {re.escape(logged)}")
+                self.assertEqual(code, 1)
+                self.assertTrue(said.startswith("✗ ") or said.startswith("x "), said)
+        self.assertNotIn("secret-value", "\n".join(self.log()))
+
+    def test_a_damaged_file_is_logged_by_its_summary(self) -> None:
+        _, said, end = self.ending(saved_files.DamagedError(saved_files.saved("seen.json")))
+        self.assertIn("(damaged-file), exit code 1: seen.json is damaged", end)
+        self.assertIn("Put back a copy", said)
+
+    def test_a_crash_names_its_error_and_its_report_and_quotes_neither(self) -> None:
+        code, said, end = self.ending(KeyError("a value of yours"))
+        [report] = self.folder.glob("crash-*.log")
+        self.assertRegex(
+            end, rf"^{TIME} ERROR rolecrawl: tracker crashed \(crash\), exit code 1: KeyError\. .*{report.name}\.$"
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("That's a bug", said)
+
+    def test_ctrl_c_ctrl_d_and_a_reader_that_has_gone(self) -> None:
+        for by, code, logged in (
+            (KeyboardInterrupt(), 130, "WARNING rolecrawl: tracker stopped (interrupted), exit code 130: Stopped."),
+            (EOFError(), 130, "WARNING rolecrawl: tracker stopped (interrupted), exit code 130: Stopped."),
+            (ui.ReaderGoneError(), 1, "INFO rolecrawl: tracker ended (output-closed), exit code 1"),
+        ):
+            with self.subTest(by):
+                ended, _, end = self.ending(by)
+                self.assertEqual((ended, end[26:]), (code, logged))
+        self.assertEqual(last_failures.read()["commands"], {})
+
+    def test_a_wrong_option_is_logged_without_the_words_that_quote_it(self) -> None:
+        code, _, end = self.ending(SystemExit(2), "add", "--nmae", "secret")
+        self.assertEqual((code, end[26:]), (2, "ERROR rolecrawl: add stopped (wrong-option), exit code 2"))
+        self.assertNotIn("secret", "\n".join(self.log()))
+
+    def test_a_command_that_found_something_to_correct_ended_and_did_not_fail(self) -> None:
+        code, said, end = self.ending(SystemExit(1), "check")
+        self.assertEqual((code, said, end[26:]), (1, "", "INFO rolecrawl: check ended, exit code 1"))
+        self.assertEqual(last_failures.read()["commands"], {})
+
+    def test_an_end_is_written_once(self) -> None:
+        self.ends("tracker", by=SystemExit("It is shut."))
+        self.assertFalse(logs.end("done", 0))
+        self.assertEqual(len(self.log()), 2)
+
+    def test_words_for_the_log_stand_in_for_those_that_send_you_to_the_screen(self) -> None:
+        why = names.Reason("The messages above say why.", cause="vault-away", log="Your vault is not there.")
+        _, said, end = self.ending(SystemExit(why), "add")
+        self.assertIn("above", said)
+        self.assertTrue(end.endswith("(vault-away), exit code 1: Your vault is not there."), end)
+
+
+class ALogThatCannotBeWritten(Command):
+    def test_it_never_stops_a_command_nor_hides_its_message(self) -> None:
+        why = "It is shut."
+        for refused in (
+            OSError(errno.ENOSPC, "No space left on device"),
+            PermissionError(errno.EACCES, "Permission denied"),
+            OSError(errno.EROFS, "Read-only file system"),
+        ):
+            for refuses in ("make_dir", "write_whole"):
+                with self.subTest(refused, refuses=refuses), mock.patch.object(files, refuses, side_effect=refused):
+                    self.assertEqual(self.ends("add"), (0, ""))
+                    code, said = self.ends("add", by=SystemExit(why))
+                    self.assertEqual((code, said.strip("✗x \n")), (1, why))
+
+    def test_nor_does_a_folder_with_a_file_in_its_place(self) -> None:
+        self.folder.parent.joinpath("logs").write_text("a file", encoding="utf-8")
+        self.assertEqual(self.ends("add"), (0, ""))
+        self.assertIn("It is shut.", self.ends("add", by=SystemExit("It is shut."))[1])
+        self.assertIn("add", last_failures.read()["commands"])
+
+
+class LastFailures(Command):
+    def test_a_stop_is_kept_until_the_command_works_again(self) -> None:
+        self.ends(
+            "add",
+            "https://jobs.example.com/1",
+            by=SystemExit(names.Reason("No https://jobs.example.com/1.", cause="no-network")),
+        )
+        failure = last_failures.read()["commands"]["add"]
+        self.assertEqual((failure.cause, failure.words), ("no-network", "No [what you typed]."))
+        self.ends("draft")
+        self.assertIn("add", last_failures.read()["commands"])
+        self.ends("add")
+        self.assertEqual(last_failures.read()["commands"], {})
+
+    def test_a_preview_neither_fails_nor_mends_a_command(self) -> None:
+        self.ends("run", "--dry-run", by=SystemExit("No network."))
+        self.assertEqual(last_failures.read()["commands"], {})
+        self.ends("run", by=SystemExit("No network."))
+        for preview in ("--dry-run", "--dry", "-n", "-qn", "--no-review"):
+            self.ends("run", preview)
+            self.assertIn("run", last_failures.read()["commands"], preview)
+
+    def test_what_was_typed_wrong_is_no_failure_of_the_command(self) -> None:
+        self.ends("run", "--from=lost.json", by=SystemExit(names.Reason("It cannot be read.", cause=names.USAGE)))
+        self.assertEqual(last_failures.read()["commands"], {})
+        self.assertIn("run stopped (wrong-option), exit code 1: It cannot be read.", self.log("pipeline.log")[-1])
+
+    def test_those_that_only_look_leave_nothing(self) -> None:
+        for command in logs.NO_LOG:
+            self.ends(command, by=SystemExit("No."))
+            self.ends(command, by=KeyError("x"))
+        self.assertEqual(last_failures.read()["commands"], {})
+
+
+class WhatIsKeptOut(Command):
+    SECRETS = (
+        "https://jobs.example.com/apply?token=abc",
+        "Acme",
+        "/home/someone/private/list.json",
+        "~/cv of mine.csv",
+    )
+
+    def test_no_value_is_in_a_start_and_none_that_was_typed_is_in_an_end(self) -> None:
+        def quotes(_name: str, _module: str, _function: str, rest: list[str]) -> None:
+            typed = rest[-1].removeprefix("--from=").removeprefix("-ni")
+            sys.exit(f"Nothing for {typed!r}, {Path(typed).expanduser()} or {ui.short(Path(typed).expanduser())}.")
+
+        for secret in self.SECRETS:
+            for typed in (
+                ["add", secret],
+                ["run", f"--from={secret}"],
+                ["run", "--from", secret],
+                ["run", f"-ni{secret}"],
+            ):
+                with self.subTest(typed):
+                    code, said = self.ends(*typed, by=quotes)
+                    self.assertEqual(code, 1)
+                    self.assertIn(secret, said)
+        kept = "\n".join(
+            [*self.log(), *self.log("pipeline.log"), saved_files.saved(last_failures.FILE).read_text(encoding="utf-8")]
+        )
+        for secret in (*self.SECRETS, "someone", "list.json", "cv of mine", "example.com"):
+            self.assertNotIn(secret, kept)
+
+    def test_the_options_for_every_command_are_there_too(self) -> None:
+        self.ends("--no-color", "run", "-nq")
+        self.assertIn("run started with --no-color, --dry-run, --quiet.", self.log("pipeline.log")[0])
+
+    def test_the_options_are_there_by_their_long_names(self) -> None:
+        for typed, given in (
+            (["run", "-nq"], "--dry-run, --quiet"),
+            (["run", "--limit=10", "--no-disc"], "--limit, --no-discover"),
+            (["run", "--fro", "x", "--dry-run", "--dry-run"], "--from, --dry-run"),
+            (["add", "--", "--draft"], ""),
+            (["add", "--nothing", "-d"], "--draft"),
+        ):
+            with self.subTest(typed):
+                self.assertEqual(", ".join(logs.options_in(typed[0], typed[1:])), given or "")
+
+    def test_a_link_goes_and_one_to_where_you_put_it_right_stays(self) -> None:
+        self.assertEqual(
+            logs.clean(f"See https://a.example/b?c=d, then {ui.ISSUES} or https://claude.ai/settings/usage.", []),
+            f"See [link], then {ui.ISSUES} or https://claude.ai/settings/usage.",
+        )
+
+    def test_the_value_of_a_setting_is_named_by_the_setting(self) -> None:
+        home = Path.home()
+        config = saved_files.STATE / "config.toml"
+        os.environ["ROLECRAWL_CONFIG"] = str(config)
+        files.write_text(config, 'vault = "~/My Notes"\napplicant_name = "Alex Doe"\nlocale = "en"\n')
+        said = f"{home / 'My Notes' / 'Rolecrawl' / 'Acme'} and {ui.short(home / 'My Notes')} are not there, Alex Doe."
+        self.assertEqual(
+            logs.clean(said, [], logs.yours()),
+            f"[vault]{os.sep}Rolecrawl{os.sep}Acme and [vault] are not there, [applicant_name].",
+        )
+
+    def test_a_link_or_a_company_is_hidden_as_a_whole_word_only(self) -> None:
+        self.assertEqual(logs.clean("Acme is no Acmeology.", ["Acme"]), "[what you typed] is no Acmeology.")
+        self.assertEqual(logs.clean("10 of 12", ["10", "-"]), "10 of 12")
+
+
+class ARealProgram(unittest.TestCase):
+    """rolecrawl in a home of its own, as a terminal, a scheduler or the watcher starts it."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.logs = self.home / "state" / "rolecrawl" / "logs"
+        self.config = self.home / "config.toml"
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")} | {
+            "PYTHONPATH": str(SRC),
+            "HOME": str(self.home),
+            "USERPROFILE": str(self.home),
+            "LOCALAPPDATA": str(self.home / "state"),
+            "APPDATA": str(self.home / "config"),
+            "ROLECRAWL_CONFIG": str(self.config),
+            "ROLECRAWL_HOME": str(self.home / "config" / "rolecrawl"),
+            **{f"XDG_{k}_HOME": str(self.home / k.lower()) for k in ("CONFIG", "DATA", "STATE", "CACHE")},
+        }
+
+    def start(self, *typed: str, log: str = "") -> subprocess.CompletedProcess[str]:
+        """Run a command, with both of its streams appended to this log when one is named, as a scheduler does it."""
+        command = [sys.executable, "-m", "rolecrawl", *typed]
+        if not log:
+            return subprocess.run(
+                command,
+                env=self.env,
+                capture_output=True,
+                timeout=120,
+                check=False,
+                encoding="utf-8",
+                errors="replace",
+            )
+        self.logs.mkdir(parents=True, exist_ok=True)
+        with (self.logs / log).open("ab") as out:
+            return subprocess.run(
+                command,
+                env=self.env,
+                stdout=out,
+                stderr=out,
+                timeout=120,
+                check=False,
+                encoding="utf-8",
+                errors="replace",
+            )
+
+    def lines(self, log: str) -> list[str]:
+        return (self.logs / log).read_text(encoding="utf-8").splitlines()
+
+    def test_a_stop_is_in_the_log_once_however_the_command_was_started(self) -> None:
+        for typed, log in ((["run"], "pipeline.log"), (["watch"], "watch.log"), (["tracker"], "commands.log")):
+            for by_a_scheduler in (False, True):
+                with self.subTest(typed, by_a_scheduler=by_a_scheduler):
+                    (self.logs / log).unlink(missing_ok=True)
+                    done = self.start(*typed, log=log if by_a_scheduler else "")
+                    self.assertEqual(done.returncode, 1)
+                    said = self.lines(log)
+                    self.assertTrue(all(re.match(rf"{TIME} |    ", line) for line in said), said)
+                    ends = [line for line in said if "stopped" in line]
+                    self.assertEqual(len(ends), 1, said)
+                    self.assertRegex(
+                        ends[0], rf"^{TIME} ERROR rolecrawl: {typed[0]} stopped \(not-set-up\), exit code 1: "
+                    )
+                    self.assertEqual(sum("set up" in line and "stopped" not in line for line in said), 0, said)
+
+    def test_a_mistake_in_the_settings_is_there_by_its_summary(self) -> None:
+        files.write_text(self.config, 'vault = 3\napplicant_name = "Alex Doe"\nnothing_like_it = "secret"\n')
+        for log in ("", "pipeline.log"):
+            with self.subTest(log):
+                self.start("run", log=log)
+                end = self.lines("pipeline.log")[-1]
+                self.assertIn("run stopped (settings), exit code 1: ", end)
+                self.assertNotIn("secret", "\n".join(self.lines("pipeline.log")))
+                self.assertNotIn("Alex", "\n".join(self.lines("pipeline.log")))
+
+    def test_a_log_is_cut_before_a_run_that_stops_and_not_when_the_watcher_did_it(self) -> None:
+        old = "2020-01-01 07:00:00,123 INFO rolecrawl.run: from long ago"
+        files.write_text(self.config, "nothing_like_it = 3\n")
+        kept = self.logs.parent / "last-failures.json"
+        for by_the_watcher in (False, True):
+            with self.subTest(by_the_watcher=by_the_watcher):
+                self.logs.mkdir(parents=True, exist_ok=True)
+                files.write_text(kept, '{"logs_kept_since": "2020-01-01"}')
+                files.write_text(self.logs / "pipeline.log", f"{old}\n")
+                self.env |= {logs.CUT: "pipeline.log"} if by_the_watcher else {}
+                self.start("run", log="pipeline.log")
+                said = self.lines("pipeline.log")
+                self.assertEqual(old in said, by_the_watcher)
+                self.assertIn("run stopped (settings), exit code 1: ", said[-1])
+
+    def test_a_command_that_only_looks_leaves_no_folder(self) -> None:
+        self.start("status")
+        self.start("why", "Acme")
+        self.assertFalse(self.logs.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

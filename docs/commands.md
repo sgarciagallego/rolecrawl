@@ -385,6 +385,14 @@ Use an option's full name there, as it explains itself.
 | Tell success from failure | Read the exit code. For `status`, read `ok` in its JSON |
 | Tell why a run stopped | Read `cause` in [the JSON of `status`](#the-status-as-json) |
 
+These stay the same until a new major version, so a script may rely on them:
+
+- the exit codes, and what goes to stdout and stderr
+- the names of the options and of the logs
+- the fields of the status as JSON.
+
+The words of a message and the lines of a log can change in any version. Never search them for a word.
+
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
 

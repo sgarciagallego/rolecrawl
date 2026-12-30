@@ -387,7 +387,7 @@ class Streams(unittest.TestCase):
                         log_lines.setup_logging(log)
                         logging.getLogger("rolecrawl.run").info("collected 5 adverts")
                     for handler in root.handlers:
-                        handler.flush()
+                        handler.close()
                 finally:
                     root.setLevel(before[0])
                     root.handlers[:] = before[1]
