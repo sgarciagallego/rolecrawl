@@ -1136,7 +1136,7 @@ class TheNameOfACause(Fixture):
         return self.lines
 
     def test_it_is_hidden_beside_the_code_of_the_computer_and_no_message_shows_it(self) -> None:
-        why = names.Reason(f"{files.user_dir()}/data/tools.toml has a mistake.", cause=names.YOUR_COPY)
+        why = names.Reason(f"{ui.short(files.user_dir())}/data/tools.toml has a mistake.", cause=names.YOUR_COPY)
         self.stopped(why)
         code = status.own_words()["computer"]
         self.assertIn(f" %%computer cause your-copy%% %%computer {code}%%\n", self.note())
