@@ -1064,6 +1064,15 @@ class StatusNoteWriters(unittest.TestCase):
         said = "2 roles added. Research stopped: Claude's usage limit is reached for now"
         self.assertIn(said, path.read_text(encoding="utf-8"))
 
+    def test_the_file_with_the_details_ends_what_the_run_note_and_the_status_say_of_research(self) -> None:
+        file = " Details: ~/logs/ai-error.log"
+        whys = [f"Dyno, Engineer: research failed. {why}.{file}" for why in ("Claude took too long", "It was busy")]
+        [said] = publish.unresearched(self.cfg, {"unresearched": whys}, [])
+        self.assertRegex(said, rf"took too long\. .* It was busy\. They are added without it\. .* first\.{file}$")
+        path = status.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=whys)
+        line = "2 roles added. Dyno, Engineer: research failed. Claude took too long. Dyno, Engineer: research failed."
+        self.assertRegex(path.read_text(encoding="utf-8"), rf"(?m){re.escape(line)} It was busy\.{file}$")
+
     def test_with_an_ai_that_researches_nothing_the_run_note_asks_you_to_check_where_each_employer_hires(self) -> None:
         added = [Path("Index.md")]
         with mock.patch.object(ai, "no_web", return_value=ai.NO_WEB.format("Gemini")):
@@ -1661,6 +1670,10 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         note = self.note(gated=3, reviewed=0, failed=[not_reviewed(ai.Fault.UNREADABLE)] * 3, none_reviewed=why)
         self.assertEqual(note.count(why), 1)
         self.assertEqual(roles.sections(note)[1][layout.NEW], "None.")
+        file = " Details: ~/logs/ai-error.log"
+        failed = [not_reviewed(ai.Fault.UNREADABLE)] * 3
+        note = self.note(gated=3, reviewed=0, failed=failed, none_reviewed=why + file)
+        self.assertRegex(note, rf"(?m)^.*{why} .* at the end, lists them\.{file}$")
 
     def test_one_or_two_adverts_that_all_failed_are_never_counted_as_none_reviewed(self) -> None:
         for stats in ({"failed": [not_reviewed(ai.Fault.UNREADABLE)]}, {"left_for_next": 2}):
