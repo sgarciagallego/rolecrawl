@@ -29,7 +29,7 @@ Most messages say what to do, so this page has only what needs more room than a 
 
 An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again.
 
-On your phone, `Status.md` beside the tracker says what needs you. What failed at your terminal is only in `rolecrawl status`.
+On your phone, `Status.md` beside the tracker says what needs you. For each command that failed lately, run `rolecrawl status` on the computer where it failed.
 
 ### Read the end of a log
 
