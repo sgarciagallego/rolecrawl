@@ -7,6 +7,7 @@ import errno
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -1208,12 +1209,12 @@ class ACompanyThatBlocksTheAI(unittest.TestCase):
             "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
             "Once that is fixed, the next run catches up.",
         )
-        self.assertIn(said[1:], self.note.read_text(encoding="utf-8").replace("\\_", "_"))
+        self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
 
     def test_one_at_a_terminal_leaves_it_in_the_status_note_and_sends_no_alert(self) -> None:
         said = self.stopped(attended=True)
         self.send.assert_not_called()
-        self.assertIn(said[1:], self.note.read_text(encoding="utf-8").replace("\\_", "_"))
+        self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
 
     def test_a_preview_leaves_nothing(self) -> None:
         for attended in (True, False):
