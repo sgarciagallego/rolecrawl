@@ -240,9 +240,12 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
 # An AI's account that it refused. That a program or a key is missing is seen without asking, and a limit passes by itself
 REFUSES_YOU = KINDS_OF_STOP.keys() - PASSES - {Fault.MISSING, Fault.NO_KEY}
 
+# An AI that says one of these has taken your account, whatever became of the question
+TAKES_YOU = {Fault.LIMIT, Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE}
+
 
 def keep_last(name: str, fault: ai.Fault, words: str) -> None:
-    """Keep this as the last failure of an AI. A refused account is kept beside it, until that AI answers."""
+    """Keep this as the last failure of an AI. A refused account is kept beside it, until that AI takes it."""
     for kind in (last_failures.AIS, *((last_failures.REFUSALS,) if fault in REFUSES_YOU else ())):
         last_failures.failed(kind, name, names.of_ai(fault.name), words)
 
@@ -736,11 +739,14 @@ def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
                 return found
         except ai.Failed as e:
             record(e.usage, provider.name)
+            if e.fault in TAKES_YOU:
+                last_failures.worked(last_failures.REFUSALS, provider.name)
             if e.fault is not Fault.UNREADABLE or not question.schema or asked.prompt != question.prompt:
                 raise explained(provider, e, question) from None  # a log would show the AI's words with it
             asked = replace(question, prompt=f"{question.prompt}\n\n{ONCE_MORE.format(wrong_with(e))}")
             count_again()
         else:
+            last_failures.worked(last_failures.REFUSALS, provider.name)
             asked = replace(asked, so_far=answer.unfinished)
     raise explained(provider, ai.Failed(Fault.CUT_SHORT), question)
 

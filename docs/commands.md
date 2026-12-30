@@ -146,7 +146,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 ### What status says of a failure
 
 - **A run that stopped** needs you until the next one works.
-- **An AI that refused you** needs you until it answers again. A failure of the network after that does not change it.
+- **An AI that refused you** needs you until it answers, or says that a limit was reached. A failure of the network changes nothing.
 - **Any other command that failed** is named for a week, or until it works. It leaves `ok` true in the JSON.
 - **What passes by itself,** such as a limit of your plan, needs nobody.
 
@@ -158,7 +158,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 It changes none of your files and asks the AI nothing. So it can say that you are signed in, but not that your plan has calls left.
 
-An AI that refused your account needs fixing until it answers again. `rolecrawl init --only ai` asks the one that reviews adverts. To ask one that you set for drafts or research alone, draft or research a role.
+An AI that refused your account needs fixing until it accepts it again. `rolecrawl init --only ai` asks the one that reviews adverts. To ask one that you set for drafts or research alone, draft or research a role.
 
 With `--report`, it also has the time and the cause's name of each last failure.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import errno
 import json
 import os
@@ -1274,19 +1275,53 @@ class WhatTheAISaid(unittest.TestCase):
                 llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
             self.assertEqual(list(last_failures.read()["ais"]), ["anthropic"])
 
-    def test_a_refused_account_stays_until_that_ai_answers_or_refuses_it_for_another_reason(self) -> None:
+    def refusal_after(self, *answers: ai.Answer | ai.Failed) -> str:
+        """What is kept of a refused account once the AI has given these answers to one more question, and "" for nothing."""
+        last_failures.worked("ais", CLAUDE_CODE.name)
+        llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+        with mock.patch.object(ai, "ask", side_effect=answers), contextlib.suppress(llm.ClaudeError):
+            llm._ask(CLAUDE_CODE, QUESTION)
+        found = last_failures.read()["refusals"]
+        return found[CLAUDE_CODE.name].cause if found else ""
+
+    def test_a_refused_account_stays_until_that_ai_takes_it_or_refuses_it_for_another_reason(self) -> None:
         own_state_folder(self)
         refusals = {"SIGNED_OUT", "WAY_IN", "NOT_ALLOWED", "NO_CREDIT", "SPENT"}
+        taken = {"LIMIT", "REFUSED", "CUT_SHORT", "UNREADABLE"}
         with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
             for fault in ai.Fault:
                 with self.subTest(fault):
-                    last_failures.worked("ais", CLAUDE_CODE.name)
-                    llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
-                    llm.explained(CLAUDE_CODE, ai.Failed(fault, self.SAID), QUESTION)
-                    found = last_failures.read()
-                    refused = fault if fault.name in refusals else ai.Fault.NOT_ALLOWED
-                    self.assertEqual(found["refusals"][CLAUDE_CODE.name].cause, names.of_ai(refused.name))
-                    self.assertEqual(found["ais"][CLAUDE_CODE.name].cause, names.of_ai(fault.name))
+                    kept = names.of_ai(fault.name if fault.name in refusals else "NOT_ALLOWED")
+                    self.assertEqual(
+                        self.refusal_after(ai.Failed(fault, self.SAID)), "" if fault.name in taken else kept
+                    )
+                    self.assertEqual(last_failures.read()["ais"][CLAUDE_CODE.name].cause, names.of_ai(fault.name))
+            cases: dict[str, list[ai.Answer | ai.Failed]] = {
+                "one that is cut each time": [ai.Answer(text="a", unfinished="a")] * llm.MOST_REQUESTS,
+                "an empty one": [ai.Answer(text="")],
+                "a usable one": [ai.Answer(text="OK")],
+                "one that is cut, and then no network": [
+                    ai.Answer(text="a", unfinished="a"),
+                    ai.Failed(ai.Fault.UNREACHED),
+                ],
+            }
+            for what, answers in cases.items():
+                with self.subTest(what):
+                    self.assertEqual(self.refusal_after(*answers), "")
+
+    def test_a_question_too_long_to_send_says_nothing_of_the_account(self) -> None:
+        own_state_folder(self)
+        short = replace(CLAUDE_CODE, longest=1)
+        llm.explained(short, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+        never = mock.patch.object(ai, "ask", side_effect=AssertionError("it was asked"))
+        with never, self.assertRaises(llm.ClaudeError):
+            llm._ask(short, QUESTION)
+        self.assertEqual(last_failures.read()["refusals"][short.name].cause, "ai-not-allowed")
+
+    def test_an_answer_ends_every_failure_of_that_ai(self) -> None:
+        own_state_folder(self)
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
             done = SimpleNamespace(stdout='{"result": "OK"}', stderr="", returncode=0)
             with mock.patch("rolecrawl.ai_program.finished", return_value=done):
                 llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
