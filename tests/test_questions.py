@@ -432,6 +432,38 @@ class StoppedSetup(Session):
         self.assertEqual((self.set()["country"], self.set()["work_setup"]), ("Spain", ["hybrid"]))
         self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
 
+    def test_the_ai_that_was_taken_is_tested_again_whichever_others_are_ready(self) -> None:
+        refused = blocked_by_organisation()
+        for taken, ready in (
+            ("claude-code", ["claude-code"]),
+            ("claude-code", ["claude-code", "gemini"]),
+            ("gemini", ["claude-code", "gemini"]),
+            ("gemini", ["gemini"]),
+            ("gemini", []),
+        ):
+            for why in (refused, None):
+                self.ready.return_value = ready
+                self.tries.side_effect = lambda cfg, taken=taken: refused if ai.named(cfg)[1] == taken else None
+                with (
+                    self.subTest(taken=taken, ready=ready, why=why),
+                    mock.patch.dict(os.environ, {"GEMINI_API_KEY": KEY}),
+                    mock.patch.object(llm, "signed_out", return_value=None),
+                ):
+                    choose_ai.tried.clear()
+                    self.answer({choose_ai.WHICH: [taken]}, stop_at=questions.SAVE)
+                    choose_ai.tried.clear()  # another process
+                    self.tries.side_effect = lambda cfg, taken=taken, why=why: (
+                        why if ai.named(cfg)[1] == taken else None
+                    )
+                    said = self.answer({})
+                    title = choose_ai.title(ai.PROVIDERS[taken])
+                    self.assertIn(f"{title} {choose_ai.answer(why)}", said)
+                    self.assertEqual(choose_ai.WHICH in self.questions(), bool(why))
+                    self.assertEqual(self.set()["ai_provider"], taken)
+                    waits = init.cannot_rate(settings.load(self.set()))
+                    self.assertEqual(waits.partition(". ")[0], f"{title} refused when it was tested" if why else "")
+                self.path.unlink()
+
     def test_the_way_of_asking_is_in_the_command_to_go_on_with(self) -> None:
         said = io.StringIO()
         setup = questions.Setup(have={"country": "Spain"}, options=" --plain")

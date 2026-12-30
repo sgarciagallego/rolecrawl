@@ -370,6 +370,12 @@ def trying(row: ai.Provider) -> str:
     return f"Asking {title(row)} one short question..."
 
 
+def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
+    """The settings that only one AI may have: its name, address and models."""
+    names = ("ai_provider", "claude_backend", "ai_url", *(model for _, model in ai.STEPS.values()))
+    return {name: have[name] for name in names if name in have}
+
+
 def try_out(raw: dict[str, Any], say: bool = False) -> llm.ClaudeError | None:
     """What is wrong when the AI in these settings, which may not be written yet, is asked one short question."""
     cfg = settings.load(raw)

@@ -66,7 +66,7 @@ A key that you type for `--only ai` is hidden, and saved in [the key file](files
 
 ### What setup says of your AI
 
-Setup asks your AI one short question, which holds nothing of yours. It then says one of these:
+Setup asks your AI one short question, which holds nothing of yours. It asks again when it goes on after a stop. It then says one of these:
 
 | It says | What it means |
 |---|---|
