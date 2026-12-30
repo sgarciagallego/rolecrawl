@@ -97,7 +97,12 @@ Three of the names say less than they seem to:
 
 This was tried with Claude Code 2.1.358 against a stand-in for Anthropic's server, on made-up sign-ins and with no network. The sentences come from [Anthropic's list](https://code.claude.com/docs/en/errors.md).
 
-When Claude Code refuses to start, it prints why on stderr, and in most cases no event. That text is read the same way. When an organisation's settings did not load, the text also says why, such as a server that could not be reached. `NOT_LOADED` turns that reason into the cause.
+When Claude Code refuses to start, it prints why on stderr, and in most cases no event. That text is read the same way. When an organisation's settings did not load, the text also says why, such as a server that could not be reached. `NOT_LOADED` turns that reason into the cause. Two reasons need care:
+
+- **A fault of Anthropic's server stays `ORGANISATION_SETTINGS`.** Claude Code never started, so every advert would fail the same way. A fault in `ai.ONE_QUESTION` would try them all, and count each call.
+- **"This is a network or server problem" is told as `UNREACHED`,** as Claude Code prints it when there is no network. A server can be the cause too, so `IF_ONLINE` adds a step for a computer that is online.
+
+`llm.another_ai` words the step to an AI with a key. In a first setup it names the question that setup asks, as `init --only ai` needs settings. After that it names the command, or the setting that chose the AI for research or drafts.
 
 Two sentences have more than one cause, so their words name each one:
 

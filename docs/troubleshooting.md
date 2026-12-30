@@ -116,6 +116,10 @@ Cards wait in To add and To draft meanwhile. rolecrawl asks the AI a short quest
 
 You are signed in, and Claude still refuses. rolecrawl then stops at the first question, and says who can change it. On a server that runs the container, the message gives the steps to take there.
 
+To use an AI with a key instead, pick one when your first setup asks which AI to use. Once you are set up, `rolecrawl init --only ai` asks that again.
+
+That command changes `ai_provider` alone. When `draft_provider` or `research_provider` chose Claude Code, the message names the one to change in `config.toml`.
+
 | What you see | What to do |
 |---|---|
 | "Your organisation does not allow Claude Code on its Claude subscription" | Ask its admin to turn on Claude Code. Without that, [use an AI with a key](choosing-an-ai.md#use-an-ai-with-a-key) |

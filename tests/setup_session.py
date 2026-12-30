@@ -7,6 +7,7 @@ import io
 import tempfile
 import unittest
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -47,8 +48,12 @@ class Session(unittest.TestCase):
         plain.write_text("Cared for two patients each shift.\n" * 5, encoding="utf-8")
         self.needed = {questions.WHERE_CV: str(plain), questions.JOBS: "data engineer"}
 
-    def answer(self, typed: dict[str, list[str]], stop_at: str = "", part: str = "") -> str:
-        """What setup said, answered from `typed` and then by Enter. `asked` has each question with its default."""
+    def answer(self, typed: dict[str, list[str]], stop_at: str = "", part: str = "", keys: Iterable[str] = ()) -> str:
+        """What setup said, answered from `typed` and then by Enter. `asked` has each question with its default.
+
+        `keys` are what is pasted where a key is asked for.
+        """
+        pasted = iter(keys)
         self.asked: list[tuple[str, str]] = []
         self.hints: dict[str, str] = {}
         times: Counter[str] = Counter()
@@ -70,6 +75,7 @@ class Session(unittest.TestCase):
         said = io.StringIO()
         with (
             mock.patch("rolecrawl.ui.ask", side_effect=ask),
+            mock.patch("rolecrawl.ui.ask_hidden", side_effect=lambda *_: next(pasted)),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
             contextlib.redirect_stderr(said),
         ):

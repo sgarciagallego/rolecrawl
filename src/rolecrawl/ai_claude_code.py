@@ -161,12 +161,14 @@ SIGNS: Signs = (
 )
 # Why the settings of an organisation did not load, which Claude Code says beside that they did not. Where none of these is
 # there, they stay ORGANISATION_SETTINGS (https://code.claude.com/docs/en/errors.md#couldnt-load-your-organizations-settings).
+# So does a fault of Anthropic's server: Claude Code never started, so it is no fault of one question (ai.ONE_QUESTION).
 NOT_LOADED: Signs = (
     (Fault.BLOCKED_BY_NETWORK, None, ("from a network proxy",)),
     (Fault.UNREACHED, None, ("could not connect", "timed out", "network or server problem")),
-    (Fault.OVERLOADED, None, ("returned an error", "retry shortly")),
     (Fault.SIGNED_OUT, None, ("session has expired",)),
 )
+# With no network, Claude Code 2.1.358 says "a network or server problem", so this computer may be online after all.
+IF_ONLINE = "If it is online, try again in a few minutes. If that does not help, ask your organisation's admin."
 # Anthropic's names for a failure (https://code.claude.com/docs/en/agent-sdk/typescript), when Claude Code's words are
 # new. `server_error`, `invalid_request` and `unknown` are left out, as they say too little: the first also comes with no
 # network.
@@ -310,9 +312,10 @@ def failure(said: str, status: int | None, name: str = "") -> Failed:
             more = "" if own in (DISK_FULL[1], RENEWING[1]) else said  # those two say all that Claude Code did
             return Failed(Fault.BLOCKED, own_words(own), said=more, status=status, upstream=name)
     fault = fault_of(words, status, SIGNS, NAMES.get(name))
+    then = ""
     if fault is Fault.ORGANISATION_SETTINGS and (reason := fault_in(words, None, NOT_LOADED)) is not Fault.BROKEN:
-        fault = reason
-    return Failed(fault, said, status=status, upstream=name)
+        fault, then = reason, IF_ONLINE if reason is Fault.UNREACHED else ""
+    return Failed(fault, said, status=status, upstream=name, then=then)
 
 
 def update() -> str:

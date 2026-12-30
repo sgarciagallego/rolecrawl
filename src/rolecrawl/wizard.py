@@ -238,16 +238,10 @@ def ai_page(q: Question, s: Setup, was: Any) -> Page:
         for row, _ in usable
     ]
     start = was or now or next((row.name for row, how in usable if how == "ready"), "")
-    take = partial(take_ai, s, now, of_the_ai(s.have))
+    take = partial(take_ai, s, now, choose_ai.of_the_ai(s.have))
     why = choose_ai.tried.get(start)
     hint = choose_ai.result(ai.PROVIDERS[start], why) if why else ""
     return Pick(q.tag, q.label, take, hint=hint, options=options, start=start, wait=ai_wait)
-
-
-def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
-    """The settings that only one AI may have: its name, address and models."""
-    names = ("ai_provider", "claude_backend", "ai_url", *(model for _, model in ai.STEPS.values()))
-    return {name: have[name] for name in names if name in have}
 
 
 def ai_wait(name: str) -> str:
@@ -268,9 +262,9 @@ def take_ai(s: Setup, now: str, held: dict[str, Any], name: str) -> None:
     that your own model and address are there again after a look at another AI.
     """
     row = ai.PROVIDERS[name]
-    held = held if name == now else of_the_ai(s.before)
+    held = held if name == now else choose_ai.of_the_ai(s.before)
     same = bool(held.get("ai_provider") or held.get("claude_backend")) and ai.named(held)[1] == name
-    for setting in of_the_ai(s.have):
+    for setting in choose_ai.of_the_ai(s.have):
         del s.have[setting]
     s.have |= held
     s.of_ai = choose_ai.use(s.have, row)
@@ -537,16 +531,13 @@ def finished(screen: Screen, s: Setup, q: Question) -> list[str]:
 
 def first(s: Setup) -> None:
     """The questions of a first setup. Every answer stays on the screen, so there is no page to check them on."""
-    alone = questions.claude_code_alone()
+    begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
     with Screen() as screen:
-        why = try_claude_code(screen, s) if alone else None
-        steps = questions.steps_of(s, works=alone and not why)
-        begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
+        to_try, alone = questions.ai_to_try(s)
+        works = bool(to_try) and try_first(screen, s, to_try)
+        steps = questions.steps_of(s, works=alone and works)
         # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
-        again = [steps[-1].label]
-        if why and choose_ai.chosen(s.have).name == choose_ai.CLAUDE_CODE:  # taken all the same, before it was stopped
-            again.append(questions.AI.label)
-        s.answered = [label for label in s.answered if label not in again]
+        s.answered = [label for label in s.answered if label != steps[-1].label]
         title = [f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"]
         screen.begin(title, heron.film(screen.look) if begins else [], ROOM)
         go_through(screen, s, of_steps(steps), SEARCH)
@@ -556,17 +547,17 @@ def first(s: Setup) -> None:
             s.said.append(f"{title} alone also finds {found_too}.")
 
 
-def try_claude_code(screen: Screen, s: Setup) -> llm.ClaudeError | None:
-    """What is wrong with Claude Code, the only AI that is ready. The page on the AI shows it, so its Enter goes on."""
-    row = ai.PROVIDERS[choose_ai.CLAUDE_CODE]
+def try_first(screen: Screen, s: Setup, to_try: dict[str, Any]) -> bool:
+    """Whether the AI in these settings works. If not, the page on the AI is asked and shows why, so its Enter goes on."""
+    row = choose_ai.chosen(to_try)
     screen.draw([screen.look.paint(line, colours.GREY) for line in indented(choose_ai.trying(row), screen)])
     with screen.working():
-        why = questions.try_claude_code()
+        why = questions.try_first(s, to_try)
     if why:
         s.doubted = (row.name, "")
     else:
         s.of_ai.append(choose_ai.result(row, why))
-    return why
+    return why is None
 
 
 def fill_gaps(s: Setup) -> None:
@@ -610,6 +601,6 @@ def change(screen: Screen, s: Setup, step: Step) -> None:
 
 
 def say_what_is_left(s: Setup) -> None:
-    """What the pages could not say while they were open, each once."""
+    """What the pages could not say while they were open, each once. The settings are written by then."""
     for text in dict.fromkeys([*s.said, *s.of_ai]):
-        ui.say(text)
+        ui.say(llm.once_set_up(text))

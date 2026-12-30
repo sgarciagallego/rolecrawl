@@ -906,6 +906,57 @@ ORDINARY: dict[ai.Fault, tuple[str, ...]] = {
 }
 
 
+class AnotherAI(unittest.TestCase):
+    """The step to an AI with a key, for whoever may not use Claude Code. It leads there from where it is read."""
+
+    FAULTS = (
+        ai.Fault.BLOCKED_BY_ORGANISATION,
+        ai.Fault.NOT_ENABLED,
+        ai.Fault.VERSION_TOO_OLD,
+        ai.Fault.KEY_REQUIRED,
+    )
+    INIT = "init --only ai"
+
+    def said(self, fault: ai.Fault, **settings: str) -> str:
+        with mock.patch.object(llm, "config", return_value=settings):
+            return str(llm.explained(CLAUDE_CODE, ai.Failed(fault), QUESTION))
+
+    def test_with_no_settings_yet_it_is_the_question_that_setup_asks(self) -> None:
+        for fault in self.FAULTS:
+            with (
+                self.subTest(fault),
+                mock.patch("rolecrawl.settings_file.config_path", return_value=Path("/nowhere/config.toml")),
+            ):
+                said = self.said(fault)
+                self.assertRegex(said, r"[Cc]hoose (an AI|Claude) with a key when setup asks which AI to use\.")
+                self.assertNotIn(self.INIT, said)  # that needs settings
+                self.assertEqual(llm.once_set_up(said).count(self.INIT), 1)
+            self.assertEqual(llm.once_set_up(said), self.said(fault))
+
+    def test_it_changes_the_setting_that_chose_the_ai(self) -> None:
+        mine, other = "claude-code", "gemini"
+        for settings, init, named in (
+            ({}, True, ()),
+            ({"ai_provider": mine}, True, ()),
+            ({"claude_backend": mine}, True, ()),
+            ({"ai_provider": other, "draft_provider": mine}, False, ("draft_provider",)),
+            ({"ai_provider": other, "research_provider": mine}, False, ("research_provider",)),
+            (
+                {"ai_provider": other, "research_provider": mine, "draft_provider": mine},
+                False,
+                ("research_provider", "draft_provider"),
+            ),
+            ({"ai_provider": mine, "draft_provider": mine}, True, ("draft_provider",)),
+            ({"ai_provider": mine, "draft_provider": other}, True, ()),
+        ):
+            for fault in self.FAULTS:
+                with self.subTest(settings=settings, fault=fault):
+                    said = self.said(fault, **settings)
+                    self.assertEqual(self.INIT in said, init)
+                    for setting in ("research_provider", "draft_provider"):
+                        self.assertEqual(setting in said, setting in named)
+
+
 class CannotBeReached(unittest.TestCase):
     """Failures that would repeat for every advert are told apart from one advert's failure."""
 
@@ -1220,8 +1271,8 @@ class WhatClaudeCodeReports(unittest.TestCase):
             (f"{reached} (could not connect). {needed}", ai.Fault.UNREACHED),
             (f"{reached} (timed out). {needed}", ai.Fault.UNREACHED),
             (f"{loaded} (the reply came from a network proxy, not Anthropic). {needed}", ai.Fault.BLOCKED_BY_NETWORK),
-            (f"{loaded} (Anthropic returned an error). {needed}", ai.Fault.OVERLOADED),
-            (f"{loaded} (Anthropic asked it to retry shortly). {needed}", ai.Fault.OVERLOADED),
+            (f"{loaded} (Anthropic returned an error). {needed}", ai.Fault.ORGANISATION_SETTINGS),
+            (f"{loaded} (Anthropic asked it to retry shortly). {needed}", ai.Fault.ORGANISATION_SETTINGS),
             (f"{loaded}. Your Claude session has expired. {needed}", ai.Fault.SIGNED_OUT),
             (f"{loaded} (still loading). {needed}", ai.Fault.ORGANISATION_SETTINGS),
             (
@@ -1231,7 +1282,15 @@ class WhatClaudeCodeReports(unittest.TestCase):
             ("Your organization requires remote managed settings to load", ai.Fault.ORGANISATION_SETTINGS),
         ):
             with self.subTest(said):
-                self.assertIs(self.failed(stderr=said).fault, fault)
+                failed = self.failed(stderr=said)
+                self.assertIs(failed.fault, fault)
+                # Claude Code did not start, so it is the same for each advert: the run stops, and a card waits
+                stop = llm.explained(CLAUDE_CODE, failed, QUESTION)
+                self.assertIsInstance(stop, llm.UnavailableError)
+                if fault in (ai.Fault.UNREACHED, ai.Fault.ORGANISATION_SETTINGS):  # somebody online has a step too
+                    self.assertRegex(
+                        str(stop), r"online.* try again in a few minutes\. .+ ask your organisation's admin\."
+                    )
 
     def test_a_server_that_answered_with_a_fault_of_its_own_is_never_told_as_no_network(self) -> None:
         for said in STOPS["UnavailableError", "Check that it is online"]:

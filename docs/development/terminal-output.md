@@ -273,6 +273,8 @@ Setup says only what it has tested. It asks the AI one short question (`llm.firs
 
 When Claude Code is the only AI that is ready, it is tested before the first question. So the number of steps is right from the start. If it works, setup does not ask which AI to use. If it does not, that question comes in its usual place, with the reason, and the first search waits.
 
+A first setup that goes on after a stop tests the AI that was picked, whichever others are ready (`questions.ai_to_try`). The file of the stopped setup does not hold that an AI refused, and it may work by then. If it still refuses, the question is asked again.
+
 <a id="checking-a-change"></a>
 
 ## Checking a change

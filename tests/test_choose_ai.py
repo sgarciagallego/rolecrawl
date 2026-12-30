@@ -46,6 +46,7 @@ class Choosing(unittest.TestCase):
             for name in row.keys:
                 os.environ.pop(name, None)
         self.env = Path(home, "env")
+        self.enterContext(mock.patch.dict(choose_ai.tried, clear=True))
         self.out = self.enterContext(mock.patch.object(ai, "signed_out", return_value=True))
 
     def choose(
@@ -132,6 +133,44 @@ class Choosing(unittest.TestCase):
         now, said = self.choose("Claude Code", faults=(blocked_by_organisation(),))
         self.assertEqual(now["ai_provider"], "claude-code")
         self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+
+    def test_without_a_key_the_ai_from_before_goes_on_only_when_it_works(self) -> None:
+        self.out.return_value = False  # signed in, which says nothing of what the account may do
+        for before in ({}, {"ai_provider": "claude-code"}):
+            for why in (None, blocked_by_organisation(), llm.UnavailableError("Not reached.", ai.Fault.UNREACHED)):
+                with self.subTest(before=before, why=why):
+                    choose_ai.tried.clear()
+                    now, said = self.choose("gemini", keys=("",), faults=(why,), have=before)
+                    goes_on = "Claude Code goes on doing the work until then."
+                    self.assertEqual(
+                        (ai.named(now)[1], goes_on in said), ("gemini", False) if why else ("claude-code", True)
+                    )
+                    self.assertEqual(
+                        "Gemini is chosen all the same. Until it is ready, no job is rated." in said, bool(why)
+                    )
+                    if why:
+                        self.assertIn(f"Claude Code {choose_ai.answer(why)} {why}", said)
+
+    def test_an_ai_that_was_tried_in_this_setup_is_not_tried_again_to_see_whether_it_goes_on(self) -> None:
+        self.out.return_value = False
+        choose_ai.tried["claude-code"] = blocked_by_organisation()
+        now, said = self.choose("gemini", keys=("",))
+        self.tries.assert_not_called()
+        self.assertEqual(now["ai_provider"], "gemini")
+        self.assertNotIn("goes on doing", said)
+
+    def test_with_no_settings_yet_the_command_to_test_it_again_comes_after_setup(self) -> None:
+        offline = llm.UnavailableError("Not reached.", ai.Fault.UNREACHED)
+        command = f"run {files.program()} init --only ai"
+        for there in (True, False):
+            path = TEST_CONFIG if there else Path("/nowhere/config.toml")
+            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+                for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
+                    self.out.return_value = picked == "claude-code"
+                    said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]
+                    self.assertIn(command, said)
+                    self.assertEqual(f"finish setup, and {command}" in said, not there)
+                    os.environ.pop("GEMINI_API_KEY", None)
 
     def test_each_way_the_short_question_ends_is_one_of_four_answers(self) -> None:
         fault = ai.Fault

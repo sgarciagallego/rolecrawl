@@ -39,8 +39,14 @@ NOT_TESTED = (Fault.OFF, Fault.MISSING, Fault.NO_KEY, Fault.BLOCKED, Fault.NO_SE
 # What was wrong with each AI that this setup has tried, None for nothing. For the whole process, as the questions fill it
 # and what init does after them reads it, with no object that both have
 tried: dict[str, llm.ClaudeError | None] = {}
-AGAIN = "init --only ai"
+AGAIN = "init --only ai"  # it needs settings: see later()
 SERVER = "host.docker.internal"  # the name compose.yaml gives the server, inside the container
+
+
+def later() -> str:
+    """How to come back to the question on the AI, to follow "to use another AI,". A first setup has to end before that."""
+    first = "" if settings_file.config_path().exists() else "finish setup, and "
+    return f"{first}run {files.program()} {AGAIN}"
 
 
 def title(row: ai.Provider) -> str:
@@ -220,11 +226,24 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
     if row.own_server:
         ask_server(have, row, row.name == now)
     if not get_ready(have, row, whole) and row.name != now and now in can:
+        picked = dict(have)
         have.clear()
         have.update(was)
         if not (have.get("ai_provider") or have.get("claude_backend")):
             have["ai_provider"] = now
-        ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
+        if still_works(chosen(have), whole):
+            ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
+            return
+        have.clear()
+        have.update(picked)
+        ui.say(f"{title(row)} is chosen all the same. Until it is ready, no job is rated.", indent="  ")
+
+
+def still_works(row: ai.Provider, whole: Callable[[], dict[str, Any]]) -> bool:
+    """Whether the AI from before answers. A sign-in does not show it, so it is asked, unless this setup did already."""
+    if row.name not in tried and (why := try_out(whole(), say=True)):
+        say_result(row, why)
+    return tried[row.name] is None
 
 
 def use(have: dict[str, Any], row: ai.Provider) -> list[str]:
@@ -276,7 +295,7 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
     if row.program_name:
         lacks, fix = not_ready(row)
         if lacks:
-            ui.warn(lacks, f"{fix.rstrip('.')}. Then run {files.program()} {AGAIN}")
+            ui.warn(lacks, f"{fix.rstrip('.')}. Then {later()}")
             return False
     typed, needed = "", needs_key(row)
     while True:
@@ -296,8 +315,7 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
             keep_key(row, typed)
         say_result(row, why)
         if why:
-            again = f"To test it again, or to use another AI, run {files.program()} {AGAIN}."
-            ui.say(f"It is set all the same. {again}", indent="  ")
+            ui.say(f"It is set all the same. To test it again, or to use another AI, {later()}.", indent="  ")
         elif row.billed and not have.get("monthly_budget"):
             ui.say("To stop it at an amount each month, set monthly_budget in config.toml.", indent="  ")
         return True
@@ -319,7 +337,7 @@ def ask_key(row: ai.Provider) -> str:
         f"{make}It is saved in {file}, which only you can read, and sent to {title(row)} alone. "
         "Nothing shows while you paste it."
     )
-    later = f"Without a key it rates nothing. Once you have one, run {files.program()} {AGAIN}."
+    none = f"Without a key it rates nothing. Once you have one, {later()}."
     while True:
         typed = ui.ask_hidden(f"What is your {title(row)} key?", "optional", hint)
         if typed is None:
@@ -329,7 +347,7 @@ def ask_key(row: ai.Provider) -> str:
             raise asking.BackError
         key = typed.strip("'\" ")
         if not key:
-            ui.say(later, indent="  ")
+            ui.say(none, indent="  ")
             return ""
         if could_be_a_key(key):
             os.environ[row.keys[0]] = key
@@ -363,6 +381,12 @@ def save_key(row: ai.Provider, key: str) -> str:
 def trying(row: ai.Provider) -> str:
     """What is said while an AI is tried, which can take a minute."""
     return f"Asking {title(row)} one short question..."
+
+
+def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
+    """The settings that only one AI may have: its name, address and models."""
+    names = ("ai_provider", "claude_backend", "ai_url", *(model for _, model in ai.STEPS.values()))
+    return {name: have[name] for name in names if name in have}
 
 
 def try_out(raw: dict[str, Any], say: bool = False) -> llm.ClaudeError | None:

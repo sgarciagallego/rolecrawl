@@ -39,7 +39,20 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import ai, ai_anthropic, ai_claude_code, ai_program, files, last_failures, logs, names, saved_files, systems, ui
+from . import (
+    ai,
+    ai_anthropic,
+    ai_claude_code,
+    ai_program,
+    files,
+    last_failures,
+    logs,
+    names,
+    saved_files,
+    settings_file,
+    systems,
+    ui,
+)
 from .saved_files import StateBusyError, load_state, update_state
 from .settings import SETTINGS
 from .settings_file import Config, config
@@ -160,17 +173,17 @@ WORDS: dict[ai.Fault, str] = {
     Fault.NO_ACCESS: "{ai} gives your account no access, or your sign-in is no longer valid. To fix it, {sign_in}. If "
     "that does not help, ask your organisation's admin for access.",
     Fault.BLOCKED_BY_ORGANISATION: "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin "
-    "to turn on Claude Code. Or use an API key instead. {with_a_key}.",
+    "to turn on Claude Code. Or use an API key instead. {with_a_key}",
     Fault.NOT_ENABLED: "Claude Code may not be turned on for your organisation, or a gateway, proxy or firewall on the way "
     "refused it. Ask your organisation's admin whether it is turned on. If it is, ask the person who looks after the "
-    "network. Or use an API key instead. {with_a_key}.",
+    "network. Or use an API key instead. {with_a_key}",
     Fault.NO_USABLE_PLAN: "Claude Code cannot use your Claude plan. It may have ended, a payment may be late, or you may "
     "have no seat. Check the plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its admin "
     "to check the plan and your seat.",
     Fault.REQUEST_NOT_ALLOWED: "{ai} refused the request. The cause can be your plan, what your account or key may do, or "
     "a proxy on the way. {check}",
     Fault.KEY_REQUIRED: "Your organisation requires an API key for Claude. Ask its admin for one. Or make one at "
-    "{claude_keys}. Then run `{program} init --only ai`, choose Claude with a key, and paste it.",
+    "{claude_keys}. {claude_with_a_key}",
     Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. It may have ended, or your "
     "organisation may have removed you. To fix it, {sign_in}. If that does not help, ask your organisation's admin.",
     Fault.ORGANISATION_SETTINGS: "Claude Code did not start, as the settings that your organisation requires could not be "
@@ -179,7 +192,7 @@ WORDS: dict[ai.Fault, str] = {
     Fault.BLOCKED_BY_NETWORK: "A rule of your network blocks {ai}. Ask the person who looks after the network to allow it. "
     "Or use another network.",
     Fault.VERSION_TOO_OLD: "Your organisation requires a newer version of Claude Code. {update} If that does not help, ask "
-    "your IT team for a newer version. Or use an API key instead. {with_a_key}.",
+    "your IT team for a newer version. Or use an API key instead. {with_a_key}",
     Fault.NO_CREDIT: "{ai} stopped the request, as the account is out of credit. Add some at {row.money_page}.",
     Fault.SPENT: "{ai} stopped at a limit on spending. Raise it at {row.money_page}, or ask the person who looks after your "
     "organisation's plan. Some of these limits reset by themselves.",
@@ -267,6 +280,39 @@ def correct_model(provider: ai.Provider, model: str) -> names.Reason:
     )
 
 
+IN_SETUP = "when setup asks which AI to use"
+
+
+def with_init(one: str) -> str:
+    """The step to another AI for somebody who is set up."""
+    return f"Run `{files.program()} init --only ai`, and choose {one}."
+
+
+def another_ai(provider: ai.Provider, one: str = "an AI with a key", name: str = "") -> str:
+    """The step from an AI that you may not use to another `one`, as it can be done where this is read.
+
+    `init --only ai` needs settings, so a first setup names its own question instead. And that command changes
+    ai_provider alone, so a setting that chose this AI for the research or the drafts is named. `name` is what to write
+    there, when there is one answer.
+    """
+    if not settings_file.config_path().exists():
+        return f"Choose {one} {IN_SETUP}."
+    cfg = config()
+    by = [ai.named(cfg, step)[0] for step in ai.STEPS if chosen(cfg, step).provider.name == provider.name]
+    own = " and ".join(setting for setting in by if setting in ("research_provider", "draft_provider"))
+    if not own:
+        return with_init(one)
+    if chosen(cfg, "review").provider.name == provider.name:
+        return f"{with_init(one)} Then take {own} out of config.toml, so that it does that work too."
+    to = name or f'{one}, such as "anthropic"'
+    return f"In config.toml, set {own} to {to}."
+
+
+def once_set_up(words: str) -> str:
+    """What a first setup said of its AI, for when it has ended: its question is a command from then on."""
+    return re.sub(rf"Choose (an AI|Claude) with a key {IN_SETUP}\.", lambda m: with_init(f"{m[1]} with a key"), words)
+
+
 def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> ClaudeError:
     """The error for a fault, in rolecrawl's own words."""
     said = failed.said
@@ -281,7 +327,8 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         sign_in=ai.sign_in(provider),
         look=ai.look(provider),
         update=ai_claude_code.update(),
-        with_a_key=f"Run `{files.program()} init --only ai`, and choose an AI with a key",
+        with_a_key=another_ai(provider),
+        claude_with_a_key=another_ai(provider, "Claude with a key", '"anthropic"'),
         detail=failed.detail,
         unused=f" {ai_claude_code.KEY_UNUSED}"
         if provider.name == "claude-code" and ai_claude_code.key_unused(config())
@@ -294,9 +341,9 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         wrong=wrong_with(failed),
         check=provider.look_first or ai.look(provider),
         claude_keys=ai.PROVIDERS["anthropic"].key_page,
-        program=files.program(),
         settings=settings,
     )
+    words = ai.with_more(words, failed.then) if failed.then else words
     if said and kept:
         words = f"{words.rstrip()}{ai.DETAILS}{ui.short(kept)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError

@@ -9,7 +9,7 @@ import json
 import os
 import random
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 from typing import Any, ClassVar
@@ -704,6 +704,69 @@ class TheAi(OnPages):
         self.type(self.pick("claude-code"), "\n", fresh=False)
         self.assertEqual((self.ended, self.set()["ai_provider"]), ("", "claude-code"))
         self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", self.said)
+
+    def test_a_company_that_blocks_claude_code_is_led_to_an_ai_with_a_key(self) -> None:
+        self.ready.return_value, self.states = ["claude-code"], {"claude-code": "ready", "gemini": "here"}
+        self.tries.side_effect = self.refuses("claude-code")
+        page = " ".join(self.page(*self.START).split())
+        self.assertIn("Choose an AI with a key when setup asks which AI to use.", page)
+        self.assertNotIn("--only", page)  # there are no settings for it to change
+        self.assertIn("Gemini, about", page)
+        self.type(*self.START, self.pick("gemini"), KEY, "\n\n")
+        self.assertEqual((self.ended, self.set()["ai_provider"]), ("", "gemini"))
+        self.assertIn("Gemini works.", self.said)
+        with mock.patch.object(llm, "signed_out", return_value=None):
+            self.assertEqual(init.cannot_rate(settings.load(self.set())), "")
+
+    def test_an_ai_that_is_taken_although_it_refused_leaves_the_command_that_changes_it(self) -> None:
+        self.ready.return_value, self.states = ["claude-code"], {"claude-code": "ready"}
+        self.tries.side_effect = self.refuses("claude-code")
+        self.type(*self.START, self.pick("claude-code"), "\n")
+        self.assertEqual((self.ended, self.set()["ai_provider"]), ("", "claude-code"))
+        self.assertIn(f"Run `{files.program()} init --only ai`, and choose an AI with a key.", self.said)
+        self.assertNotIn("when setup asks", self.said)  # it has ended
+
+    def refuses(self, name: str) -> Callable[..., llm.ClaudeError | None]:
+        """The short question, which a company's block answers for this AI alone, in the words of this moment."""
+        failed = ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION)
+
+        def asked(cfg: dict[str, Any]) -> llm.ClaudeError | None:
+            row = ai.PROVIDERS[ai.named(cfg)[1]]
+            return llm.explained(row, failed, ai.Ask(rules="", prompt="", model="")) if row.name == name else None
+
+        return asked
+
+    def test_a_setup_that_goes_on_tests_the_ai_that_was_taken_whichever_others_are_ready(self) -> None:
+        self.states = {"claude-code": "ready", "gemini": "ready"}
+        for taken, ready in (
+            ("claude-code", ["claude-code", "gemini"]),
+            ("gemini", ["claude-code", "gemini"]),
+            ("gemini", ["claude-code"]),
+            ("gemini", []),
+        ):
+            title = choose_ai.title(ai.PROVIDERS[taken])
+            for works in (True, False):
+                with (
+                    self.subTest(taken=taken, ready=ready, works=works),
+                    mock.patch.object(llm, "signed_out", return_value=None),
+                ):
+                    choose_ai.tried.clear()
+                    self.ready.return_value = ["claude-code", "gemini"]  # so that the page on the AI is asked
+                    self.tries.side_effect = self.refuses(taken)
+                    typed = [KEY, "\n\n"] if taken == "gemini" else ["\n"]
+                    self.type(*self.START, self.pick(taken), *typed, CTRL_C)
+                    self.assertEqual(self.ended, "KeyboardInterrupt")
+                    choose_ai.tried.clear()  # another process, which reads the key from its file
+                    self.ready.return_value = ready
+                    self.tries.side_effect = None if works else self.refuses(taken)
+                    page = " ".join(self.page("", fresh=False).split())
+                    self.assertIn("Step 8 of 8" if works else "Step 7 of 8", page)
+                    self.assertEqual(f"{title} refused. Your organisation does not allow" in page, not works)
+                    choose_ai.tried.clear()
+                    self.type("\n" if works else "\n\n\n", fresh=False)
+                    self.assertEqual((self.ended, self.set()["ai_provider"]), ("", taken))
+                    why = init.cannot_rate(settings.load(self.set()))
+                    self.assertEqual(why.partition(". ")[0], "" if works else f"{title} refused when it was tested")
 
     def test_a_setup_that_goes_on_with_another_ai_is_not_asked_again_for_claude_code(self) -> None:
         own = next(row for row in ai.PROVIDERS.values() if row.own_server and not row.pick)
