@@ -795,7 +795,7 @@ def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
     """The last run, when it stopped for something that you can put right."""
     at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).replace(" Nothing was changed.", "")
     # What the watcher waits for is said by its own line, and one repair is enough for both
-    held = waits(lines)[1]
+    held = ai.without_details(waits(lines)[1])
     if not why or goes_away(why) or (held and held in why) or corrected(lines):
         return None
     what, fix = in_two(why)

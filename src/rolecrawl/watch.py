@@ -1353,9 +1353,10 @@ class Watcher:
         midnight instead, so the limit is never tried again every half hour.
         """
         until = max(time.time() + PAUSE, llm.next_midnight() if for_the_day else 0.0)
-        minutes, reason = round((until - time.time()) / 60), QUOTED.sub("", why)
+        minutes, reason = round((until - time.time()) / 60), QUOTED.sub("", ai.without_details(why))
         # Another kind of work met it first, with the same words, or this kind did before
-        known = reason == self.waits[kind].told or any(wait.why == why for wait in self.waits.values())
+        same = ai.without_details(why)  # only some have the path of the file with the details at their end
+        known = reason == self.waits[kind].told or any(ai.without_details(w.why) == same for w in self.waits.values())
         for held in self.waits if for_the_day else (kind,):
             self.waits[held] = Wait(until, for_the_day, why, told=reason)
         if known:

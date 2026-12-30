@@ -1409,6 +1409,8 @@ class WhatTheAISaid(unittest.TestCase):
             ),
             (("It failed", ""), "It failed."),
             (("It failed.", "Try it."), "It failed. Try it."),
+            (("It failed.", "It failed. Details: a.log"), "It failed. Details: a.log"),  # one reason, said once
+            (("It failed. Details: a.log", "It failed. Details: a.log", "Wait."), "It failed. Wait. Details: a.log"),
         ):
             with self.subTest(parts):
                 self.assertEqual(ai.with_more(*parts), said)

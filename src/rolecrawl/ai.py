@@ -101,10 +101,16 @@ class Usage:
 DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
 
 
+def without_details(why: str) -> str:
+    """The reason alone, to compare it with another: one failure can come with a path at its end, or with none."""
+    return why.partition(DETAILS)[0]
+
+
 def with_more(why: str, *more: str) -> str:
-    """A message about an AI with more sentences after it. The path of the file with the details stays last, once."""
+    """A message about an AI with more after it, each thing said once. The path of the file with the details stays last."""
     parts = [part.partition(DETAILS) for part in (why, *more) if part]
-    words = " ".join(words if words.endswith((".", "?", "!")) else f"{words}." for words, _, _ in parts)
+    said = (words if words.endswith((".", "?", "!")) else f"{words}." for words, _, _ in parts)
+    words = " ".join(dict.fromkeys(said))
     path = next((path for _, _, path in parts if path), "")
     return f"{words}{DETAILS}{path}" if path else words
 

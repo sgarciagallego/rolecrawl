@@ -54,6 +54,7 @@ from .support import (
 NOW = datetime(2026, 12, 24, 16, 50)  # a Thursday
 SIGNED_OUT = "Claude is signed out. Run `claude`, then /login."
 WAITING = status.WAITS[names.WAITING]
+DETAILS = f"{ai.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log"
 AT_LIMIT = "Claude's usage limit is reached for now (resets at 18:00). Calls will work again when it resets."
 
 
@@ -201,6 +202,13 @@ class WhatNeedsYou(Fixture):
             'Ask its admin to turn on Claude Code. Or use an API key: set ai_provider = "anthropic" in config.toml. '
             f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}",
         )
+
+    def test_a_run_and_a_card_that_wait_for_one_repair_are_one_problem_whichever_names_the_file(self) -> None:
+        for run_says, card_says in (("", ""), (DETAILS, ""), ("", DETAILS), (DETAILS, DETAILS)):
+            with self.subTest(run=run_says, card=card_says):
+                self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {SIGNED_OUT}{run_says}"
+                self.lines[WAITING] = f"since 2026-12-24 16:40, {SIGNED_OUT}{card_says}"
+                self.assertEqual(self.problem().label, WAITING)
 
     def test_a_run_that_stopped_with_no_advice_names_the_log(self) -> None:
         self.lines[status.LAST_ATTEMPT] = "2026-12-24 07:01, stopped: something odd went wrong"

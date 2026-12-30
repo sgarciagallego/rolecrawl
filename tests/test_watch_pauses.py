@@ -138,6 +138,20 @@ class ClaudeOutOfReach(RoleBoard):
         tells_of_the_block(self, w.held_back()[1])
         self.assertIn("Claude is signed out.", w.held_back()[1])
 
+    def test_one_reason_is_told_once_whether_or_not_it_names_the_file(self) -> None:
+        why, path = "Claude is signed out. Sign in.", " Details: ~/logs/ai-error.log"
+        for first, then in ((why, why + path), (why + path, why)):
+            for kinds in ((watch.DRAFTS, watch.ADDS), (watch.DRAFTS, watch.DRAFTS)):
+                with self.subTest(first=first, kinds=kinds):
+                    self.send.reset_mock()
+                    w = self.watcher()
+                    for kind, said in zip(kinds, (first, then), strict=True):
+                        w.wait_for_claude(kind, said)
+                    self.assertEqual(len(self.alerts()), 1)
+                    self.assertEqual(w.held_back()[1].count("Claude is signed out."), 1)
+        w.wait_for_claude(watch.DRAFTS, "Claude is out of credit. Add some.")
+        self.assertEqual(len(self.alerts()), 2)  # another reason is told
+
     def test_the_same_reason_is_told_again_after_a_draft_has_worked(self) -> None:
         self.ends = self.now + 3600
         w = self.watcher()
