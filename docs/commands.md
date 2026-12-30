@@ -141,6 +141,15 @@ Any other command stops when it needs such a list. A run or a watcher that the s
 
 On Linux it reads the timer's files, so it does not see a timer that is enabled but stopped. `rolecrawl doctor` does.
 
+<a id="what-status-says-of-a-failure"></a>
+
+### What status says of a failure
+
+- **A run that stopped** needs you until the next one works.
+- **An AI that refused you** needs you until it answers again.
+- **Any other command that failed** is named for a week, or until it works. It leaves `ok` true in the JSON.
+- **What passes by itself,** such as a limit of your plan, needs nobody.
+
 <a id="more-on-doctor"></a>
 
 ### doctor in detail
@@ -148,6 +157,10 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
 It changes none of your files and asks the AI nothing. So it can say that you are signed in, but not that your plan has calls left.
+
+When your AI last refused your account, that needs fixing until it answers again. `rolecrawl init --only ai` asks it a short question.
+
+With `--report`, it also has the time and the cause's name of each last failure.
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 
@@ -404,6 +417,7 @@ The words of a message and the lines of a log can change in any version. Never s
 |---|---|
 | `ok` | `true` when nothing needs you |
 | `problems` | A list, each with `what` happened, the `fix` and its `cause`. It can name a role or a file |
+| `stopped_commands` | Other commands that [failed in the last week](#what-status-says-of-a-failure), each with `command`, `at`, `what`, `fix` and `cause` |
 | `last_run` | When the last run finished, to the minute. `null` when there was none, or `Status.md` cannot be read |
 | `next_run` | When the next run starts. `null` when none is planned, or it cannot be told |
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |

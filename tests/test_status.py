@@ -24,6 +24,7 @@ from rolecrawl import (
     cli,
     files,
     gate,
+    last_failures,
     llm,
     names,
     publish,
@@ -1200,6 +1201,120 @@ class TheNameOfACause(Fixture):
         self.assertNotIn("cause", self.note())
 
 
+class WhatFailedLast(Fixture):
+    """The last failure of a run by hand and of an AI needs you. That of any other command is told for a week."""
+
+    def failed(self, kind: str, name: str, why: str, cause: str, ago: timedelta = timedelta(hours=1)) -> None:
+        at = (self.now - ago).astimezone().isoformat(sep=" ", timespec="seconds")
+        with mock.patch.object(last_failures, "now", return_value=at):
+            last_failures.failed(kind, name, cause, why)
+
+    def test_a_run_that_you_started_and_that_stopped_needs_you_until_one_works(self) -> None:
+        self.failed("commands", "run", "No network: x gave no answer. Check it. Nothing was changed.", "no-network")
+        said = self.fields()
+        self.assertFalse(said["ok"])
+        self.assertEqual(
+            said["problems"],
+            [
+                {
+                    "what": "The run today at 15:50 stopped. No network: x gave no answer.",
+                    "fix": "Check it.",
+                    "cause": "no-network",
+                }
+            ],
+        )
+        self.assertIn("The run today at 15:50 stopped.", self.screen())
+        last_failures.worked("commands", "run")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_one_that_passes_by_itself_or_is_told_already_is_not_said_again(self) -> None:
+        self.failed("commands", "run", "A run is going on.", names.RUN_GOING)
+        self.assertEqual(self.fields()["problems"], [])
+        self.failed("commands", "run", "Odd.", names.CRASHED)
+        self.lines[status.LAST_ATTEMPT] = (
+            "2026-12-24 15:50, stopped: something unexpected. Odd. %%computer cause crash%%"
+        )
+        self.assertEqual(len(self.fields()["problems"]), 1)
+        self.failed("commands", "run", "Odd again.", names.CRASHED, ago=timedelta(minutes=5))
+        self.assertEqual(len(self.fields()["problems"]), 2)
+
+    def test_what_status_looks_at_itself_is_over_as_soon_as_it_is_right(self) -> None:
+        self.failed("commands", "run", "There is no evidence file.", names.EVIDENCE)
+        self.assertEqual(self.fields()["problems"], [])
+        self.evidence.unlink()
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [names.EVIDENCE])
+
+    def test_a_mistake_in_a_prompt_is_not_as_status_reads_none(self) -> None:
+        self.failed("commands", "run", "prompts/review.md uses x.", names.YOUR_COPY)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [names.YOUR_COPY])
+
+    def test_an_ai_that_refused_you_needs_you_until_it_answers(self) -> None:
+        self.failed("ais", "claude-code", SIGNED_OUT, "ai-signed-out")
+        [p] = self.fields()["problems"]
+        self.assertEqual(p["what"], "Claude is signed out. That was its answer today at 15:50.")
+        self.assertIn("init --only ai tests it again", p["fix"])
+        self.assertEqual(p["cause"], "ai-signed-out")
+        self.lines[status.LAST_ATTEMPT] = f"2026-12-24 15:50, stopped: {SIGNED_OUT} %%computer cause ai-signed-out%%"
+        self.assertEqual(len(self.fields()["problems"]), 1)
+        del self.lines[status.LAST_ATTEMPT]
+        last_failures.worked("ais", "claude-code")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_one_question_a_limit_the_network_and_an_ai_that_does_nothing_here_need_nobody(self) -> None:
+        for fault in (*ai.ONE_QUESTION, *llm.PASSES, ai.Fault.UNREACHED, ai.Fault.OFF):
+            self.failed("ais", "claude-code", "Words.", names.of_ai(fault.name))
+            with self.subTest(fault):
+                self.assertEqual(self.fields()["problems"], [])
+        self.failed("ais", "claude-code", "Words.", "ai-of-a-later-version")
+        self.failed("ais", "gemini", "Words.", "ai-signed-out")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_any_other_command_is_told_for_a_week_and_leaves_ok_as_it_is(self) -> None:
+        self.failed("commands", "add", "1 of 1 adverts could not be added. Its page is gone.", "stopped")
+        self.failed("commands", "draft", "Your vault is not there. Connect it.", "vault-away", timedelta(days=2))
+        self.failed("commands", "export", "Old.", "stopped", timedelta(days=7, minutes=1))
+        self.failed("commands", "watch", "It is watched.", names.WATCHER_GOING)
+        said = self.fields()
+        self.assertTrue(said["ok"])
+        self.assertEqual(said["problems"], [])
+        self.assertEqual([stop["command"] for stop in said["stopped_commands"]], ["add", "draft"])
+        self.assertRegex(said["stopped_commands"][0].pop("at"), r"^2026-12-24T15:50:00[+-]\d\d:\d\d$")
+        self.assertEqual(
+            said["stopped_commands"][0],
+            {
+                "command": "add",
+                "what": "1 of 1 adverts could not be added.",
+                "fix": "Its page is gone.",
+                "cause": "stopped",
+            },
+        )
+        screen = " ".join(self.screen().split())
+        self.assertIn("Nothing needs you.", screen)
+        self.assertIn("add, today at 15:50: 1 of 1 adverts could not be added. Its page is gone.", screen)
+
+    def test_those_that_failed_for_one_reason_are_told_of_together(self) -> None:
+        for n, command in enumerate(("tracker", "add", "check")):
+            self.failed(
+                "commands", command, "Your vault is not there. Connect it.", "vault-away", timedelta(hours=3 - n)
+            )
+        self.failed("commands", "draft", "Odd.", "stopped", timedelta(hours=5))
+        screen = " ".join(self.screen().split())
+        self.assertIn("- check, add and tracker, last today at 15:50: Your vault is not there. Connect it.", screen)
+        self.assertIn("- draft, today at 11:50: Odd.", screen)
+        self.assertEqual(len(self.fields()["stopped_commands"]), 4)
+
+    def test_status_md_tells_of_none_of_them_as_other_computers_share_it(self) -> None:
+        self.failed("commands", "run", "Odd.", names.CRASHED)
+        self.failed("ais", "claude-code", SIGNED_OUT, "ai-signed-out")
+        status.write_status(self.cfg, "2026-12-24 07:04", 4)
+        path = status.write_watcher_status(self.cfg, "2026-12-24 16:40", [])
+        self.assertIn("Nothing needs you.", path.read_text(encoding="utf-8"))
+
+    def test_a_damaged_file_of_them_stops_nothing(self) -> None:
+        files.write_text(saved_files.saved(last_failures.FILE), "{")
+        self.assertTrue(self.fields()["ok"])
+
+
 class DamagedFiles(Fixture):
     """A saved file that stops a run is named before one stops for it, and so is a job board that no run can read."""
 
@@ -1269,7 +1384,9 @@ class TheCommand(Fixture):
     def test_a_script_gets_each_field(self) -> None:
         self.card("Brightwell", names.TO_DRAFT)
         said = self.fields()
-        self.assertEqual(sorted(said), ["ai", "board", "last_run", "next_run", "ok", "problems", "watcher"])
+        self.assertEqual(
+            sorted(said), ["ai", "board", "last_run", "next_run", "ok", "problems", "stopped_commands", "watcher"]
+        )
         self.assertEqual((said["ok"], said["board"], said["watcher"]), (True, {"To draft": 1}, "running"))
         for at, meant in ((said["last_run"], "2026-12-24T07:04:00"), (said["next_run"], "2026-12-25T07:00:00")):
             self.assertRegex(at, re.escape(meant) + r"[+-]\d\d:\d\d$")

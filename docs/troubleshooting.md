@@ -23,7 +23,7 @@ Most messages say what to do, so this page has only what needs more room than a 
 ## Start here
 
 1. **Read the last message to its end.** It names the setting, the file or the command to look at.
-2. **If the message is gone, run `rolecrawl status`.** It says what needs you, and how to put it right.
+2. **If the message is gone, run `rolecrawl status`.** It says what needs you, how to put it right, and which commands failed lately.
 3. **If that does not say enough, read the end of a log.** `pipeline.log` is about runs, `watch.log` about cards, and `commands.log` about other commands.
 4. **Try each part of your setup with `rolecrawl doctor`.** It changes nothing, and names what puts right each part that does not work.
 

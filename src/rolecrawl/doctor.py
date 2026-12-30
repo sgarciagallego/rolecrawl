@@ -21,6 +21,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import suppress
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
@@ -34,7 +35,9 @@ from . import (
     draft,
     evidence_file,
     files,
+    last_failures,
     llm,
+    names,
     render,
     research,
     run,
@@ -152,6 +155,21 @@ def the_ai(by: llm.Chosen) -> Check:
     if row.renewed and os.environ.get(row.renewed):
         return Check(FINE, f"there is a token for {name}")
     return no_word(by)
+
+
+# An AI's account that it refused. That a program or a key is missing is seen here, and a limit passes by itself
+REFUSALS = {names.of_ai(f.name) for f in llm.KINDS_OF_STOP.keys() - llm.PASSES - {ai.Fault.MISSING, ai.Fault.NO_KEY}}
+
+
+def last_refusal(by: llm.Chosen, now: Check) -> Check:
+    """This check of an AI, or that the last thing it said was that it refuses your account: only a call can say more."""
+    last = last_failures.read()[last_failures.AIS].get(by.provider.name)
+    if now.mark == WRONG or not last or last.cause not in REFUSALS:
+        return now
+    text, (what, fix) = f"{choose_ai.title(by.provider)} last refused your account", in_two(last.words)
+    again = f"{files.program()} init --only ai tests it again."
+    said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
+    return Check(WRONG, text, f"{fix} {again}".strip(), said.rstrip("."))
 
 
 def server(by: llm.Chosen) -> Check:
@@ -468,8 +486,10 @@ def look(cfg: Config | None, problems: list[status.Problem]) -> list[Group]:
         return [(FIND, [*setup(problems), network(), *own_files()])]
     drafts = bool(cfg.get("master_cv_path"))
     raters, writers = ais(cfg, "review", "research"), ais(cfg, "drafts") if drafts else {}
-    asked = {name: tries.start(asking(by), no_word(by)) for name, by in (writers | raters).items()}
+    used = writers | raters
+    tried = {name: tries.start(asking(by), no_word(by)) for name, by in used.items()}
     evidence = tries.start(lambda: your_evidence(cfg), NO_EVIDENCE_YET)
+    asked = {name: partial(ready, by, tried[name]) for name, by in used.items()}
     vault = tries.start(status.Vault(cfg).read_in_time, status.Vault(cfg))
     system = tries.start(status.ask_system, status.System(None, None))
     twice = tries.start(runs_twice, late=False)
@@ -499,6 +519,10 @@ def asking(by: llm.Chosen) -> Callable[[], Check]:
     return lambda: the_ai(by)
 
 
+def ready(by: llm.Chosen, answer: Callable[[], Check]) -> Check:
+    return last_refusal(by, answer())
+
+
 def about() -> str:
     """This rolecrawl and what it runs on, as a bug report needs it."""
     kind = "the container" if systems.in_image() else "a clone" if (files.ROOT / "rolecrawl").is_file() else "installed"
@@ -522,6 +546,15 @@ def show(groups: list[Group], report: bool = False) -> None:
             SHOWN[c.mark](f"{title}: {c.text if report else c.said or c.text}{'.' if fix else ''}", fix)
             for mistake in () if report else c.each:
                 ui.item(mistake)
+
+
+def failures() -> list[str]:
+    """The last failure of each command and AI, for a report: its name and its cause's, and none of its words."""
+    kept, ais = last_failures.read(), {row.name: choose_ai.title(row) for row in ai.PROVIDERS.values()}
+    return [
+        f"{ais.get(name, name)}: {last.cause}, {last.at.astimezone().isoformat(sep=' ', timespec='seconds')}"
+        for name, last in (*kept[last_failures.COMMANDS].items(), *kept[last_failures.AIS].items())
+    ]
 
 
 def verdict(groups: list[Group]) -> str:
@@ -568,6 +601,11 @@ def main() -> None:
         ui.say(ui.paint(about(), ui.BOLD))
         ui.say()
         show(groups, args.report)
+        if args.report and (last := failures()):
+            ui.say()
+            ui.say("Last failures, each until it works again:")
+            for line in last:
+                ui.item(line)
         ui.say()
         ui.say(verdict(groups))
     if args.report:

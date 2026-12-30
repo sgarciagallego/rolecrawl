@@ -136,7 +136,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `seen.json` | Every advert already reviewed. To have one reviewed again, [add it](add-an-advert.md#review-a-role-again) |
 | `usage.json` | What your AI cost each month, and this month's calls by day |
 | `cv.json` | Where the CV is that you gave `rolecrawl init` |
-| `last-failures.json` | Why each command and each AI last failed, until it works again |
+| `last-failures.json` | Why each command and each AI last failed, until it works again. `rolecrawl status` reads it |
 | `state.lock` | An empty file, by which a run and the watcher take turns |
 | `working/` | Which drafts, watcher and run are going on now |
 

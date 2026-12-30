@@ -28,6 +28,7 @@ from rolecrawl import (
     doctor,
     draft,
     files,
+    last_failures,
     names,
     render,
     research,
@@ -484,6 +485,73 @@ class RateThem(Fixture):
         self.assertEqual(old.read_text(encoding="utf-8"), "My old deep prompt.\n")
 
 
+class LastRefused(Fixture):
+    """An AI whose last answer refused your account fails, although nothing is asked of it here."""
+
+    WORDS = "Claude is signed out. Run `claude`, then /login."
+
+    def refused(self, fault: ai.Fault = ai.Fault.SIGNED_OUT, name: str = "claude-code", words: str = WORDS) -> None:
+        with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:50:03+00:00"):
+            last_failures.failed(last_failures.AIS, name, names.of_ai(fault.name), words)
+
+    def test_it_says_when_and_that_init_asks_it_again_and_exits_1(self) -> None:
+        self.refused()
+        at = last_failures.read()["ais"]["claude-code"].at
+        found = self.the_one(WRONG)
+        self.assertEqual(
+            found.said, f"Claude Code last refused your account, today at {at:%H:%M}. Claude is signed out"
+        )
+        self.assertEqual(found.fix, "Run `claude`, then /login. rolecrawl init --only ai tests it again.")
+        self.assertEqual(found.first, "")  # it stops no setup
+        said, code = self.doctor()
+        self.assertEqual(code, 1)
+        self.assertIn("Rate them: Claude Code last refused your account, today", " ".join(said.split()))
+        self.assertNotIn("ai-signed-out", said)
+
+    def test_its_next_answer_ends_it(self) -> None:
+        self.refused()
+        last_failures.worked(last_failures.AIS, "claude-code")
+        self.assertEqual({c.mark for c in self.checks()}, {FINE})
+
+    def test_each_way_to_refuse_an_account_counts_and_nothing_else_does(self) -> None:
+        refusals = {"SIGNED_OUT", "WAY_IN", "NOT_ALLOWED", "NO_CREDIT", "SPENT"}
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                self.refused(fault)
+                marks = {c.mark for c in self.checks()}
+                self.assertEqual(marks, {FINE, WRONG} if fault.name in refusals else {FINE})
+
+    def test_one_that_your_settings_do_not_use_does_not_count(self) -> None:
+        self.refused(name="codex")
+        self.assertEqual({c.mark for c in self.checks()}, {FINE})
+        self.cfg["draft_provider"] = "codex"
+        with mock.patch.object(doctor, "the_ai", return_value=doctor.Check(FINE, "it is ready")):
+            self.assertEqual([c.text for c in self.checks() if c.mark == WRONG], ["Codex last refused your account"])
+
+    def test_what_is_wrong_with_it_now_is_said_alone(self) -> None:
+        self.refused()
+        self.claude_says('{"loggedIn": false}')
+        self.assertEqual(self.the_one(WRONG).text, "Claude Code is signed out")
+
+    def test_a_report_has_the_name_of_each_last_failure_and_none_of_its_words(self) -> None:
+        self.refused(words="Marisol is signed out. See Halyard.")
+        with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:40:00+00:00"):
+            last_failures.failed("commands", "add", "no-network", "Brightwater gave no answer.")
+        said, code = self.doctor("--report")
+        self.assertEqual(code, 1)
+        self.assertIn("Rate them: Claude Code last refused your account", said)
+        lines = [line.strip() for line in said.splitlines()]
+        begins = lines.index("Last failures, each until it works again:")
+        self.assertRegex(lines[begins + 1], r"^- add: no-network, 2026-12-24 \d\d:40:00[+-]\d\d:\d\d$")
+        self.assertRegex(lines[begins + 2], r"^- Claude Code: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$")
+        for private in PRIVATE:
+            self.assertNotIn(private.lower(), said.lower())
+        self.assertNotIn("Last failures", self.doctor()[0])  # your screen has `status` for them
+
+    def test_with_none_a_report_says_nothing_of_failures(self) -> None:
+        self.assertNotIn("Last failures", self.doctor("--report")[0])
+
+
 class DraftThem(Fixture):
     def test_with_no_master_cv_nothing_else_of_drafting_is_asked_for(self) -> None:
         self.cfg["master_cv_path"] = None
@@ -881,7 +949,7 @@ class NamedByStatus(unittest.TestCase):
         for problems, named in (([status.Problem("Setup", "Not set up.", "Run init.")], True), ([], False)):
             out = io.StringIO()
             with self.subTest(named), contextlib.redirect_stdout(out), ui.result():
-                status.show(None, None, problems)
+                status.show(None, None, problems, [])
             self.assertEqual("doctor" in out.getvalue(), named)
 
 
