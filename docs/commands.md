@@ -516,7 +516,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `http_proxy`, `https_proxy` | Used for the AI, `notify_url`, `heartbeat_url` and the list of companies. Adverts and pay are always read directly |
 | `ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS` | For a gateway to Claude. The key file cannot set them ([Which account Claude Code uses](development/ai-calls.md#which-account-claude-code-uses)) |
 
-rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `ROLECRAWL_TOLD` for the programs it starts, so leave those alone. It gives Codex no `CODEX_API_KEY`, and Claude Code no `CLAUDE_CODE_PLUGIN_DIRS`.
+rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_LOG_CUT`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `ROLECRAWL_TOLD` for the programs it starts, so leave those alone. It gives Codex no `CODEX_API_KEY`, and Claude Code no `CLAUDE_CODE_PLUGIN_DIRS`.
 
 <a id="deprecated-commands"></a>
 

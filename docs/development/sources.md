@@ -283,6 +283,8 @@ WCAG 2.2 itself is under [Writing and documentation](#writing-and-documentation)
 | Unicode, CLDR, how each language writes a date and which paper a country uses | <https://github.com/unicode-org/cldr-json> | <https://cldr.unicode.org/> | 2026-12-24 |
 | atipo, font licence, for Wotfard | None found: HTML only | <https://www.atipofoundry.com/license> | 2026-12-24 |
 | XDG Base Directory specification | None found: the raw file on freedesktop's GitLab sits behind a bot check | <https://specifications.freedesktop.org/basedir/latest/> | 2026-12-21 |
+| RFC 3339, Date and Time on the Internet (an offset from UTC, and a space for the "T", section 5.6) | <https://www.rfc-editor.org/rfc/rfc3339.txt> | <https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6> | 2026-12-30 |
+| logrotate(8), `copytruncate` (a log that a program holds open, and the lines it can lose) | <https://raw.githubusercontent.com/logrotate/logrotate/main/logrotate.8.in> | <https://github.com/logrotate/logrotate/blob/main/logrotate.8.in> | 2026-12-30 |
 | Conventional Commits 1.0 | <https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md> | <https://www.conventionalcommits.org/en/v1.0.0/> | 2026-12-21 |
 | Semantic Versioning 2.0 | <https://raw.githubusercontent.com/semver/semver/master/semver.md> | <https://semver.org/> | 2026-12-21 |
 | Keep a Changelog 1.1 | <https://raw.githubusercontent.com/olivierlacan/keep-a-changelog/main/source/en/1.1.0/index.html.haml> | <https://keepachangelog.com/en/1.1.0/> | 2026-12-21 |

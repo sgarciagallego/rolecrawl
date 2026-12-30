@@ -194,7 +194,7 @@ In the folder that `tracker_folder` names:
 | File or folder | What it is |
 |---|---|
 | `Tracker.base` | The board and its tables. In an older tracker it can be [`Job search tracker.base`](upgrading.md#rename-the-board) |
-| `Status.md` | What needs you, then the runs, the watcher and the AI: what `rolecrawl status` says |
+| `Status.md` | What needs you, the runs, the watcher and the AI. What failed at your terminal is only in `rolecrawl status` |
 | `rolecrawl status values.md` | A note that makes Obsidian offer you every status. Its warning about a property's type is expected |
 | `Roles/` | A folder for each role, with [its five notes](board-reference.md#role-notes), its CV and its letter |
 | `Archive/` | The roles you moved to Not applying |

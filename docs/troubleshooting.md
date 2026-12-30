@@ -27,7 +27,9 @@ Most messages say what to do, so this page has only what needs more room than a 
 3. **If that does not say enough, read the end of a log.** `pipeline.log` is about runs, `watch.log` about cards, and `commands.log` about other commands.
 4. **Try each part of your setup with `rolecrawl doctor`.** It changes nothing, and names what puts right each part that does not work.
 
-An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again. On your phone, `Status.md` beside the tracker says the same as `rolecrawl status`.
+An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again.
+
+On your phone, `Status.md` beside the tracker says what needs you. What failed at your terminal is only in `rolecrawl status`.
 
 ### Read the end of a log
 
