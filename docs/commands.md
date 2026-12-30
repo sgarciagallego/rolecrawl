@@ -75,7 +75,7 @@ Setup asks your AI one short question, which holds nothing of yours. It then say
 | "… could not be reached" | No answer came. Check your connection, or try again later |
 | "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
 
-If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again, run `rolecrawl init --only ai`.
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again once setup has ended, run `rolecrawl init --only ai`.
 
 <a id="more-on-init---plain"></a>
 

@@ -610,6 +610,6 @@ def change(screen: Screen, s: Setup, step: Step) -> None:
 
 
 def say_what_is_left(s: Setup) -> None:
-    """What the pages could not say while they were open, each once."""
+    """What the pages could not say while they were open, each once. The settings are written by then."""
     for text in dict.fromkeys([*s.said, *s.of_ai]):
-        ui.say(text)
+        ui.say(llm.once_set_up(text))

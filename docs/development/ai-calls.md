@@ -102,6 +102,8 @@ When Claude Code refuses to start, it prints why on stderr, and in most cases no
 - **A fault of Anthropic's server stays `ORGANISATION_SETTINGS`.** Claude Code never started, so every advert would fail the same way. A fault in `ai.ONE_QUESTION` would try them all, and count each call.
 - **"This is a network or server problem" is told as `UNREACHED`,** as Claude Code prints it when there is no network. A server can be the cause too, so `IF_ONLINE` adds a step for a computer that is online.
 
+`llm.another_ai` words the step to an AI with a key. In a first setup it names the question that setup asks, as `init --only ai` needs settings. After that it names the command, or the setting that chose the AI for research or drafts.
+
 Two sentences have more than one cause, so their words name each one:
 
 | What Claude Code says | What can be behind it |

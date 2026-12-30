@@ -6,6 +6,7 @@ import contextlib
 import errno
 import io
 import json
+import os
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -13,7 +14,22 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import asking, choose_ai, cv, demo, files, parts, places, questions, saved_files, settings, ui
+from rolecrawl import (
+    ai,
+    asking,
+    choose_ai,
+    cv,
+    demo,
+    files,
+    init,
+    llm,
+    parts,
+    places,
+    questions,
+    saved_files,
+    settings,
+    ui,
+)
 
 from .setup_session import CTRL_C, Session
 from .support import TEST_CONFIG, blocked_by_organisation, in_the_container, posix_only
@@ -21,6 +37,8 @@ from .support import TEST_CONFIG, blocked_by_organisation, in_the_container, pos
 CHECK = "Is this right?"
 TITLES, COUNTRY, WAYS, TOWNS = questions.JOBS, questions.HOME, questions.WORK, questions.TOWNS
 DAYS, SAVE = questions.DAYS, questions.SAVE
+KEY = "not-a-real-key-0123"
+NO_QUESTION = ai.Ask(rules="", prompt="", model="sonnet")
 
 
 def can_save() -> contextlib.AbstractContextManager[Any]:
@@ -207,6 +225,29 @@ class LineByLine(Session):
         self.assertIn("8 questions, then a page", said)
         self.assertIn(choose_ai.WHICH, self.questions())
         self.assertIn("The AI: Claude Code. It refused when it was tested", said)
+
+    def test_a_company_that_blocks_claude_code_is_led_to_an_ai_with_a_key(self) -> None:
+        self.block()
+        said = self.answer({choose_ai.WHICH: ["gemini"]}, keys=[KEY])
+        before, _, after = said.partition("8 questions, then a page")
+        self.assertIn("Choose an AI with a key when setup asks which AI to use.", before)
+        self.assertNotIn("--only", before)  # there are no settings for it to change
+        self.assertIn("Gemini works", after)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+        with mock.patch.object(llm, "signed_out", return_value=None):
+            self.assertEqual(init.cannot_rate(settings.load(self.set())), "")
+
+    def refusal(self) -> llm.UnavailableError:
+        """The block as rolecrawl tells it now, with the settings as they are."""
+        with mock.patch.object(llm, "config", return_value={}):
+            stop = llm.explained(ai.PROVIDERS["claude-code"], ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION), NO_QUESTION)
+        assert isinstance(stop, llm.UnavailableError)
+        return stop
+
+    def block(self) -> None:
+        """From here on Claude Code refuses, and any other AI works. A key goes no further than this test."""
+        self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_HOME": str(self.root / "settings")}))
+        self.tries.side_effect = lambda cfg: self.refusal() if ai.named(cfg)[1] == "claude-code" else None
 
     def test_which_ai_is_asked_unless_claude_code_is_the_only_one_ready(self) -> None:
         for ready, asked in (

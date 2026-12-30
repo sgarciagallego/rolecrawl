@@ -36,6 +36,7 @@ class Choosing(unittest.TestCase):
             for name in row.keys:
                 os.environ.pop(name, None)
         self.env = Path(home, "env")
+        self.enterContext(mock.patch.dict(choose_ai.tried, clear=True))
         self.out = self.enterContext(mock.patch.object(ai, "signed_out", return_value=True))
 
     def choose(
@@ -122,6 +123,19 @@ class Choosing(unittest.TestCase):
         now, said = self.choose("Claude Code", faults=(blocked_by_organisation(),))
         self.assertEqual(now["ai_provider"], "claude-code")
         self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+
+    def test_with_no_settings_yet_the_command_to_test_it_again_comes_after_setup(self) -> None:
+        offline = llm.UnavailableError("Not reached.", ai.Fault.UNREACHED)
+        command = f"run {files.program()} init --only ai"
+        for there in (True, False):
+            path = TEST_CONFIG if there else Path("/nowhere/config.toml")
+            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+                for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
+                    self.out.return_value = picked == "claude-code"
+                    said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]
+                    self.assertIn(command, said)
+                    self.assertEqual(f"finish setup, and {command}" in said, not there)
+                    os.environ.pop("GEMINI_API_KEY", None)
 
     def test_each_way_the_short_question_ends_is_one_of_four_answers(self) -> None:
         fault = ai.Fault
