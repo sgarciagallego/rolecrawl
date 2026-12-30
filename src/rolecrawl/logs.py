@@ -14,6 +14,7 @@ import logging
 import os
 import platform
 import re
+import sys
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -35,6 +36,8 @@ CRASHES = "crash-*.log"
 CRASH_DAY = re.compile(r"crash-(\d{4}-\d\d-\d\d)-")
 # The start of an entry, also as versions before the offset wrote it
 STARTS = re.compile(rb"^(\d{4}-\d\d-\d\d)[ T]\d\d:\d\d", re.M)
+# The schedule starts it again half a minute after each stop, so a row of equal stops is written once a day
+RESTARTED = "watch"
 PREVIEWS = (names.DRY_RUN, "--no-review")  # one that fails or works says nothing of the command itself
 
 
@@ -229,6 +232,7 @@ class _Command:
     began: datetime
     started: bool = False
     ended: bool = False
+    stopped: datetime | None = None  # before the end of the command, when it went on for something else
 
     @property
     def looks(self) -> bool:
@@ -248,7 +252,11 @@ class _Command:
         with suppress(OSError):
             if not self.started and self.ready():
                 given = f"with {', '.join(self.options)}" if self.options else "with no option"
-                add(self.log, f"{self.name} started {given}. {versions()}", at=self.began)
+                start = f"{self.name} started {given}. {versions()}"
+                if self.name == RESTARTED and not ui.watched(sys.stderr) and last_stop(self.log):
+                    log_lines.held = [log_lines.entry(start, at=self.began)]
+                else:
+                    add(self.log, start, at=self.began)
                 self.started = True  # also when it could not be written: its end can say more than a second try
                 remove_crash_reports()
         return self.started
@@ -277,15 +285,50 @@ def end(how: str, code: int, *, cause: str = "", words: str = "", level: int = l
     now.ended = True
     if now.looks or not now.may_write():
         return False
-    named = f" ({cause})" if cause else ""
+    named = f" ({cause})" if cause and cause not in (names.STOPPED, names.CRASHED) else ""  # which `how` says already
     said = f": {clean(words, now.typed, yours())}" if words else ""
-    written = add(now.log, f"{now.name} {how}{named}, exit code {code}{said}", level)
+    text = f"{now.name} {how}{named}, exit code {code}{said}"
+    if log_lines.held is not None and last_stop(now.log) == without_time(log_lines.entry(text, level)):
+        log_lines.held, written = None, True  # it is there already, from earlier today
+    else:
+        goes_on()
+        written = add(now.log, text, level)
     if not any(option in PREVIEWS for option in now.options):
         if words and cause not in (names.INTERRUPTED, names.USAGE):
-            last_failures.failed(last_failures.COMMANDS, now.name, cause, clean(words, now.typed))
+            last_failures.failed(last_failures.COMMANDS, now.name, cause, clean(words, now.typed), now.stopped)
         elif not code:
             last_failures.worked(last_failures.COMMANDS, now.name)
     return written
+
+
+def stopped_now() -> None:
+    """Note that the command failed now, for one that goes on with other work before it ends."""
+    if _now:
+        _now.stopped = datetime.now()
+
+
+def goes_on() -> None:
+    """Write what was held of a watcher that is started again, once it is known that this is no repeat of its last stop."""
+    entries_held, log_lines.held = log_lines.held, None
+    if entries_held and _now:
+        with suppress(OSError), log_lines.appending(_now.log) as f:
+            f.write("".join(entries_held).encode("utf-8", "backslashreplace"))
+
+
+def last_stop(log: Path) -> bytes:
+    """The last entry of a log, without its time, when that is a stop of the watcher earlier today. Else nothing."""
+    with suppress(OSError):
+        day, lines = (entries(log.read_bytes()) or [("", b"")])[-1]
+        said = without_time(lines)
+        if day == today().isoformat() and said.startswith(f"ERROR rolecrawl: {RESTARTED} ".encode()):
+            return said
+    return b""
+
+
+def without_time(written: str | bytes) -> bytes:
+    """An entry from its level on. Each crash has a report of its own, so the time in that one's name is left out too."""
+    said = written if isinstance(written, bytes) else written.encode("utf-8", "backslashreplace")
+    return re.sub(rb"crash-[\d-]+\.log", b"", said).split(b" ", 2)[-1].rstrip()
 
 
 def done() -> None:

@@ -335,7 +335,10 @@ def first_settings(
             wizard.first(setup) if pages else questions.first_setup(setup)
             raw = questions.new(setup.have)
             if problems := settings.problems(raw):
-                sys.exit("Those answers need changing first:\n" + "\n".join(f"  - {p}" for p in problems))
+                raise settings.ConfigError(
+                    "Those answers need changing first:\n" + "\n".join(f"  - {p}" for p in problems),
+                    settings.summary(problems, raw, ui.short(path)),
+                )
             write(path, raw, {}, whole=True)
         given = setup.cv
         wizard.say_what_is_left(setup)
@@ -369,7 +372,7 @@ def stop_for_problems(
     ui.hint(f"Every setting is described in {files.page('configuration.md')}.")
     if (changes or whole) and yes("Save your answers so far anyway?", not ui.interactive(), default=True):
         write(path, raw, changes, whole)
-    sys.exit(1)
+    raise names.SaidStop(settings.summary(problems, raw, ui.short(path)))
 
 
 def write(path: Path, raw: dict[str, Any], changes: dict[str, Any], whole: bool) -> None:

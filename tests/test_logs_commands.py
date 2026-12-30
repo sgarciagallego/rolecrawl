@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import io
+import logging
 import os
 import re
 import subprocess
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cli, files, last_failures, logs, names, relocate, saved_files, settings, ui
+from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, ui
 
 from .support import own_state_folder
 
@@ -120,7 +121,7 @@ class EachEnding(Command):
 
     def test_a_stop_is_logged_with_its_cause_its_code_and_its_words(self) -> None:
         stops: dict[str, BaseException] = {
-            "stopped (stopped), exit code 1: It is shut.": SystemExit("It is shut."),
+            "stopped, exit code 1: It is shut.": SystemExit("It is shut."),
             "stopped (no-network), exit code 1: No network.": SystemExit(
                 names.Reason("No network.", cause="no-network")
             ),
@@ -146,9 +147,7 @@ class EachEnding(Command):
     def test_a_crash_names_its_error_and_its_report_and_quotes_neither(self) -> None:
         code, said, end = self.ending(KeyError("a value of yours"))
         [report] = self.folder.glob("crash-*.log")
-        self.assertRegex(
-            end, rf"^{TIME} ERROR rolecrawl: tracker crashed \(crash\), exit code 1: KeyError\. .*{report.name}\.$"
-        )
+        self.assertRegex(end, rf"^{TIME} ERROR rolecrawl: tracker crashed, exit code 1: KeyError\. .*{report.name}\.$")
         self.assertEqual(code, 1)
         self.assertIn("That's a bug", said)
 
@@ -173,6 +172,25 @@ class EachEnding(Command):
         self.assertEqual((code, said, end[26:]), (1, "", "INFO rolecrawl: check ended, exit code 1"))
         self.assertEqual(last_failures.read()["commands"], {})
 
+    def test_a_stop_that_the_screen_has_said_already_is_logged_with_its_cause_and_its_words(self) -> None:
+        why = names.Reason("config.toml needs fixing, in: vault.", cause=names.SETTINGS)
+        code, said, end = self.ending(names.SaidStop(why), "init")
+        self.assertEqual((code, said), (1, ""))
+        self.assertEqual(
+            end[26:], "ERROR rolecrawl: init stopped (settings), exit code 1: config.toml needs fixing, in: vault."
+        )
+        self.assertEqual(last_failures.read()["commands"]["init"].cause, names.SETTINGS)
+
+    def test_a_command_that_went_on_after_its_stop_failed_when_it_stopped(self) -> None:
+        def goes_on(*_: object) -> None:
+            with mock.patch.object(logs, "datetime", mock.Mock(now=lambda: datetime(2026, 12, 24, 7, 1))):
+                logs.stopped_now()
+            sys.exit("None of the 3 reviews worked.")
+
+        self.ends("run", by=goes_on)
+        self.assertEqual(last_failures.read()["commands"]["run"].at, datetime(2026, 12, 24, 7, 1))
+        self.assertNotIn("2026-12-24", self.log("pipeline.log")[-1])
+
     def test_an_end_is_written_once(self) -> None:
         self.ends("tracker", by=SystemExit("It is shut."))
         self.assertFalse(logs.end("done", 0))
@@ -183,6 +201,102 @@ class EachEnding(Command):
         _, said, end = self.ending(SystemExit(why), "add")
         self.assertIn("above", said)
         self.assertTrue(end.endswith("(vault-away), exit code 1: Your vault is not there."), end)
+
+
+class AWatcherThatIsStartedAgain(Command):
+    """The schedule starts a watcher that stopped again, twice a minute, so a row of equal stops is written once a day."""
+
+    def watch(self, *said: str, by: Any = None, log: bool = True) -> str:
+        """One start, which logs and prints this first, and then stops for `by`. What it says on stderr."""
+
+        def work(*_: object) -> None:
+            if log:
+                files.make_dir(self.folder)
+                handler = log_lines.LogFile(self.folder / "watch.log", encoding="utf-8")
+                handler.setFormatter(log_lines.LOG_FORMAT)
+                for text in said:
+                    handler.handle(logging.LogRecord("watch", logging.INFO, "", 0, text, (), None))
+                handler.close()
+            if by:
+                raise by
+
+        logs._cut_on.clear()
+        return self.ends("watch", "--runs", by=work)[1]
+
+    def rows(self) -> list[str]:
+        return [line[26:].partition(", exit")[0].partition(". rolecrawl")[0] for line in self.log("watch.log")]
+
+    STARTED = "INFO rolecrawl: watch started with --runs"
+
+    def test_the_first_stop_is_there_and_not_the_equal_ones_that_follow(self) -> None:
+        for _ in range(50):
+            self.assertIn("It is shut.", self.watch(by=SystemExit("It is shut.")))
+        self.assertEqual(self.rows(), [self.STARTED, "ERROR rolecrawl: watch stopped"])
+        self.assertEqual(last_failures.read()["commands"]["watch"].words, "It is shut.")
+
+    def test_a_line_that_each_of_them_writes_is_not_repeated_either(self) -> None:
+        for _ in range(3):
+            self.watch("the key file can be read by others", by=SystemExit("It is shut."))
+        self.assertEqual(
+            self.rows(),
+            [self.STARTED, "INFO watch: the key file can be read by others", "ERROR rolecrawl: watch stopped"],
+        )
+
+    def test_a_crash_is_the_same_whatever_its_report_is_called(self) -> None:
+        for second in range(3):
+            report = self.folder / f"crash-2026-12-30-07000{second}.log"
+            with mock.patch.object(cli, "crash_report", return_value=report):
+                self.watch(by=KeyError("x"))
+        self.assertEqual(self.rows(), [self.STARTED, "ERROR rolecrawl: watch crashed"])
+
+    def test_another_reason_is_written_with_its_start_before_it(self) -> None:
+        for why in ("It is shut.", "It is shut.", "It is lost.", "It is lost.", "It is shut."):
+            self.watch("a line", by=SystemExit(why))
+        self.assertEqual(self.rows(), [self.STARTED, "INFO watch: a line", "ERROR rolecrawl: watch stopped"] * 3)
+        self.assertIn("It is lost.", self.log("watch.log")[5])
+
+    def test_it_is_written_again_each_day_so_that_the_log_says_it_goes_on(self) -> None:
+        self.watch(by=SystemExit("It is shut."))
+        log = self.folder / "watch.log"
+        files.write_text(log, re.sub(r"(?m)^\d{4}-\d\d-\d\d", "2026-01-02", log.read_text(encoding="utf-8")))
+        self.watch(by=SystemExit("It is shut."))
+        self.assertEqual(len(self.rows()), 4)
+
+    def test_one_that_works_again_writes_its_start_as_soon_as_it_watches(self) -> None:
+        self.watch(by=SystemExit("It is shut."))
+
+        def works(*_: object) -> None:
+            self.assertEqual(len(self.rows()), 2)
+            logs.goes_on()
+            self.assertEqual(self.rows()[2:], [self.STARTED])
+
+        self.ends("watch", "--runs", by=works)
+        self.assertEqual(self.rows()[3:], ["INFO rolecrawl: watch done"])
+
+    def test_it_holds_when_stderr_is_the_log_as_on_macos(self) -> None:
+        def warns_and_stops(*_: object) -> None:
+            ui.warn("a warning")
+            sys.exit("Shut.")
+
+        def start() -> None:
+            files.make_dir(self.folder)
+            with (self.folder / "watch.log").open("a", encoding="utf-8") as err, mock.patch.object(sys, "stderr", err):
+                logs._cut_on.clear()
+                with mock.patch.object(cli, "run", side_effect=warns_and_stops):
+                    self.assertRaises(SystemExit, cli.main, ["watch", "--runs"])
+
+        for _ in range(3):
+            start()
+        self.assertEqual(self.rows(), [self.STARTED, "WARNING rolecrawl: a warning", "ERROR rolecrawl: watch stopped"])
+
+    def test_a_person_at_a_terminal_and_any_other_command_have_each_of_theirs(self) -> None:
+        with mock.patch.object(ui, "watched", return_value=True):
+            for _ in range(3):
+                self.watch(by=SystemExit("It is shut."))
+        self.assertEqual(len(self.rows()), 6)
+        for _ in range(3):
+            self.ends("run", by=SystemExit("It is shut."))
+        self.assertEqual(len(self.log("pipeline.log")), 6)
 
 
 class ALogThatCannotBeWritten(Command):

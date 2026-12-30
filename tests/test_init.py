@@ -29,6 +29,7 @@ from rolecrawl import (
     init,
     llm,
     migrate,
+    names,
     publish,
     questions,
     roles,
@@ -139,6 +140,33 @@ class SettingsStep(unittest.TestCase):
 
     def assert_original_kept(self) -> None:
         self.assertEqual([p.read_bytes() for p in self.root.glob("config.toml.*.bak")], [self.before])
+
+
+class AStopForAMistake(SettingsStep):
+    """What a stop of init leaves for the log: the cause and the names of the settings, and none of their values."""
+
+    def test_a_mistake_in_your_settings_has_its_cause_and_the_name_of_the_setting(self) -> None:
+        said, wrong = io.StringIO(), ["salary_floor: must be a number, not 'zebra'"]
+        with contextlib.redirect_stderr(said), self.assertRaises(names.SaidStop) as stop:
+            init.stop_for_problems(wrong, self.path, {"salary_floor": "zebra"}, {}, whole=False)
+        self.assertIn("zebra", said.getvalue())
+        self.assertEqual((stop.exception.code, names.cause(stop.exception)), (1, names.SETTINGS))
+        self.assertIn("salary_floor", stop.exception.summary)
+        self.assertNotIn("zebra", stop.exception.summary)
+
+    def test_a_mistake_in_the_first_answers_says_each_on_the_screen_and_the_names_in_the_log(self) -> None:
+        answers = files.read_toml(TEST_CONFIG) | {"salary_floor": "zebra"}
+        with (
+            mock.patch.object(questions, "first_setup"),
+            mock.patch.object(questions, "new", return_value=answers),
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(settings.ConfigError) as stop,
+        ):
+            init.first_settings(self.path, False, None, pages=False)
+        self.assertIn("zebra", str(stop.exception))
+        self.assertEqual(names.cause(stop.exception), names.SETTINGS)
+        self.assertIn("salary_floor", stop.exception.summary)
+        self.assertNotIn("zebra", stop.exception.summary)
 
 
 class WhatYouSent(SettingsStep):

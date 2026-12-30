@@ -290,6 +290,14 @@ def of_ai(fault: str) -> str:
     return OF_AN_AI + fault.lower().replace("_", "-")
 
 
+class SaidStop(SystemExit):
+    """A stop with exit code 1 that has said on the screen by itself what is wrong. `why` is for the log."""
+
+    def __init__(self, why: Reason) -> None:
+        super().__init__(1)
+        self.summary, self.cause = why, why.cause
+
+
 def cause(stop: object) -> str:
     """The name of what stopped something, from its error, its SystemExit or its reason."""
     return str(getattr(stop, "cause", "") or getattr(getattr(stop, "code", None), "cause", "") or STOPPED)

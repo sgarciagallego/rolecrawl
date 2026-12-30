@@ -145,9 +145,11 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 | Entry | What it holds |
 |---|---|
 | The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
-| Its end | `done`, `ended`, `stopped` or `crashed`, the cause's name, the exit code and rolecrawl's own words |
+| Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets |
 
 Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. A mistake in the settings is logged by its `summary`, which names the setting alone.
+
+The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. When it then stops for the same reason on the same day, neither its start nor its stop is written again (`logs.last_stop`). `last-failures.json` has the time of the last one.
 
 A command is logged by `cli.py`, before it does anything and however it ends. Nothing is written while `init` still has older data to move, as a new file would block that. A log that cannot be written never stops a command, nor hides its message.
 

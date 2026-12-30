@@ -1175,6 +1175,20 @@ class OneRunAtATime(unittest.TestCase):
         with mock.patch("sys.argv", ["run", "--no-review"]), mock.patch.object(run, "whole_run", side_effect=another):
             run.main()
 
+    def test_a_run_failed_when_its_ai_stopped_and_not_after_the_search_for_companies(self) -> None:
+        did: list[str] = []
+        with (
+            mock.patch("sys.argv", ["run"]),
+            mock.patch.object(run, "whole_run", side_effect=run.AIStopped("None of the 3 reviews worked.")),
+            mock.patch.object(run, "attended", return_value=False),
+            mock.patch("rolecrawl.logs.stopped_now", side_effect=lambda: did.append("stopped")),
+            mock.patch.object(run, "report_stop", side_effect=lambda _: did.append("Status.md")),
+            mock.patch.object(run, "look_for_companies", side_effect=lambda *_: did.append("companies")),
+            self.assertRaises(SystemExit),
+        ):
+            run.main()
+        self.assertEqual(did, ["stopped", "Status.md", "companies"])
+
     def test_a_preview_that_stops_reports_nothing_however_it_is_typed(self) -> None:
         for typed in (["--dry-run"], ["-n"], ["-nl5"], ["--dry"], ["--no-review"], ["--no-rev"]):
             with (

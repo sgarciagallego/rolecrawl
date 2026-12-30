@@ -18,6 +18,8 @@ from typing import IO, Any, ClassVar, TextIO, cast
 from . import files, ui
 
 INDENT = "    "  # before each line of an entry but its first
+# The entries of a watcher that is started again after a stop, until it is known to be no repeat of it (logs.begin)
+held: list[str] | None = None
 
 
 class LogFormatter(logging.Formatter):
@@ -110,6 +112,12 @@ class LogFile(logging.FileHandler):
         """Open it as `appending` does, with \\n at the end of a line on every system, as the cut has it."""
         return io.TextIOWrapper(io.BufferedWriter(appending(Path(self.baseFilename))), encoding="utf-8", newline="\n")
 
+    def emit(self, record: logging.LogRecord) -> None:
+        if held is None:
+            super().emit(record)
+        else:
+            held.append(self.format(record) + self.terminator)
+
     def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802 - the name logging calls it by
         if not files.disk_full(sys.exc_info()[1]):
             super().handleError(record)
@@ -186,7 +194,11 @@ class Dated(io.TextIOBase):
         if said:
             mark, _, rest = said.partition(" ")
             level = self.LEVELS.get(mark) if rest else None
-            self._stream.write(entry(rest if level else said, level or logging.INFO))
+            said = entry(rest if level else said, level or logging.INFO)
+            if held is None:
+                self._stream.write(said)
+            else:
+                held.append(said)
         self._stream.flush()
 
     def fileno(self) -> int:

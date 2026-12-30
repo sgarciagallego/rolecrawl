@@ -2305,6 +2305,7 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
     watcher.recover_owed = True
     watcher.seen_to_end = once and sys.stderr.isatty()
     stop = "" if once or not sys.stderr.isatty() else ". Press Ctrl+C to stop"
+    logs.goes_on()
     log.info("watching your board in %s%s", ui.short(cfg["tracker_dir"]), stop)
     too_new: set[str] | None = None
     last_beat, beat_refused, failed_with = 0.0, False, ""

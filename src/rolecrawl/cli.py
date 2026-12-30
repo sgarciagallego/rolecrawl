@@ -272,6 +272,8 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
             # Off a terminal it goes to a log or the journal, so settings errors name the setting, not your value.
             summary = str(getattr(e, "summary", "")) or e.code
             stop(e.code if ui.watched(sys.stderr) else summary, names.cause(e), getattr(e.code, "log", "") or summary)
+        if isinstance(e, names.SaidStop):
+            logs_end("stopped", 1, e.cause, e.summary)
         ended(int(e.code or 0))
         raise
     except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+D at a prompt: stop quietly, as a person asked

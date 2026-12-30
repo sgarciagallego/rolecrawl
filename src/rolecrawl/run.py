@@ -493,7 +493,7 @@ def main() -> None:
 
     A stop nobody is watching, as when a timer, cron or the watcher started the run, goes to Status.md,
     notify_url and heartbeat_url. One at a terminal (attended) is only shown there, and so is a preview's
-    (--dry-run, --no-review), which is never reported.
+    (--dry-run, --no-review), which is never reported. The log has every one (cli.stop).
     """
     args = options()  # read by the parser, so every way to type an option counts: -n, -nq, --dry
     preview, began = args.dry_run or args.no_review, time.monotonic()
@@ -504,6 +504,7 @@ def main() -> None:
             report_other_run(names.Reason(str(e), cause=e.cause))
         raise
     except SystemExit as e:
+        logs.stopped_now()  # the search for new companies can go on for an hour after it
         if isinstance(e.code, str) and not preview:
             report_stop(getattr(e, "summary", e.code))  # a settings error's summary leaves out your values
         if isinstance(e, AIStopped) and not attended():  # a person who waits is told of the stop at once instead
