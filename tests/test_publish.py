@@ -1765,7 +1765,7 @@ class WhyAReviewFailed(unittest.TestCase):
 
         for stdout, why in (
             ("<html>not an answer</html>", "the AI's answer could not be read"),
-            ("", "the AI reported an error"),
+            ("", "the review ended in an error that rolecrawl does not know"),
             (events({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
             (events({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
             (events({"result": "Here is my verdict"}), "the AI's answer could not be read"),
@@ -1777,7 +1777,7 @@ class WhyAReviewFailed(unittest.TestCase):
             (said("API Error: Repeated 529 Overloaded errors"), "the AI was too busy to answer"),
             (said("Request timed out"), "the AI took too long to answer"),
             (said("Connection lost mid-response."), "the connection to the AI was lost"),
-            (said("Something nobody has seen before"), "the AI reported an error"),
+            (said("Something nobody has seen before"), "the review ended in an error that rolecrawl does not know"),
         ):
             with self.subTest(stdout):
                 self.assertEqual(self.reviewed_by(stdout), why)
@@ -1816,7 +1816,7 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_an_error_kept_by_an_earlier_version_has_no_fault_and_is_still_explained(self) -> None:
         kept = {"verdict": {"decision": "error", "reason": "review failed: Claude took longer than 4 minutes"}}
-        self.assertEqual(publish.review_failure(kept).why, "the AI reported an error")
+        self.assertEqual(publish.review_failure(kept).why, "the review ended in an error that rolecrawl does not know")
 
     def test_a_key_a_path_or_the_prompt_in_the_reason_never_reaches_the_note(self) -> None:
         told = "usage limit for sk-ant-SECRET, /home/alex/evidence.md, You are reviewing adverts for Alex"

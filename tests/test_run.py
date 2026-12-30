@@ -19,6 +19,7 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import (
+    ai,
     binned,
     changes,
     collect,
@@ -28,6 +29,7 @@ from rolecrawl import (
     files,
     layout,
     llm,
+    names,
     notify,
     publish,
     research,
@@ -41,7 +43,16 @@ from rolecrawl import (
     work_marks,
 )
 
-from .support import CFG, Trace, fixture_vault, listing, own_state_folder, second_writer_after, vault_hashes
+from .support import (
+    CFG,
+    Trace,
+    failed_review,
+    fixture_vault,
+    listing,
+    own_state_folder,
+    second_writer_after,
+    vault_hashes,
+)
 
 
 def offline() -> mock._patch[mock.MagicMock]:
@@ -289,7 +300,7 @@ REVIEW = ["call review", "call pay", "call pay", "call pay", "call save_verdicts
 INCLUDED = [
     "info include High   Acme, Frontend Engineer: 50000 to 60000 (advert)",
     "info include Medium Echo, Frontend Engineer: 50000 to 60000 (advert)",
-    "error Dyno, Frontend Engineer could not be reviewed: the AI reported an error",
+    "error Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know",
     "info the next run tries it again; the error for each is in <tmp>/reviews/2026-12-21_reviewed.json",
 ]
 FINISH = [
@@ -816,20 +827,64 @@ class PipelineSteps(unittest.TestCase):
         stats = fakes["write_run_note"].call_args.args[1]
         self.assertEqual((stats["reviewed"], stats["failed"], stats["none_reviewed"]), (0, p.passed, why))
         # main() reports the stop (report_stop), so nothing here says that a run finished or that no role is new
-        for never in ("notify", "write_status", "alerts.heartbeat", "publish"):
+        for never in ("notify", "alerts.heartbeat", "publish"):
             fakes[never].assert_not_called()
+        self.assertEqual([c.kwargs for c in fakes["write_status"].call_args_list], [{"problem": why}])
         self.assertEqual(fakes["update_state"].call_args.args[1](["seen before"]), ["seen before"])
 
-    def test_a_run_goes_on_when_one_review_worked_or_fewer_than_three_were_asked_for(self) -> None:
+    def test_a_run_goes_on_when_one_review_worked_or_one_or_two_failed_for_what_passes(self) -> None:
         for companies in (["Dyno"], ["Dyno", "Dyno"], ["Dyno", "Dyno", "Dyno", "Core"]):
             with self.subTest(companies):
                 passed = [ranked(co, url=f"https://example.com/{n}") for n, co in enumerate(companies)]
-                p, fakes = self.run_pipeline(
-                    "--no-discover", setup=lambda p, passed=passed: setattr(p, "passed", passed)
-                )
+
+                def setup(p: Pipeline, passed: list[Any] = passed) -> None:
+                    p.passed = passed
+                    p.verdicts["Dyno"] = failed_review(ai.Fault.SLOW)
+
+                p, fakes = self.run_pipeline("--no-discover", setup=setup)
                 self.assertIsNone(p.stop)
                 self.assertEqual(len(fakes["write_run_note"].call_args.args[1]["failed"]), companies.count("Dyno"))
                 fakes["alerts.heartbeat"].assert_called_once_with(p.cfg, ok=True)
+
+    def test_a_run_of_one_or_two_stops_when_no_review_worked_and_the_cause_will_not_pass(self) -> None:
+        fault = ai.Fault
+        for faults, says in (
+            (
+                [fault.BROKEN],
+                "The only advert could not be reviewed: the review ended in an error that rolecrawl does not know.",
+            ),
+            (
+                [fault.UNREADABLE, fault.UNREADABLE],
+                "None of the 2 adverts could be reviewed: the AI's answer could not be read.",
+            ),
+            (
+                [fault.SLOW, fault.BROKEN],
+                "None of the 2 adverts could be reviewed, 1 of them because the review ended in an error that rolecrawl does not know",
+            ),
+            ([fault.SLOW], ""),  # each of these passes by itself
+            ([fault.OVERLOADED, fault.DROPPED], ""),
+            ([fault.REFUSED], ""),  # and each of these can be the advert's own
+            ([fault.CUT_SHORT, fault.USED_TOOLS], ""),
+        ):
+            with self.subTest(faults):
+
+                def setup(p: Pipeline, faults: list[ai.Fault] = faults) -> None:
+                    p.passed = [ranked(f"Company {n}", url=f"https://example.com/{n}") for n in range(len(faults))]
+                    p.verdicts = {j["co"]: failed_review(f) for j, f in zip(p.passed, faults, strict=True)}
+
+                p, fakes = self.run_pipeline("--no-discover", setup=setup)
+                if not says:
+                    self.assertIsNone(p.stop)
+                    continue
+                assert p.stop is not None, "the run ended as if nothing were wrong"
+                self.assertTrue(str(p.stop.code).startswith(says), p.stop.code)
+                self.assertTrue(
+                    str(p.stop.code).endswith(f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"), p.stop.code
+                )
+                self.assertNotIn("QUOTED", str(p.stop.code))
+                self.assertNotIn("Details", names.short(p.stop.code))
+                # At a terminal too, as report_stop is silent there: `status` reads it from this note
+                self.assertEqual(fakes["write_status"].call_args.kwargs["problem"], p.stop.code)
 
     def test_adverts_the_ai_declines_or_cannot_finish_never_stop_a_run_by_themselves(self) -> None:
         declined, cut, busy = "REFUSED", "CUT_SHORT", "OVERLOADED"
@@ -952,13 +1007,22 @@ class PipelineSteps(unittest.TestCase):
             p.passed = [ranked("Dyno") for _ in range(3)]
 
         p, why = self.stopped("--dry-run", setup=setup)
-        self.assertTrue(why.startswith("None of the 3 adverts could be reviewed: the AI reported an error."), why)
+        self.assertTrue(
+            why.startswith(
+                "None of the 3 adverts could be reviewed: the review ended in an error that rolecrawl does not know"
+            ),
+            why,
+        )
         self.assertEqual(p.trace.events[-1], "info dry run: nothing written")
 
     def test_the_stop_names_the_commonest_reason_and_what_to_do_about_it(self) -> None:
         cases = [
             (["SLOW"] * 3, "the AI took too long to answer. ", "Run `claude` where rolecrawl runs"),
-            (["words nobody knows"] * 3, "the AI reported an error. ", "Run `claude` where rolecrawl runs"),
+            (
+                ["words nobody knows"] * 3,
+                "the review ended in an error that rolecrawl does not know. ",
+                "Run `claude` where",
+            ),
             (
                 ["OVERLOADED", "OVERLOADED", "UNREADABLE"],
                 "None of the 3 adverts could be reviewed, 2 of them because the AI was too busy to answer",

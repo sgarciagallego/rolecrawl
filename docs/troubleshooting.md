@@ -135,7 +135,7 @@ When a message ends with "Details" and a path, that file has the AI's own words.
 |---|---|
 | "… declined to answer this one", "stopped before it finished", "took too long to answer" or "did not have the form rolecrawl asked for" | Nothing else failed, and the next run asks again. For a draft, move the card back into **To draft** |
 | "… reported an error that rolecrawl does not know" | Read the file that the message names after "Details". If it goes on, [report it](#report-a-problem) |
-| "None of the … adverts could be reviewed" | The message says why. The error itself is in the day's file in `reviews/`, in your [data folder](files.md#what-is-worth-a-backup) |
+| "None of the … adverts could be reviewed" or "The only advert could not be reviewed" | The message says why, and what to do. Each error is in `reviews/`, in your [data folder](files.md#what-is-worth-a-backup) |
 | "Your Claude plan does not include this model without usage credits" | Take `[1m]` off the model's name in `config.toml`, if it is there. Otherwise do what the message says |
 | "… never said what a question cost", in the log | Look at the true amount on the AI's own page. The month's total here can be too low |
 

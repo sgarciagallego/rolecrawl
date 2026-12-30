@@ -2163,7 +2163,8 @@ def end(stub: Path, status: str, why: str, fields: Mapping[str, str | bool] | No
     write later: left in Adding with nothing owed, the card would be added, and paid for, a second time.
     """
     if status == ADD_FAILED:
-        fields = {**(fields or {}), names.WHY_FAILED.key: why}
+        # A property holds neither a double quote nor a backslash, and a path on Windows has backslashes
+        fields = {**(fields or {}), names.WHY_FAILED.key: why.replace("\\", "/").replace('"', "'")}
     moved = AddEnded(MOVED, f"moved or renamed while it was added, so it was left as it is ({status} was due)")
     due = due_as(status, why, fields)
     try:

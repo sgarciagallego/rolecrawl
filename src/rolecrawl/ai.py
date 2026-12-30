@@ -109,6 +109,12 @@ def with_more(why: str, *more: str) -> str:
     return f"{words}{DETAILS}{path}" if path else words
 
 
+def with_details(why: str, other: str) -> str:
+    """This message, with the path at its end that another one about the same failure ends with, if it has one."""
+    _, details, path = other.partition(DETAILS)
+    return f"{why}{details}{path}"
+
+
 class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes the error you see from it
     """No answer, and why. `usage` is what was paid for anyway.
 

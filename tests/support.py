@@ -61,6 +61,7 @@ from rolecrawl import (
     publish,
     render,
     research,
+    review,
     roles,
     saved_files,
     sources,
@@ -1005,6 +1006,15 @@ def blocked_by_organisation() -> llm.UnavailableError:
     stop = llm.explained(ai.PROVIDERS["claude-code"], failed, ai.Ask(rules="", prompt="", model="sonnet"))
     assert isinstance(stop, llm.UnavailableError)
     return stop
+
+
+def failed_review(fault: ai.Fault, said: str = "QUOTED") -> dict[str, Any]:
+    """The verdict on an advert whose review failed for this fault, as review.py really gives it."""
+    failed = llm.explained(
+        ai.PROVIDERS["claude-code"], ai.Failed(fault, said), ai.Ask(rules="", prompt="", model="sonnet")
+    )
+    with mock.patch.object(llm, "verdict", side_effect=failed):
+        return review.review_one(listing(), CFG, "evidence")
 
 
 def tells_of_the_block(test: unittest.TestCase, said: str, *more: str) -> None:

@@ -58,7 +58,7 @@ from rolecrawl import (
 from rolecrawl.names import Reason, short
 from rolecrawl.settings_file import Config
 
-from .support import CFG, TEST_CONFIG, in_the_container, own_state_folder, posix_only
+from .support import CFG, TEST_CONFIG, failed_review, in_the_container, own_state_folder, posix_only
 
 
 class Alerts(unittest.TestCase):
@@ -556,7 +556,9 @@ class StoppedRuns(unittest.TestCase):
         said = "\n".join(logs.output)
         self.assertNotIn("Narnia", said)
         self.assertIn("left out after research: Acme, Engineer", said)
-        self.assertIn("Acme, Engineer could not be reviewed: the AI reported an error\n", said)
+        self.assertIn(
+            "Acme, Engineer could not be reviewed: the review ended in an error that rolecrawl does not know\n", said
+        )
 
     def test_a_preview_run_reports_nothing(self) -> None:
         from rolecrawl import run
@@ -947,6 +949,8 @@ class EveryAlert(unittest.TestCase):
                 ended = watch.add_card(self.cfg, stub, watch.Card("https://jobs.example/1", "", "", False))
             self.assertEqual(ended.ended, names.ADD_FAILED)
             notify.not_added(self.cfg, {ROLE: short(ended.why)})
+        for fault in ai.ONE_QUESTION:  # which an advert's own review can end with
+            notify.not_added(self.cfg, {ROLE: short(add.why_review_failed({"verdict": failed_review(fault, YOURS)}))})
         with self.site_rests(), mock.patch.object(run, "stop_for_flat_notes"):
             resting = add.add_advert(self.cfg, "https://jobs.example/1", dry_run=True)
         notify.not_added(self.cfg, {ROLE: short(resting.problem)})
