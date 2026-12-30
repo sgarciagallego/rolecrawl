@@ -35,6 +35,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     changes,
     direct,
     evidence_file,
@@ -54,7 +55,7 @@ from . import (
 from . import notify as alerts
 from .changes import set_aside
 from .collect import collect, network_fault, none_came_in
-from .files import DISK_FULL, disk_full
+from .files import disk_full
 from .gate import gate
 from .job_boards import slug_ok
 from .job_feeds import JOB_FEEDS
@@ -530,14 +531,11 @@ def main() -> None:
             told = "Another part of rolecrawl was busy for too long. The next run tries again."
             report_stop(names.Reason(str(e), told, cause=e.cause))
         raise
+    except ui.ReaderGoneError:  # no failure: nobody reads what this prints any more
+        raise
     except Exception as e:
         if not preview:
-            unexpected = names.Reason(
-                f"something unexpected went wrong. The log has the details: {ui.short(LOGS / 'pipeline.log')}",
-                "Something unexpected went wrong. The end of pipeline.log says what.",
-                cause=names.CRASHED,
-            )
-            report_stop(DISK_FULL if disk_full(e) else unexpected)
+            report_stop(bugs.said(e))
         raise
     look_for_companies(args, began)
 

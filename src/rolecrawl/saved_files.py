@@ -91,7 +91,7 @@ def load_state(name: str, default: Any) -> Any:
     Any other that is damaged stops it (DamagedError).
     """
     p = saved(name)
-    if not p.exists():
+    if files.is_gone(p):
         return default
     try:
         found = json.loads(files.read_text(p))

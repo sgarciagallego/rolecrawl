@@ -353,7 +353,9 @@ def read_env(path: Path) -> tuple[dict[str, str] | None, list[str]]:
         text = read_text(path)
     except FileNotFoundError:
         return {}, []
-    except (OSError, UnicodeDecodeError):  # the error's own text is left out: it can quote the file's bytes
+    except OSError as e:
+        return None, [f"{ui.short(path)} cannot be read: {e.strerror}, so no key or token was taken from it"]
+    except UnicodeDecodeError:  # the error's own text is left out: it can quote the file's bytes
         return None, [f"{ui.short(path)} could not be read as UTF-8 text, so no key or token was taken from it"]
     warnings = [shared] if (shared := shared_warning(path)) else []
     found: dict[str, str] = {}

@@ -252,6 +252,7 @@ VAULT_AWAY, EVIDENCE, SETTINGS, NOT_SET_UP = "vault-away", "evidence", "settings
 YOUR_COPY, DAMAGED, OLDER_DATA = "your-copy", "damaged-file", "older-data"
 NO_NETWORK, NO_ADVERTS, TOO_LONG = "no-network", "no-adverts", "too-long"
 DISK_FULL, DISK_ERROR, NOT_WRITABLE, NOTE_CHANGED = "disk-full", "disk-error", "not-writable", "note-changed"
+NOT_READABLE = "not-readable"
 # Every name but those of an AI's failures, which of_ai makes, with what it is for.
 CAUSES: dict[str, str] = {
     STOPPED: "any stop that has no name of its own",
@@ -277,6 +278,7 @@ CAUSES: dict[str, str] = {
     TOO_LONG: "the run went on for too long, so the watcher stopped it",
     DISK_FULL: "the disk is full",
     DISK_ERROR: "the disk gave an error",
+    NOT_READABLE: "a file or folder that cannot be read",
     NOT_WRITABLE: "a file or folder that cannot be written to",
     NOTE_CHANGED: "a note was moved or changed meanwhile",
 }

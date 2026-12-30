@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cards, cli, draft, files, restore, roles, ui, unfinished_notes, vault_files
+from rolecrawl import bugs, cards, cli, draft, files, restore, roles, ui, unfinished_notes, vault_files
 
 from .support import CFG, TEST_CONFIG, drive_that_goes, held_files, named_not_in_utf8, own_state_folder, vault_hashes
 
@@ -146,7 +146,7 @@ class AStopAtTheMove(unittest.TestCase):
             mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(settings)}),
             mock.patch.object(restore, "config", return_value=self.cfg),
             mock.patch.object(roles, "move", side_effect=move),
-            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(bugs, "report", return_value=Path("crash.log")),
             contextlib.redirect_stderr(err),
         ):
             try:

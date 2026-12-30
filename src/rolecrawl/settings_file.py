@@ -79,7 +79,7 @@ def read_config(ref: dict[str, Any] | None = None) -> Config:
     letting a typo switch a rule off without anyone noticing.
     """
     path = config_path()
-    if not path.exists():
+    if files.is_gone(path):
         if LEGACY_CONFIG.exists():
             raise SystemExit(
                 names.Reason(

@@ -142,6 +142,7 @@ touches = "Anything about the user, or people named in an advert"
 standards = "[OpenSSF's guide for AI code assistants](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions)"
 paths = [
     "src/rolecrawl/binned.py",
+    "src/rolecrawl/bugs.py",
     "src/rolecrawl/cv.py",
     "src/rolecrawl/choose_ai.py",
     "src/rolecrawl/evidence_file.py",
@@ -166,7 +167,6 @@ calls = ["research.ask", "notify.send", "alerts.send", "alerts.heartbeat"]
 defines = [
     "ai.*",
     "ai_*.*",
-    "cli.crash_report",
     "files.env_file",
     "files.load_env",
     "files.shared_warning",

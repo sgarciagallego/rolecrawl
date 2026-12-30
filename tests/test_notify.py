@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import io
 import json
 import logging
 import os
@@ -29,7 +30,9 @@ from rolecrawl import (
     add,
     ai,
     binned,
+    bugs,
     check_docs,
+    cli,
     collect,
     draft,
     evidence_file,
@@ -478,6 +481,33 @@ class StoppedRuns(unittest.TestCase):
         self.assertEqual(send.call_args.args[1], "rolecrawl: the run stopped")
         beat.assert_called_once()
         self.assertFalse(beat.call_args.kwargs["ok"])
+
+    def test_a_crash_names_its_report_in_the_status_note_and_the_alert(self) -> None:
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        err, unattended = io.StringIO(), mock.patch.object(run, "attended", return_value=False)
+        with (
+            unattended,
+            mock.patch.object(saved_files, "LOGS", tmp / "logs"),
+            mock.patch.object(run, "config", return_value=CFG | {"tracker_dir": tmp}),
+            mock.patch.object(run, "run", side_effect=KeyError("Marisol")),
+            mock.patch.object(cli, "make_ready"),
+            mock.patch.object(notify, "send") as send,
+            mock.patch.object(notify, "heartbeat"),
+            mock.patch.dict(os.environ),
+            mock.patch("sys.argv", ["rolecrawl", "run"]),
+            contextlib.redirect_stderr(err),
+            self.assertRaises(SystemExit),
+        ):
+            cli.main(["run", "--no-discover"])
+        [report] = (tmp / "logs").glob("crash-*.log")  # one, for the note, the alert and the end of the command
+        note = (tmp / "Status.md").read_text(encoding="utf-8").replace("\\", "")
+        alert = " ".join(send.call_args.args[1:])
+        for where, said in (("note", note), ("alert", alert), ("screen", err.getvalue())):
+            with self.subTest(where):
+                self.assertIn(report.name, said)
+                self.assertNotIn("Marisol", said)
+        self.assertNotIn(str(tmp), alert)
+        self.assertIn("run with --no-discover. ", report.read_text(encoding="utf-8").split("\n")[0])
 
     def left_word(self, stop: BaseException, shown: bool = True, **settings: Any) -> bool:
         """Whether a run that systemd started, and that ends in `stop`, leaves word that it has told you."""
@@ -980,13 +1010,22 @@ class EveryAlert(unittest.TestCase):
         for why in self.of_a_run():
             run.report_stop(why)
         damaged = [saved_files.DamagedError(Path(YOURS) / name) for name in (*saved_files.LOST_WITHOUT, "feeds.json")]
-        for error in (*damaged, saved_files.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS)):
+        files.write_text(shut := self.tmp / "seen.json", "[]")
+        refused = [PermissionError(13, YOURS, str(shut))] if self.shut(shut) else []
+        for error in (*damaged, saved_files.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS), *refused):
             with (
                 mock.patch.object(run, "run", side_effect=error),
                 mock.patch("sys.argv", ["run"]),
                 self.assertRaises(type(error)),
             ):
                 run.main()
+        with mock.patch.object(bugs, "keep", return_value=None):  # its report could not be written
+            run.report_stop(bugs.said(ValueError(YOURS)))
+
+    def shut(self, path: Path) -> bool:
+        """Take away the right to read a file, where that stops anybody: neither on Windows nor for root."""
+        path.chmod(0)
+        return not os.access(path, os.R_OK)
 
     def held(self) -> None:
         self.watcher.held[ROLE] = self.watcher.clock() - watch.HELD_LIMIT

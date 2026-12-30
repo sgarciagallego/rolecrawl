@@ -18,7 +18,20 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, theme, ui
+from rolecrawl import (
+    bugs,
+    cli,
+    files,
+    last_failures,
+    log_lines,
+    logs,
+    names,
+    relocate,
+    saved_files,
+    settings,
+    theme,
+    ui,
+)
 
 from .support import own_state_folder
 from .test_documentation import command_parsers
@@ -262,13 +275,13 @@ class AWatcherThatIsStartedAgain(Command):
     def test_a_crash_is_the_same_whatever_its_report_is_called(self) -> None:
         for second in range(3):
             report = self.folder / f"crash-2026-12-30-07000{second}.log"
-            with mock.patch.object(cli, "crash_report", return_value=report):
+            with mock.patch.object(bugs, "report", return_value=report):
                 self.watch(by=KeyError("x"))
         self.assertEqual(self.rows(), [self.STARTED, "ERROR rolecrawl: watch crashed"])
 
     def test_two_crashes_of_one_type_at_different_places_are_two(self) -> None:
         for place in ("at line 12 of watch.py", "at line 12 of watch.py", "at line 90 of roles.py"):
-            with mock.patch.object(cli, "place_of", return_value=place):
+            with mock.patch.object(bugs, "place", return_value=place):
                 self.watch(by=KeyError("x"))
         ends = [line.partition(": KeyError ")[2] for line in self.log("watch.log") if "crashed" in line]
         self.assertEqual([end.partition(".")[0] for end in ends], ["at line 12 of watch", "at line 90 of roles"])

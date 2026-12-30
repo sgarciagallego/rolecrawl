@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, notify, run, saved_files, settings_file, ui, vault_files
+from rolecrawl import bugs, cli, files, notify, run, saved_files, settings_file, ui, vault_files
 
 from . import support
 from .support import TEST_CONFIG, own_state_folder
@@ -107,7 +107,7 @@ class AFolderItCannotWriteTo(unittest.TestCase):
         err = io.StringIO()
         with (
             mock.patch.object(cli, "run", side_effect=e),
-            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(bugs, "report", return_value=Path("crash.log")),
             contextlib.redirect_stderr(err),
             self.assertRaises(SystemExit) as stop,
         ):
@@ -390,7 +390,7 @@ class ReaderGone(unittest.TestCase):
         with (
             mock.patch.object(sys, "platform", "win32"),
             mock.patch.object(cli, "run", side_effect=fault),
-            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(bugs, "report", return_value=Path("crash.log")),
             mock.patch.object(sys, "stderr", err),
             self.assertRaises(SystemExit) as stop,
         ):

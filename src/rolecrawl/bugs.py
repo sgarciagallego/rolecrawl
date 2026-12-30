@@ -1,0 +1,195 @@
+"""What to say of an error that nothing foresaw: what a disk or a drive refused, or else a bug in rolecrawl.
+
+`said` tells them apart, for a message that goes on, such as the reason for one advert that was not reviewed. `no_bug`
+has the first kind alone, for a command that ends.
+
+A bug is told as one, and never as a fault of the AI, a site or a note. `report` keeps its traceback in a file of its own
+in the logs folder, and the message names that file. A traceback can quote an advert or a note, so nothing of it is said
+anywhere else.
+"""
+
+from __future__ import annotations
+
+import errno
+import logging
+import os
+import sys
+import threading
+import traceback
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
+
+from . import ai, files, logs, names, saved_files, ui
+
+_log = logging.getLogger(__name__)
+
+REFUSED = (errno.EACCES, errno.EPERM, errno.EROFS)
+WRONG = "Something went wrong in rolecrawl itself, which is a bug."
+_kept: dict[tuple[object, ...], Path] = {}  # by the lines each came from, as one can come for every advert
+_keeping = threading.Lock()  # some reviews run side by side
+
+
+def said(e: BaseException) -> names.Reason:
+    """Why an error that nothing foresaw stopped something: what was refused, or that it is a bug, with its report."""
+    return no_bug(e) or a_bug(report(e))
+
+
+def a_bug(kept: Path | None) -> names.Reason:
+    """What to say of a bug whose traceback is in this file, or is nowhere when even that could not be written."""
+    if kept is None:
+        return names.Reason(f"{WRONG} Please report it.", f"{WRONG} Please report it.", cause=names.CRASHED)
+    return names.Reason(
+        f"{WRONG} Please report it, with the file that has the details.{ai.DETAILS}{ui.short(kept)}",
+        f"{WRONG} The details are in {kept.name}.",
+        cause=names.CRASHED,
+    )
+
+
+# ---------- the report of a bug ----------
+
+
+def report(e: BaseException) -> Path | None:
+    """The file with the traceback of this error: a new one, or that of an earlier error from the same lines."""
+    here: dict[str, Path] = e.__dict__  # a run tells of an error before the command ends with it, some lines further up
+    lines = (type(e), *((f.filename, f.lineno) for f in traceback.extract_tb(e.__traceback__)))
+    with _keeping:
+        kept = here.get("kept_in") or _kept.get(lines)
+        if not (kept and kept.exists()):
+            kept = keep({"": e})
+        if kept:
+            here["kept_in"] = _kept[lines] = kept
+        return kept
+
+
+def keep(errors: Mapping[str, BaseException]) -> Path | None:
+    """Write one report with the traceback of each error under its name, or None when that cannot be written."""
+    told = [(f"{name}\n\n" if name else "") + "".join(traceback.format_exception(e)) for name, e in errors.items()]
+    heading = f"{files.program()} {logs.started_as()}. {logs.versions()}"
+    try:
+        files.make_dir(saved_files.LOGS)
+        kept = _free_name(datetime.now())
+        files.write_text(kept, "\n".join([heading, "", *told]))
+    except OSError as cannot:
+        _log.warning("the details of a bug could not be saved: %s", cannot.strerror or type(cannot).__name__)
+        return None
+    return kept
+
+
+def _free_name(now: datetime) -> Path:
+    """The name of a new report, with a number at its end when two are written in one second."""
+    path, n = saved_files.LOGS / f"crash-{now:%Y-%m-%d-%H%M%S}.log", 1
+    while path.exists():
+        n += 1
+        path = path.with_name(f"crash-{now:%Y-%m-%d-%H%M%S}-{n}.log")
+    return path
+
+
+def place(e: BaseException) -> str:
+    """Where in rolecrawl a bug is: the last line of its own that led to it, as in "at line 12 of watch.py"."""
+    ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).parent]
+    return f"at line {ours[-1].lineno} of {Path(ours[-1].filename).name}" if ours else "outside rolecrawl"
+
+
+# ---------- what is no bug ----------
+
+
+def no_bug(e: BaseException) -> names.Reason | None:
+    """What to say of an error that a disk gave, or that a note gave by moving or refusing a write. None for any other."""
+    if files.disk_full(e):  # a write that finds no room can name no file
+        return files.DISK_FULL
+    if not isinstance(e, OSError) or not e.filename:
+        return None
+    path = Path(os.fsdecode(e.filename))
+    if e.errno == errno.EIO:
+        return names.Reason(
+            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again.",
+            cause=names.DISK_ERROR,
+        )
+    if why := not_readable(path):
+        return why
+    if folder := refused_folder(e):
+        return names.Reason(
+            f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
+            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}",
+            cause=names.NOT_WRITABLE,
+        )
+    return in_the_vault(e, path)
+
+
+def not_readable(path: Path) -> names.Reason | None:
+    """What to say of a file that is there and that this system does not let rolecrawl read, or None.
+
+    When a folder above the file is shut, the file's own rights change nothing, so it names that folder.
+    """
+    try:
+        path.stat()
+        if not path.is_file():
+            return None
+        with path.open("rb"):
+            return None
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as e:
+        why, refused = e.strerror or type(e).__name__, e.errno in REFUSED
+    shut = next((folder for folder in reversed(path.parents) if not _opens(folder)), None)
+    what, it = (
+        (f"{ui.short(shut)} cannot be opened", "that folder") if shut else (f"{ui.short(path)} cannot be read", "it")
+    )
+    fix = f"Give the user that rolecrawl runs as access to {it}, then try again."
+    if not refused:
+        fix = "Check the drive or the link that it is on, then try again."
+    elif sys.platform == "win32":
+        fix = f"Another program may have it open. Close it there, or give your account access to {it}, then try again."
+    return names.Reason(
+        f"{what}: {why}. {fix}",
+        f"{(shut or path).name} cannot be {'opened' if shut else 'read'}: {why}.",
+        cause=names.NOT_READABLE,
+    )
+
+
+def _opens(folder: Path) -> bool:
+    try:
+        return os.access(folder, os.X_OK) or not folder.is_dir()
+    except OSError:  # one above it is shut, and is named in its place
+        return True
+
+
+def refused_folder(e: OSError) -> Path | None:
+    """The one of rolecrawl's own folders that this system would not let it write in, if that is what `e` says."""
+    if e.errno not in REFUSED or not e.filename:
+        return None
+    own = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
+    path = Path(os.fsdecode(e.filename))
+    # A folder that could not be made can be one above them, as /data/state is above /data/state/rolecrawl.
+    if not any(path == o or o in path.parents or path in o.parents for o in own):
+        return None
+    return next((p for p in (path, *path.parents) if p.is_dir()), path)
+
+
+def in_the_vault(e: OSError, path: Path) -> names.Reason | None:
+    """What to say of a note that moved, or that another program holds, or None when `path` is no file of the vault."""
+    try:
+        vault = Path(str(files.read_toml(files.config_path()).get("vault") or "")).expanduser()
+    except (OSError, SystemExit, RuntimeError):
+        return None
+    if not vault.is_absolute() or vault not in path.parents:
+        return None
+    if isinstance(e, FileNotFoundError):
+        return names.Reason(
+            f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
+            cause=names.NOTE_CHANGED,
+        )
+    if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
+        return names.Reason(
+            f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
+            "Wait a moment, then run it again.",
+            cause=names.NOTE_CHANGED,
+        )
+    if e.errno in REFUSED:
+        return names.Reason(
+            f"{ui.short(path)} cannot be written to, so this stopped. Another program may have it open, or it belongs to "
+            "another user. Close it there or make it writable, then run this again.",
+            cause=names.NOT_WRITABLE,
+        )
+    return None

@@ -1599,7 +1599,7 @@ class Encoding(unittest.TestCase):
     def test_nothing_writes_in_the_vault_but_the_module_for_it(self) -> None:
         """Every other write of a file is in a function listed here, with where it writes: a new one fails this test."""
         elsewhere = {
-            "cli.crash_report": "the logs",
+            "bugs.keep": "the logs",
             "ai_codex.ask": "the call's own temporary folder",
             "cli.replace_missing": "nowhere: the null device",
             "ui.let_go": "nowhere: the null device",
@@ -1761,7 +1761,7 @@ class PagesNamed(unittest.TestCase):
             if path.suffix in (".py", ".md", ".toml", ".json", ".service"):
                 text = re.sub(r"https://code\.claude\.com/\S+", "", path.read_text(encoding="utf-8"))  # not our docs/
                 named |= {(path.name, page, section) for page, section in self.NAMED.findall(text)}
-        self.assertLessEqual({("ui.py", "troubleshooting.md", ""), ("cli.py", "deployment.md", "folders")}, named)
+        self.assertLessEqual({("ui.py", "troubleshooting.md", ""), ("bugs.py", "deployment.md", "folders")}, named)
         for where, page, section in sorted(named):
             with self.subTest(where, page=page, section=section):
                 doc = saved_files.ROOT / "docs" / page
