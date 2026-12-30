@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import tempfile
 import time
 import unittest
@@ -20,6 +21,7 @@ from unittest import mock
 
 from rolecrawl import (
     ai,
+    ai_program,
     binned,
     changes,
     collect,
@@ -44,13 +46,18 @@ from rolecrawl import (
 )
 
 from .support import (
+    A_BLOCK,
     CFG,
     Trace,
+    ai_allowed,
+    events,
     failed_review,
     fixture_vault,
     listing,
     own_state_folder,
+    refused_as,
     second_writer_after,
+    tells_of_the_block,
     vault_hashes,
 )
 
@@ -703,7 +710,7 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: out of credit")
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_a_run_that_loses_claude_partway_adds_and_remembers_what_was_reviewed_then_stops(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1054,7 +1061,7 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: your plan's usage limit is reached.")
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_a_dry_run_that_loses_claude_partway_says_so(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1097,7 +1104,7 @@ class PipelineSteps(unittest.TestCase):
             "Stopped before any role was added: today's limit of 400 calls to the AI is reached. Calls start again "
             "at midnight, local time, or raise max_calls_per_day in config.toml.",
         )
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_an_evidence_file_still_full_of_placeholders_stops_the_run(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1149,6 +1156,75 @@ class PipelineSteps(unittest.TestCase):
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "No network: try again.")
         self.assertEqual(p.trace.events[-1], "call network_problem")
+
+
+class ACompanyThatBlocksTheAI(unittest.TestCase):
+    """A whole run against a Claude Code whose every answer is the block: what it says, tells and leaves in Status.md."""
+
+    def setUp(self) -> None:
+        state = own_state_folder(self)
+        vault = state / "Notes"
+        (vault / "Roles").mkdir(parents=True)
+        self.cfg = CFG | {"vault": str(vault), "tracker_dir": vault, "roles_dir": vault / "Roles"}
+        self.cfg["evidence_file"] = str(files.ROOT / "tests/evidence.md")
+        self.note, self.saved = vault / "Status.md", state / "saved.json"
+        self.saved.write_text(json.dumps([listing(co="Acme"), listing(co="Bolt")]), encoding="utf-8")
+        result = {"is_error": True, "api_error_status": 403, "result": f"API Error: 403 {A_BLOCK}"}
+        printed = events(result, refused_as("authentication_failed"))
+        done = subprocess.CompletedProcess(["claude"], 1, printed, "")
+        for target, attribute, value in (
+            (run, "setup_logging", None),
+            (run, "config", self.cfg),
+            (llm, "config", self.cfg),
+            (llm, "signed_out", None),
+            (run, "gate", (list(json.loads(self.saved.read_text(encoding="utf-8"))), {})),
+            (ai_program, "find", "/bin/claude"),
+        ):
+            self.enterContext(mock.patch.object(target, attribute, return_value=value))
+        self.enterContext(ai_allowed())
+        self.asked = self.enterContext(mock.patch.object(ai_program, "finished", return_value=done))
+        self.send = self.enterContext(mock.patch.object(notify, "send"))
+        self.enterContext(mock.patch.object(notify, "heartbeat"))
+
+    def stopped(self, *options: str, attended: bool) -> str:
+        """What the run says when it stops."""
+        with (
+            mock.patch.object(run, "attended", return_value=attended),
+            mock.patch("sys.argv", ["rolecrawl run", "--from", str(self.saved), *options]),
+            self.assertRaises(run.AIStopped) as stop,
+        ):
+            run.main()
+        said = str(stop.exception.code)
+        self.assertTrue(said.startswith("Stopped before any role was added: "), said)
+        tells_of_the_block(self, said)
+        return said
+
+    def test_one_that_nobody_watches_says_it_in_an_alert_and_in_the_status_note(self) -> None:
+        said = self.stopped(attended=False)
+        _, title, alert = self.send.call_args.args
+        self.assertEqual(title, names.ALERT + names.RUN_STOPPED)
+        self.assertEqual(
+            alert,
+            "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
+            "Once that is fixed, the next run catches up.",
+        )
+        self.assertIn(said[1:], self.note.read_text(encoding="utf-8").replace("\\_", "_"))
+
+    def test_one_at_a_terminal_leaves_it_in_the_status_note_and_sends_no_alert(self) -> None:
+        said = self.stopped(attended=True)
+        self.send.assert_not_called()
+        self.assertIn(said[1:], self.note.read_text(encoding="utf-8").replace("\\_", "_"))
+
+    def test_a_preview_leaves_nothing(self) -> None:
+        for attended in (True, False):
+            self.stopped("--dry-run", attended=attended)
+        self.assertFalse(self.note.exists())
+        self.send.assert_not_called()
+
+    def test_a_note_that_cannot_be_written_never_hides_why_the_run_stopped(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(run, "write_status", side_effect=full), self.assertLogs("rolecrawl.run", "ERROR"):
+            self.stopped(attended=True)
 
 
 class OneRunAtATime(unittest.TestCase):

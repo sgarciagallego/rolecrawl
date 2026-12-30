@@ -855,7 +855,11 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
         batch = [j for j in batch if j.get("verdict")]
         if not any(decision(j) != "error" for j in batch):
             told = f"{names.short(e.why)} {e.next_run()}".strip()
-            raise AIStopped(names.Reason(f"Stopped before any role was added: {e}", told)) from None
+            why = f"Stopped before any role was added: {e}"
+            if kept.path and attended():  # report_stop says nothing of a run at a terminal, and `status` would not know
+                when = datetime.now().strftime("%Y-%m-%d %H:%M")
+                each_way({"Status.md": lambda: write_status(cfg, when, problem=why)})
+            raise AIStopped(names.Reason(why, told)) from None
         stopped = names.Reason(str(e), f"{names.short(e.why)} {e.next_run(partway=True)}".strip())
     if kept.again:
         log.info("%s of them rated already, by a run that was stopped, so the AI was not asked again", kept.again)
