@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, llm, settings, ui
 
-from .support import CFG, TEST_CONFIG, ai_allowed, in_the_container, nested, posix_only
+from .support import CFG, TEST_CONFIG, ai_allowed, blocked_by_organisation, in_the_container, nested, posix_only
 
 ROOT = files.ROOT
 WHICH = choose_ai.WHICH
@@ -95,7 +95,7 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.tries.call_count, 1)
         self.assertEqual(self.env.read_text(encoding="utf-8"), f"GEMINI_API_KEY={KEY}\n")
         self.assertNotIn(KEY, said + str(now))
-        self.assertIn("Gemini answers", said)
+        self.assertIn("Gemini works", said)
         self.assertIn("monthly_budget", said)
 
     def test_a_refused_key_is_asked_for_again_and_never_saved(self) -> None:
@@ -109,8 +109,35 @@ class Choosing(unittest.TestCase):
         now, said = self.choose("gemini", keys=(KEY,), faults=(offline,))
         self.assertEqual(now["ai_provider"], "gemini")
         self.assertTrue(self.env.exists())
-        again = f"Run {files.program()} init --only ai"
-        self.assertIn(f"did not answer Gemini cannot be reached from this computer. {again}", said)
+        self.assertIn("Gemini could not be reached Gemini cannot be reached from this computer. It is set all", said)
+        self.assertIn(f"run {files.program()} init --only ai.", said)
+
+    def test_claude_code_is_asked_the_short_question_as_any_other(self) -> None:
+        self.out.return_value = False
+        now, said = self.choose("Claude Code")
+        self.assertEqual((now["ai_provider"], self.tries.call_count), ("claude-code", 1))
+        self.assertIn("Claude Code works", said)
+        now, said = self.choose("Claude Code", faults=(blocked_by_organisation(),))
+        self.assertEqual(now["ai_provider"], "claude-code")
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+
+    def test_each_way_the_short_question_ends_is_one_of_four_answers(self) -> None:
+        fault = ai.Fault
+        answers = {
+            "works": (fault.REFUSED, fault.CUT_SHORT, fault.UNREADABLE, fault.USED_TOOLS),
+            "could not be reached": (
+                *(fault.UNREACHED, fault.BLOCKED_BY_NETWORK, fault.SLOW, fault.BUSY, fault.OVERLOADED, fault.DROPPED),
+            ),
+            "was not tested": (fault.OFF, fault.MISSING, fault.NO_KEY, fault.BLOCKED, fault.BROKEN, fault.NO_SEARCH),
+        }
+        named = {fault: answer for answer, faults in answers.items() for fault in faults}
+        for each in fault:
+            with self.subTest(each), mock.patch.object(llm, "writing", side_effect=llm.ClaudeError("x", each)):
+                self.assertEqual(choose_ai.answer(llm.first_question(CFG)), named.get(each, "refused"))
+        self.assertEqual(choose_ai.answer(None), "works")
+        self.assertEqual(choose_ai.answer(llm.CallLimitError(200)), "was not tested")  # rolecrawl asked nothing
+        own_words = llm.UnavailableError("Mend your key.", fault.BLOCKED, "HTTP 403: said by the AI")
+        self.assertEqual(choose_ai.answer(own_words), "refused")
 
     def test_without_a_key_the_ai_that_works_goes_on(self) -> None:
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": KEY}):

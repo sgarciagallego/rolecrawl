@@ -1003,7 +1003,8 @@ A_BLOCK = "Your organization has disabled Claude subscription access for Claude 
 def blocked_by_organisation() -> llm.UnavailableError:
     """The stop that Claude Code gives where a company does not allow it, as every command is told of it."""
     failed = ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK, status=403, upstream="oauth_org_not_allowed")
-    stop = llm.explained(ai.PROVIDERS["claude-code"], failed, ai.Ask(rules="", prompt="", model="sonnet"))
+    with mock.patch.object(llm, "config", return_value=CFG):  # a test of setup has no settings yet
+        stop = llm.explained(ai.PROVIDERS["claude-code"], failed, ai.Ask(rules="", prompt="", model="sonnet"))
     assert isinstance(stop, llm.UnavailableError)
     return stop
 

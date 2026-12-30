@@ -35,6 +35,7 @@ from . import (
     answers,
     binned,
     calibrate,
+    choose_ai,
     cv,
     doctor,
     draft,
@@ -344,6 +345,11 @@ def first_settings(
         return raw, False, given
     ui.say()
     ui.ok(f"Wrote {ui.short(path)}")
+    if d:
+        test = f"To test it, run {files.program()} {choose_ai.AGAIN}."
+        ui.say(
+            f"{choose_ai.title(choose_ai.chosen(raw))} was not tested, as --defaults asks nothing. {test}", indent="  "
+        )
     say_example(raw)
     settings_file.say_one_day(raw, chosen=True)
     return raw, False, given
@@ -1541,7 +1547,11 @@ def first_look(cfg: dict[str, Any]) -> bool:
 
 def cannot_rate(cfg: dict[str, Any]) -> str:
     """Why no advert can be rated yet, or ""."""
+    row = llm.chosen(cfg, "review").provider
     why = str(llm.signed_out(cfg, ("review",)) or "")
+    if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
+        test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
+        why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
     if not why and (copies := doctor.copies_to_mend()):
         why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
     return why

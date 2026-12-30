@@ -22,7 +22,7 @@ from rolecrawl.screen import STOP, Pasted
 from rolecrawl.towns import Known
 from tests import support
 from tests.setup_session import CV, Session
-from tests.support import TEST_CONFIG, posix_only
+from tests.support import TEST_CONFIG, blocked_by_organisation, posix_only
 from tests.window import Window, keys
 
 CTRL_C = f"{{{STOP}}}"
@@ -48,7 +48,6 @@ class OnPages(Session):
         self.states = {"claude-code": "ready"}
         self.enterContext(mock.patch.object(choose_ai, "state", lambda row: self.states.get(row.name, "away")))
         self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_HOME": str(self.root / "settings")}))
-        self.tries = self.enterContext(mock.patch.object(llm, "first_question", return_value=None))
 
     def type(self, *typed: str, size: tuple[int, int] = (80, 60), fresh: bool = True, pictures: int = 0) -> str:
         """What is on the screen, once these keys were pressed. `self.ended` says how setup ended, or "" at its end.
@@ -658,10 +657,39 @@ class TheAi(OnPages):
     def test_one_that_does_not_answer_is_taken_when_enter_is_pressed_again(self) -> None:
         self.tries.return_value = llm.ClaudeError("It took too long.", ai.Fault.SLOW)
         page = self.page(*self.START, self.pick("gemini"), KEY, "\n").replace("\n", " ")
-        self.assertIn("Gemini did not answer. It took too long. To go on with it, press Enter again.", page)
+        self.assertIn("Gemini could not be reached. It took too long. To go on with it, press Enter again.", page)
         self.type(*self.START, self.pick("gemini"), KEY, "\n\n\n")
         self.assertEqual((self.ended, self.set()["ai_provider"]), ("", "gemini"))
-        self.assertIn("Gemini did not answer.", self.said)
+        self.assertIn("Gemini could not be reached. It took too long.", self.said)
+
+    def test_claude_code_is_asked_the_short_question_too_when_it_is_picked(self) -> None:
+        self.type(*self.START, self.pick("claude-code"), "\n")
+        self.assertEqual(self.tries.call_args.args[0]["ai_provider"], "claude-code")
+        self.assertIn("Claude Code works.", self.said)
+        self.tries.return_value = blocked_by_organisation()
+        page = self.page(*self.START, self.pick("claude-code")).replace("\n", " ")
+        self.assertRegex(page, "▶ Claude Code refused. Your organisation does not allow Claude Code")
+        self.assertRegex(" ".join(page.split()), r"To go on with it, press Enter again\. Details: \S+")
+
+    def test_claude_code_alone_is_tried_before_the_first_question_and_is_no_question_when_it_works(self) -> None:
+        self.ready.return_value = ["claude-code"]
+        shown = self.type("CV\n", "\n" * 6)
+        self.assertEqual((self.ended, self.tries.call_count), ("", 1), shown)
+        self.assertEqual(self.tries.call_args.args[0]["applicant_name"], questions.EXAMPLE_NAME)  # nothing of yours
+        self.assertNotIn("Which AI", shown)
+        self.assertIn("Claude Code works.", self.said)
+
+    def test_claude_code_alone_becomes_a_question_with_the_reason_when_it_refuses(self) -> None:
+        self.ready.return_value, self.states = ["claude-code"], {"claude-code": "ready"}
+        self.tries.return_value = blocked_by_organisation()
+        page = " ".join(self.page(*self.START).split())
+        self.assertIn("Step 7 of 8", page)
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", page)
+        self.tries.reset_mock()
+        self.type(*self.START, self.pick("claude-code"), "\n")  # tried once more, and taken all the same
+        self.assertEqual((self.ended, self.set()["ai_provider"], self.tries.call_count), ("", "claude-code", 2))
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", self.said)
+        self.assertEqual(self.said.count("does not allow Claude Code"), 1)
 
     def test_what_can_be_no_key_is_refused_before_anything_is_sent(self) -> None:
         page = self.page(*self.START, self.pick("gemini"), "two words\n").replace("\n", " ")

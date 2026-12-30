@@ -16,7 +16,7 @@ from unittest import mock
 from rolecrawl import asking, choose_ai, cv, demo, files, parts, places, questions, saved_files, settings, ui
 
 from .setup_session import CTRL_C, Session
-from .support import TEST_CONFIG, in_the_container, posix_only
+from .support import TEST_CONFIG, blocked_by_organisation, in_the_container, posix_only
 
 CHECK = "Is this right?"
 TITLES, COUNTRY, WAYS, TOWNS = questions.JOBS, questions.HOME, questions.WORK, questions.TOWNS
@@ -196,6 +196,18 @@ class LineByLine(Session):
         self.assertIn(str(self.root / "gone.docx"), said)
         self.assertEqual(self.set()["applicant_name"], "Marta Ruiz")
 
+    def test_claude_code_alone_is_tried_first_and_becomes_a_question_when_it_does_not_work(self) -> None:
+        said = self.answer({})
+        self.assertEqual(self.tries.call_count, 1)
+        self.assertLess(said.index("Claude Code works"), said.index("7 questions, then a page"))
+        self.path.unlink()
+        self.tries.return_value = blocked_by_organisation()
+        said = self.answer({})
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertIn("8 questions, then a page", said)
+        self.assertIn(choose_ai.WHICH, self.questions())
+        self.assertIn("The AI: Claude Code. It refused when it was tested", said)
+
     def test_which_ai_is_asked_unless_claude_code_is_the_only_one_ready(self) -> None:
         for ready, asked in (
             (["claude-code"], False),
@@ -203,6 +215,7 @@ class LineByLine(Session):
             (["claude-code", "gemini"], True),
             (["gemini"], True),
         ):
+            choose_ai.tried.clear()
             self.ready.return_value = ready
             with self.subTest(ready=ready), mock.patch.object(choose_ai, "get_ready", return_value=True):
                 said = self.answer({choose_ai.WHICH: ["gemini"]})

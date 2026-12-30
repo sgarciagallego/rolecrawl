@@ -25,7 +25,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 | `rolecrawl init` | Sets rolecrawl up. Later, checks your setup and moves what an older version saved |
 | `rolecrawl init --only jobs` | Asks what drops an advert: the lowest pay, words in a title, kinds of role. Also which companies to check |
 | `rolecrawl init --only skills` | Asks for your strengths, the skills you lack, the tools you could pick up, and what is outside your field |
-| `rolecrawl init --only ai` | Asks which AI does the work, and tries its key at once |
+| `rolecrawl init --only ai` | Asks which AI does the work, and [tests it](#what-setup-says-of-your-ai) |
 | `rolecrawl init --from <your CV>` | Starts `Evidence.md` from your CV, word for word |
 | `rolecrawl init --plain` | Asks in plain lines, one after the other, which suits a screen reader |
 | `rolecrawl init --defaults` | Sets up without a question, for a machine with no terminal |
@@ -62,6 +62,21 @@ With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The firs
 
 A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
 
+<a id="what-setup-says-of-your-ai"></a>
+
+### What setup says of your AI
+
+Setup asks your AI one short question, which holds nothing of yours. It then says one of these:
+
+| It says | What it means |
+|---|---|
+| "… works" | The AI answered, so it can rate jobs |
+| "… refused" | The AI does not take the question from you. The message says why, and what to do |
+| "… could not be reached" | No answer came. Check your connection, or try again later |
+| "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
+
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again, run `rolecrawl init --only ai`.
+
 <a id="more-on-init---plain"></a>
 
 ### init --plain in detail
@@ -88,7 +103,7 @@ In a container, put the file in `profile/` first, and give its name alone.
 
 ### init --defaults in detail
 
-Every setting that you have not set takes its default, and nothing is scheduled. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
+Every setting that you have not set takes its default, nothing is scheduled, and the AI is not tested. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
 
 It never gives [older roles the same headings](older-roles.md), also with `--force`, as that takes calls to the AI.
 

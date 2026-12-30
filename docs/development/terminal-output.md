@@ -259,6 +259,12 @@ A setting that only the user can answer goes in one of these places, and a test 
 | `--only skills`, in `parts.PARTS` | How to weigh the evidence, which is easier to say after seeing ratings |
 | `questions.BY_HAND` | What has a good default, or waits until a letter is drafted. [Settings](../configuration.md) describes it |
 
+### What setup says of the AI
+
+Setup says only what it has tested. It asks the AI one short question (`llm.first_question`), and `choose_ai.answer` has the four things that it can say of the result. Every fault is in one of them, and a test holds each. A new fault counts as a refusal unless you put it elsewhere.
+
+When Claude Code is the only AI that is ready, it is tested before the first question. So the number of steps is right from the start. If it works, which AI to use is no question. If not, that question comes in its place with the reason, and the first search waits.
+
 <a id="checking-a-change"></a>
 
 ## Checking a change

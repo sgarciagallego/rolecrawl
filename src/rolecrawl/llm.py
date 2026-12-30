@@ -160,7 +160,7 @@ WORDS: dict[ai.Fault, str] = {
     Fault.REQUEST_NOT_ALLOWED: "{ai} refused the request. The cause can be your plan, what your account or key may do, or "
     "a proxy on the way. {check}",
     Fault.KEY_REQUIRED: "Your organisation requires an API key for Claude. Ask its admin for one. Or make one at "
-    "{claude_keys}. Then run `{program} init --only ai`, choose Anthropic and paste the key.",
+    "{claude_keys}. Then run `{program} init --only ai`, choose Claude with a key, and paste it.",
     Fault.ORGANISATION_SIGN_IN: "Claude Code has no working sign-in to your organisation. It may have ended, or your "
     "organisation may have removed you. Sign in again: run `claude` where rolecrawl runs. If that does not help, ask your "
     "organisation's admin.",
@@ -930,7 +930,7 @@ def first_question(cfg: Config) -> ClaudeError | None:
     try:
         writing(*SHORT_QUESTION, by=chosen(cfg, "review"), max_tokens=64, timeout=60)
     except ClaudeError as e:
-        return None if e.fault in (Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE) else e
+        return None if e.fault in (Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS) else e
     return None
 
 

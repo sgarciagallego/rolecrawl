@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from . import (
+    ai,
     answers,
     asking,
     choose_ai,
@@ -28,6 +29,7 @@ from . import (
     demo,
     draft,
     files,
+    llm,
     places,
     saved_files,
     settings,
@@ -809,17 +811,31 @@ PAGE = (CV_STEP, NAME, COUNTRY, TITLES, FIELD, WAYS, CONTRACT, TIME, AI, NOTES) 
 # ---------- going through them ----------
 
 
-def steps_of(s: Setup) -> list[Step]:
-    """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready."""
-    steps = [step for step in EIGHT if step is not AI or choose_ai.ready() != ["claude-code"]]
+def claude_code_alone() -> bool:
+    """Whether Claude Code is the only AI that is ready. It is then tried before the first question."""
+    return choose_ai.ready() == [choose_ai.CLAUDE_CODE]
+
+
+def try_claude_code(say: bool = False) -> llm.ClaudeError | None:
+    """What is wrong with Claude Code before there is any answer. The settings are those of a made-up person."""
+    return choose_ai.try_out(defaults() | {"ai_provider": choose_ai.CLAUDE_CODE}, say)
+
+
+def steps_of(s: Setup, works: bool) -> list[Step]:
+    """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready, and `works`."""
+    steps = [step for step in EIGHT if step is not AI or not works]
     cv_is_enough(s)
     return steps
 
 
 def first_setup(s: Setup) -> None:
     """The questions one line at a time, and a page to check, for someone who has no settings yet."""
-    from_cv = s.cv is not None
-    steps = steps_of(s)
+    from_cv, works = s.cv is not None, False
+    if claude_code_alone():
+        why = try_claude_code(say=True)
+        choose_ai.say_result(ai.PROVIDERS[choose_ai.CLAUDE_CODE], why)
+        works = why is None
+    steps = steps_of(s, works)
     if from_cv:  # its other question, your name, goes with the next one
         steps = [COUNTRY._replace(asks=(find_name, ask_country)), *steps[2:]]
     ui.say(

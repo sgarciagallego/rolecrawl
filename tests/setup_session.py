@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import choose_ai, files, init, questions, saved_files
+from rolecrawl import choose_ai, files, init, llm, questions, saved_files
 
 from .support import own_home
 
@@ -39,6 +39,8 @@ class Session(unittest.TestCase):
         self.vaults = self.enterContext(mock.patch.object(questions, "vaults", return_value=[]))
         self.ready = self.enterContext(mock.patch.object(choose_ai, "ready", return_value=["claude-code"]))
         self.enterContext(mock.patch.object(choose_ai, "not_ready", return_value=("", "")))
+        self.enterContext(mock.patch.dict(choose_ai.tried, clear=True))
+        self.tries = self.enterContext(mock.patch.object(llm, "first_question", return_value=None))
         self.cv = self.root / "cv.txt"
         self.cv.write_text(CV, encoding="utf-8")
         plain = self.root / "plain.txt"  # one that says no more than that there is a CV
