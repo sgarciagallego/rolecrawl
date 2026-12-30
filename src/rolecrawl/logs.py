@@ -249,13 +249,19 @@ class _Command:
     def options(self) -> list[str]:
         return options_in(self.name, self.typed)
 
+    def comes_again(self) -> bool:
+        """Whether this is the watcher that the schedule starts once more, after it stopped earlier today."""
+        if self.name != RESTARTED or ui.watched(sys.stderr):
+            return False
+        return any(last.startswith(f"ERROR rolecrawl: {RESTARTED} ".encode()) for last in today_in(self.log)[-1:])
+
     def may_write(self) -> bool:
         """Whether older data is out of the way, as a new file here would block its move. The start is written then."""
         with suppress(OSError):
             if not self.started and self.ready():
                 given = f"with {', '.join(self.options)}" if self.options else "with no option"
                 start = f"{self.name} started {given}. {versions()}"
-                if self.name == RESTARTED and not ui.watched(sys.stderr) and last_stop(self.log):
+                if self.comes_again():
                     log_lines.held = [log_lines.entry(start, at=self.began)]
                 else:
                     add(self.log, start, at=self.began)
@@ -292,7 +298,7 @@ def end(how: str, code: int, *, cause: str = "", words: str = "", level: int = l
     settings = yours()
     said = f": {clean(words, ui.what_was_typed, settings)}" if words else ""
     text = f"{now.name} {how}{named}, exit code {code}{said}"
-    if log_lines.held is not None and last_stop(now.log) == without_time(log_lines.entry(text, level)):
+    if log_lines.held is not None and nothing_new(now.log, [*log_lines.held, log_lines.entry(text, level)]):
         log_lines.held, written = None, True  # it is there already, from earlier today
     else:
         goes_on()
@@ -321,20 +327,21 @@ def goes_on() -> None:
             f.write("".join(entries_held).encode("utf-8", "backslashreplace"))
 
 
-def last_stop(log: Path) -> bytes:
-    """The last entry of a log, without its time, when that is a stop of the watcher earlier today. Else nothing."""
+def nothing_new(log: Path, said: list[str]) -> bool:
+    """Whether the last of these is the last entry of a log, and each of the others is there from the same day."""
+    new, there = [without_time(entry.encode("utf-8", "backslashreplace")) for entry in said], today_in(log)
+    return there[-1:] == new[-1:] and set(new) <= set(there)
+
+
+def today_in(log: Path) -> list[bytes]:
     with suppress(OSError):
-        day, lines = (entries(log.read_bytes()) or [("", b"")])[-1]
-        said = without_time(lines)
-        if day == today().isoformat() and said.startswith(f"ERROR rolecrawl: {RESTARTED} ".encode()):
-            return said
-    return b""
+        return [without_time(lines) for day, lines in entries(log.read_bytes()) if day == today().isoformat()]
+    return []
 
 
-def without_time(written: str | bytes) -> bytes:
+def without_time(entry: bytes) -> bytes:
     """An entry from its level on. Each crash has a report of its own, so the time in that one's name is left out too."""
-    said = written if isinstance(written, bytes) else written.encode("utf-8", "backslashreplace")
-    return re.sub(rb"crash-[\d-]+\.log", b"", said).split(b" ", 2)[-1].rstrip()
+    return re.sub(rb"crash-[\d-]+\.log", b"", entry).split(b" ", 2)[-1].rstrip()
 
 
 def done() -> None:

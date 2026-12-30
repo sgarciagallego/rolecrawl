@@ -145,7 +145,7 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 | Entry | What it holds |
 |---|---|
 | The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
-| Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets |
+| Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets. A crash has the name of its error, the line and the file |
 
 Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. What was typed is what the command's parser read (`ui.what_was_typed`). What the parser says of a mistake there is in no log. A mistake in the settings is logged by its `summary`, which names the setting alone.
 
@@ -155,7 +155,7 @@ Never log the value of a setting, a program's arguments, or anything that an AI 
 - **One of an option's own choices** stays, as in `--only ai`, and so does a number.
 - **A setting's value** is any text in `config.toml`, also in a list or a table. The kinds of setting in `logs.NO_TEXT` hold none. A test fails for a new kind until it is put there or tried.
 
-The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. When it then stops for the same reason on the same day, neither its start nor its stop is written again (`logs.last_stop`). `last-failures.json` has the time of the last one.
+The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. What it logs is held until it watches the board or stops. When it stops as the last one did that day, and said nothing new before that, none of it is written (`logs.nothing_new`). Two crashes are the same only at the same line of the code. `last-failures.json` has the time of the last stop.
 
 A command is logged by `cli.py`, before it does anything and however it ends. Nothing is written while `init` still has older data to move, as a new file would block that. A log that cannot be written never stops a command, nor hides its message.
 

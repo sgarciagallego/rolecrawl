@@ -300,7 +300,7 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
             f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
             f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}",
             names.CRASHED,
-            f"{type(e).__name__}. The details are in {report.name}.",
+            f"{type(e).__name__} {place_of(e)}. The details are in {report.name}.",
             how="crashed",
         )
     ended(0)
@@ -535,6 +535,12 @@ def bug_report(command: str) -> str:
         {"template": "bug-report.yml", "version": f"rolecrawl {version()}", "command": f"{program()} {command}"}
     )
     return f"{ISSUES}/new?{query}"
+
+
+def place_of(e: Exception) -> str:
+    """Where in rolecrawl a bug is: the last line of its own that led to it, as in "at line 12 of watch.py"."""
+    ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).parent]
+    return f"at line {ours[-1].lineno} of {Path(ours[-1].filename).name}"  # perform's own is always one of them
 
 
 def crash_report(command: str) -> Path:

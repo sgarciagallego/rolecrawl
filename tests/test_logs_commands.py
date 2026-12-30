@@ -161,7 +161,10 @@ class EachEnding(Command):
     def test_a_crash_names_its_error_and_its_report_and_quotes_neither(self) -> None:
         code, said, end = self.ending(KeyError("a value of yours"))
         [report] = self.folder.glob("crash-*.log")
-        self.assertRegex(end, rf"^{TIME} ERROR rolecrawl: tracker crashed, exit code 1: KeyError\. .*{report.name}\.$")
+        self.assertRegex(
+            end,
+            rf"^{TIME} ERROR rolecrawl: tracker crashed, exit code 1: KeyError at line \d+ of cli\.py\. .*{report.name}\.$",
+        )
         self.assertEqual(code, 1)
         self.assertIn("That's a bug", said)
 
@@ -262,6 +265,26 @@ class AWatcherThatIsStartedAgain(Command):
             with mock.patch.object(cli, "crash_report", return_value=report):
                 self.watch(by=KeyError("x"))
         self.assertEqual(self.rows(), [self.STARTED, "ERROR rolecrawl: watch crashed"])
+
+    def test_two_crashes_of_one_type_at_different_places_are_two(self) -> None:
+        for place in ("at line 12 of watch.py", "at line 12 of watch.py", "at line 90 of roles.py"):
+            with mock.patch.object(cli, "place_of", return_value=place):
+                self.watch(by=KeyError("x"))
+        ends = [line.partition(": KeyError ")[2] for line in self.log("watch.log") if "crashed" in line]
+        self.assertEqual([end.partition(".")[0] for end in ends], ["at line 12 of watch", "at line 90 of roles"])
+
+    def test_a_line_that_only_a_later_start_wrote_is_written_once_with_its_start_and_its_stop(self) -> None:
+        for said in ([], ["the key file can be read by others"], [], ["the key file can be read by others"], []):
+            self.watch(*said, by=SystemExit("It is shut."))
+        stop = "ERROR rolecrawl: watch stopped"
+        self.assertEqual(
+            self.rows(), [self.STARTED, stop, self.STARTED, "INFO watch: the key file can be read by others", stop]
+        )
+
+    def test_a_start_with_other_options_is_new(self) -> None:
+        self.watch(by=SystemExit("It is shut."))
+        self.ends("watch", by=SystemExit("It is shut."))
+        self.assertEqual(self.rows()[2], "INFO rolecrawl: watch started with no option")
 
     def test_another_reason_is_written_with_its_start_before_it(self) -> None:
         for why in ("It is shut.", "It is shut.", "It is lost.", "It is lost.", "It is shut."):
