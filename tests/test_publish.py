@@ -1683,7 +1683,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         file = f" Details: {AI_LOG}"
         failed = [not_reviewed(ai.Fault.UNREADABLE)] * 3
         note = self.note(gated=3, reviewed=0, failed=failed, none_reviewed=why + file)
-        self.assertRegex(note, rf"(?m)^.*{why} .* at the end, lists them\.{file}$")
+        self.assertRegex(note, rf"(?m)^.*{why} .* at the end, lists them\.{re.escape(file)}$")
 
     def test_one_or_two_adverts_that_all_failed_are_never_counted_as_none_reviewed(self) -> None:
         for stats in ({"failed": [not_reviewed(ai.Fault.UNREADABLE)]}, {"left_for_next": 2}):

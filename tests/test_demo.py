@@ -237,10 +237,13 @@ class DemoRun(unittest.TestCase):
         printed = " ".join(self.ran.printed.split())
         self.assertIn("They are web pages for now: CHROME_PATH is", printed)
         self.assertNotIn("..", printed.replace("...", ""))
+        self.assertRegex(self.ran.printed, r"~.no browser,")  # a path with a space stays in one piece
 
     def test_nothing_it_prints_is_set_in_or_has_a_bullet(self) -> None:
         self.assertEqual([x for x in self.ran.printed.splitlines() if re.match(r"[ \t]|[•✓✗!-]", x)], [])
-        self.assertRegex(self.ran.printed, r"(?m)^\S*rolecrawl init$")  # a command to type, on a line of its own
+        self.assertRegex(
+            self.ran.printed, rf"(?m)^{re.escape(files.program())} init$"
+        )  # a command to type, on a line of its own
 
     def test_every_link_between_its_notes_leads_to_one(self) -> None:
         notes = {p.relative_to(self.ran.folder).as_posix() for p in self.ran.folder.rglob("*") if p.is_file()}

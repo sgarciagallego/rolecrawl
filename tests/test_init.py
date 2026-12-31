@@ -1913,12 +1913,9 @@ class MovingRoleNotes(unittest.TestCase):
     def test_with_every_note_in_a_folder_there_is_nothing_to_move(self) -> None:
         v = self.vault()
         v.run("--apply")
+        said = " ".join(event.removeprefix("print ") for event in v.trace.events)  # wrapped by how long the path is
         self.assertEqual(
-            v.trace.events,
-            [
-                "print There is nothing to move, as every role in",
-                f"print {ui.short(v.roles)} already has its own folder.",
-            ],
+            said, f"There is nothing to move, as every role in {ui.short(v.roles)} already has its own folder."
         )
         self.assertEqual(v.files(), {})
 

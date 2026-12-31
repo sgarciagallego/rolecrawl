@@ -165,7 +165,7 @@ class FindingABrowser(unittest.TestCase):
     def test_a_chrome_path_that_is_no_file_stops_naming_it(self) -> None:
         with self.assertRaises(render.RenderError) as stop:
             self.found("linux", CHROME_PATH=str(self.home / "gone"))
-        self.assertIn(f"CHROME_PATH is {self.home / 'gone'}, which is not a file", str(stop.exception))
+        self.assertIn(f"CHROME_PATH is {Path('~', 'gone')}, which is not a file", str(stop.exception))
 
     def test_on_linux_and_macos_a_browser_on_path_comes_before_any_installed_copy(self) -> None:
         on_path = {"google-chrome": "/usr/bin/google-chrome"}

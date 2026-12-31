@@ -80,8 +80,7 @@ class AStop(unittest.TestCase):
                 "Claude Code on its Claude subscription.",
                 "Ask its admin to turn on Claude Code. Or",
                 "use an API key instead.",
-                "Details:",
-                self.PATH,
+                f"Details: {self.PATH}",  # the label is never left alone
             ],
         )
 

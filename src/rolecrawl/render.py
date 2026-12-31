@@ -115,7 +115,9 @@ def browser() -> str:
     if given := os.environ.get("CHROME_PATH"):
         if Path(given).is_file():
             return given
-        raise RenderError(f"CHROME_PATH is {given}, which is not a file. Point it at the browser, or unset it.")
+        raise RenderError(
+            f"CHROME_PATH is {ui.short(given)}, which is not a file. Point it at the browser, or unset it."
+        )
     if systems.system() != "win32":
         for name in BROWSERS:
             if found := shutil.which(name):

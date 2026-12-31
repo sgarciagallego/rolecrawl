@@ -197,7 +197,7 @@ def pdf_printer(cfg: Config) -> Check:
         if given := os.environ.get("CHROME_PATH"):
             fix = str(e)
             if systems.in_image():
-                fix = f"CHROME_PATH is {given}, which is not a file in the container. {OUT_OF_ENV}"
+                fix = f"CHROME_PATH is {ui.short(given)}, which is not a file in the container. {OUT_OF_ENV}"
         return Check(WRONG, "there is no browser to make PDFs with", fix)
     try:
         with scratch.folder(scratch.PRINT) as work:

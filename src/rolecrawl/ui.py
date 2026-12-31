@@ -348,9 +348,9 @@ def lines(text: str, lead: str = "", stream: TextIO | None = None, whole: bool =
     """
     to = stream or target()
     said, path = names.split_details(text)
-    shown = [_harmless(said, lead), *([f"{label(DETAILS, to)} {seen(path)}"] if path else [])]
     columns = 0 if whole and not watched(to) else width(to)
-    return "\n".join(_fold(line.lstrip(" \t"), columns) for part in shown for line in part.split("\n"))
+    shown = [_fold(line.lstrip(" \t"), columns) for line in _harmless(said, lead).split("\n")]
+    return "\n".join([*shown, *([f"{label(DETAILS, to)} {seen(path)}"] if path else [])])  # never the label alone
 
 
 def _fold(line: str, columns: int) -> str:
