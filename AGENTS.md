@@ -55,7 +55,7 @@ Read the page for the area first. Each one gives the standard it follows and its
 | A command, the README, or what a user reads to set up and run it | [docs/operations.md](docs/operations.md), and the README's quick start |
 | CV and cover letter drafting or checks | [docs/development/drafting.md](docs/development/drafting.md), [docs/application-rules.md](docs/application-rules.md) |
 | The container image or running on a server | [docs/development/container.md](docs/development/container.md), [docs/deployment.md](docs/deployment.md), [docs/vault-sync.md](docs/vault-sync.md) |
-| Notifications and the status note | [docs/alerts.md](docs/alerts.md) |
+| Notifications and Status.md | [docs/alerts.md](docs/alerts.md) |
 
 ## Boundaries
 

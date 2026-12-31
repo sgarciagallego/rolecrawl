@@ -1379,7 +1379,7 @@ def disk_stop(e: headings.DiskError) -> str:
         )
     return (
         f"{note} could not be written ({why}), and its text could not be put back: it may be empty or cut short. "
-        f"Its whole text is in {ui.short(e.kept)}. Copy that over it. {before} {again}"
+        f"Its whole text is in {ui.short(e.kept)}. {before} Copy that text back into the note first. {again}"
     )
 
 

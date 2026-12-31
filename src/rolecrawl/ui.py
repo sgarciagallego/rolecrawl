@@ -492,8 +492,8 @@ DETAILS = names.DETAILS
 # begins with another verb fails Stops in tests/test_messages.py, which says to add it here.
 _VERBS = (
     "add|allow|answer|ask|build|change|check|choose|clear|close|connect|copy|correct|create|delete|download|edit|fill|find"
-    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|read|remove|rename|report"
-    "|restart|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
+    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|raise|read|remove|rename|report"
+    "|restart|restore|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
 )
 _BEFORE_IT = "after|before|for|from|if|in|on|once|otherwise|to|until|when|while|with|without"
 _NEXT_STEP = re.compile(
@@ -515,17 +515,20 @@ def parts(text: str) -> Parts:
     """A message in its parts. What to do begins with the first sentence that tells you to do something.
 
     One in quotes is no such sentence, as the name of a role can read like one. Nor is one in a list, where each line is
-    set in: a mistake there has its own repair beside it.
+    set in: a mistake there has its own repair beside it. The first sentence of all counts only when no other does, as a
+    message can begin with a name: "Open Cosmos changed while the draft was starting. Run this again."
     """
     said, _, path = text.partition(DETAILS)
-    start = 0
+    start, begins_so = 0, False
     for line in said.splitlines(keepends=True):
         for found in _NEXT_STEP.finditer(line) if line[:1].strip() else ():
             if line.count('"', 0, found.start()) % 2 == 0:
-                at = start + found.start()
+                if not (at := start + found.start()):
+                    begins_so = True
+                    continue
                 return Parts(said[:at].rstrip(), said[at:], path)
         start += len(line)
-    return Parts(said, "", path)
+    return Parts("", said, path) if begins_so else Parts(said, "", path)
 
 
 def and_said(text: str, more: str) -> str:
@@ -540,6 +543,8 @@ def error(text: str) -> None:
     At a terminal, a line that is too long goes on set in, so the start of each part stands out without colour too.
     """
     happened, to_do, path = parts(text)
+    if not happened:  # one sentence alone, which stays beside the mark
+        happened, to_do = to_do, ""
     said = "\n".join(filter(None, (f"{STOP} {happened}", to_do, path and f"{DETAILS.strip()} {path}")))
     if watched(sys.stderr):
         said = "\n".join(_fold(said, width(), under="  "))

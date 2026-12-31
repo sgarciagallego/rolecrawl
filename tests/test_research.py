@@ -137,6 +137,9 @@ class DeepResearchKeepsYourEdits(RoleFolder):
             research.deep("Acme")
         self.assertIsInstance(stop.exception.code, str)  # a message at a terminal, not a traceback
         self.assertIn("Acme, Frontend Engineer was moved or archived", str(stop.exception.code))
+        self.assertIn(
+            'restore it first. Then run ./rolecrawl research "Acme, Frontend Engineer".', str(stop.exception.code)
+        )
         self.assertFalse(self.folder.exists())  # nothing written back where the folder was
         moved = archive / self.folder.name
         self.assertEqual(sorted(p.name for p in moved.iterdir()), ["Ad.md", "Index.md"])

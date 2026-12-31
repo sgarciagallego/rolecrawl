@@ -87,11 +87,17 @@ class AStop(unittest.TestCase):
             ("config.toml needs fixing:\n  - pay: Give a number.\n  - vault: Give a folder.", "Correct them there."),
             ('No role matches "Acme. Open to work".', "Check the spelling."),
             ("It checks its runs. Runs stop at midnight.", ""),
+            ("Open Cosmos, Engineer - UK changed while the draft was starting.", "Run this again."),
+            ("Check Point was moved.", "If it is in the archive, restore it first. Then run this again."),
+            ("This month's budget is spent. Calls start again next month.", "To go on now, raise monthly_budget."),
         ):
             with self.subTest(happened):
                 between = "\n" if "\n" in happened else " "
                 found = ui.parts(f"{happened}{between}{to_do}".rstrip() + f"{ai.DETAILS}{self.PATH}")
                 self.assertEqual(found, (happened, to_do, self.PATH))
+
+    def test_a_stop_of_one_sentence_stays_beside_the_mark(self) -> None:
+        self.assertEqual(self.shown("Read AI is on the board."), "Error: Read AI is on the board.\n")
 
     def test_one_more_sentence_on_what_happened_goes_before_what_to_do(self) -> None:
         said = ui.and_said(f"{self.WHAT} {self.FIX}{ai.DETAILS}{self.PATH}", names.UNCHANGED)
@@ -280,6 +286,30 @@ STOPS: tuple[str, ...] = (
     "ConfigError",
 )
 STOPS += ("DraftError", "ExportError", "RenderError", "SlowError", "UnreadableError", "NoPopplerError", "BinError")
+STOPS += ("ClaudeError", "UnavailableError", "SignInError", "LimitError", "BudgetError", "CallLimitError", "MonthError")
+STOPS += ("NotTextError", "DamagedError", "StateBusyError", "VaultAwayStop")
+A_PART = "Its words are the end of a sentence, and what catches it says the rest and what to do."
+CAUGHT = "It is always caught, and what catches it says what happened in words of its own."
+# Every other kind of error in the package, and why its words are no whole message.
+NO_STOPS = {
+    "ai.Failed": "llm.WORDS has what is said of each.",
+    "asking.BackError": CAUGHT,
+    "connections.NotPublicError": CAUGHT,
+    "connections.UnreachedError": CAUGHT,
+    "draft.UnsafeTextError": A_PART,
+    "headings.DiskError": "It holds the files, and init.disk_stop has the words.",
+    "llm.Misfit": "It goes to ai-error.log alone.",
+    "pages.DoubtError": "It asks for the same answer again, and stops nothing.",
+    "reformat.FaultError": A_PART,
+    "reformat.LeftError": A_PART,
+    "reformat.RefusedError": A_PART,
+    "roles.BusyError": A_PART,
+    "roles.VaultAwayError": "It has its parts apart, and roles.VaultAwayStop puts them in order.",
+    "sources.SourceDownError": CAUGHT,
+    "ui.ReaderGoneError": CAUGHT,
+    "vault_files.NoteChangedError": CAUGHT,
+    "web.RobotsRefusedError": CAUGHT,
+}
 JOINED = ("with_more", "and_said")  # what puts one sentence after another
 AS_IT_IS = ("Reason", "with_details", "rstrip", "strip", "format", "without_details", "sentence")
 
@@ -389,11 +419,13 @@ def filled(text: str) -> str:
     return re.sub(rf"{FILLED_IN}(?= [A-Z])", "It was.", text).replace(FILLED_IN, "X").strip()
 
 
-# Stops that say no next step, and why that is well.
+# How each stop ends that says no next step, and why that is well.
 NO_STEP = {
-    "add.main": "The message above it has the reason and what to do.",
-    "draft.main": "That work is going on already, and it says when it ends.",
-    "roles.read_notes": "It is caught, and what lists the role says what to do.",
+    "The message above says why, and what to do.": "What to do is there.",
+    "The messages above say why, and what to do.": "What to do is there.",
+    "Its card leaves Drafting when that draft ends.": "That work is going on already, and it says when it ends.",
+    "Its card leaves Adding when that ends.": "That work is going on already, and it says when it ends.",
+    "it is only in the cloud": "It is caught, and what lists the role says what to do.",
 }
 
 
@@ -407,7 +439,7 @@ class Stops(unittest.TestCase):
 
     def test_each_stop_says_what_to_do(self) -> None:
         for stop in every_stop():
-            if stop.where not in NO_STEP and not ANOTHER.search(stop.text):
+            if not stop.text.endswith((*NO_STEP,)) and not ANOTHER.search(stop.text):
                 with self.subTest(f"{stop.where}, line {stop.line}"):
                     self.assertTrue(
                         ui.parts(filled(stop.text)).to_do,
@@ -420,7 +452,8 @@ class Stops(unittest.TestCase):
             parts = ui.parts(said)
             with self.subTest(f"{stop.where}, line {stop.line}"):
                 details = f"Details: {parts.details}" if parts.details else ""
-                in_order = "\n".join(part for part in (f"Error: {parts.happened}", parts.to_do, details) if part)
+                first, then = (parts.happened, parts.to_do) if parts.happened else (parts.to_do, "")
+                in_order = "\n".join(part for part in (f"Error: {first}", then, details) if part)
                 self.assertEqual(AStop().shown(said).rstrip("\n"), in_order)
 
     def test_it_follows_the_words_of_a_stop_to_where_they_are(self) -> None:
@@ -438,5 +471,17 @@ def f(x):
         self.assertGreater(len({(stop.where, stop.line) for stop in every_stop()}), 150)
 
     def test_what_needs_no_step_has_none(self) -> None:
-        without = {stop.where for stop in every_stop() if not ui.parts(filled(stop.text)).to_do}
-        self.assertEqual(sorted(NO_STEP.keys() - without), [], "take it out of NO_STEP")
+        without = [stop.text for stop in every_stop() if not ui.parts(filled(stop.text)).to_do]
+        unused = [end for end in NO_STEP if not any(text.endswith(end) for text in without)]
+        self.assertEqual(unused, [], "take it out of NO_STEP")
+
+    def test_every_kind_of_error_is_read_or_has_a_reason_not_to_be(self) -> None:
+        kinds = {
+            f"{name}.{kind.__name__}"
+            for name in PACKAGE
+            if name != "__main__"
+            for kind in MODULES(name).values.values()
+            if isinstance(kind, type) and issubclass(kind, BaseException) and kind.__module__ == f"rolecrawl.{name}"
+        }
+        unread = {kind for kind in kinds if kind.split(".")[1] not in STOPS}
+        self.assertEqual(sorted(unread), sorted(NO_STOPS), "add a new one to STOPS, or to NO_STOPS with the reason")

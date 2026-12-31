@@ -344,7 +344,7 @@ def own_sections(md: str, wanted: tuple[str, ...], step: str, also: tuple[str, .
     if len(missing) > len(mine):
         lost = ui.joined([f'"{h}"' for h in missing[:3]])
         raise llm.ClaudeError(
-            f"the AI's {step} came back without most of its sections, such as {lost}.", ai.Fault.UNREADABLE
+            f"the AI's {step} came back without most of its sections, such as {lost}. Try again.", ai.Fault.UNREADABLE
         )
     return mine
 
@@ -411,7 +411,8 @@ def still_there(cfg: Config, note: Path) -> None:
     if not note.exists():
         raise SystemExit(
             f"{ui.shown(note.parent)} was moved or archived while it was being researched, so none of the research was saved. "
-            f"To research it again, run {files.program()} research."
+            f"If it is in the archive, restore it first. Then run {files.program()} research "
+            f"{files.argument(note.parent.name)}."
         )
 
 

@@ -55,7 +55,9 @@ def add_to(s: Setup, setting: str, question: str, hint: str, read: Callable[[str
     new = asking.ask(
         question, "", read_as(setting, read), "optional", f"{hint} {COMMAS}", told=lambda _typed, got: said(got)
     )
-    s.have[setting] = [*held, *(entry for entry in new if entry not in held)]
+    # By its pattern where it has one: the message of a rule can be in the words of an earlier version, or in yours
+    known = [entry.get("pattern", entry) for entry in held]
+    s.have[setting] = [*held, *(entry for entry in new if entry.get("pattern", entry) not in known)]
 
 
 def verdicts() -> Iterator[dict[str, Any]]:

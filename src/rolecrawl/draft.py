@@ -1284,11 +1284,9 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     after writing it.
     """
     if out.paused:
-        why = ai.with_more(
-            f"No draft was written: {out.paused}",
-            f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again. Without the "
-            "watcher, run this again then.",
-        )
+        waits = f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again."
+        why = ui.and_said(ai.with_more(f"No draft was written: {out.paused}"), waits)
+        why = ai.with_more(why, "Without the watcher, run this again when the AI answers.")
         sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
@@ -1297,11 +1295,9 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     if out.moved:
         sys.exit(out.moved)
     if not out.ok and not out.files and in_place(cfg, folder) == before:
-        then = (
-            f"The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the card into "
-            f"{names.TO_DRAFT}.{still_there(cfg, folder, before)}"
-        )
-        why = ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then)
+        stands = f"The card is in {names.DRAFT_FAILED}.{still_there(cfg, folder, before)}"
+        why = ui.and_said(ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:]), stands)
+        why = ai.with_more(why, f"To draft it again, run this again, or move the card into {names.TO_DRAFT}.")
         sys.exit(names.Reason(why, cause=names.cause(out.bad[0])))
     with ui.result():  # the report below is what was asked for: stdout
         ui.heading(folder.name)

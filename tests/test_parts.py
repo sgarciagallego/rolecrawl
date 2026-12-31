@@ -125,6 +125,18 @@ class Parts(unittest.TestCase):
             self.assertTrue(rule.search(f"I use {claimed}."))
             self.assertFalse(rule.search(f"I use {other} daily"))
 
+    def test_a_tool_that_an_earlier_version_made_a_rule_of_gets_no_second_one(self) -> None:
+        earlier = {
+            "pattern": r"(?<!\w)Vue\.js(?!\w)",
+            "message": "claims Vue.js, which you've only tried",
+            "skip_if_gap": True,
+        }
+        self.write(self.old | {"claim_rules": [earlier]})
+        self.ask("skills", {TRIED: ["Vue.js, Svelte"]})
+        rules = files.read_toml(self.path)["claim_rules"]
+        self.assertEqual(rules[0], earlier)
+        self.assertEqual([rule["message"] for rule in rules[1:]], ["claims Svelte, which you have only tried"])
+
     def test_a_stopped_part_goes_on_and_writes_nothing_until_then(self) -> None:
         before = self.path.read_bytes()
         said = self.ask("jobs", {FLOOR: ["55k"]}, stop_at=TITLE_WORDS)

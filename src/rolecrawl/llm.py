@@ -352,9 +352,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         settings=settings,
     )
     words = ai.with_more(words, failed.then) if failed.then else words
-    if kept and (
-        said or isinstance(failed, Misfit)
-    ):  # the form names its fields, so what was wrong is in the file alone
+    if kept and (said or failed.fault is Fault.UNREADABLE):  # what was wrong can name a field, so the file alone has it
         words = f"{words.rstrip()}{ai.DETAILS}{ui.short(kept)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
     if question.prompt:  # a question that was asked, and no look at whether one can be
@@ -417,7 +415,8 @@ def keep(provider: ai.Provider, failed: ai.Failed) -> Path | None:
     That can quote anything, so nothing else repeats it. A message names the file, for whoever wants to read more.
     """
     known = (names.of_ai(failed.fault.name), f"HTTP {failed.status}" if failed.status else "", failed.upstream)
-    said = failed.said or (f"The answer cannot be used: {failed.wrong}." if isinstance(failed, Misfit) else "")
+    unreadable = failed.fault is Fault.UNREADABLE
+    said = failed.said or (f"The answer cannot be used: {wrong_with(failed)}." if unreadable else "")
     written = logs.ai_failed(f"{provider.label} ({provider.name})", known, said)
     return saved_files.LOGS / logs.AI_ERRORS if written else None
 

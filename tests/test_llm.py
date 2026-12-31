@@ -1575,7 +1575,7 @@ class WhatTheAISaid(unittest.TestCase):
         e = llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.BROKEN, "New words"), QUESTION)
         self.assertRegex(str(e), r"^Claude reported an error that rolecrawl does not know\. Details: .*ai-error\.log$")
 
-    def test_each_message_ends_with_the_file_when_the_ai_said_something_and_names_none_when_it_did_not(self) -> None:
+    def test_each_message_ends_with_the_file_when_that_says_more_and_names_none_when_it_does_not(self) -> None:
         own_state_folder(self)
         path = ui.short(saved_files.LOGS / "ai-error.log")
         for fault in ai.Fault:
@@ -1586,7 +1586,12 @@ class WhatTheAISaid(unittest.TestCase):
                 self.assertTrue(str(told).endswith(f". Details: {path}"), str(told))
                 self.assertNotIn("Details", names.short(told.why))  # an alert has no use for a path
                 silent = str(llm.explained(CLAUDE_CODE, ai.Failed(fault, "Do this." if own else ""), QUESTION))
-                self.assertNotIn("ai-error.log", silent)
+                if fault is ai.Fault.UNREADABLE:  # what was wrong with it is there, in the words of rolecrawl
+                    self.assertTrue(silent.endswith(f". Details: {path}"), silent)
+                    kept = (saved_files.LOGS / "ai-error.log").read_text(encoding="utf-8")
+                    self.assertIn("The answer cannot be used: it was empty, or not whole.", kept)
+                else:
+                    self.assertNotIn("ai-error.log", silent)
 
     def test_what_is_said_after_it_comes_before_the_file(self) -> None:
         for parts, said in (

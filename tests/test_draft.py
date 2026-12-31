@@ -320,7 +320,7 @@ class TheCommandStops(DraftCase):
         with mock.patch.object(research, "deep", side_effect=llm.ClaudeError("The answer was cut off")):
             said = self.command(AssertionError("the letter was asked for"))
         self.assertIn(
-            "Nothing was drafted: The answer was cut off. The card is in Draft failed. To try again, run this again, "
+            "Nothing was drafted: The answer was cut off. The card is in Draft failed. To draft it again, run this again, "
             "or move the card into To draft.",
             said,
         )
@@ -345,12 +345,17 @@ class TheCommandStops(DraftCase):
         said = self.command(llm.UnavailableError("Claude is not signed in."))
         self.assertIn(
             "No draft was written: Claude is not signed in. The card waits in To draft. The watcher drafts it once the "
-            "AI answers again. Without the watcher, run this again then.",
+            "AI answers again. Without the watcher, run this again when the AI answers.",
             said,
         )
 
     def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
-        tells_of_the_block(self, self.command(blocked_by_organisation()), "The card waits in To draft.")
+        said = self.command(blocked_by_organisation())
+        tells_of_the_block(self, said, "Without the watcher, run this again when the AI answers.")
+        said = " ".join(said.split())
+        self.assertLess(
+            said.index("The card waits in To draft."), said.index("Ask its admin")
+        )  # what happened is first
         self.reachable.side_effect = blocked_by_organisation()
         said, stays = self.command(AssertionError("it was asked")), " The card stays in To draft."
         self.assertIn(stays, said)
