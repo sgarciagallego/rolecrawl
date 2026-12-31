@@ -35,7 +35,7 @@ The lock covers these:
 | What the watcher has done and has yet to do. `init` adds the cards whose old status it renames | `watch.json` in your state folder |
 | The job boards your runs found, and published salary figures | `companies.json`, `market_pay.json` in your data folder |
 | The AI's verdicts for the day | `reviews/<date>_reviewed.json` in your data folder |
-| The status note | `Status.md` beside the tracker |
+| `Status.md` | Beside the tracker |
 | A new role's notes, with the check that it is not already tracked | The role's folder in `Roles/` |
 | Each later change to a role's `Index`, `Company`, `Application` or `Preparation` note | The same folder |
 | Giving an older role the format of today, all of its notes at once | The same folder, and `older-notes.json` in your state folder |
@@ -132,7 +132,7 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `logs/<name>.log.kept` | What stays of a log, for the moment in which it is cut. One that is left was cut halfway, and the next command that writes to that log finishes it |
 | `logs/watch.alive` | The time the watcher last read the board, every 30 seconds or so, and whether it starts the runs (`runs=yes` or `runs=no`). When it could read every card, `looked=` says when that was, for the next watcher. [When the heartbeat is old](board-and-watcher.md#when-the-heartbeat-is-old) says what reads it |
 | `logs/crash-<date>-<time>.log` | The details of a bug, for a report of it. It has the command, the names of its options, the system, the versions of rolecrawl and Python, and the traceback. A run that goes on after one writes it too, once for each place in the code (`bugs.report`). After answers of job boards that could not be read, it has one traceback for each platform (`sources.Unreadable`) |
-| `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name, the HTTP status and the maker's name for it. What the AI said is set in beneath. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
+| `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name, the HTTP status and the maker's name for it. What the AI said is set in beneath, or what was wrong with an answer that it gave. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
 
 Keep this folder on a local disk. On a network file system such as NFS, the lock on `state.lock` may fail to keep two processes apart ([Shared files and the lock](#shared-files-and-the-lock)).
 

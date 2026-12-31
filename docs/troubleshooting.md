@@ -92,7 +92,7 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 | "… cannot be written to, so rolecrawl cannot save there", "… cannot be read" or "… cannot be opened" | A command run with `sudo` may have taken that file or folder. `ls -ld` on it shows who owns it |
 | "…/env: rolecrawl skipped line …" | Write that line of [the key file](files.md#the-key-file) as `OPENAI_API_KEY=<your key>`, with no `export` before it |
 | "…/env could not be read as UTF-8 text" | Save the key file again as UTF-8, readable by you alone |
-| "… uses …, which are missing from [placeholders]", or "lists …, which the code never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
+| "… uses …, which is missing from [placeholders]", or "lists …, which rolecrawl never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
 | "Left out …: its Index note could not be read", or "left … out of the CSV copy" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
 | "rolecrawl leaves … alone, as the name of its folder is not UTF-8 text" | Rename that folder in `Roles/`, and type the odd letter again. No note can link to such a name |
 | "… is not UTF-8 text, so links in it were left as they are" | Save that note again as UTF-8, then correct its links to renamed roles by hand |
@@ -149,13 +149,13 @@ Calls start again at midnight. An ordinary day stays far below the limit, so loo
 
 ### Other messages about the AI
 
-When a message ends with "Details" and the path of `ai-error.log`, that file has the AI's own words. They can quote what the AI was sent, so take out what is personal before you show them to anyone.
+When a message ends with "Details:" and the path of `ai-error.log`, that file has the AI's own words, or what was wrong with its answer. The words can quote what the AI was sent, so take out what is personal before you show them to anyone.
 
 If the path is that of a `crash-` file, the AI is not at fault, and rolecrawl is. [Report it](#report-a-problem).
 
 | What you see | What to do |
 |---|---|
-| "… declined to answer this one", "stopped before it finished", "took too long to answer" or "did not have the form rolecrawl asked for" | Nothing else failed, and the next run asks again. For a draft, move the card back into **To draft** |
+| "… declined to answer this one", "stopped before it finished", "took too long to answer" or "did not have the form that rolecrawl asked for" | Nothing else failed, and the next run asks again. For a draft, move the card back into **To draft** |
 | "… reported an error that rolecrawl does not know" | Read the file that the message names after "Details". If it goes on, [report it](#report-a-problem) |
 | "… could not be started", with the system's reason | Start that program in a terminal of its own. If it does not start there, install it again |
 | "None of the … adverts could be reviewed" or "The only advert could not be reviewed" | The message says why, and what to do. Each error is in `reviews/`, in your [data folder](files.md#what-is-worth-a-backup) |
@@ -322,7 +322,7 @@ When the message is "to a site rolecrawl never reads", do the same. LinkedIn, In
 
 ### No PDF was made
 
-The message is "no Chromium or Chrome found", or "no Chrome, Chromium or Edge found", and it gives a command that installs one. Run it, then move the card back into **To draft**.
+The message is "no Chromium or Chrome was found", or "no Chrome, Chromium or Edge was found", and it gives a command that installs one. Run it, then move the card back into **To draft**.
 
 If you have Chrome, Chromium or Edge already, set `CHROME_PATH` to it ([Show it another browser](install.md#show-it-another-browser)). On Ubuntu, [use Google Chrome](install.md#a-browser-on-ubuntu).
 
