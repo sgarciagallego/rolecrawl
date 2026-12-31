@@ -29,7 +29,7 @@ Most messages say what to do, so this page has only what needs more room than a 
 
 An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again.
 
-On your phone, `Status.md` beside the tracker says what needs you. For each command that failed lately, run `rolecrawl status` on the computer where it failed.
+On your phone, `Status.md` beside the tracker says what needs you. It keeps a run that stopped until the next one works. For a command that failed, run `rolecrawl status` on that computer.
 
 ### Read the end of a log
 
