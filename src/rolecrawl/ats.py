@@ -23,6 +23,7 @@ from . import (
 )
 from .job_boards import slug_ok
 from .listings import Job
+from .sites import host_of, is_web, without_sign_in
 
 log = logging.getLogger(__name__)
 
@@ -57,8 +58,10 @@ def board(entry: dict[str, str]) -> list[Job]:
         why = (
             f"its name holds characters no {ats} address can" if ats in READERS else "rolecrawl reads no such platform"
         )
-        log.warning("skipped the %s job board %r: %s", ats, s, why, extra=log_lines.of_one_site())
-        raise ValueError(f"{ats} job board {s!r} cannot be read: {why}")
+        page = without_sign_in(s)
+        named = host_of(page) if is_web(page) else page  # an address that you typed can be under another name
+        log.warning("skipped the %s job board %r: %s", ats, named, why, extra=log_lines.of_one_site())
+        raise ValueError(f"{ats} job board {named!r} cannot be read: {why}")
     return READERS[ats](s)
 
 

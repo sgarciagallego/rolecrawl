@@ -1749,6 +1749,24 @@ class DamagedFiles(Fixture):
         for platform in names.PLATFORMS.keys() - {"careers"}:
             self.assertIn(platform, p.fix)
 
+    def test_a_careers_page_that_no_run_can_read_is_named_without_its_sign_in_and_with_what_to_do_about_it(
+        self,
+    ) -> None:
+        path = saved_files.saved("companies.json")
+        pages = ("https://alex:s3cret@core.example/jobs", "https://www.linkedin.com/company/acme")
+        files.write_text(path, json.dumps([{"ats": "careers", "slug": page} for page in pages]))
+        p = self.problem()
+        self.assertEqual(
+            p.what,
+            f"{ui.short(path)} has 2 job boards that no run can read: careers/https://core.example/jobs; "
+            "careers/https://www.linkedin.com/company/acme.",
+        )
+        self.assertEqual(
+            p.fix,
+            "Correct the address of the careers page there, or take it out. It has to begin with https:// and hold no "
+            "sign-in. rolecrawl never reads some sites, such as LinkedIn. Take that page out.",
+        )
+
 
 class TheCommand(Fixture):
     """What `status` prints, and that it answers whatever is wrong."""

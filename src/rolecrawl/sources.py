@@ -125,7 +125,9 @@ class Unreadable:
                 "was missing or could not be read."
             )
         said.append(
-            EITHER if len(odd) + len(some) == 1 else EITHER.replace("the site changed its", "the sites changed their")
+            EITHER
+            if _how_many([*odd, *some]) == 1
+            else EITHER.replace("the site changed its", "the sites changed their")
         )
         said.append(f"{REPORT} with the file that has the details." if kept else f"{REPORT}.")
         return " ".join(said) + (f"{ai.DETAILS}{ui.short(kept)}" if kept else "")
@@ -154,15 +156,19 @@ def called(source: str) -> str:
     return f"The job board {slug} on {on}" if on else f"The job feed {names.FEEDS.get(platform, platform)}"
 
 
+def _how_many(sources: Collection[str]) -> int:
+    """How many sources these are. A feed is one, however many of its searches failed, and each careers page is one."""
+    return len({s if s.partition(":")[0] in names.PLATFORMS else s.partition(":")[0] for s in sources})
+
+
 def _those(sources: Collection[str]) -> str:
     """Some sources in words, to begin a sentence with: one by its name, and several by their number and their platforms."""
-    one, *more = dict.fromkeys(map(called, sources))
-    if not more:
-        return one
+    if (n := _how_many(sources)) == 1:
+        return called(next(iter(sources)))
     platforms = {source.partition(":")[0] for source in sources}
     kind = "job boards" if platforms <= names.PLATFORMS.keys() else "job boards and feeds"
     known = names.PLATFORMS | names.FEEDS
-    return f"{len(more) + 1:,} {kind} ({ui.joined(sorted(known.get(p, p) for p in platforms))})"
+    return f"{n:,} {kind} ({ui.joined(sorted(known.get(p, p) for p in platforms))})"
 
 
 def _group(platform: str, those: list[str], known: tuple[str, Exception] | None) -> str:
@@ -182,13 +188,13 @@ def _group(platform: str, those: list[str], known: tuple[str, Exception] | None)
 class SourceDownError(Exception):
     """A source didn't answer, as opposed to answering with no jobs. `jobs` is what it gave before it stopped.
 
-    `why` is the reason for the last request of this thread, unless another is given.
+    `why` is the reason for the last request of this thread, unless another is given. The text of the error is that
+    alone, as a traceback ends with it: `url` can hold a careers page that you typed, a search term or your country.
     """
 
     def __init__(self, url: str, jobs: list[Job] | None = None, why: Refusal | None = None) -> None:
-        super().__init__(url)
-        self.jobs = jobs or []
-        self.why = why or web.why_no_answer()
+        self.url, self.jobs, self.why = url, jobs or [], why or web.why_no_answer()
+        super().__init__(str(self.why))
 
 
 def must(url: str) -> str:
@@ -235,7 +241,7 @@ def read_with_details(found: list[Any], read: Callable[[Any], Job | None]) -> li
 
     jobs = read_each(found, one)
     if lost:
-        raise SourceDownError(str(lost[0]), jobs, lost[0].why)
+        raise SourceDownError(lost[0].url, jobs, lost[0].why)
     return jobs
 
 

@@ -815,8 +815,8 @@ def not_reviewed_list(stats: dict[str, Any]) -> str:
     return f"{listed(first_of([f'{advert_link(j)}: {review_failure(j).why}' for j in failed]))}\n\n{where}"
 
 
-def none_fits(stats: dict[str, Any]) -> bool:
-    """Whether every advert of a run was judged, and the AI took none of them.
+def none_suits(stats: dict[str, Any]) -> bool:
+    """Whether every advert of a run was judged, and the AI took none of them, for its skills or where it hires.
 
     One that it took can still be left out: research found it closed to where you live, the tracker has it, its fit is
     under `tracker_min_fit`, or its note could not be written.
@@ -825,7 +825,7 @@ def none_fits(stats: dict[str, Any]) -> bool:
 
 
 def no_new_roles(stats: dict[str, Any]) -> str:
-    """What a run that added nothing says. That nothing fits is said only when none_fits.
+    """What a run that added nothing says. That none suits you is said only when none_suits.
 
     Only "None." when no advert was: Worth knowing says so, and why.
     """
@@ -836,8 +836,8 @@ def no_new_roles(stats: dict[str, Any]) -> str:
         why = "No new advert passed your rules today, so there was nothing to review."
     elif not reviewed:
         why = "No advert was reviewed today. `max_reviews_per_run` in `config.toml` sets how many a run takes."
-    elif none_fits(stats):
-        why = "No new roles fit your skills today."
+    elif none_suits(stats):
+        why = "No new advert suits you today."
     else:
         why = f"No role was added from the {adverts(reviewed)} that {'was' if reviewed == 1 else 'were'} reviewed."
     return f"{layout.NONE}. {why}"

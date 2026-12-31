@@ -36,11 +36,12 @@ log.error("the run stopped with exit code %d", code, extra=log_lines.on_screen(w
 | It is about one site, and that site can be one of many | `extra=log_lines.of_one_site()`. The screen gets it when that site alone was asked, such as a link that you typed |
 
 - **Whoever asks many sites at once** does so inside `with log_lines.many_sites():`. It then says how many failed for each reason, in one line for each (`collect.tell_unread`). That line is a warning, as `--quiet` hides the rest. Threads share the count, as those that ask belong to a pool.
-- **The log's text has every fact that the screen gets.** The text for the screen is seen at a terminal alone.
+- **One search departs from that.** A run looks for the employer's own copy of an advert (`direct.resolve`), and gives no number of those that failed. Most of the addresses that it tries are guesses, and nobody can do anything about them. The advert keeps the text it had.
+- **The log's text has every fact that the screen gets.** The text for the screen is seen at a terminal alone. Only the value of a setting is left out, and the log names the setting in its place.
 - **An error of the system** loses its number and its path on the screen, and keeps both in the log.
 - **Say a time with `ui.lasting`,** as in "40 seconds" and "4 minutes". Leave out a count of 0 and a time under a second.
 - **Say pay with `pay.said`,** which has the currency and "converted to" as the notes do.
-- **The last line of a run says how many roles it added.** The reviews that failed stand just before it, and also before the reason when the run stops early (`run.unreviewed_told_if_stopped`). The search for new companies comes after, on a day that has one.
+- **The last line of a run says how many roles it added.** The reviews that failed stand just before it, and also before the reason when the run stops early, from the first review on (`run.unreviewed_told_if_stopped`). The search for new companies comes after, on a day that has one.
 
 The scheduled run, the watcher's daily run and the container all capture both streams, so moving a line between them never loses it. A script would notice, though, so a move is a [breaking change](checklists/settings.md#a-breaking-change). Tests pin each command's streams: its result on stdout and nothing else.
 

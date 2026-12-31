@@ -28,7 +28,7 @@ def read(s: str) -> list[Job]:
                 f"https://api.smartrecruiters.com/v1/companies/{s}/postings?limit=100{after}", "content"
             )
         except sources.SourceDownError as e:
-            raise sources.SourceDownError(str(e), sources.read_with_details(list(found.values()), one), e.why) from e
+            raise sources.SourceDownError(e.url, sources.read_with_details(list(found.values()), one), e.why) from e
         before = len(found)
         found |= {repr(j): j for j in d["content"]}
         total = str(d.get("totalFound"))  # a string in its documentation, and a number in the example there

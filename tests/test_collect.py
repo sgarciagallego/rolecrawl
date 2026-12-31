@@ -195,7 +195,7 @@ class SecondTry(unittest.TestCase):
             self.assertEqual(ask(asks=True), f"{gone} (HTTP 404)")
             self.assertEqual(ask(asks=False), gone)  # what an earlier source on this thread was told is not its own
 
-    def test_no_log_and_no_report_has_an_address_or_a_search_that_you_typed(self) -> None:
+    def test_no_log_has_an_address_or_a_search_that_you_typed(self) -> None:
         page = "https://careers.acme.example/jobs?team=marisol"
         for why in set(web.Refusal) - {web.Refusal.NONE}:
             with self.subTest(why):
@@ -205,6 +205,50 @@ class SecondTry(unittest.TestCase):
         self.assertEqual(sources.in_log("himalayas:('marisol', 1)"), "himalayas")
         self.assertEqual(sources.in_log("careers:https://[acme.example"), "careers:a page")
         self.assertEqual(sources.in_log("careers:https://alex:secret@acme.example/jobs"), "careers:acme.example")
+
+    def test_no_crash_report_has_an_address_a_search_or_a_home_that_you_typed(self) -> None:
+        page = "https://careers.acme.example/jobs?team=marisol"
+        boards = [{"ats": "careers", "slug": page}, *({"ats": ats, "slug": "acme/wd1/Jobs"} for ats in ("workday",))]
+        home = {"code": "marisol", "jobicy": "marisol", "name": "marisol"}
+        for body in (None, "<p>", "7", '{"jobs": 7}', '{"jobs": [7], "hits": [7], "data": [7]}', ld_json({"title": 7})):
+            for old in saved_files.LOGS.glob("crash-*"):
+                old.unlink()
+            with (
+                self.subTest(body),
+                mock.patch.object(web, "_last_fetch", threading.local()),
+                mock.patch.object(web, "get", return_value=body),
+                mock.patch.object(web, "second_try", side_effect=lambda _: contextlib.nullcontext(0.0)),
+                mock.patch.object(collect, "load_companies", return_value=boards),
+                mock.patch.object(job_feeds, "feeds_due", return_value=True),
+                mock.patch.object(wanted_jobs, "QUERIES", ["marisol"]),
+                mock.patch.object(wanted_jobs, "home", home),
+                mock.patch("time.sleep"),
+                self.assertLogs("rolecrawl", "INFO") as logged,
+            ):
+                collect.collect()
+            [report] = saved_files.LOGS.glob("crash-*")
+            kept = report.read_text(encoding="utf-8")
+            self.assertGreater(kept.count("Traceback (most recent call last)"), 3)
+            self.assertIn(" in ", kept)  # where in rolecrawl it was
+            self.assertNotIn("marisol", kept.lower() + "\n".join(logged.output).lower())
+
+    def test_an_error_of_a_source_says_why_and_never_the_address(self) -> None:
+        e = sources.SourceDownError("https://acme.example/jobs?q=marisol", why=web.Refusal.ODD)
+        self.assertEqual((str(e), e.url), (web.Refusal.ODD, "https://acme.example/jobs?q=marisol"))
+
+    def test_two_careers_pages_on_one_site_are_two_and_the_searches_of_one_feed_are_one(self) -> None:
+        odd = web.Refusal.ODD
+        pages = {f"careers:https://jobs.example/{co}": [odd, odd] for co in ("acme", "bolt")}
+        screen, _ = self.told(pages)
+        self.assertTrue(screen[-1].startswith("Warning: 2 job boards (Careers pages) gave an answer that "), screen)
+        self.assertIn("Either the sites changed their answers", screen[-1])
+        for n in (1, 3):
+            tell = sources.Unreadable()
+            with self.assertLogs("rolecrawl", "WARNING") as logs:
+                tell.tell([f"himalayas:('q', {i})" for i in range(n)])
+            [said] = on_a_screen(logs.records)
+            self.assertTrue(said.startswith("Warning: The job feed Himalayas gave an answer that "), said)
+            self.assertIn("Either the site changed its answers", said)
 
     def test_a_second_try_whose_answer_cannot_be_read_never_counts_as_read(self) -> None:
         busy, odd = web.Refusal.BUSY, web.Refusal.ODD
@@ -217,17 +261,39 @@ class SecondTry(unittest.TestCase):
 
     def test_job_boards_of_yours_that_no_run_can_read_are_named_on_the_screen(self) -> None:
         path = saved_files.saved("companies.json")
-        rows = [("ashby", "acme"), ("ashbyy", "bolt"), ("careers", "https://www.linkedin.com/company/acme/jobs")]
+        good, platform = ("ashby", "acme"), ("ashbyy", "bolt")
+        closed = ("careers", "https://www.linkedin.com/company/acme/jobs")
+        signed_in = ("careers", "https://alex:s3cret@core.example/jobs")
+        never = "rolecrawl never reads some sites, such as LinkedIn. Take that page out"
+        needs = "It has to begin with https:// and hold no sign-in."
         for those, says in (
-            (rows, "No run can read 2 job boards in your own list: ashbyy/bolt and careers/https://www.linkedin.com/"),
-            (rows[:2], "No run can read 1 job board in your own list: ashbyy/bolt. "),
+            (
+                [platform],
+                "1 job board in your own list: ashbyy/bolt. Correct the platform or the name in {}, or take it out.",
+            ),
+            ([closed], f"1 job board in your own list: careers/{closed[1]}. {never} of {{}}."),
+            (
+                [signed_in],
+                (
+                    "1 job board in your own list: careers/https://core.example/jobs. Correct the address of the careers "
+                    f"page in {{}}, or take it out. {needs}"
+                ),
+            ),
+            (
+                [platform, ("lever", "a b"), signed_in, closed],
+                (
+                    "4 job boards in your own list: ashbyy/bolt, lever/a b, careers/https://core.example/jobs and "
+                    f"careers/{closed[1]}. Correct the platform or the name in {{}}, or take them out. Correct the address "
+                    f"of the careers page there, or take it out. {needs} {never}."
+                ),
+            ),
         ):
-            files.write_text(path, json.dumps([{"ats": ats, "slug": slug} for ats, slug in those]))
+            files.write_text(path, json.dumps([{"ats": ats, "slug": slug} for ats, slug in (good, *those)]))
             screen, log = self.told({}, more=1)
             [said] = [line for line in screen if "No run can read" in line]
-            self.assertTrue(said.startswith(f"Warning: {says}"), said)
-            self.assertIn(f"Correct the platform or the name in {ui.short(path)}, or take ", said)
-            self.assertNotIn("linkedin.com/company", "\n".join(log))
+            self.assertEqual(said, f"Warning: No run can read {says.format(ui.short(path))}")
+            self.assertNotRegex("\n".join(log), "s3cret|linkedin.com/company")
+        rows = [good, platform, closed]
         private = {"ats": "careers", "slug": rows[2][1]}  # careers_pages raises this for it, as it is never read
         with mock.patch.object(
             platforms, "board", side_effect=sources.SourceDownError(rows[2][1], why=web.Refusal.ROBOTS)

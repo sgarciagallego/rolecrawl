@@ -331,6 +331,8 @@ Every 15 seconds it says how many job boards it has read, and at the end how man
 
 When no advert came in, one such job board is enough, unless another turned rolecrawl away. When none came in for any other reason, it counts 0 and ends with exit code 0.
 
+Job boards that are gone, or that `robots.txt` closes, are named in the log alone, as every reading is without them.
+
 <a id="options-for-every-command"></a>
 
 ## Options for every command

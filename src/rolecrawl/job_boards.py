@@ -64,14 +64,40 @@ def readable(entry: dict[str, str]) -> bool:
     return slug_ok(entry)
 
 
-def never_read() -> list[str]:
-    """The boards in your own list that no run can read.
+def never_read() -> list[dict[str, str]]:
+    """The boards in your own list that no run can read, as `shown` names them and `correction` says what to do.
 
     Such a one is on a platform that rolecrawl does not know, has a slug that none has there, or is a careers page with
     no web address or on a site that it never reads.
     """
-    mine = whole(saved_files.load_state("companies.json", []))
-    return [f"{e['ats']}/{e['slug']}" for e in mine if not readable(e)]
+    return [e for e in whole(saved_files.load_state("companies.json", [])) if not readable(e)]
+
+
+def shown(entry: dict[str, str]) -> str:
+    """A board of your own list by its platform and its name, or its address without a sign-in that is in it."""
+    return f"{entry['ats']}/{sites.without_sign_in(entry['slug'])}"
+
+
+def correction(those: list[dict[str, str]], path: str = "") -> str:
+    """What to do about boards that no run can read, in companies.json at `path`, or in the file just named."""
+    boards = [e for e in those if e["ats"] != "careers"]
+    closed = [e for e in those if e["ats"] == "careers" and sites.never_read(e["slug"])]
+    pages = [e for e in those if e["ats"] == "careers" and e not in closed]
+    said, where = [], f"in {path}" if path else "there"
+    if boards:
+        said.append(f"Correct the platform or the name {where}, or take {'it' if len(boards) == 1 else 'them'} out.")
+        where = "there"
+    if pages:
+        page, them = ("the careers page", "it") if len(pages) == 1 else ("the careers pages", "them")
+        said.append(
+            f"Correct the address of {page} {where}, or take {them} out. It has to begin with https:// and hold no sign-in."
+        )
+        where = "there"
+    if closed:
+        those_pages = "that page" if len(closed) == 1 else "those pages"
+        out_of = f" of {path}" if path and where != "there" else ""
+        said.append(f"rolecrawl never reads some sites, such as LinkedIn. Take {those_pages} out{out_of}.")
+    return " ".join(said)
 
 
 def add_companies(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:

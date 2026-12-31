@@ -1123,7 +1123,13 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: Your plan's usage limit is reached.")
-        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
+        failed = (
+            "Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know"
+        )
+        self.assertEqual(
+            p.trace.events[-4:],
+            ["call review", "call attended", f"error {failed}", f"warning {failed}. The next run tries it again."],
+        )
 
     def test_a_dry_run_that_loses_claude_partway_says_so(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1268,7 +1274,7 @@ class ACompanyThatBlocksTheAI(unittest.TestCase):
         self.assertEqual(
             alert,
             "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
-            "Once that is fixed, the next run catches up.",
+            "Once that is fixed, the next run with the same file catches up.",
         )
         self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
 
@@ -1579,9 +1585,9 @@ class WhatARunSays(unittest.TestCase):
                     "--no-discover", setup=lambda p, passed=passed: setattr(p, "passed", [ranked(co) for co in passed])
                 )
                 self.assertEqual(said[0], read)
-                none = "No new role fits your skills today, so none was added to your board."
+                none = "No new advert suits you today, so none was added to your board."
                 self.assertEqual(said[-1], none if last else "No role was added to your board.")
-                logged = "info added 0 roles in 0s" + (": none fits your skills" if last else "")
+                logged = "info added 0 roles in 0s" + (": none suits you" if last else "")
                 self.assertIn(logged, self.run_of.trace.events)
 
     def test_a_role_that_the_ai_took_and_that_is_not_added_never_counts_as_one_that_does_not_fit(self) -> None:
@@ -1604,10 +1610,14 @@ class WhatARunSays(unittest.TestCase):
         away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
         failed = "Warning: Dyno, Frontend Engineer could not be reviewed: "
         for step, stop in (
+            ("pay", KeyboardInterrupt),
+            ("save_verdicts", full),
             ("research.research_jobs", KeyboardInterrupt),
             ("publish", full),
             ("publish", away),
             ("check_live", KeyboardInterrupt),
+            ("source_health", full),
+            ("direct.coverage", saved_files.StateBusyError("busy")),
             ("write_run_note", full),
             ("write_run_note", away),
             ("write_status", KeyboardInterrupt),
@@ -1615,12 +1625,62 @@ class WhatARunSays(unittest.TestCase):
             with self.subTest(step=step, stop=stop), tempfile.TemporaryDirectory() as tmp:
                 p = Pipeline(tmp)
                 p.stops_at = (step, stop)
-                with contextlib.suppress(OSError, KeyboardInterrupt), contextlib.redirect_stderr(io.StringIO()):
+                with (
+                    contextlib.suppress(OSError, KeyboardInterrupt, saved_files.StateBusyError),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
                     p.run("--no-discover")
                 self.assertEqual(
                     [line[: len(failed)] for line in p.trace.screen if "could not be reviewed" in line], [failed]
                 )
                 self.assertFalse([line for line in p.trace.screen if line.startswith("Added ")])
+                logged = [e for e in p.trace.events if e.startswith("error Dyno, Frontend Engineer could not be rev")]
+                self.assertEqual(len(logged), 1)
+
+    def test_a_run_that_stops_during_the_reviews_says_which_have_failed_by_then(self) -> None:
+        def stopped(co: list[str], reviews: int, end: BaseException) -> list[str]:
+            """What the screen has of a run of these companies that ends so, after this many reviews."""
+            with tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.passed, p.reviews, p.reviews_end = [ranked(c) for c in co], reviews, end
+                with (
+                    contextlib.suppress(KeyboardInterrupt),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    p.run("--no-discover")
+                self.assertEqual(sum(e.startswith("error Dyno, ") for e in p.trace.events), "Dyno" in co[:reviews])
+                self.stop = p.stop
+                return [line for line in p.trace.screen if "could not be reviewed" in line]
+
+        failed = [
+            (
+                "Warning: Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl "
+                "does not know. The next run tries it again."
+            )
+        ]
+        self.assertEqual(stopped(["Acme", "Dyno", "Echo"], 2, KeyboardInterrupt()), failed)
+        self.assertEqual(stopped(["Acme", "Dyno", "Echo"], 1, KeyboardInterrupt()), [])
+        limit = llm.LimitError("Your plan's usage limit is reached.")
+        self.assertEqual(stopped(["Dyno", "Echo"], 1, limit), failed)  # no other was reviewed, for a reason of its own
+        assert self.stop is not None
+        self.assertIn("Stopped before any role was added: Your plan's usage limit is reached.", str(self.stop.code))
+
+    def test_a_run_in_which_every_review_failed_says_so_once_however_it_ends(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        for stop, by_reason, in_all in ((None, 0, 0), (full, 1, 0), (away, 0, 1)):
+            with self.subTest(stop=stop), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.passed = [ranked(f"Dyno {n}") for n in range(12)]
+                p.verdicts = {j["co"]: {"decision": "error", "fault": "SLOW"} for j in p.passed}
+                p.stops_at = ("write_run_note", stop) if stop else None
+                with contextlib.suppress(OSError), contextlib.redirect_stderr(io.StringIO()):
+                    p.run("--no-discover")
+                self.assertEqual(sum("12 adverts could not be reviewed: " in x for x in p.trace.screen), by_reason)
+                self.assertEqual(sum("None of the 12 adverts could be " in x for x in p.trace.screen), in_all)
+                if stop is None:
+                    assert p.stop is not None
+                    self.assertIn("None of the 12 adverts could be reviewed", str(p.stop.code))
 
     def test_a_run_that_stops_before_it_put_an_advert_aside_says_that_its_review_failed(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1656,6 +1716,56 @@ class WhatARunSays(unittest.TestCase):
         stats = self.run_of.fakes["write_run_note"].call_args.args[1]
         for point in publish.not_reviewed(stats):
             self.assertIn("he next run with the same file", point)
+        said = self.said("--from", "-", "--limit", "4")  # what came on stdin is no file
+        self.assertIn("and the next run with the same input takes the rest.", said[0])
+        self.assertNotIn("file", " ".join(said))
+
+    def test_the_alert_of_a_run_from_a_file_promises_nothing_for_a_run_that_reads_the_job_boards(self) -> None:
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        limit, spent, signed_out = llm.LimitError("Limit."), llm.BudgetError("Spent."), llm.SignInError("Signed out.")
+        stops: list[BaseException] = [
+            roles.VaultAwayStop(away),
+            saved_files.StateBusyError("busy"),
+            *(
+                run.AIStopped(names.Reason("It stopped.", f"It stopped. {e.next_run(partway=partway)}"))
+                for e in (limit, spent, signed_out)
+                for partway in (False, True)
+            ),
+        ]
+        for stop in stops:
+            for source, says in (("saved.json", " with the same file "), ("-", " with the same input "), ("", " ")):
+                with (
+                    self.subTest(stop=stop, source=source),
+                    mock.patch("sys.argv", ["rolecrawl run", "--no-discover", *(["--from", source] if source else [])]),
+                    mock.patch.object(run, "run", side_effect=stop),
+                    mock.patch.object(run, "attended", return_value=False),
+                    mock.patch.object(run, "config", return_value=CFG),
+                    mock.patch.object(run, "write_status") as status,
+                    mock.patch.object(notify, "send", return_value=False) as send,
+                    mock.patch.object(notify, "heartbeat"),
+                    self.assertRaises(type(stop)),
+                ):
+                    run.main()
+                told = send.call_args.args[2]
+                self.assertRegex(told, rf"[Tt]he (next run|first run after midnight){says}(tries|catches|does)")
+                self.assertNotIn("next run catches", status.call_args.kwargs["problem"] if source else "")
+
+    def test_a_ctrl_c_in_a_run_from_a_file_promises_the_ratings_to_another_run_of_that_file(self) -> None:
+        for unsaved, says in (
+            (0, "so the next run with the same file does not ask"),
+            (1, "The next run with the same file asks the AI"),
+        ):
+            kept = review.Kept(Path("kept.jsonl"))
+            kept.unsaved = unsaved
+            with (
+                contextlib.redirect_stderr(io.StringIO()) as err,
+                self.assertRaises(KeyboardInterrupt),
+                run.reviews_counted_if_stopped(
+                    [{"verdict": {"decision": "include"}}], kept, "the next run with the same file"
+                ),
+            ):
+                raise KeyboardInterrupt
+            self.assertIn(says, " ".join(err.getvalue().split()))
 
     def test_a_run_that_stops_partway_says_what_it_added_before_why_it_stopped(self) -> None:
         said = self.said("--no-discover", setup=lambda p: setattr(p, "reviews", 2))
@@ -1726,10 +1836,10 @@ class WhatARunSays(unittest.TestCase):
             (0, 251, "No role was added to your board. The run took 4 minutes."),
         ):
             with self.subTest(says):
-                self.assertEqual(run.what_was_added(added, seconds, none_fit=False), says)
+                self.assertEqual(run.what_was_added(added, seconds, none_suit=False), says)
         self.assertEqual(
-            run.what_was_added(0, 60, none_fit=True),
-            "No new role fits your skills today, so none was added to your board. The run took 1 minute.",
+            run.what_was_added(0, 60, none_suit=True),
+            "No new advert suits you today, so none was added to your board. The run took 1 minute.",
         )
 
 
@@ -1897,10 +2007,22 @@ class CsvCopyAfterARun(unittest.TestCase):
                 fake.assert_not_called()
 
     def test_a_refused_or_failed_write_logs_one_warning_and_the_run_finishes_as_usual(self) -> None:
-        for error in (
-            export.ExportError("refused for a reason"),
-            PermissionError(13, "Permission denied"),
-            RuntimeError("Symlink loop"),
+        for error, why, screen in (
+            (
+                export.ExportError("/out is no folder.", "its folder is missing"),
+                "its folder is missing",
+                "/out is no folder.",
+            ),
+            (
+                PermissionError(13, "Permission denied", "/out/r.csv"),
+                "Permission denied",
+                "/out/r.csv could not be written: Permission denied.",
+            ),
+            (
+                RuntimeError("Symlink loop at /out"),
+                "RuntimeError",
+                "/out/r.csv could not be written: Symlink loop at /out.",
+            ),
         ):
             with self.subTest(error=type(error).__name__):
                 p, _ = self.pipeline(
@@ -1910,9 +2032,25 @@ class CsvCopyAfterARun(unittest.TestCase):
                 steps = FINISH.copy()
                 steps[steps.index("call refresh_documents") + 1 : steps.index("call refresh_documents") + 1] = [
                     "call export",
-                    f"warning the CSV copy could not be written to /out/r.csv: {error}",
+                    f"warning the CSV copy (tracker_csv_file) could not be written: {why}",
                 ]
                 self.assertEqual(self.finish(p), steps)
+                self.assertNotIn("/out", "\n".join(p.trace.events))  # the value of a setting
+                self.assertIn(f"Warning: There is no new CSV copy of your roles. {screen}", p.trace.screen)
+
+    def test_every_refusal_of_an_export_says_why_without_a_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp).resolve()
+            (here / "folder.csv").mkdir()
+            cfg = fixture_vault(here / "vault")
+            for path in ("no/such.csv", "roles.txt", "folder.csv", "a\0b.csv"):
+                with self.subTest(path), self.assertRaises(export.ExportError) as refused:
+                    export.export(cfg, here / path)
+                self.assertTrue(refused.exception.why)
+                self.assertNotIn(tmp, refused.exception.why)
+            with self.assertRaises(export.ExportError) as refused:
+                export.export(cfg | {"roles_dir": here / "gone"}, here / "roles.csv")
+            self.assertEqual(refused.exception.why, "there is no folder of roles")
 
     def test_a_note_left_out_is_logged_once_each(self) -> None:
         done = export.Written(Path("/out/r.csv"), 1, True, ["Broken Co, Engineer"])
@@ -1922,8 +2060,15 @@ class CsvCopyAfterARun(unittest.TestCase):
                 p.run("--no-discover")
         self.assertEqual(
             [e for e in p.trace.events if "CSV" in e],
-            ["warning Broken Co, Engineer is not in the CSV copy at /out/r.csv, as its Index note could not be read"],
+            [
+                (
+                    "warning Broken Co, Engineer is not in the CSV copy (tracker_csv_file), as its Index note could not "
+                    "be read"
+                )
+            ],
         )
+        said = "Warning: Broken Co, Engineer is not in the CSV copy at /out/r.csv, as its Index note could not be read."
+        self.assertIn(said, p.trace.screen)
 
     def test_a_run_whose_roles_did_not_change_leaves_the_file_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

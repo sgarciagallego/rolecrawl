@@ -113,7 +113,7 @@ class PlatformAnswers(unittest.TestCase):
                     assert isinstance(down, sources.SourceDownError), down
                     self.assertEqual((down.why, down.jobs), (why, []))
                     # The address, for the log: HiBob's is the site that its address belongs to
-                    self.assertIn(str(down), [a["url"].removesuffix("/api/job-ad") for a in asked])
+                    self.assertIn(down.url, [a["url"].removesuffix("/api/job-ad") for a in asked])
 
     def test_lever_asks_its_eu_instance_only_for_a_company_that_the_global_one_does_not_have(self) -> None:
         for status, hosts in ((404, ["api.lever.co", "api.eu.lever.co"]), (403, ["api.lever.co"])):

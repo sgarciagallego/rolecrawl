@@ -260,7 +260,7 @@ An advert that the AI declines is asked about once more, by the next run. If the
 
 A failed review among others is only counted there, as in "4 roles added, 1 review failed".
 
-"No new roles fit your skills today" appears only when every advert that passed the rules was judged, and the AI took none. One that it took can still be left out, such as a role that the tracker has already.
+"No new advert suits you today" appears only when every advert that passed the rules was judged, and the AI took none. It left each out for its skills or for where it hires. One that it took can still be left out, such as a role that the tracker has already.
 
 
 <a id="4-pay"></a>

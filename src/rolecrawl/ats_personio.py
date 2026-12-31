@@ -51,5 +51,5 @@ def read(s: str) -> list[Job]:
             )
         )
     if failed and failed.why in web.FOR_NOW:
-        raise sources.SourceDownError(str(failed), [j for j in out if j["text"]], failed.why)
+        raise sources.SourceDownError(failed.url, [j for j in out if j["text"]], failed.why)
     return out

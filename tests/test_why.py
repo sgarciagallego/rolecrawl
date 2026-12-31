@@ -859,8 +859,13 @@ class NeverSeen(Fixture):
     def test_a_company_whose_job_board_no_run_can_read_is_said_to_be(self) -> None:
         said = self.board("Bolt", {"ats": "ashbyy", "slug": "bolt"})
         self.assertIn(f"No run can read ashbyy/bolt in {ui.short(saved_files.saved('companies.json'))}.", said)
+        self.assertIn("Correct the platform or the name there, or take it out.", said)
         self.assertNotIn("Every run reads", said)
         self.assertTrue(said.endswith("add <link>"), said)
+        page = {"ats": "careers", "slug": "https://alex:s3cret@bolt.example/jobs", "name": "Bolt"}
+        said = self.board("Bolt", page)
+        self.assertIn("No run can read https://bolt.example/jobs in ", said)
+        self.assertIn("Correct the address of the careers page there, or take it out.", said)
         both = self.board("Bolt", {"ats": "ashbyy", "slug": "bolt"}, {"ats": "ashby", "slug": "bolt"})
         self.assertIn("Every run reads the job board ashby/bolt.", both)
 

@@ -93,7 +93,7 @@ def read(s: str) -> list[Job]:
     except sources.SourceDownError as e:
         jobs, failed = e.jobs, failed or e
     if failed:
-        raise sources.SourceDownError(str(failed), jobs, failed.why)
+        raise sources.SourceDownError(failed.url, jobs, failed.why)
     return jobs
 
 

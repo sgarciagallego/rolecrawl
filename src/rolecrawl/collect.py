@@ -24,6 +24,7 @@ from . import (
     ats,
     bugs,
     files,
+    job_boards,
     job_feeds,
     logs,
     names,
@@ -36,7 +37,7 @@ from . import (
     work_marks,
 )
 from .connections import got_through
-from .job_boards import load_companies, never_read, readable
+from .job_boards import load_companies, readable
 from .listings import Job
 from .log_lines import LOG_ALONE, many_sites, on_screen, setup_logging
 from .saved_files import LOGS, load_state, save_state, saved
@@ -140,8 +141,8 @@ class Reader:
         except sources.SourceDownError as e:
             if e.why == Refusal.ODD:
                 self.odd.met(source, e)
-            self.refused_by[source] = pace.refused_by() | {sites.host_of(str(e))}
-            if not got_through(str(e)):
+            self.refused_by[source] = pace.refused_by() | {sites.host_of(e.url)}
+            if not got_through(e.url):
                 self.unreached.add(source)
             failed = str(e.why)
             if isinstance(t[1], dict) and not readable(t[1]):
@@ -211,15 +212,13 @@ def tell_unread(health: dict[str, dict[str, Any]], whole: bool) -> None:
 
 def tell_never_read() -> None:
     """Name the job boards in your own list that no run can read. Only you can correct them, so each run says it."""
-    if those := never_read():
-        path = ui.short(saved("companies.json"))
+    if those := job_boards.never_read():
+        n, which = ui.counted(len(those), "job board"), ui.joined(list(map(job_boards.shown, those)))
+        fix = job_boards.correction(those, ui.short(saved("companies.json")))
         log.warning(
             "%s in companies.json cannot be read by any run",
-            ui.counted(len(those), "job board"),
-            extra=on_screen(
-                f"No run can read {ui.counted(len(those), 'job board')} in your own list: {ui.joined(those)}. "
-                f"Correct the platform or the name in {path}, or take {'it' if len(those) == 1 else 'them'} out."
-            ),
+            n,
+            extra=on_screen(f"No run can read {n} in your own list: {which}. {fix}"),
         )
 
 

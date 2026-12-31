@@ -1663,8 +1663,8 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
             self.assertEqual(line.count("[Acme, "), publish.SHOWN)
             self.assertIn(f"{more}. The log says why, and the next run tries them again.", line)
 
-    def test_no_new_roles_fit_is_said_only_when_every_advert_was_judged(self) -> None:
-        fits = "No new roles fit your skills today."
+    def test_that_no_advert_suits_you_is_said_only_when_every_advert_was_judged_and_the_ai_took_none(self) -> None:
+        fits = "No new advert suits you today."
         self.assertIn(fits, self.note())
         for stats, said in (
             (

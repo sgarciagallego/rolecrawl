@@ -830,10 +830,10 @@ def said_of_boards(boards: list[dict[str, str]], saved: bool) -> str:
     """Which boards runs read, and for a single one what the last run found there."""
     can = [b for b in boards if job_boards.readable(b)]
     board = (can or boards)[0]
-    shown = board["slug"] if board["ats"] == "careers" else f"{board['ats']}/{board['slug']}"
+    shown = job_boards.shown(board).removeprefix("careers/")
     if not can:
         mine = ui.short(saved_files.saved("companies.json"))
-        return f"No run can read {shown} in {mine}. Correct the platform or the name there, or take it out."
+        return f"No run can read {shown} in {mine}. {job_boards.correction([board])}"
     if len(can) > 1:
         return f"Runs read {len(can)} job boards with a name like it, such as {shown}."
     said = f"Every run reads the job board {shown}."

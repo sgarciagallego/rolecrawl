@@ -351,6 +351,10 @@ class BoardReaders(unittest.TestCase):
         ):
             platforms.board({"ats": "nosuchboard", "slug": "acme"})
         self.assertIn("skipped the nosuchboard job board 'acme'", said.output[0])
+        with self.assertLogs("rolecrawl.ats", "WARNING") as said, self.assertRaises(ValueError) as refused:
+            platforms.board({"ats": "career", "slug": "https://alex:s3cret@acme.example/jobs?team=marisol"})
+        self.assertNotRegex(said.output[0] + str(refused.exception), "s3cret|marisol")
+        self.assertIn("job board 'acme.example'", said.output[0])
 
     def test_a_careers_page_is_read_by_careers_page_with_the_company_name(self) -> None:
         listing = [{"title": "Frontend Engineer"}]
@@ -432,7 +436,7 @@ class SmartRecruitersPages(unittest.TestCase):
             self.read(pages)
         self.assertEqual(self.numbers(down.exception.jobs), ["0", "50", "100", "150"])
         self.assertEqual(down.exception.why, web.Refusal.NO_ANSWER)
-        self.assertEqual(str(down.exception), f"{self.POSTINGS}?limit=100&offset=200")
+        self.assertEqual(down.exception.url, f"{self.POSTINGS}?limit=100&offset=200")
 
     def test_nothing_is_asked_while_its_robots_txt_turns_every_program_away(self) -> None:
         forget_sites()

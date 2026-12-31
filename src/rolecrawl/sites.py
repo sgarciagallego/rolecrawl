@@ -29,6 +29,11 @@ def signed_in(url: str) -> bool:
     return bool(re.match(r"(?i)https?://[^/?#]*@", url.strip()))
 
 
+def without_sign_in(url: str) -> str:
+    """The address without the name and password before its host, for a message, a note or a log."""
+    return re.sub(r"(?i)^(\s*https?://)[^/?#]*@", r"\1", url)
+
+
 def host_of(url: str) -> str:
     """The host of an address, with its port, or "" for one that cannot be read, such as https://[acme.example."""
     try:

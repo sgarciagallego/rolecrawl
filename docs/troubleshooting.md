@@ -93,8 +93,8 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 | "…/env: rolecrawl skipped line …" | Write that line of [the key file](files.md#the-key-file) as `OPENAI_API_KEY=<your key>`, with no `export` before it |
 | "…/env could not be read as UTF-8 text" | Save the key file again as UTF-8, readable by you alone |
 | "… uses …, which is missing from [placeholders]", or "lists …, which rolecrawl never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
-| "Left out …: its Index note could not be read", or "… is not in the CSV copy at …" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
-| "No run can read … in your own list" | Correct that entry of `companies.json`, or take it out. `rolecrawl status` lists the platforms that rolecrawl knows |
+| "Left out …: its Index note could not be read", or "… is not in the CSV copy" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
+| "No run can read … in your own list" | The line says what to correct in `companies.json`, or what to take out. `rolecrawl status` lists the platforms it knows |
 | "rolecrawl leaves … alone, as the name of its folder is not UTF-8 text" | Rename that folder in `Roles/`, and type the odd letter again. No note can link to such a name |
 | "… is not UTF-8 text, so links in it were left as they are" | Save that note again as UTF-8, then correct its links to renamed roles by hand |
 | "A note could not be finished", in an alert | You changed the note while rolecrawl was stopped. Copy what is missing from the file that the alert names |
@@ -248,7 +248,7 @@ A log that version 5.21 or an earlier one wrote says some of these in other word
 | "cannot write Status.md" | "Status.md could not be written" |
 | "cannot fill in the day you applied for …" | "the day you applied for … could not be written yet" |
 | "cannot mark the documents of …" | "the documents of … could not be marked as sent" |
-| "left … out of the CSV copy" | "… is not in the CSV copy at …", under [Settings and files](#settings-and-files) |
+| "left … out of the CSV copy" | "… is not in the CSV copy", under [Settings and files](#settings-and-files) |
 
 <a id="cards-and-the-board"></a>
 
