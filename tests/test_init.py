@@ -360,7 +360,7 @@ class EntriesToCorrect(SettingsStep):
         said = " ".join(self.run_setup(files.read_toml(TEST_CONFIG) | {"watchlist": [page]}, True).split())
         self.assertIn("entry 1 (Edge) is skipped", said)
         self.assertNotIn("Every setting checks out", said)
-        self.assertNotIn("exit", said)
+        self.assertNotIn("exit ", said)
 
 
 class EntriesAgainstYourEmployment(SettingsStep):
@@ -440,7 +440,7 @@ class AnOldSettingsFile(SettingsStep):
 
     def test_the_searches_are_your_own_titles_and_are_not_asked_for(self) -> None:
         said = self.run_setup(self.OLD, False)
-        self.assertNotIn("exit", said)
+        self.assertNotIn("exit ", said)
         self.assertNotIn(questions.SITES, [q for q, _ in self.asked])
         now = files.read_toml(self.path)
         self.assertEqual(settings.problems(now), [])
@@ -451,7 +451,7 @@ class AnOldSettingsFile(SettingsStep):
 
     def test_with_defaults_the_searches_are_your_own_titles(self) -> None:
         said = self.run_setup(self.OLD, True)
-        self.assertNotIn("exit", said)
+        self.assertNotIn("exit ", said)
         self.assertEqual(self.asked, [])
         now = files.read_toml(self.path)
         self.assertEqual(settings.problems(now), [])
@@ -477,7 +477,7 @@ class AnOldSettingsFile(SettingsStep):
     def test_with_only_a_pattern_a_person_is_asked_what_to_search_for(self) -> None:
         question = questions.SITES
         said = self.run_setup(self.OLD | {"title_include": "data[- ]?engineer"}, False, {question: "data engineer"})
-        self.assertNotIn("exit", said)
+        self.assertNotIn("exit ", said)
         self.assertIn((question, ""), self.asked)
         self.assertEqual(files.read_toml(self.path)["search_terms"], ["data engineer"])
 

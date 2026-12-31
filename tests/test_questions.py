@@ -190,7 +190,7 @@ class LineByLine(Session):
         )
         self.assertEqual(self.set()["vault"], "/vault/Work")
         self.assertIn("Put it in the profile folder beside compose.yaml, then type its name here.", said)
-        self.assertNotIn("drag", said)
+        self.assertNotIn("drag the file", said)
 
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_with_no_vault_yet_it_says_how_to_give_it_one(self) -> None:

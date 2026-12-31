@@ -281,7 +281,7 @@ class TheCommandStops(DraftCase):
         said = self.command(AssertionError("the AI was asked"))
         self.assertIn(ui.and_said(f"Nothing was drafted: {why}", "The card stays in Drafting."), said)
         self.assertNotIn("Drafting Acme", said)
-        self.assertNotIn("bug", said)
+        self.assertNotIn("is a bug", said)
         self.assertEqual({p: p.read_bytes() for p in self.folder.iterdir()}, before)
 
     def test_a_cv_guide_or_evidence_saved_in_another_encoding_stops_it_with_how_to_save_it(self) -> None:

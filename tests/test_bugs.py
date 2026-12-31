@@ -101,12 +101,14 @@ class AFileThatCannotBeRead(unittest.TestCase):
         for path, load in loaders.items():
             with self.subTest(path.name):
                 self.shut(path)
-                said = self.stop(load)
+                try:
+                    said = self.stop(load)
+                finally:  # or one failure would leave the settings shut, and each file after it would fail too
+                    path.unlink()
+                    files.write_text(self.home / "config.toml", TEST_CONFIG.read_text(encoding="utf-8"))
                 self.assertIn(f"{path.name} cannot be read: Permission denied. Give the user that rolecrawl", said)
                 self.assertNotIn("cannot be written to", said)
-                self.assertNotIn("bug", said)
-                path.unlink()
-                files.write_text(self.home / "config.toml", TEST_CONFIG.read_text(encoding="utf-8"))
+                self.assertNotIn("is a bug", said)
 
     def test_a_command_that_reads_the_settings_first_names_them_too(self) -> None:
         self.shut(self.home / "config.toml")

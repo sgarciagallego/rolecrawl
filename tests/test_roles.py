@@ -515,7 +515,7 @@ class WhetherThereIsABoard(unittest.TestCase):
         self.assertIn(f"Your vault is not at {self.vault}, so nothing was done. ", said)
         self.assertIn("If it is on a drive or a synced folder, connect it, then run this again. ", said)
         self.assertIn("If you moved it, change `vault` in ", said)
-        self.assertNotIn("init", said)  # init would make a new one in its place
+        self.assertNotIn(" init", said)  # init would make a new one in its place
         self.assertFalse(self.vault.exists())
 
     def test_one_that_nobody_has_made_yet_names_init_which_makes_it(self) -> None:

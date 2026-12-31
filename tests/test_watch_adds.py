@@ -420,7 +420,7 @@ class StubCards(StubBoard):
         card, alert = stub.read_text(encoding="utf-8"), self.send.call_args.args[2]
         self.assertIn(f"{ui.short(held)} cannot be written to".replace("\\", "/"), card)
         self.assertIn("Acme/Index.md cannot be written to", alert)
-        self.assertNotIn("bug", card + alert)
+        self.assertNotIn("is a bug", card + alert)
         self.assertNotIn(ui.short(self.tracker), alert)
 
     def test_no_character_of_a_file_s_name_breaks_the_properties_of_the_card(self) -> None:

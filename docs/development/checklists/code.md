@@ -38,6 +38,8 @@ Use this for any change to Python or shell code, and to its tests. Ruff, mypy an
   Source: Python, `unittest.mock`: "The basic principle is that you patch where an object is *looked up*, which is not necessarily the same place as where it is defined" ([Python](https://raw.githubusercontent.com/python/cpython/main/Doc/library/unittest.mock.rst)).
 - [ ] **A test expects what each system really gives.** The command in a message comes from `files.program()`, and two paths are compared after `Path.resolve()`. A stand-in program names the encoding of each file it opens. [How to see it on Linux](../releases-and-ci.md#see-a-failure-of-another-system-on-linux) has a command for each.
   Source: project rule, [Linux, macOS and Windows](../standards.md#linux-macos-and-windows).
+- [ ] **A test that looks for words that must be missing uses words that no random name can hold.** A text can quote a temporary folder, and one called `tmpfty1_bug` holds `bug`. A phrase with a space, such as `is a bug`, is safe.
+  Source: project rule.
 - [ ] **A test that waits for another program fails as soon as that program ends early,** and says so. Otherwise it waits until the whole job is stopped, and nothing after it is tested.
   Source: project rule.
 - [ ] **A test that waits for another of its threads does so through `wait_for`,** in `tests/support.py`. It waits up to two minutes, then fails that test and says why. A CI machine can need more than 5 seconds for one step, and a stand-in that goes on too early fails the next test instead.

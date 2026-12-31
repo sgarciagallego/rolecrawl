@@ -457,7 +457,7 @@ class WhatInitChanges(OlderVault):
             self.write(self.acme / f"{name}.md", "\ufeff" + text)
         yes, said = self.offer()
         yes.assert_called_once()
-        self.assertNotIn("both", said)
+        self.assertNotIn("both why_not", said)
         for name, text in NEWER.items():
             with self.subTest(name):
                 self.assertEqual(self.text(self.acme, name), "\ufeff" + text)
