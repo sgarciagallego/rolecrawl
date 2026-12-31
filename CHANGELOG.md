@@ -4,6 +4,24 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.22.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.21.0...v5.22.0) (2026-12-31)
+
+
+### Added
+
+* **ai:** say why an AI refused or failed, and what to do ([#636](https://github.com/sgarciagallego/rolecrawl/issues/636)) ([861dcaa](https://github.com/sgarciagallego/rolecrawl/commit/861dcaaa5fd23e8e1b398fd2d9acb59df3768cd5))
+* **logs:** keep a log of every command, with why it stopped ([ee5f86d](https://github.com/sgarciagallego/rolecrawl/commit/ee5f86d1210b80731d022abdddfdc4799d08783f))
+* **logs:** remove log entries and crash reports older than 30 days, but nothing in the first 30 days after the update. Set `keep_logs_days = 0` to keep them all ([ee5f86d](https://github.com/sgarciagallego/rolecrawl/commit/ee5f86d1210b80731d022abdddfdc4799d08783f))
+* **run:** say what a run does in plain sentences ([#650](https://github.com/sgarciagallego/rolecrawl/issues/650)) ([3ecc860](https://github.com/sgarciagallego/rolecrawl/commit/3ecc86098c920684b670fec39cb1b889fef9f14a))
+* **ui:** begin a status with a word, and every line at the left edge ([#646](https://github.com/sgarciagallego/rolecrawl/issues/646)) ([e8e27ae](https://github.com/sgarciagallego/rolecrawl/commit/e8e27aeff1d9b14772fe496a0aa88b893bd5021c))
+* word every message in the same clear way ([#641](https://github.com/sgarciagallego/rolecrawl/issues/641)) ([9be14f3](https://github.com/sgarciagallego/rolecrawl/commit/9be14f3e5a7e88c6b6830d5ce09aee0893d3aa09))
+
+
+### Fixed
+
+* **logs:** start each log entry on a line of its own, and leave no empty line ([#643](https://github.com/sgarciagallego/rolecrawl/issues/643)) ([eaacd5d](https://github.com/sgarciagallego/rolecrawl/commit/eaacd5df8aa8296f0f7002743f35eb302ee46b35))
+* say the right cause when something other than the AI fails ([#640](https://github.com/sgarciagallego/rolecrawl/issues/640)) ([7a7cf62](https://github.com/sgarciagallego/rolecrawl/commit/7a7cf62bceb68fb341d808d25a9baed991cee7c7))
+
 ## [5.21.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.20.2...v5.21.0) (2026-12-28)
 
 
