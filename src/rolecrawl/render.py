@@ -269,9 +269,9 @@ def asked_for(cfg: Config) -> set[str]:
     shipped prompt has or had asks for nothing, as the shipped prompts name [password] as an example.
     """
     own = [safe_html.words(master_cv.master_html(cfg)), *(str(cfg.get(name) or "") for name in OWN_WORDS)]
-    evidence = Path(cfg.get("evidence_file") or "").expanduser()
+    evidence = files.expanded(cfg.get("evidence_file") or "")
     for guide in cfg.get("writing_guides") or []:
-        path = Path(guide).expanduser()
+        path = files.expanded(guide)
         if path.is_file() and not (evidence.is_file() and path.samefile(evidence)):
             own.append(files.read_text(path, errors="replace"))
     for name in PROMPTS:

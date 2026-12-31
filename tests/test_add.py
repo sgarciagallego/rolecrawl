@@ -796,6 +796,11 @@ class Duplicates(Added):
         self.assertEqual(r.outcome, add.ADDED)
         self.assertEqual(self.reviewed, [BOARD_URL])
 
+    def test_a_file_of_the_advert_in_the_home_of_nobody_is_said_not_to_be_there(self) -> None:
+        code, _, err = self.command("--text", "~nobody-here/advert.txt", "https://jobs.example/1")
+        self.assertEqual(code, 2)
+        self.assertIn("--text ~nobody-here/advert.txt: no file there", err)
+
     def test_a_pasted_advert_that_names_no_employer_is_refused_with_what_to_do_and_added_once_you_name_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             text = Path(tmp) / "advert.txt"

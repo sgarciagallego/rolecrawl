@@ -199,7 +199,7 @@ def installed_with() -> str:
 
 def own_folder(path: Path) -> bool:
     """Whether `path` is inside rolecrawl's own folder: the package's, or in a clone the clone's."""
-    p = path.expanduser().resolve()
+    p = expanded(path).resolve()
 
     def inside(root: Path) -> bool:
         root = root.resolve()
@@ -244,7 +244,33 @@ def xdg(variable: str, default: str) -> Path:
     must be ignored.
     """
     value = os.environ.get(variable, "")
-    return Path(value) if value and Path(value).is_absolute() else Path(default).expanduser()
+    if value and Path(value).is_absolute():
+        return Path(value)
+    if wrong := no_home(default):
+        raise SystemExit(f"rolecrawl cannot tell where to keep its files, as {wrong} Set {variable} to a full path.")
+    return expanded(default)
+
+
+def expanded(path: str | Path) -> Path:
+    """The path with ~ as your home folder. One whose ~ leads to nobody's home folder stays as it is (no_home)."""
+    with suppress(RuntimeError, ValueError):  # and a null byte, in the name after ~
+        return Path(path).expanduser()
+    return Path(path)
+
+
+def no_home(path: str) -> str:
+    """Why the ~ of this path leads nowhere, and what to write instead, or "" when it leads somewhere.
+
+    ~jo is the home folder of jo. Windows guesses it from yours, so there it can lead to a folder that is not there.
+    """
+    try:
+        Path(path).expanduser()
+    except (RuntimeError, ValueError):
+        name = re.split(r"[/\\]", path[1:], maxsplit=1)[0]
+        if not name:
+            return f"your home folder could not be found, so {path} leads nowhere. Give the full path."
+        return f"no user here is called {name}. Did you mean ~/{path[1:]}?"
+    return ""
 
 
 def on_windows() -> bool:
@@ -295,7 +321,9 @@ def windows_dir(kind: str, xdg_variable: str) -> Path:
 def user_dir() -> Path:
     """Your own folder: config.toml, the API key file and any files you've changed."""
     if home := os.environ.get("ROLECRAWL_HOME"):
-        return Path(home).expanduser()
+        if wrong := no_home(home):
+            raise SystemExit(f"ROLECRAWL_HOME is {home}, and {wrong}")
+        return expanded(home)
     return app_dir("config")
 
 

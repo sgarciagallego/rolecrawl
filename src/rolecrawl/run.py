@@ -602,14 +602,19 @@ def settings_to_tell_by() -> tuple[Config | None, bool]:
     """Your settings, or with a mistake in them those that are right, and whether Status.md can say why a run stopped.
 
     None when there are none to go by. With a mistake, only a tracker that is there is written in: its folder may be
-    what is wrong.
+    what is wrong. Never raises, or the reason of the stop would be lost for that of the telling.
     """
-    try:
+    with suppress(Exception, SystemExit):  # often why this run stopped, and its end in the log says so
         return config(), True
-    except (Exception, SystemExit):  # noqa: BLE001 - often why this run stopped, and its end in the log says so
+    try:
         cfg = settings_file.right_settings()
-    settings_file.keep_settings(cfg)  # what is asked for them while you are told would meet the same mistake
-    return cfg, bool(cfg and cfg["vault"] and settings.is_there(cfg["tracker_dir"]))
+        settings_file.keep_settings(cfg)  # what is asked for them while you are told would meet the same mistake
+        return cfg, bool(cfg and cfg["vault"] and settings.is_there(cfg["tracker_dir"]))
+    except SystemExit:  # there is no telling where your settings are, which is why it stopped
+        return None, False
+    except Exception as e:  # noqa: BLE001 - as above
+        bugs.said(e)  # for the log
+        return None, False
 
 
 def each_way(ways: dict[str, Callable[[], object]]) -> None:

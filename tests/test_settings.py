@@ -1057,6 +1057,31 @@ class CsvCopySetting(unittest.TestCase):
         self.assertEqual(settings.load(raw)["tracker_csv_file"], str(Path.home() / "Documents" / "roles.csv"))
 
 
+class HomeOfNobody(unittest.TestCase):
+    """~name is the home folder of a user called name, and a path in it leads nowhere when there is none."""
+
+    ELSEWHERE = ("tracker_csv_file", "logo", "photo")  # the paths whose mistake is said where they are used
+
+    def setUp(self) -> None:
+        # As a system says that it knows no such user. Windows guesses a folder for one instead.
+        self.enterContext(mock.patch("os.path.expanduser", side_effect=lambda path: path))
+
+    def test_each_path_that_every_command_follows_is_a_mistake_that_says_what_to_write(self) -> None:
+        for key in settings.FOLLOWED:
+            with self.subTest(key):
+                raw = files.read_toml(TEST_CONFIG) | dict.fromkeys(settings.FOLLOWED, str(TOP / "srv"))
+                (found,) = settings.problems(raw | {key: "~Notes/Obsidian"})
+                self.assertTrue(
+                    found.startswith(f"{key}: no user here is called Notes. Did you mean ~/Notes/Obsidian?"), found
+                )
+                with self.assertRaises(settings.ConfigError):
+                    settings.load(raw | {key: "~Notes/Obsidian"})
+
+    def test_no_path_is_forgotten(self) -> None:
+        paths = {key for key, s in settings.SETTINGS.items() if s.kind == "path"}
+        self.assertEqual(paths, {*settings.FOLLOWED, *self.ELSEWHERE})
+
+
 class ShippedTemplate(unittest.TestCase):
     def test_the_template_leaves_out_no_kind_of_job(self) -> None:
         self.assertEqual(files.read_toml(files.SHIPPED / "config.example.toml")["title_exclude"], [])

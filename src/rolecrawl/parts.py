@@ -9,7 +9,6 @@ from __future__ import annotations
 import collections
 import re
 from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import Any
 
 from . import answers, asking, calibrate, files, places, questions, saved_files, settings
@@ -251,7 +250,7 @@ def claims(typed: str) -> list[dict[str, Any]]:
 def ask_tried(s: Setup) -> None:
     known = ""
     try:
-        text = files.read_text(Path(now(s, "evidence_file")).expanduser())
+        text = files.read_text(files.expanded(now(s, "evidence_file")))
         if named := [tool for tool in TOOLS if tool_re(tool).search(text)][:MOST]:
             known = f" Your evidence names {', '.join(named)}."
     except OSError:

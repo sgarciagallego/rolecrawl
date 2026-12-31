@@ -699,9 +699,9 @@ def take_folder(s: Setup, answer: str) -> str:
         raise ValueError(
             f"Notes in {path} would be lost with the container. Your vault is {new_folder()}, so give that, or a folder in it."
         )
-    if demo.is_in(Path(path).expanduser()):
+    if demo.is_in(files.expanded(path)):
         raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
-    at = Path(path).expanduser()
+    at = files.expanded(path)
     there = next((p for p in (at, *at.parents) if p.exists()), at)
     if not there.is_dir():
         raise ValueError(f"{there} is a file. Give a folder.")
@@ -739,7 +739,7 @@ def ask_notes(s: Setup) -> None:
 def notes_line(s: Setup) -> str:
     if s.before:  # as every command finds it
         return ui.short(settings.board_in(s.have)["tracker_dir"])
-    return ui.short(Path(s.have["vault"]).expanduser() / tracker_folder(s.have))
+    return ui.short(files.expanded(s.have["vault"]) / tracker_folder(s.have))
 
 
 def tracker_folder(have: dict[str, Any]) -> str:

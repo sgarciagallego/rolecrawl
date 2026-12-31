@@ -188,8 +188,8 @@ def in_the_vault(e: OSError, path: Path) -> names.Reason | None:
     """What to say of a note or a document that moved, or that another program holds, or None when `path` is neither."""
     try:
         cfg = files.read_toml(files.config_path())
-        yours = [Path(str(folder)).expanduser() for name in ("vault", "documents_dir") if (folder := cfg.get(name))]
-    except (OSError, SystemExit, RuntimeError):
+        yours = [files.expanded(str(folder)) for name in ("vault", "documents_dir") if (folder := cfg.get(name))]
+    except (OSError, SystemExit):
         return None
     inside = next(
         (path.relative_to(folder) for folder in yours if folder.is_absolute() and folder in path.parents), None

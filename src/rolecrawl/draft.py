@@ -210,7 +210,7 @@ def guides(cfg: Config) -> str:
     """Your writing guides, one after another: how you write and what your writing must never do."""
     parts = []
     for entry in cfg.get("writing_guides") or []:
-        path = Path(entry).expanduser()
+        path = files.expanded(entry)
         if not path.is_file():
             raise DraftError(
                 f"writing_guides names {entry}, and there's no file there. Fix or remove it in config.toml."

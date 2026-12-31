@@ -903,9 +903,54 @@ class SettingsWithAMistake(unittest.TestCase):
         self.assertEqual(self.told(), {"alert": "", "heartbeat": "", "note": ""})
         self.assertNotIn("Traceback", logged)
 
+    def test_a_path_in_the_home_of_nobody_is_told_as_a_mistake_that_names_its_setting(self) -> None:
+        # The system's own answer, which Windows guesses for a name that is not yours.
+        nobodys = os.path.expanduser
+        self.enterContext(
+            mock.patch("os.path.expanduser", lambda path: path if "~Narnia" in os.fspath(path) else nobodys(path))
+        )
+        for key in settings.FOLLOWED:
+            for others in ({}, {"salary_floor": '"x"'}):
+                with self.subTest(key, others=others):
+                    logged = self.run_with(self.settings(**{key: '"~Narnia/Obsidian"'}, **others))
+                    told = self.told()
+                    self.assertIn(key, told["alert"])
+                    self.assertIn(key, told["heartbeat"])
+                    self.assertEqual(bool(told["note"]), key != "vault")
+                    self.assertIn(
+                        f"needs fixing before the pipeline can run, in: {key}", logged.replace("salary_floor, ", "")
+                    )
+                    self.assertNotIn("Narnia", logged + "".join(told.values()))
+                    self.assertNotIn("is a bug", logged + "".join(told.values()))
+
+    def test_what_fails_while_the_right_settings_are_looked_for_never_hides_why_the_run_stopped(self) -> None:
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.home / "logs"))
+        for wrong, reports in ((SystemExit("Narnia"), 0), (RuntimeError("Narnia"), 1)):
+            with self.subTest(wrong), mock.patch.object(settings, "right_ones", side_effect=wrong):
+                logged = self.run_with(self.settings(salary_floor='"x"'))
+                self.assertIn("salary_floor", logged)
+                self.assertNotIn("Narnia", logged)
+                self.assertEqual(self.told(), {"alert": "", "heartbeat": "", "note": ""})
+                self.assertEqual(len(list((self.home / "logs").glob("crash-*.log"))), reports)
+
     def test_the_settings_that_are_right_are_found_whatever_a_mistake_is(self) -> None:
         """Every setting in turn, with each kind of value, as nothing may stop the telling."""
-        for key, wrong in product(settings.SETTINGS, ([], [3], {}, {"x": 1}, 3, -1, 2.5, True, "", "Narnia")):
+        values: tuple[Any, ...] = (
+            [],
+            [3],
+            {},
+            {"x": 1},
+            3,
+            -1,
+            2.5,
+            True,
+            "",
+            "Narnia",
+            "~nobody/x",
+            "~nobody-here/x",
+            "~\0/x",
+        )
+        for key, wrong in product(settings.SETTINGS, values):
             raw = {"notify_url": self.HOOK, "heartbeat_url": self.PING, "vault": str(self.board.parent), key: wrong}
             with self.subTest(key, wrong=wrong):
                 cfg = settings.right_ones(raw)

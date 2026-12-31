@@ -789,15 +789,9 @@ def path(answer: str) -> str:
 
 def on_disk(text: str) -> Path:
     """Where a path leads on this computer. ~jo is the home folder of jo, and refused when nobody here is called that."""
-    try:
-        return Path(text).expanduser()
-    except RuntimeError:
-        name = re.split(r"[/\\]", text[1:])[0]
-        if not name:
-            raise ValueError(
-                f"Your home folder could not be found, so {text} leads nowhere. Type the full path."
-            ) from None
-        raise ValueError(f"No user here is called {name}. Did you mean ~/{text[1:]}?") from None
+    if wrong := files.no_home(text):
+        raise ValueError(settings.sentence(wrong))
+    return files.expanded(text)
 
 
 def looked_up(text: str) -> Path:

@@ -194,7 +194,7 @@ def shown(value: Any) -> str:
     if isinstance(value, list):
         return ", ".join(shown(v) for v in value) or "(none)"
     if isinstance(value, str) and (value.startswith("~") or Path(value).is_absolute()):  # a drive on Windows
-        return ui.short(Path(value).expanduser())
+        return ui.short(files.expanded(value))
     return str(value) if value != "" else "(empty)"
 
 
@@ -241,7 +241,7 @@ def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[
                 f"Left as it is. The pipeline needs the new names, so run {files.program()} init again when you're ready."
             )
         raw, whole = new, True
-    master = Path(raw.get("master_cv") or "").expanduser()
+    master = files.expanded(raw.get("master_cv") or "")
     if raw.get("master_cv") and not master.is_file():  # it may only be missing for now: a drive not mounted, a sync
         ui.warn(f"There's no master CV at {ui.short(master)} right now.")
     if d:
@@ -777,7 +777,7 @@ def make_folders(cfg: dict[str, Any]) -> list[str]:
 
 def read_cv(source: str) -> questions.Given:
     """The CV in this file, or a stop that says what to give instead."""
-    path = Path(cv.place(source)).expanduser()
+    path = files.expanded(cv.place(source))
     try:
         return questions.Given(path, cv.read(path))
     except cv.NoPopplerError:

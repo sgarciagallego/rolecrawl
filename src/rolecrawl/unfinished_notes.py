@@ -31,7 +31,7 @@ def finish_writes() -> None:
     try:
         # Not config(): settings with a mistake elsewhere still name the vault.
         cfg = files.read_toml(files.config_path())
-        vault = Path(str(cfg.get("vault") or "")).expanduser()
+        vault = files.expanded(str(cfg.get("vault") or ""))
         if not vault.is_absolute() or not vault.is_dir():  # such as a drive that is not connected: it may come back
             return
         roles.board_is_there(settings.board_in(cfg))
