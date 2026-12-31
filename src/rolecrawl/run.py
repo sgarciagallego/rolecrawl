@@ -832,11 +832,11 @@ def stop_for_flat_notes(cfg: Config) -> None:
     """Stop while role notes use the older one-file layout."""
     if flat := roles.flat_notes(cfg):
         # Unmoved notes are invisible to the pipeline, so a run would add every one of those roles again.
+        notes, use = ui.counted(len(flat), "role note"), "uses" if len(flat) == 1 else "use"
         why = names.Reason(
-            f"{len(flat)} role note{'s' if len(flat) != 1 else ''} in {cfg['roles_dir']} use{'s' if len(flat) == 1 else ''} the older one-file layout. {names.UNCHANGED} "
-            f"Move them into folders first. To see the move, run {files.program()} migrate. To make it, add --apply to that.",
-            f"{len(flat)} role note{'s use' if len(flat) != 1 else ' uses'} the older layout. "
-            f"Run {files.program()} migrate to see the move, then add --apply.",
+            f"{notes} in {cfg['roles_dir']} {use} the older one-file layout. {names.UNCHANGED} Move them into folders "
+            f"first. To see the move, run {files.program()} migrate. To make it, add --apply to that.",
+            f"{notes} {use} the older layout. Run {files.program()} migrate to see the move, then add --apply.",
             cause=names.OLDER_DATA,
         )
         sys.exit(why)
