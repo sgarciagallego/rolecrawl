@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import threading
-import urllib.parse
 from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -14,7 +12,7 @@ from typing import Any
 # ElementTree never fetches external entities, so the S314 warnings on its parse calls are waived.
 from xml.etree import ElementTree
 
-from . import ai, bugs, log_lines, names, ui, web
+from . import ai, bugs, log_lines, names, sites, ui, web
 from .listings import Job
 from .web import Refusal
 
@@ -142,9 +140,7 @@ def in_log(source: str) -> str:
     platform, _, page = source.partition(":")
     if platform != "careers":
         return source if platform in names.PLATFORMS else platform
-    with contextlib.suppress(ValueError):  # an address that cannot be read
-        return f"careers:{urllib.parse.urlsplit(page).hostname or 'a page'}"  # without a sign-in that is in it
-    return "careers:a page"
+    return f"careers:{sites.name_in_log(page) or 'a page'}"
 
 
 def called(source: str) -> str:

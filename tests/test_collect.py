@@ -30,6 +30,7 @@ from rolecrawl import (
     pace,
     run,
     saved_files,
+    sites,
     sources,
     ui,
     wanted_jobs,
@@ -205,6 +206,22 @@ class SecondTry(unittest.TestCase):
         self.assertEqual(sources.in_log("himalayas:('marisol', 1)"), "himalayas")
         self.assertEqual(sources.in_log("careers:https://[acme.example"), "careers:a page")
         self.assertEqual(sources.in_log("careers:https://alex:secret@acme.example/jobs"), "careers:acme.example")
+        self.assertEqual(sources.in_log("careers:https://alex:secret@acme.example/@team"), "careers:a page")
+        for typed in ("alex:se/cret@", "alex:se?cret@", "alex:se#cret@", "secret/x@", "secret:80/x@"):
+            with self.subTest(typed):  # a sign-in that was not escaped, so its start stands where a host does
+                self.assertEqual(sources.in_log(f"careers:https://{typed}acme.example/jobs"), "careers:a page")
+                with self.assertLogs("rolecrawl.ats", "WARNING") as logs, self.assertRaises(ValueError) as e:
+                    platforms.board({"ats": "greenhouse", "slug": f"https://{typed}acme.example/jobs"})
+                self.assertNotRegex(f"{logs.output} {e.exception}", "alex|se.cret|secret")
+
+    def test_an_address_is_shown_without_a_sign_in_that_was_not_escaped(self) -> None:
+        for typed in ("alex:secret@", "alex:se/cret@", "alex:se?cret@", "alex:se#cret@"):
+            with self.subTest(typed):
+                self.assertNotRegex(sites.without_sign_in(f"https://{typed}acme.example/jobs"), "alex|se|cret")
+        for address in ("https://acme.example/@team", "https://acme.example:8443/x@y", "https://acme.example:/x@y"):
+            with self.subTest(address):
+                self.assertEqual(sites.without_sign_in(address), address)
+        self.assertEqual(sites.without_sign_in("https://a:b@acme.example/@team"), "https://acme.example/@team")
 
     def test_no_crash_report_has_an_address_a_search_or_a_home_that_you_typed(self) -> None:
         page = "https://careers.acme.example/jobs?team=marisol"
