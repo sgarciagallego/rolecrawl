@@ -105,6 +105,7 @@ from .saved_files import LOGS, DamagedError, StateBusyError, load_state, note_lo
 from .schedule import day_list, slots
 from .settings_file import Config, config, config_path, keep_settings, read_config
 from .status import (
+    ASKED_WITHIN,
     ends_by_itself,
     no_column_why,
     tell_hung_run,
@@ -135,7 +136,7 @@ ARCHIVE_AFTER = (
     60.0  # a card stays in Not applying this long before its role is archived, so a slip can be dragged back
 )
 TELL_BY = 10 * 60.0  # seconds after which you are told of cards that could not be added, though others still are
-PAUSE = 30 * 60  # seconds to hold new drafts and adds after the AI couldn't be reached, before asking it again
+PAUSE = ASKED_WITHIN * 60  # seconds to hold new drafts and adds after the AI could not be reached
 QUOTED = re.compile(r" \(.*\)", re.DOTALL)  # in a reason: when a limit resets, which changes, or the name of a command
 # The work that waits for the AI, each kind apart, and the steps it goes through, for the models it asks (llm.chosen).
 # Claude's plans have limits for one family of models: with Opus at its limit, a card is still added with Sonnet.
@@ -2045,12 +2046,13 @@ def calls_resume_at() -> float | None:
         return None
 
 
-def day_limit_reached() -> str:
+def day_limit_reached() -> Reason:
     """The stop for today's limit of calls, in its fixed words, as the status note shows it."""
     try:
-        return str(llm.CallLimitError(llm.calls_limit()))
+        return llm.CallLimitError(llm.calls_limit()).why
     except (OSError, ValueError, SystemExit):
-        return "today's limit of calls to the AI is reached. Calls start again at midnight, local time."
+        words = "today's limit of calls to the AI is reached. Calls start again at midnight, local time."
+        return Reason(words, cause=names.CALL_LIMIT)
 
 
 # How an add ended, besides the statuses a stub can reach.
@@ -2303,6 +2305,12 @@ def say_left(watcher: Watcher, too_new: set[str]) -> None:
             log.info("%s. %s", cards_left(names_left, why), then)
 
 
+def what_failed(e: BaseException) -> Reason:
+    """What stopped a look at the board, for the log and `status`. It names no card, as an error of Python's can."""
+    said = str(e) if isinstance(e, (DamagedError, SystemExit)) else getattr(e, "strerror", "") or type(e).__name__
+    return Reason(f"The look at the board failed: {said.rstrip('.')}.", cause=names.cause(e))
+
+
 def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None) -> None:
     """Look at the board every POLL seconds, for good, or with `once` until the work that starts has ended."""
     files.make_dir(LOGS)
@@ -2313,7 +2321,7 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
     logs.goes_on()
     log.info("watching your board in %s%s", ui.short(cfg["tracker_dir"]), stop)
     too_new: set[str] | None = None
-    last_beat, beat_refused, failed_with = 0.0, False, ""
+    last_beat, beat_refused, failed_with, brief = 0.0, False, "", Reason("")
     away: roles.VaultAwayError | None = None
     while True:
         try:
@@ -2333,12 +2341,12 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             if repr(e) != failed_with:  # said once, as every look fails while a vault or a disk is away
                 trace = not isinstance(e, DamagedError)  # that one says what to do
                 log.error("a look at the board failed; trying again%s", "" if trace else f": {e}", exc_info=trace)
-            clean, failed_with = False, repr(e)
+            clean, failed_with, brief = False, repr(e), what_failed(e)
         if once and watcher.idle():
             if watcher.for_init:  # typed by hand, so a stop that says what to run, not a wait
                 sys.exit(watcher.for_init)
             if failed_with:
-                sys.exit("The look at the board failed. The lines above say why.")
+                sys.exit(Reason("The look at the board failed. The lines above say why.", cause=brief.cause, log=brief))
             say_left(watcher, too_new or set())
             return
         # Alive means the board is being read: a watcher that fails every look must show as unhealthy.

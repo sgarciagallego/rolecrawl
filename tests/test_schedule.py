@@ -839,7 +839,10 @@ class SystemdUnits(unittest.TestCase):
         for step in ("systemctl --user daemon-reload", *TIMER_ON, *WATCHER_ON):
             self.tools, self.err = SystemTools({step: 1}), io.StringIO()
             with self.subTest(step):
-                self.assertIn("schedule again", self.stopped())
+                with self.assertRaises(SystemExit) as stop:
+                    self.schedule()
+                self.assertIn("schedule again", str(stop.exception.code))
+                self.assertIn(step.removeprefix("systemctl --user "), stop.exception.code.log)  # type: ignore[union-attr]
                 self.assertIn("it said no", self.err.getvalue())
                 self.assertNotIn("is being watched", self.err.getvalue())
                 self.assertNotIn("Runs ", self.err.getvalue())
