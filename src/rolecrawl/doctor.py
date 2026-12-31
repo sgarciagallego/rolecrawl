@@ -51,7 +51,7 @@ from . import (
     ui,
 )
 from .settings_file import Config
-from .status import counted, in_two
+from .status import in_two
 
 FINE, WRONG, LOOK, ASIDE = "fine", "wrong", "look", "aside"
 TRY = 6.0  # seconds that each program and connection has to answer
@@ -294,7 +294,7 @@ def your_evidence(cfg: Config) -> Check:
         fix = f"{ui.short(path)}: {e.strerror}. Let your account read it."
         return Check(WRONG, "your evidence file cannot be read", fix)
     if left:
-        text = f"your evidence still has {counted(len(left), 'placeholder')} of the template"
+        text = f"your evidence still has {ui.counted(len(left), 'placeholder')} of the template"
         return Check(LOOK, text, f"Put your own facts there: {ui.short(path)}.")
     return Check(FINE, "your evidence is filled in")
 
@@ -573,8 +573,8 @@ def verdict(groups: list[Group]) -> str:
     wrong, worth = marks.count(WRONG), marks.count(LOOK)
     if not wrong:
         said = "Everything that was tested works." if unasked(groups) else "Everything you have set up works."
-        return f"{said} {counted(worth, 'thing')} need{'s' if worth == 1 else ''} a look." if worth else said
-    return f"{counted(wrong, 'thing')} to fix" + (f", and {worth:,} to look at." if worth else ".")
+        return f"{said} {ui.counted(worth, 'thing')} need{'s' if worth == 1 else ''} a look." if worth else said
+    return f"{ui.counted(wrong, 'thing')} to fix" + (f", and {worth:,} to look at." if worth else ".")
 
 
 A_MOMENT = 5.0  # seconds a watcher that init has just started has to take its lock

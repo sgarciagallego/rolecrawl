@@ -347,7 +347,7 @@ def how_long_kept(cfg: Config) -> str:
     days = cfg.get("keep_sent_days")
     if not days:
         return "They are never deleted"
-    return f"They stay for at least {days} days after you applied, or for good if you did not"
+    return f"They stay for at least {ui.counted(days, 'day')} after you applied, or for good if you did not"
 
 
 def paths(cfg: Config, home: Path, what: str, called: Sequence[str]) -> list[Path]:

@@ -1027,7 +1027,7 @@ class TheCommand(Added):
                 code, out, err = self.command(BOARD_URL)
                 self.assertEqual((code, out), (1, f"failed\t{BOARD_URL}\n"))
                 self.assertIn(problem, err)
-                self.assertIn("1 of 1 adverts could not be added", err)
+                self.assertIn("The advert could not be added. The message above says why.", err)
                 self.assertEqual("--text FILE" in err, outcome not in (Outcome.BAD_ADDRESS, Outcome.UNREACHED))
                 self.assertEqual("Then run this again." in err, outcome == Outcome.UNREACHED)
         self.assertEqual(set(add.READ_PROBLEMS), set(Outcome) - {Outcome.FOUND})
@@ -1182,7 +1182,8 @@ class TheCommand(Added):
 
         bad = "https://bad.example/1"
         self.adverts[bad] = Advert(Outcome.NO_POSTING)
-        for links, cause in (([BOARD_URL], names.BUSY), ([BOARD_URL, bad], "")):
+        one, two = "The advert could not be added.", "2 of 2 adverts could not be added."
+        for links, cause, said in (([BOARD_URL], names.BUSY, one), ([BOARD_URL, bad], "", two)):
             with (
                 self.subTest(links),
                 mock.patch.object(add, "already_tracked", side_effect=busy),
@@ -1190,9 +1191,9 @@ class TheCommand(Added):
             ):
                 self.command(*links)
                 (why,) = stop.call_args.args
-                self.assertIn("The messages above say why.", why)
+                self.assertIn(f"{said} The message{'s above say' if len(links) > 1 else ' above says'} why.", why)
                 self.assertEqual(why.cause, cause)
-                self.assertTrue(why.log.startswith(f"{len(links)} of {len(links)} adverts could not be added. Another"))
+                self.assertTrue(why.log.startswith(f"{said} Another"))
                 self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
 
     def test_the_file_of_an_ai_that_failed_ends_the_line_in_the_log_once(self) -> None:

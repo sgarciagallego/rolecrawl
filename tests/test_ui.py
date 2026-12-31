@@ -199,6 +199,14 @@ class TerminalOutput(unittest.TestCase):
         self.assertIn("--defaults", err.getvalue())
 
 
+class Counts(unittest.TestCase):
+    def test_a_count_has_its_noun_and_one_is_singular(self) -> None:
+        from rolecrawl import ui
+
+        said = [ui.counted(n, "advert") for n in (0, 1, 2, 1200)]
+        self.assertEqual(said, ["0 adverts", "1 advert", "2 adverts", "1,200 adverts"])
+
+
 class Streams(unittest.TestCase):
     """A command's result goes to stdout and everything else to stderr (clig.dev, The Basics)."""
 

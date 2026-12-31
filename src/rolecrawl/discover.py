@@ -371,9 +371,9 @@ def search(dry: bool) -> None:
     sweep.run(rows)
     asked, found = sweep.asked.total(), sweep.found
     if left := len(rows) - asked:
-        log.info("%d job boards were not asked, and come first in the next search", left)
+        log.info("not asked, so first in the next search: %s", ui.counted(left, "job board"))
     log.info(
-        "checked %d of %d, %d gave no answer, %d have a matching role (%.0fs)",
+        "checked %d of %d: %d with no answer, %d with a matching role (%.0fs)",
         asked,
         len(rows),
         sweep.asked["down"] + sweep.asked["busy"],

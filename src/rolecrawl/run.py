@@ -687,8 +687,8 @@ def whole_run(args: argparse.Namespace) -> None:
     # Board listings: swap in the employer's own posting where there is one, or its text alone (job_feeds.KEEPS_LINK).
     board_only = direct.resolve(batch) if not (args.source or args.dry_run or args.no_review) else []
     log.info(
-        "collected %s adverts, %s passed the rules (%s edited since they were reviewed), %s %s (%.0fs)",
-        f"{len(jobs):,}",
+        "collected %s, %s passed the rules (%s edited since they were reviewed), %s %s (%.0fs)",
+        ui.counted(len(jobs), "advert"),
         f"{len(passed):,}",
         len(edited),
         "would review" if args.no_review else "reviewing",
@@ -833,7 +833,7 @@ def stop_for_flat_notes(cfg: Config) -> None:
     if flat := roles.flat_notes(cfg):
         # Unmoved notes are invisible to the pipeline, so a run would add every one of those roles again.
         why = names.Reason(
-            f"{len(flat)} role notes in {cfg['roles_dir']} use the older one-file layout. Move them into "
+            f"{len(flat)} role note{'s' if len(flat) != 1 else ''} in {cfg['roles_dir']} use{'s' if len(flat) == 1 else ''} the older one-file layout. Move them into "
             f"folders first: {files.program()} migrate (to preview), then add --apply. Nothing was changed.",
             f"{len(flat)} role note{'s use' if len(flat) != 1 else ' uses'} the older layout. "
             f"Run {files.program()} migrate to see the move, then add --apply.",
@@ -853,7 +853,7 @@ def show_would_review(batch: list[Job]) -> None:
     if not batch:
         ui.say("No advert passed the rules today, so there's nothing to review.")
         return
-    ui.say(f"The AI would review these {len(batch)}, best match first:")
+    ui.say(f"The AI would review {ui.counted(len(batch), 'advert')}, best match first:")
     ui.out(f"  {'Match':>5}  {'Company':24} {'Role':52} {'Days open':>9}  Skills you lack")  # the result: stdout
     for j in batch:
         age = "" if j["age"] is None else str(j["age"])

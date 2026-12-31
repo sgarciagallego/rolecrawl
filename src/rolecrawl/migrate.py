@@ -169,7 +169,7 @@ def main() -> None:
     loaded = copy.deepcopy(fps)
     # Before any note moves: one that has moved is planned no more, so a later run would not come back for its links.
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
-    ui.ok(f"Updated links in {relink(Path(cfg['vault']), cfg, renames, apply=True)} notes")
+    ui.ok(f"Updated links in {ui.counted(relink(Path(cfg['vault']), cfg, renames, apply=True), 'note')}")
     done: dict[str, str] = {}  # old note name: new folder name, for each note moved so far
     try:
         for m in moves:
@@ -198,7 +198,7 @@ def preview(cfg: Config, moves: list[dict[str, Any]]) -> None:
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
     links = relink(Path(cfg["vault"]), cfg, renames, apply=False)
     ui.say()
-    ui.say(f"{len(renames)} roles to move; links to them in {links} notes to update.")
+    ui.say(f"{ui.counted(len(renames), 'role')} to move. Links to update in {ui.counted(links, 'note')}.")
 
 
 def move(cfg: Config, m: dict[str, Any], backup: Path, fps: dict[str, Any], done: dict[str, str]) -> None:

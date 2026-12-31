@@ -299,6 +299,13 @@ class WhatNeedsYou(Fixture):
         )
         self.assertIn("1 On hold", self.screen())
 
+    def test_the_other_slips_are_counted_and_one_is_singular(self) -> None:
+        self.card("Brightwell", "Aplied")
+        for name, more in (("Kelp", "1 more card is on none either."), ("Loom", "2 more cards are on none either.")):
+            self.card(name, "Aplied")
+            with self.subTest(name):
+                self.assertTrue(self.problem().what.endswith(f"Did you mean Applied? {more}"), self.problem().what)
+
     def test_a_slip_on_a_card_you_add_is_named_too(self) -> None:
         note = self.cfg["roles_dir"] / "Kelp.md"
         note.write_text("---\nstatus: To ad\nadvert: https://jobs.example.com/kelp/1\n---\n", encoding="utf-8")
@@ -974,6 +981,13 @@ class TheAI(Fixture):
         ):
             with self.subTest(says):
                 self.assertEqual(status.ai_words(self.cfg | chosen), f"{says}0 of 400 calls used today")
+
+    def test_a_day_with_every_call_used_says_when_they_start_again(self) -> None:
+        files.write_text(
+            self.state / "usage.json", json.dumps({llm.month(): {"calls_by_day": {llm.today().isoformat(): 1}}})
+        )
+        said = status.ai_words(self.cfg | {"max_calls_per_day": 1})
+        self.assertTrue(said.endswith("1 of 1 calls used today. Calls start again at midnight"), said)
 
     def test_the_cost_is_said_when_an_ai_is_paid_by_use(self) -> None:
         cfg = self.cfg | {"ai_provider": "openai"}

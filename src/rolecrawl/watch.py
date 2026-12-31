@@ -1370,17 +1370,20 @@ class Watcher:
         midnight instead, so the limit is never tried again every half hour.
         """
         until = max(time.time() + PAUSE, llm.next_midnight() if for_the_day else 0.0)
-        minutes, reason = round((until - time.time()) / 60), QUOTED.sub("", ai.without_details(why))
+        minutes, reason = (
+            ui.counted(round((until - time.time()) / 60), "minute"),
+            QUOTED.sub("", ai.without_details(why)),
+        )
         # Another kind of work met it first, with the same words, or this kind did before
         same = ai.without_details(why)  # only some have the path of the file with the details at their end
         known = reason == self.waits[kind].told or any(ai.without_details(w.why) == same for w in self.waits.values())
         for held in self.waits if for_the_day else (kind,):
             self.waits[held] = Wait(until, for_the_day, why, told=reason)
         if known:
-            log.info("The AI is still out of reach for %s: asked again in %d minutes", kind, minutes)
+            log.info("The AI is still out of reach for %s: asked again in %s", kind, minutes)
             return
         what = names.WAITING if for_the_day else names.DRAFT_WAITING if kind in (DRAFTS, FIRST) else names.ADD_WAITING
-        log.warning("%s for %d minutes: %s", what, minutes, why)
+        log.warning("%s for %s: %s", what, minutes, why)
         waiting = "Cards that are not researched yet" if kind == FIRST else "Your cards"
         then = "Your cards wait until midnight." if for_the_day else f"{waiting} wait in {STAY[what]}."
         notify.send(self.cfg, names.ALERT + what, f"{short(why, llm.COULD_NOT)} {then}")

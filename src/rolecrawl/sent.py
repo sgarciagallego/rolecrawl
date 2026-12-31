@@ -18,7 +18,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from . import binned, cards, files, layout, names, notify, publish, roles, saved_files, vault_files
+from . import binned, cards, files, layout, names, notify, publish, roles, saved_files, ui, vault_files
 from .index_note import Role
 from .settings_file import Config
 
@@ -243,7 +243,7 @@ def _put_in_bin(
         if any(_changed(role.index).date() >= before for role in sharing):  # you may be at it
             return None
         binned.stop_if_held(found)
-        why = f"You sent these more than {days} days ago, which is keep_sent_days in config.toml."
+        why = f"You sent these more than {ui.counted(days, 'day')} ago, which is keep_sent_days in config.toml."
         adverts = {cards.advert_in(role.text) for role in sharing}
         aside = binned.put(cfg, home, binned.SENT_DRAFT, why, found, unfinished=adverts)
         said = [_say(cfg, role, aside) for role in sharing]
@@ -258,7 +258,7 @@ def _put_in_bin(
         with suppress(OSError):
             earlier.rmdir()
             earlier.parent.rmdir()  # only when they hold nothing else
-    log.info("%s: what you sent more than %d days ago went to the bin", home.name, days)
+    log.info("%s: what you sent more than %s ago went to the bin", home.name, ui.counted(days, "day"))
     return aside
 
 

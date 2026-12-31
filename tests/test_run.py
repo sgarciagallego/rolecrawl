@@ -477,7 +477,7 @@ class PipelineSteps(unittest.TestCase):
                 "call collect_listings",
                 *GATE,
                 collected(5, "would review 5"),
-                "print The AI would review these 5, best match first:",
+                "print The AI would review 5 adverts, best match first:",
                 (
                     "out   Match  Company                  Role                                                 Days open  "
                     "Skills you lack"

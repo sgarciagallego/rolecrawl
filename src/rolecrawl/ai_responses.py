@@ -362,7 +362,7 @@ def check_research(
         url if "://" in url else f"https://{url}" for url in {*addresses(rows(answer.get("output")), parts), *wrote}
     }
     if banned := sum(map(never_read, found)):
-        raise Failed(Fault.NO_SEARCH, f"{banned} addresses on sites rolecrawl never reads", usage)
+        raise Failed(Fault.NO_SEARCH, f"addresses on sites rolecrawl never reads: {banned}", usage)
 
 
 def searches_in(found: Mapping[str, Any]) -> int:

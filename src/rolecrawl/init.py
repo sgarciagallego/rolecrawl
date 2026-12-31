@@ -217,7 +217,10 @@ def show_settings(raw: dict[str, Any], path: Path) -> None:
             ui.pairs(rows)
     if missing := [name for name in settings.SETTINGS if name not in raw]:
         ui.say()
-        ui.say(f"{len(missing)} more are still unset, so they use their defaults.")
+        one = len(missing) == 1
+        ui.say(
+            f"{len(missing)} more {'is' if one else 'are'} still unset, so {'it uses its default' if one else 'they use their defaults'}."
+        )
 
 
 def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[str, Any], bool]:
@@ -452,7 +455,7 @@ def move_saved_files(d: bool) -> None:
             f"Left where it is. Runs stop until it's moved, so run {files.program()} init again when you're ready."
         )
     moved, clashes = relocate.move()
-    ui.ok(f"Moved {len(moved)} files")
+    ui.ok(f"Moved {ui.counted(len(moved), 'file')}")
     for old, new in clashes:
         ui.warn(f"Left {old.relative_to(ROOT)}", f"{ui.short(new)} already exists: keep one and delete the other")
     if clashes:
@@ -509,7 +512,7 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
     backup, converted, relinked = restructure.apply(cfg)
     if backup:
         ui.ok(f"Backed up the Roles folder to {ui.short(backup)}")
-    ui.ok(f"Converted {converted} role folders", f"links updated in {relinked} notes")
+    ui.ok(f"Converted {ui.counted(converted, 'role folder')}", f"links updated in {ui.counted(relinked, 'note')}")
     if rename.pending_step(cfg):  # this version's views would mark the rename done before you agreed to it
         ui.hint("Tracker views: left for the rename of the statuses below, which writes them")
         return

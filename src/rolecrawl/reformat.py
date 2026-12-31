@@ -572,7 +572,11 @@ def _index(cfg: Config, old: Old, answer: Mapping[str, Any]) -> str:
         "Closes": (publish.long_date(closes) if closes else layout.NOT_GIVEN)
         + (f". Posted {publish.long_date(posted)}" if posted else ""),
         "Skills": role.value("skills")
-        + (f". The advert asks for {details['Years asked']} years" if "Years asked" in details else ""),
+        + (
+            f". The advert asks for {years} year{'' if years == '1' else 's'}"
+            if (years := details.get("Years asked"))
+            else ""
+        ),
         "Values": role.value("values") or "Not rated",
     }
     asks = [roles.inline(str(a)) for a in answer.get("to_check") or [] if not layout.nothing(str(a))]

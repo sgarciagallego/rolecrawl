@@ -44,7 +44,7 @@ class Command(unittest.TestCase):
             with self.subTest(argv=argv):
                 out, err = self.run_main(*argv)
                 self.assertIn("Acme, Engineer", out)
-                self.assertIn("1 roles to move", out)
+                self.assertIn("1 role to move", out)
                 self.assertIn("Nothing changed", err)
                 self.assertNotIn("Acme", err)
 

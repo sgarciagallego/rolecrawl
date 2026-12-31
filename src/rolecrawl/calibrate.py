@@ -138,7 +138,7 @@ def blockers(verdicts: list[dict[str, Any]], outside_field: list[str]) -> list[s
     lines = [
         "## What keeps ruling roles out?",
         "",
-        f"Across {excluded} adverts the AI excluded, these gaps came up most:",
+        f"Across {ui.counted(excluded, 'advert')} the AI excluded, these gaps came up most:",
         "",
     ]
     lines += [f"- {g}: {c}" for g, c in gaps.most_common(15)] or ["- No exclusions yet."]

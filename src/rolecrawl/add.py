@@ -552,7 +552,14 @@ def main() -> None:
             failed.append(r.problem)
         result_line(r.outcome, str(r.index) if r.index and r.outcome in (ADDED, TRACKED) else url)
     if failed:
-        why = f"{len(failed)} of {len(urls)} adverts could not be added."
+        one = len(urls) == 1
+        why = f"{'The advert' if one else f'{len(failed)} of {len(urls)} adverts'} could not be added."
         causes = {names.cause(each) for each in failed}
         cause = causes.pop() if len(causes) == 1 else ""
-        sys.exit(Reason(f"{why} The messages above say why.", cause=cause, log=ai.with_more(why, *failed)))
+        sys.exit(
+            Reason(
+                f"{why} {'The message above says' if one else 'The messages above say'} why.",
+                cause=cause,
+                log=ai.with_more(why, *failed),
+            )
+        )

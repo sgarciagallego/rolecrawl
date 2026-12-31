@@ -236,11 +236,7 @@ def ago(seconds: float) -> str:
         if n < size:
             break
         n, unit = n // size, larger
-    return f"{counted(n, unit)} ago"
-
-
-def counted(n: int, thing: str) -> str:
-    return f"{n:,} {thing}{'' if n == 1 else 's'}"
+    return f"{ui.counted(n, unit)} ago"
 
 
 def listed(cards: list[str]) -> str:
@@ -365,7 +361,7 @@ def note(s: Standing) -> str:
         )
         for label in KEPT
     }
-    opening = f"**Needs you:** {counted(len(needs), 'thing')}.{not_all_read(s)}" if needs else nothing_needed(s)
+    opening = f"**Needs you:** {ui.counted(len(needs), 'thing')}.{not_all_read(s)}" if needs else nothing_needed(s)
     out = [opening, ""]
     if needs:
         out += [*(f"- **{label}:** {in_markdown(text)}{marks.get(label, '')}" for label, text in needs.items()), ""]
@@ -796,7 +792,7 @@ def damaged_files() -> list[Problem]:
                     found.append(
                         Problem(
                             path.name,
-                            f"{ui.short(path)} has {counted(len(names_of), 'job board')} that no run can read: "
+                            f"{ui.short(path)} has {ui.counted(len(names_of), 'job board')} that no run can read: "
                             f"{listed(names_of)}.",
                             f"Correct the platform or the name there. This version knows {known}.",
                             cause=names.DAMAGED,
@@ -1141,7 +1137,7 @@ def waiting(cards: Board, lines: dict[str, str], now: datetime) -> Problem | Non
     if not why or goes_away(why, cause):
         return None
     what, fix = in_two(why)
-    who = f"{counted(n, 'card')} wait{'s' if n == 1 else ''}" if (n := cards.waiting(label)) else label
+    who = f"{ui.counted(n, 'card')} wait{'s' if n == 1 else ''}" if (n := cards.waiting(label)) else label
     at = when_said(lines[label])
     seen = f" (seen {on(at, now)})" if at else ""
     return Problem(label, f"{who}: {what[:-1]}{seen}.", fix, cause=cause or names.STOPPED)
@@ -1167,7 +1163,7 @@ def card_problems(cards: Board) -> list[Problem]:
         found.append(
             Problem(
                 names.DRAFT_FAILED,
-                f"{counted(len(failed), 'draft')} failed: {listed(failed)}.",
+                f"{ui.counted(len(failed), 'draft')} failed: {listed(failed)}.",
                 f"The Application note says why. Put that right, then move the card into {names.TO_DRAFT} again.",
             )
         )
@@ -1175,14 +1171,15 @@ def card_problems(cards: Board) -> list[Problem]:
         found.append(
             Problem(
                 names.ADD_FAILED,
-                f"{counted(len(failed), 'advert')} could not be added: {listed(failed)}.",
+                f"{ui.counted(len(failed), 'advert')} could not be added: {listed(failed)}.",
                 f"The card says why. Put that right, then move it into {names.TO_ADD} again.",
             )
         )
     slips = {name: status for name, status in cards.slips.items() if names.meant(status) or not status}
     if slips:
         said = [f"{ui.shown(name)} is on no column: {no_column_why(status)}" for name, status in sorted(slips.items())]
-        more = f" {len(slips) - 1} more cards are on none either." if len(slips) > 1 else ""
+        n = len(slips) - 1
+        more = f" {n:,} more card{' is' if n == 1 else 's are'} on none either." if n else ""
         what = said[0] + ("" if said[0].endswith("?") else ".") + more
         found.append(Problem("On no column", what, "Correct the status in the note."))
     if unread := cards.unread | cards.beside:
@@ -1363,7 +1360,7 @@ def watcher(cards: Board, lines: dict[str, str], system: System, now: datetime) 
         return Watching(STOPPED, "stopped", Problem("The watcher", what, f"{steps().again} {log}"))
     problem = None
     if n := cards.waiting():
-        what = f"{counted(n, 'card')} wait{'s' if n == 1 else ''}, and nothing watches the board."
+        what = f"{ui.counted(n, 'card')} wait{'s' if n == 1 else ''}, and nothing watches the board."
         problem = Problem("The watcher", what, steps().watcher)
     return Watching(NOT_SET_UP, "not set up. " + steps().watcher.rstrip("."), problem)
 
@@ -1499,10 +1496,9 @@ def ai_words(cfg: Config) -> str:
     said = [] if spent is None else [f"${spent:,.2f}" + (f" of ${budget:,.2f}" if budget else "") + " this month"]
     if done is None:
         said.append("today's calls are not known, as usage.json cannot be read")
-    elif limit and done >= limit:
-        said.append(f"all {limit:,} calls of today used. Calls start again at midnight")
     else:
-        said.append(f"{done:,} of {limit:,} calls used today" if limit else f"{counted(done, 'call')} today")
+        used = f"{done:,} of {limit:,} calls used today" if limit else f"{ui.counted(done, 'call')} today"
+        said.append(f"{used}. Calls start again at midnight" if limit and done >= limit else used)
     counts = ", ".join(said)
     return f"{who}. {counts[0].upper()}{counts[1:]}"
 
@@ -1601,7 +1597,7 @@ def as_json(
 def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stopped: list[Stopped]) -> None:
     """The screen: what needs you, then what you ran that failed, how things stand, and where your files are."""
     if problems:
-        ui.say(ui.paint(f"{counted(len(problems), 'thing')} need{'s' if len(problems) == 1 else ''} you", ui.BOLD))
+        ui.say(ui.paint(f"{ui.counted(len(problems), 'thing')} need{'s' if len(problems) == 1 else ''} you", ui.BOLD))
         for p in problems:
             ui.warn(p.what, p.fix)
             for mistake in p.each:

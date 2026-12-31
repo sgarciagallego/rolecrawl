@@ -51,7 +51,7 @@ class AddedByHand(unittest.TestCase):
                 text = calibrate.report(cfg)
         self.assertIn("Of the 1 role a run added that you have decided on, you went ahead with 0 of 1", text)
         self.assertIn("- 1 Medium-fit role added so far, 1 passed on.", text)
-        self.assertIn("Across 1 adverts the AI excluded", text)
+        self.assertIn("Across 1 advert the AI excluded", text)
         section = text.split("## Roles you added by hand", 1)[1]
         self.assertIn("- 2 roles in the tracker you added yourself.", section)
         self.assertIn("- A run would have left out 1 of the 2 you added, for these reasons:", section)

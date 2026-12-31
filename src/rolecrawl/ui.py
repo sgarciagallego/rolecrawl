@@ -371,6 +371,11 @@ def path(p: Path | str) -> str:
     return paint(short(p), CYAN)
 
 
+def counted(n: int, thing: str) -> str:
+    """A number with its noun, such as "1 note" or "3 notes"."""
+    return f"{n:,} {thing}{'' if n == 1 else 's'}"
+
+
 def joined(words: Sequence[str], last: str = "and") -> str:
     """Words as a sentence lists them: "a, b and c"."""
     return f" {last} ".join(filter(None, (", ".join(words[:-1]), *words[-1:])))

@@ -34,6 +34,7 @@ from . import (
     roles,
     saved_files,
     settings,
+    ui,
     vault_files,
     web,
     website,
@@ -399,7 +400,7 @@ def at_a_glance(job: Job) -> str:
     """Index's table of facts. Each is a property too, or what explains one."""
     v, pay_info = job["verdict"], job["pay_info"]
     rules, reasons_in_full = your_rules(job)
-    years = f". The advert asks for {job['years']} years" if job.get("years") is not None else ""
+    years = f". The advert asks for {ui.counted(job['years'], 'year')}" if job.get("years") is not None else ""
     employment = v.get("employment") or "Not stated"
     values = {
         "Your rules": rules,
@@ -1232,7 +1233,7 @@ def kept_out(cfg: Config, discards: list[dict[str, Any]], adverts: Iterable[Job]
             for place, there in list(unknown.items())[:PLACES_SHOWN]
         ]
         if len(unknown) > PLACES_SHOWN:
-            places.append(f"{len(unknown) - PLACES_SHOWN} more places, in the day's discards file")
+            places.append(f"{ui.counted(len(unknown) - PLACES_SHOWN, 'more place')}, in the day's discards file")
         more.append(listed(places))
     count = len(lines[SHOWN:]) + sum(map(len, unknown.values()))
     title = f"{count:,} more kept out by your rules" if count else "More that your rules kept out"
