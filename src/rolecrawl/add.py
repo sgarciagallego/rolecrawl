@@ -83,8 +83,8 @@ READ_PROBLEMS = {
     ),
     Outcome.TOO_LONG: Reason(
         "The link is too long, so the page was not read. "
-        "Remove its tracking part (what follows the ?), if the page opens without it.",
-        f"its link is too long. Take out what follows the ?, if the page still opens, then {BACK}.",
+        "If the page opens without the tracking part (what follows the ?), take that out.",
+        f"its link is too long. If the page opens without what follows the ?, take that out. Then {BACK}.",
     ),
     Outcome.NOT_PUBLIC: Reason(
         "The link leads to a private or local network address, so it was not read: rolecrawl reads only public ones.",
@@ -535,11 +535,8 @@ def main() -> None:
                 result_line(SKIPPED, rest)
             left = len(urls) - n - 1
             skipped = f", and {left} more link{' was' if left == 1 else 's were'} skipped" if left else ""
-            why = ai.with_more(
-                f"Stopped: {e}",
-                f"Nothing was remembered for {url}{skipped}. Run the command again once the AI can be reached.",
-            )
-            sys.exit(Reason(why, cause=e.cause))
+            stopped = ui.and_said(ai.with_more(f"Stopped: {e}"), f"Nothing was remembered for {url}{skipped}.")
+            sys.exit(Reason(ai.with_more(stopped, "When the AI can be reached, run this again."), cause=e.cause))
         except roles.VaultAwayError as e:
             raise roles.VaultAwayStop(e, f"nothing was added for {url} or any link after it") from e
         except StateBusyError as e:
@@ -552,7 +549,14 @@ def main() -> None:
             failed.append(r.problem)
         result_line(r.outcome, str(r.index) if r.index and r.outcome in (ADDED, TRACKED) else url)
     if failed:
-        why = f"{len(failed)} of {len(urls)} adverts could not be added."
+        one = len(urls) == 1
+        why = f"{'The advert' if one else f'{len(failed)} of {len(urls)} adverts'} could not be added."
         causes = {names.cause(each) for each in failed}
         cause = causes.pop() if len(causes) == 1 else ""
-        sys.exit(Reason(f"{why} The messages above say why.", cause=cause, log=ai.with_more(why, *failed)))
+        sys.exit(
+            Reason(
+                f"{why} {'The message above says' if one else 'The messages above say'} why, and what to do.",
+                cause=cause,
+                log=ai.with_more(why, *failed),
+            )
+        )

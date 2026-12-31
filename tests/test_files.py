@@ -50,6 +50,7 @@ from .support import (
     on_system,
     own_state_folder,
     posix_only,
+    stop_said,
     windows_only,
 )
 
@@ -750,11 +751,12 @@ class ReadingToml(unittest.TestCase):
 
     def test_a_mistake_in_toml_is_named_with_its_line_and_how_to_mend_it_and_never_quoted(self) -> None:
         not_a_value = (
-            "the value is missing or miswritten. Text goes in straight quotes, and yes or no is true or false."
+            "the value is missing or miswritten. Text goes in straight quotes, and yes or no is true or false. "
+            f"{files.MEND}"
         )
-        no_quote = "a text has no closing quote."
+        no_quote = f"a text has no closing quote. {files.MEND}"
         backslash = "a text in double quotes has a backslash. Put that text in single quotes instead."
-        more = "there is more after the value. A number has no commas or spaces in it, as in 60000."
+        more = f"there is more after the value. A number has no commas or spaces in it, as in 60000. {files.MEND}"
         for text, says in (
             ('a = 1\nname = "Zoe\n', f"on line 2: {no_quote}"),
             ('a = 1\nname = "Zoe', f"on line 2: {no_quote}"),  # with no line break at its end
@@ -765,9 +767,9 @@ class ReadingToml(unittest.TestCase):
             ("salary_floor = 60,000\n", f"on line 1: {more}"),
             ('vault = "C:\\Users\\Zoe"\n', f"on line 1: {backslash}"),
             ('outside_field = ["qa \\d"]\n', f"on line 1: {backslash}"),
-            ("salary_floor 60000\n", "on line 1: there is no equals sign after the setting's name."),
-            ("a = 1\n= 60000\n", "on line 2: the line does not start with a setting's name."),
-            ("[my_table\n", "on line 1: a name in square brackets has no closing bracket."),
+            ("salary_floor 60000\n", f"on line 1: there is no equals sign after the setting's name. {files.MEND}"),
+            ("a = 1\n= 60000\n", f"on line 2: the line does not start with a setting's name. {files.MEND}"),
+            ("[my_table\n", f"on line 1: a name in square brackets has no closing bracket. {files.MEND}"),
             ('name = "Zoe\x01"\n', "on line 1. Check the quotes, commas and brackets there."),
         ):
             with self.subTest(text):
@@ -776,20 +778,20 @@ class ReadingToml(unittest.TestCase):
     def test_a_list_left_open_is_blamed_where_it_starts_and_not_the_right_setting_after_it(self) -> None:
         lacks = "a closing bracket, a comma or a quote."
         for text, says in (
-            ('towns = ["Leeds" "York"]\n', f"on line 1: the list there lacks {lacks}"),
-            ("towns = [Leeds, York]\n", f"on line 1: the list there lacks {lacks}"),
-            ('a = 1\ntowns = ["Leeds",', f"on line 2: the list there lacks {lacks}"),
+            ('towns = ["Leeds" "York"]\n', f"on line 1: the list there lacks {lacks} {files.MEND}"),
+            ("towns = [Leeds, York]\n", f"on line 1: the list there lacks {lacks} {files.MEND}"),
+            ('a = 1\ntowns = ["Leeds",', f"on line 2: the list there lacks {lacks} {files.MEND}"),
             (
                 'a = 1\n\n# Towns\ntowns = [\n  "Leeds",\n  "York",\n\nremote = true\n',
-                f"in the list that starts on line 4: it lacks {lacks} That was noticed on line 8.",
+                f"in the list that starts on line 4: it lacks {lacks} That was noticed on line 8. {files.MEND}",
             ),
             (
                 'towns = ["Leeds",\n  "York"\nremote = true\n',
-                f"in the list that starts on line 1: it lacks {lacks} That was noticed on line 3.",
+                f"in the list that starts on line 1: it lacks {lacks} That was noticed on line 3. {files.MEND}",
             ),
             (
                 'towns = [\n  "Leeds"\n  "York",\n]\n',
-                f"in the list that starts on line 1: it lacks {lacks} That was noticed on line 3.",
+                f"in the list that starts on line 1: it lacks {lacks} That was noticed on line 3. {files.MEND}",
             ),
         ):
             with self.subTest(text):
@@ -879,7 +881,7 @@ class YourOwnList(unittest.TestCase):
                     env=os.environ | {"ROLECRAWL_HOME": str(self.folder), "PYTHONPATH": str(files.SHIPPED.parent)},
                 )
                 self.assertEqual(done.returncode, 1)
-                self.assertIn(f"{mine} has {lacks}. Write", done.stderr)
+                self.assertTrue(stop_said(done.stderr).startswith(f"{mine} has {lacks}. Write"), done.stderr)
                 self.assertNotIn("a bug", done.stderr)
 
     def test_a_part_in_another_form_is_named_with_the_form_it_needs(self) -> None:
@@ -1109,7 +1111,10 @@ class YourOwnList(unittest.TestCase):
             mine = self.copy("tools", "tools = []\n")
             with mock.patch.object(files, "read_text", side_effect=PermissionError(13, "Permission denied")):
                 files.leave_out_mistaken_lists()
-            self.assertEqual(files.left_out, {"tools": f"{mine} cannot be read: Permission denied"})
+            self.assertEqual(
+                files.left_out,
+                {"tools": f"{mine} cannot be read: Permission denied. Give your account access to that file."},
+            )
 
     def test_the_shipped_file_is_used_only_when_you_have_no_copy_and_never_when_yours_cannot_be_reached(self) -> None:
         shipped = files.SHIPPED / "data/tools.toml"
@@ -1997,7 +2002,9 @@ class PrivateFiles(unittest.TestCase):
     def test_a_key_file_others_can_read_is_warned_about_once_and_still_read(self) -> None:
         self.file.chmod(0o644)
         warnings = files.load_env(self.file)
-        self.assertEqual(warnings, [f"{self.file} can be read by other users: run chmod 600 {self.file}"])
+        self.assertEqual(
+            warnings, [f"Other users of this computer can read {self.file}. To stop that, run chmod 600 {self.file}"]
+        )
         self.assertEqual(os.environ["ANTHROPIC_API_KEY"], FAKE_KEY)
         self.assertEqual(files.load_env(self.file), [])  # once in a process
 

@@ -119,6 +119,7 @@ class Fixture(unittest.TestCase):
         with argv, quiet, self.assertRaises(SystemExit) as stop:
             why.main()
         self.assertIsInstance(stop.exception.code, str)  # so it exits with code 1
+        self.assertTrue(ui.parts(str(stop.exception.code)).to_do)
         return str(stop.exception.code)
 
 

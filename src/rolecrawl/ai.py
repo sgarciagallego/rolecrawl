@@ -3,7 +3,7 @@
 llm.py puts each question here, through `ask`. The module named in the AI's row (`adapter`) turns it into what that
 AI takes, and turns what comes back into an `Answer` or a `Failed`. So everything after that is the same for every AI.
 
-This module starts nothing and imports nothing of rolecrawl's, so any other module can read the table.
+This module starts nothing and imports only names.py and systems.py, so any other module can read the table.
 docs/development/adding-an-ai.md says what a new row needs.
 """
 
@@ -16,7 +16,7 @@ from enum import Enum
 from importlib import import_module
 from typing import Any
 
-from . import systems
+from . import names, systems
 
 
 class Fault(Enum):
@@ -100,7 +100,7 @@ class Usage:
     also: tuple[Usage, ...] = ()  # what other models used for the same answer, as one that declined it first
 
 
-DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
+DETAILS = names.DETAILS
 
 
 def without_details(why: str) -> str:
@@ -436,7 +436,7 @@ PROVIDERS = {
             sign_in="have its server answer without a key, as rolecrawl sends it none",
             start="Open its app, or run `ollama serve`. If it is on another computer, put its address in ai_url in "
             "config.toml.",
-            room="Set its context length to 32,768 tokens or more, in the settings of its app or by starting it with "
+            room="Set its context length to 32,768 tokens or more in its app's settings. Or start it with "
             "`OLLAMA_CONTEXT_LENGTH=32768 ollama serve`.",
         ),
         Provider(

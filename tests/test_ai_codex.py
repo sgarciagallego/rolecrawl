@@ -311,7 +311,7 @@ class Codex(ProgramRules, unittest.TestCase):
         ):
             self.ask()
         self.assertIs(failed.exception.fault, Fault.BLOCKED)
-        self.assertIn(f"set CODEX_HOME to {self.home} in a terminal, and run `codex login`", failed.exception.detail)
+        self.assertIn(f"In a terminal, set CODEX_HOME to {self.home}, and run `codex login`", failed.exception.detail)
         self.assertFalse((self.home / "auth.json").exists())
 
 

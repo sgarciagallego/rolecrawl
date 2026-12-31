@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
-from rolecrawl import ai, ai_anthropic, files, llm, places, review
+from rolecrawl import ai, ai_anthropic, files, llm, places, review, saved_files, ui
 
 from . import NETWORK
 from .support import CFG, EVIDENCE, GOLDEN, TEST_CONFIG, ai_allowed, listing, own_state_folder, wait_for
@@ -216,8 +216,9 @@ class WholeVerdicts(unittest.TestCase):
         with mock.patch.object(ai, "ask", return_value=ai.Answer(text=json.dumps(answer))):
             return review.review_one(listing(), CFG, "evidence")
 
-    def test_a_missing_field_or_one_of_another_type_is_an_error_that_names_it(self) -> None:
+    def test_a_missing_field_or_one_of_another_type_is_an_error_whose_log_names_it(self) -> None:
         own_state_folder(self)
+        kept = saved_files.LOGS / "ai-error.log"
         fields = review.schema(places.country(CFG))["properties"]
         whole = {
             k: v["enum"][0] if "enum" in v else {"string": "x", "boolean": False, "array": ["x"]}[v["type"]]
@@ -235,7 +236,10 @@ class WholeVerdicts(unittest.TestCase):
                 with self.subTest(field, odd=odd.get(field)):
                     v = self.given(odd)
                     self.assertEqual(v["decision"], "error")
-                    self.assertIn(field, v["reason"])
+                    self.assertTrue(
+                        v["reason"].endswith(f"rolecrawl asked for. Details: {ui.short(kept)}"), v["reason"]
+                    )
+                    self.assertIn(field, kept.read_text(encoding="utf-8").splitlines()[-1])
 
 
 class UntrustedAdverts(unittest.TestCase):

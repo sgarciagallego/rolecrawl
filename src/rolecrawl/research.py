@@ -271,7 +271,7 @@ def closed_to_home(jobs: list[dict[str, Any]], country: str) -> list[dict[str, A
         j["verdict"] |= {
             "decision": "exclude",
             "open_to_home": "No",
-            "reason": f"Research found it's closed to someone living in {country}: "
+            "reason": f"Research found it closed to someone living in {country}: "
             f"{roles.without_links(j['research'].get('hires_from', ''))}",
         }
     return closed
@@ -410,7 +410,9 @@ def still_there(cfg: Config, note: Path) -> None:
         raise roles.VaultAwayStop(e, f"none of the research on {ui.shown(note.parent)} was saved") from e
     if not note.exists():
         raise SystemExit(
-            f"{ui.shown(note.parent)} was moved or archived while it was being researched, so none of the research was saved."
+            f"{ui.shown(note.parent)} was moved or archived while it was being researched, so none of the research was saved. "
+            f"If it is in the archive, restore it first. Then run {files.program()} research "
+            f"{files.argument(note.parent.name)}."
         )
 
 
@@ -567,8 +569,8 @@ def stop_if_researched_again(folder: Path) -> None:
     """Stop while the watcher has new research to write: a draft would use the old, and other research be replaced."""
     if any(cards.again(folder.name)):
         raise SystemExit(
-            f"{ui.shown(folder)} is being researched again, and its notes do not have that yet. Run this again once the Log "
-            f"in its Application note says how it ended. The watcher does that, so keep it on: {files.keep_watching()}"
+            f"{ui.shown(folder)} is being researched again, and its notes do not have that yet. When the Log in its "
+            f"Application note says how that ended, run this again. The watcher does that, so keep it on: {files.keep_watching()}"
         )
 
 
@@ -594,7 +596,7 @@ def main() -> None:
     try:
         application = deep(role)
     except llm.ClaudeError as e:  # raised before anything is written; out of reach already says what to do
-        again = "" if isinstance(e, llm.UnavailableError) else "Run it again."
+        again = "" if isinstance(e, llm.UnavailableError) else "Run this again."
         why = ai.with_more(f"The research stopped, and no note was changed: {e}", again)
         sys.exit(names.Reason(why, cause=e.cause))
     except binned.BinError as e:

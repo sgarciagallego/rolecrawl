@@ -111,14 +111,14 @@ def registry() -> list[dict[str, str]]:
         except subprocess.TimeoutExpired:
             sys.exit(
                 "The registry that new companies are found in could not be downloaded with git: it took more than "
-                f"{GIT_SECONDS // 60} minutes. Check your internet connection, then try again. The companies you have "
-                "are unchanged."
+                f"{GIT_SECONDS // 60} minutes. The companies you have are unchanged. Check your internet connection, then "
+                "run this again."
             )
         except subprocess.CalledProcessError as e:
             said = (e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or ["no reason given"]
             sys.exit(
                 f"The registry that new companies are found in could not be downloaded with git ({said[0]}). "
-                "Check your internet connection, then try again. The companies you have are unchanged."
+                "The companies you have are unchanged. Check your internet connection, then run this again."
             )
         rows = []
         for f in (tmp / "employers/boards").rglob("*.ndjson"):
@@ -137,7 +137,7 @@ def registry() -> list[dict[str, str]]:
     if not rows:  # said, and never saved as a registry with nothing in it
         sys.exit(
             "The registry that new companies are found in was downloaded, but rolecrawl knows none of its job boards. "
-            "It may have a new layout, so look for a newer rolecrawl. The companies you have are unchanged."
+            "It may have a new layout. The companies you have are unchanged. Update rolecrawl, then run this again."
         )
     return rows
 
@@ -324,10 +324,10 @@ def main() -> None:
     dry = parser.parse_args().dry_run
     setup_logging(LOGS / "discover.log")
     if run_going():
-        why = "A run is going on, and it reads the same job boards. Look for new companies when it has ended."
+        why = "A run is going on, and it reads the same job boards. When it has ended, run this again."
         sys.exit(names.Reason(why, cause=names.RUN_GOING))
     if (work := work_marks.start_work_soon("discover")) is None:
-        why = "Another search for new companies is going on. Wait until it has ended."
+        why = "Another search for new companies is going on. When it has ended, run this again."
         sys.exit(names.Reason(why, cause=names.SEARCH_GOING))
     try:
         search(dry)
@@ -371,9 +371,9 @@ def search(dry: bool) -> None:
     sweep.run(rows)
     asked, found = sweep.asked.total(), sweep.found
     if left := len(rows) - asked:
-        log.info("%d job boards were not asked, and come first in the next search", left)
+        log.info("not asked, so first in the next search: %s", ui.counted(left, "job board"))
     log.info(
-        "checked %d of %d, %d gave no answer, %d have a matching role (%.0fs)",
+        "checked %d of %d: %d with no answer, %d with a matching role (%.0fs)",
         asked,
         len(rows),
         sweep.asked["down"] + sweep.asked["busy"],

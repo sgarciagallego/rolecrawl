@@ -296,8 +296,8 @@ def refused(provider: Provider, question: Ask, said: ai_http.Refusal) -> Failed:
     if said.status in (404, 503) and any(sign in words for sign in NOBODY):
         return Failed(
             Fault.BLOCKED,
-            f"No company on {provider.label} runs {question.model} in the way rolecrawl asks: without training on what "
-            "you send, and with its answer in the form asked for. Name another model in config.toml, such as "
+            f"No company on {provider.label} runs {question.model} in the way that rolecrawl asks. It must not train on "
+            "what you send, and must give its answer in the form asked for. Name another model in config.toml, such as "
             f'"{provider.pick}".',
         )
     return Failed(said.fault((*KINDS[provider.name].signs, *SIGNS)), str(said))
@@ -362,7 +362,7 @@ def check_research(
         url if "://" in url else f"https://{url}" for url in {*addresses(rows(answer.get("output")), parts), *wrote}
     }
     if banned := sum(map(never_read, found)):
-        raise Failed(Fault.NO_SEARCH, f"{banned} addresses on sites rolecrawl never reads", usage)
+        raise Failed(Fault.NO_SEARCH, f"addresses on sites rolecrawl never reads: {banned}", usage)
 
 
 def searches_in(found: Mapping[str, Any]) -> int:

@@ -191,7 +191,7 @@ def fault_of(said: str, status: int | None, signs: Signs = SIGNS, named: Fault |
 
 NOT_STARTED = (
     "The anthropic package could not start. The cause is often a proxy that it cannot use, set in HTTP_PROXY, "
-    "HTTPS_PROXY or ALL_PROXY: correct that address, or unset it."
+    "HTTPS_PROXY or ALL_PROXY. Correct that address, or unset it."
 )
 
 
@@ -212,8 +212,8 @@ def client_for(*_keys: str | None) -> Any:
     except ImportError as e:
         raise Failed(
             Fault.MISSING,
-            'rolecrawl is set to use "anthropic", which needs the anthropic package, and that is missing: run '
-            "`python3 -m venv .venv && .venv/bin/pip install anthropic` and use .venv/bin/python",
+            'rolecrawl is set to use "anthropic", which needs the anthropic package, and that is missing. Run '
+            "`python3 -m venv .venv && .venv/bin/pip install anthropic`. Then start rolecrawl with .venv/bin/python.",
         ) from e
     try:
         return anthropic.Anthropic(max_retries=3, timeout=600)

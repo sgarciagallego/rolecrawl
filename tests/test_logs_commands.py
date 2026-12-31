@@ -37,7 +37,7 @@ from rolecrawl import (
     ui,
 )
 
-from .support import CFG, in_the_container, one_day, own_state_folder
+from .support import CFG, in_the_container, one_day, own_state_folder, stop_said
 from .test_documentation import command_parsers
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -167,7 +167,7 @@ class EachEnding(Command):
                 code, said, end = self.ending(by)
                 self.assertRegex(end, rf"^{TIME} ERROR rolecrawl: tracker {re.escape(logged)}")
                 self.assertEqual(code, 1)
-                self.assertTrue(said.startswith("✗ ") or said.startswith("x "), said)
+                self.assertTrue(said.startswith("Error: "), said)
         self.assertNotIn("secret-value", "\n".join(self.log()))
 
     def test_a_damaged_file_is_logged_by_its_summary(self) -> None:
@@ -183,7 +183,7 @@ class EachEnding(Command):
             rf"^{TIME} ERROR rolecrawl: tracker crashed, exit code 1: KeyError at line \d+ of cli\.py\. .*{report.name}\.$",
         )
         self.assertEqual(code, 1)
-        self.assertIn("That's a bug", said)
+        self.assertIn("That is a bug", said)
 
     def test_ctrl_c_ctrl_d_and_a_reader_that_has_gone(self) -> None:
         for by, code, logged in (
@@ -389,7 +389,7 @@ class ALogThatCannotBeWritten(Command):
                 with self.subTest(refused, refuses=refuses), mock.patch.object(files, refuses, side_effect=refused):
                     self.assertEqual(self.ends("add"), (0, ""))
                     code, said = self.ends("add", by=SystemExit(why))
-                    self.assertEqual((code, said.strip("✗x \n")), (1, why))
+                    self.assertEqual((code, stop_said(said)), (1, why))
 
     def test_nor_does_a_folder_with_a_file_in_its_place(self) -> None:
         self.folder.parent.joinpath("logs").write_text("a file", encoding="utf-8")

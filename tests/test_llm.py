@@ -1465,14 +1465,17 @@ class EveryAnswerIsChecked(unittest.TestCase):
             ai_claude_code.ask(ai.PROVIDERS["claude-code"], question)
         self.assertIs(stop.exception.fault, ai.Fault.UNREADABLE)
 
-    def test_one_that_does_not_fit_twice_fails_with_what_is_wrong(self) -> None:
+    def test_one_that_does_not_fit_twice_fails_and_the_log_alone_says_what_is_wrong(self) -> None:
+        kept = saved_files.LOGS / "ai-error.log"  # as it names the parts of the form, which only rolecrawl knows
         for wrong, why in self.WRONG:
             with self.subTest(why):
                 found, prompts = self.asked(wrong, wrong, self.GOOD)
                 self.assertEqual(len(prompts), 2)
                 self.assertIs(type(found), llm.ClaudeError)
                 self.assertIs(found.fault, ai.Fault.UNREADABLE)
-                self.assertEqual(str(found), f"Claude's answer did not have the form rolecrawl asked for: {why}.")
+                said = "Claude's answer did not have the form that rolecrawl asked for."
+                self.assertEqual(str(found), f"{said} Details: {ui.short(kept)}")
+                self.assertIn(f"The answer cannot be used: {why}.", kept.read_text(encoding="utf-8").splitlines()[-1])
 
     def test_a_choice_in_other_letters_is_taken_as_the_form_spells_it(self) -> None:
         found, prompts = self.asked(self.GOOD | {"fit": " not STATED\n"})
@@ -1572,7 +1575,7 @@ class WhatTheAISaid(unittest.TestCase):
         e = llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.BROKEN, "New words"), QUESTION)
         self.assertRegex(str(e), r"^Claude reported an error that rolecrawl does not know\. Details: .*ai-error\.log$")
 
-    def test_each_message_ends_with_the_file_when_the_ai_said_something_and_names_none_when_it_did_not(self) -> None:
+    def test_each_message_ends_with_the_file_when_that_says_more_and_names_none_when_it_does_not(self) -> None:
         own_state_folder(self)
         path = ui.short(saved_files.LOGS / "ai-error.log")
         for fault in ai.Fault:
@@ -1583,7 +1586,12 @@ class WhatTheAISaid(unittest.TestCase):
                 self.assertTrue(str(told).endswith(f". Details: {path}"), str(told))
                 self.assertNotIn("Details", names.short(told.why))  # an alert has no use for a path
                 silent = str(llm.explained(CLAUDE_CODE, ai.Failed(fault, "Do this." if own else ""), QUESTION))
-                self.assertNotIn("ai-error.log", silent)
+                if fault is ai.Fault.UNREADABLE:  # what was wrong with it is there, in the words of rolecrawl
+                    self.assertTrue(silent.endswith(f". Details: {path}"), silent)
+                    kept = (saved_files.LOGS / "ai-error.log").read_text(encoding="utf-8")
+                    self.assertIn("The answer cannot be used: it was empty, or not whole.", kept)
+                else:
+                    self.assertNotIn("ai-error.log", silent)
 
     def test_what_is_said_after_it_comes_before_the_file(self) -> None:
         for parts, said in (
@@ -1607,7 +1615,8 @@ class WhatTheAISaid(unittest.TestCase):
             self.assertRaises(SystemExit) as stop,
         ):
             llm.stop_if_signed_out(CFG, "review")
-        tells_of_the_block(self, str(stop.exception), "Nothing was changed.")
+        tells_of_the_block(self, str(stop.exception).replace(f" {names.UNCHANGED}", "", 1))
+        self.assertIn(f"subscription. {names.UNCHANGED} Ask its admin", str(stop.exception))
         self.assertNotIn("Details", names.short(stop.exception.code))
 
     def test_the_file_keeps_every_failure_under_its_time_its_command_and_its_cause(self) -> None:
@@ -2777,8 +2786,8 @@ class DailyCallLimit(unittest.TestCase):
         self.assertIsInstance(stop.exception, llm.BudgetError)  # every caller already stops or pauses on it
         self.assertEqual(
             str(stop.exception),
-            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local time, "
-            "or raise max_calls_per_day in config.toml.",
+            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
+            "time. To go on now, raise max_calls_per_day in config.toml.",
         )
 
     def test_every_kind_of_call_counts_once_on_both_backends(self) -> None:
@@ -3077,7 +3086,7 @@ class DailyCallLimit(unittest.TestCase):
             for _ in range(3):
                 with self.assertRaises(llm.ClaudeError) as failed:
                     llm.verdict("rules", "advert", {"type": "object"}, by=ON_THE_API)
-                self.assertIn("correct that address, or unset it. Details: ", str(failed.exception))
+                self.assertIn("Correct that address, or unset it. Details: ", str(failed.exception))
                 self.assertNotIn("SECRET", str(failed.exception))
         self.assertEqual(self.counted(), 0)
 
@@ -3364,7 +3373,7 @@ AI_IMPORTS = {
     *("sites.NEVER_READ", "sites.NEVER_READ_NAMES", "sites.never_read"),
 }
 AI_IMPORTS_OF = {  # and these, for the one module that needs it
-    "ai.py": {"importlib.import_module"},
+    "ai.py": {"importlib.import_module", "names"},  # names.py is only words
     "ai_anthropic.py": {"anthropic"},
     "ai_http.py": {
         *("base64", "contextlib.suppress", "datetime", "email.utils", "http.client", "logging", "math", "random"),

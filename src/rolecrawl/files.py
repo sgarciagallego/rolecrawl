@@ -463,7 +463,7 @@ def shared_warning(path: Path) -> str | None:
     if not mode & 0o077:
         return None
     _warned_shared.add(path)
-    return f"{ui.short(path)} can be read by other users: run chmod 600 {ui.short(path)}"
+    return f"Other users of this computer can read {ui.short(path)}. To stop that, run chmod 600 {ui.short(path)}"
 
 
 def utf8_safe(text: str) -> str:
@@ -886,40 +886,47 @@ def find(relative: str) -> Path:
     except (FileNotFoundError, NotADirectoryError):
         return SHIPPED / relative
     except OSError as e:  # such as a network drive that is away, so the shipped file would hide yours
-        no_access = isinstance(e, PermissionError)
-        so = "Give your account access to that folder." if no_access else "Check the drive or the link that it is on."
+        so = to_open(e, "that folder")
         raise SystemExit(
             names.Reason(f"{ui.short(mine.parent)} cannot be opened: {e.strerror}. {so}", cause=names.YOUR_COPY)
         ) from e
     return mine if mine.is_file() else SHIPPED / relative
 
 
+def to_open(e: OSError, what: str) -> str:
+    """What to do about a file or a folder that the system does not open."""
+    if isinstance(e, PermissionError):
+        return f"Give your account access to {what}."
+    return "Check the drive or the link that it is on."
+
+
 # How tomllib ends what it says: the place of the mistake, counted from the first line it was given.
 _TOML_PLACE = re.compile(r" \(at (?:line (\d+), column \d+|end of document)\)$")
 _TOML_LIST = re.compile(r"[^=#]+=\s*\[")  # a line that starts a setting whose value is a list
 _TOML_TWICE = re.compile("Cannot (overwrite|declare|mutate|redefine)|Duplicate inline table key")
+MEND = "Correct it there."
 # What it says of other mistakes, and what to say in its place. Its own words are never passed on: they are a
 # programmer's, and some quote the file.
 _TOML_WORDS = (
     (
         re.compile(r"(Illegal|Found invalid) character '\\n'|Unterminated string|Expected \"'"),
-        "a text has no closing quote",
+        f"a text has no closing quote. {MEND}",
     ),
     (
         re.compile("Expected newline or end of document after a statement"),
-        "there is more after the value. A number has no commas or spaces in it, as in 60000",
+        f"there is more after the value. A number has no commas or spaces in it, as in 60000. {MEND}",
     ),
     (
         re.compile("Invalid value"),
-        "the value is missing or miswritten. Text goes in straight quotes, and yes or no is true or false",
+        f"the value is missing or miswritten. Text goes in straight quotes, and yes or no is true or false. {MEND}",
     ),
     (
         re.compile(r"Unescaped '\\'|Invalid hex value|Escaped character"),
-        "a text in double quotes has a backslash. Put that text in single quotes instead",
+        "a text in double quotes has a backslash. Put that text in single quotes instead.",
     ),
-    (re.compile("Expected '=' after a key"), "there is no equals sign after the setting's name"),
-    (re.compile("Invalid (statement|initial character)"), "the line does not start with a setting's name"),
-    (re.compile("Expected ']"), "a name in square brackets has no closing bracket"),
+    (re.compile("Expected '=' after a key"), f"there is no equals sign after the setting's name. {MEND}"),
+    (re.compile("Invalid (statement|initial character)"), f"the line does not start with a setting's name. {MEND}"),
+    (re.compile("Expected ']"), f"a name in square brackets has no closing bracket. {MEND}"),
 )
 
 
@@ -954,12 +961,12 @@ def toml_mistake(text: str, e: tomllib.TOMLDecodeError, above: int = 0) -> str:
     if what == "Unclosed array" or (is_list and what == "Invalid value"):
         lacks = "a closing bracket, a comma or a quote"
         if first == last:
-            return f"a mistake {on}: the list there lacks {lacks}."
-        return f"a mistake in the list that starts on line {start}: it lacks {lacks}. {NOTICED} {on}."
+            return f"a mistake {on}: the list there lacks {lacks}. {MEND}"
+        return f"a mistake in the list that starts on line {start}: it lacks {lacks}. {NOTICED} {on}. {MEND}"
     if first < last and not (place and place[1]):  # a text left open runs to the end of the file
         on = f"in the {'list' if is_list else 'setting'} that starts on line {start}"
     words = next((ours for theirs, ours in _TOML_WORDS if theirs.match(what)), "")
-    return f"a mistake {on}: {words}." if words else f"a mistake {on}. Check the quotes, commas and brackets there."
+    return f"a mistake {on}: {words}" if words else f"a mistake {on}. Check the quotes, commas and brackets there."
 
 
 def read_toml(path: Path) -> dict[str, Any]:
@@ -1175,9 +1182,9 @@ def what_stops(rel: str, look: Callable[[], Iterable[str]]) -> list[str]:
     except SystemExit as e:
         return [str(e)]
     except OSError as e:
-        return [f"{path} cannot be read: {e.strerror}"]
-    except Exception as e:  # noqa: BLE001 - a run or a look of the watcher goes on, and the mistake is still named
-        what = f"{path} has something in it that rolecrawl cannot read ({type(e).__name__})."
+        return [f"{path} cannot be read: {e.strerror}. {to_open(e, 'that file')}"]
+    except Exception:  # noqa: BLE001 - a run or a look of the watcher goes on, and the mistake is still named
+        what = f"{path} has something in it that rolecrawl cannot read."
         return [f"{what} Compare it with {ui.short(SHIPPED / rel)}, or delete your copy to use that file instead."]
 
 
@@ -1226,9 +1233,7 @@ def prompt_file(name: str, shipped: bool = False) -> tuple[dict[str, Any], str]:
     text = own_text(path)
     m = FRONT.match(text)
     if not m:
-        why = (
-            f"{ui.short(path)} should start with front matter between +++ lines (see {page('customising.md#prompts')})"
-        )
+        why = f"{ui.short(path)} should start with front matter between +++ lines. See {page('customising.md#prompts')}"
         raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     return parse_toml(path, m.group(1), above=1), text[m.end() :].strip() + "\n"
 
@@ -1245,10 +1250,15 @@ def prompt(name: str, /, **values: str) -> str:
     used = set(PLACEHOLDER.findall(body))
     where = f"prompts/{name}.md"
     if unknown := used - declared:
-        why = f"{where} uses {', '.join(sorted(unknown))}, which are missing from [placeholders]"
+        is_one = len(unknown) == 1
+        why = (
+            f"{where} uses {', '.join(sorted(unknown))}, which {'is' if is_one else 'are'} missing from [placeholders]. "
+            f"Correct the {'name' if is_one else 'names'}, or add {'it' if is_one else 'them'} there."
+        )
         raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     if missing := declared - set(values):
-        why = f"{where} lists {', '.join(sorted(missing))}, which the code never fills in"
+        it = "it" if len(missing) == 1 else "them"
+        why = f"{where} lists {', '.join(sorted(missing))}, which rolecrawl never fills in. Take {it} out of [placeholders]."
         raise SystemExit(names.Reason(why, cause=names.YOUR_COPY))
     return PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), body)
 

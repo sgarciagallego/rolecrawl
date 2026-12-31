@@ -100,7 +100,7 @@ class FirstSetup(OnPages):
                 " ✓ cv    Where is your CV?",
                 "         /r/home/Documents/CV.txt",
                 "",
-                " ✓ home  What country do you live in?",
+                " ✓ home  Which country do you live in?",
                 "         Ireland",
                 "",
                 " ✓ jobs  Which job titles do you want?",
@@ -162,7 +162,7 @@ class FirstSetup(OnPages):
     def test_your_name_is_asked_when_neither_the_cv_nor_your_account_has_it(self) -> None:
         self.account.return_value = ""
         self.file.write_text("Cared for two patients each shift.\n" * 5, encoding="utf-8")
-        self.assertIn("What's your full name?\nStep 1a of 7", self.page("CV\n"))
+        self.assertIn("What is your full name?\nStep 1a of 7", self.page("CV\n"))
         self.assertIn("A name is needed for the CV and cover letters.", self.page("CV\n", "\n"))
         self.type("CV\n", "Jo Lee\n", "\n", "nurse\n", "\n" * 4)
         self.assertEqual((self.ended, self.set()["applicant_name"]), ("", "Jo Lee"))
@@ -583,7 +583,7 @@ class Stopped(OnPages):
             contextlib.suppress(StopIteration),
         ):
             wizard.first(setup)
-        self.assertIn("What country do you live in?", window.last())
+        self.assertIn("Which country do you live in?", window.last())
         self.assertEqual(setup.have["applicant_name"], "Marta Ruiz")
         self.assertNotIn("▀", "".join(window.grid.text()))
 

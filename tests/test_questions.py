@@ -185,7 +185,9 @@ class LineByLine(Session):
         with in_the_container("/vault"), can_save():
             said = self.answer({where: [elsewhere, "/vault/Work"]})
         self.assertIn("Your vault: /vault", said)
-        self.assertIn(f"Notes in {elsewhere} would be lost with the container. Your vault is /vault", said)
+        self.assertIn(
+            f"Notes in {elsewhere} would be lost with the container. Give your vault, /vault, or a folder in it.", said
+        )
         self.assertEqual(self.set()["vault"], "/vault/Work")
         self.assertIn("Put it in the profile folder beside compose.yaml, then type its name here.", said)
         self.assertNotIn("drag", said)

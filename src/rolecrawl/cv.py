@@ -64,7 +64,7 @@ def read(path: Path) -> list[str]:
             f"This file holds {count:,} words, and every advert is rated against all of them. {TOO_MUCH}"
         )
     if count < WORDS_LEAST:
-        raise UnreadableError(f"This file holds only {count} words. Give your whole CV.")
+        raise UnreadableError(f"This file holds only {ui.counted(count, 'word')}. Give your whole CV.")
     return lines
 
 

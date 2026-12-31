@@ -63,10 +63,10 @@ In VS Code, the Even Better TOML extension completes the names of settings, and 
 A misspelt name, a number in quotes or a value that does not exist stops a run before it does anything. It lists what to fix:
 
 ```
-config.toml needs fixing before the pipeline can run:
-  - salary_flor: not a setting; did you mean 'salary_floor'?
-  - tracker_min_fit: 'medium' is not an option; did you mean 'Medium'?
-Every setting is described in docs/configuration.md.
+Error: config.toml needs fixing before a run can start:
+  - salary_flor: not a setting. Did you mean 'salary_floor'?
+  - tracker_min_fit: 'medium' is not an option. Did you mean 'Medium'?
+Correct them there. Every setting is described in docs/configuration.md.
 ```
 
 `rolecrawl init` makes the same check without a run. After you change what to search for, `rolecrawl why "<company>"` says whether a dropped advert gets through now. "Kept out by your rules" in the next [run note](daily-use.md#the-run-note) lists what your rules dropped.
@@ -321,7 +321,7 @@ doc_bans = [
   { words = ["Acme"], message = "names Acme", in = "Cover letter" },
 ]
 claim_rules = [
-  { words = ["Kubernetes"], message = "names Kubernetes, which you've only tried", skip_if_gap = true },
+  { words = ["Kubernetes"], message = "names Kubernetes, which you have only tried", skip_if_gap = true },
   { pattern = "—", message = "contains an em dash" },
 ]
 ```

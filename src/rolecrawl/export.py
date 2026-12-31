@@ -105,12 +105,17 @@ class Written:
     skipped: list[str] = field(default_factory=list)
 
 
+CHECK = "Check the path, that you may write there, and that the disk has room."
+
+
 def target_of(output: Path) -> Path:
     """The file an export may replace, resolved, or an ExportError saying why it may not."""
     try:  # a symbolic link loop (RuntimeError before Python 3.13), ~nobody, a null byte (ValueError)
         path = output.expanduser().resolve()
     except (OSError, RuntimeError, ValueError) as e:
-        raise ExportError(f"{ui.short(output)} could not be written: {e}.") from e
+        circle = "a link in that path leads back to itself" if "Symlink loop" in str(e) else ""
+        why = circle or getattr(e, "strerror", "") or str(e).rstrip(".")
+        raise ExportError(f"{ui.short(output)} could not be written: {why}. {CHECK}") from e
     shown = ui.short(path)
     if output.suffix.lower() != ".csv" or path.suffix.lower() != ".csv":
         raise ExportError(
@@ -159,7 +164,7 @@ def write(path: Path, data: bytes) -> bool:
         finally:
             tmp.unlink(missing_ok=True)
     except OSError as e:
-        raise ExportError(f"{shown} could not be written: {e.strerror or e}.") from e
+        raise ExportError(f"{shown} could not be written: {e.strerror or e}. {CHECK}") from e
     return True
 
 

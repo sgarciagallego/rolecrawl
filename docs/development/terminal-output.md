@@ -29,7 +29,8 @@ The scheduled run, the watcher's daily run and the container all capture both st
 |---|---|---|
 | A section | `ui.heading("Tools")` | A blank line, then bold text |
 | Something fine | `ui.ok("Python 3.15", "detail")` | Green ✓, with the detail dimmed |
-| Something to fix | `ui.fail(...)` | Red ✗ |
+| Something to fix, as one line of several | `ui.fail(...)` | Red ✗ |
+| What stops the command | [`sys.exit(...)`](#errors-and-exit-codes) | Red `Error:`, then up to three parts |
 | Something worth a look | `ui.warn(...)` | Yellow ! |
 | Something to know that needs nothing | `ui.aside(...)` | A dim - |
 | A list | `ui.item(...)` | A bullet, wrapped. In a result going to a file or a pipe, each item stays on one line, for a program to read |
@@ -57,7 +58,27 @@ These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
 ## Errors and exit codes
 
-Stop a command with `sys.exit("message")`. `cli.py` shows the message as a red ✗ line on stderr, last on screen where it's read, and exits with code 1. Write the message for a person: what's wrong, then how to fix it, such as "The salary must be a whole number, such as 60000."
+Stop a command with `sys.exit("message")`. `cli.py` shows the message on stderr, last on screen where it's read, and exits with code 1. `ui.error` gives it this form, in a terminal and in a file alike:
+
+```text
+Error: Your organisation does not allow Claude Code on its Claude subscription.
+Ask its admin to turn on Claude Code. Or use an API key instead. Run `rolecrawl init --only ai`, and choose an AI with a key.
+Details: ~/.local/state/rolecrawl/logs/ai-error.log
+```
+
+1. **What happened, and why.** What was kept or changed goes here too, as in "Nothing was changed."
+2. **What to do.** It starts at the first sentence that tells the reader to do something.
+3. **`Details:` and a path,** when a file was written that says more. The path stays last, as people look for it there.
+
+In a narrow terminal, a part that runs over goes on two spaces in, so each part still stands out without colour.
+
+Type neither `Error:` nor the line breaks into a message. The same words go to a note, an alert or a list, where the parts follow each other. An alert leaves the path out, as nobody can open it from a phone.
+
+- **To add what happened,** use `ui.and_said`. It puts the sentence before what to do.
+- **To add what to do to an AI's message,** use `ai.with_more`, which keeps the path last.
+- **When a fix starts with a verb that no fix had before,** add it to `_VERBS` in `ui.py`. A test says so.
+
+A stop is the only thing with `Error:`. A failed check in `doctor`, a line of setup and an error in the log keep their ✗, as each is one line among others. `Ctrl+C` is no error, so the command says "Stopped."
 
 Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)). `CAUSES` in `names.py` has the names. A failure of an AI is called by its member of `ai.Fault`, as in `ai-signed-out`, so that needs no entry there.
 
@@ -66,8 +87,6 @@ Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-h
 - **When the message sends the reader to what is on the screen,** give the log words of its own with `log=`.
 
 A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) and `cli.py`: the usage, then the error last. When a command or option is close to one that exists, the error ends "Did you mean …?". A word that other tools use, such as `update` or `logs`, gets an answer instead: what to do here, with this computer's paths. `GUESSES` in `cli.py` holds the answers. Such a word is never a second name for a command, as two names for one thing confuse ([clig.dev](https://clig.dev/#subcommands)). It leaves the table once it becomes a command. When there is no answer and nothing is close, an unknown command gets the full list. A command that needs an argument and gets none shows its description and examples too, and where `--help` is.
-
-An AI's failure ends with `Details:` and the path of `ai-error.log`, whenever that file was written. The path stays last, as that is where people look for it: add words to such a message with `ai.with_more`, never by joining them on. An alert leaves the path out, as nobody can open it from a phone.
 
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `--debug` shows the traceback on screen too.
 
@@ -84,11 +103,34 @@ What a site gave and rolecrawl cannot read is the fault of either, so `sources.U
 
 A new code goes here and in [Commands](../commands.md#output-and-exit-codes), which is for whoever writes a script.
 
-Write every message as the [documentation standard](documentation.md#style) asks, with no negative contractions: "cannot", "never" or "no file there", not "can't" or "isn't". A test reads every string in the code, so a message that uses one fails it (`Messages` in `tests/test_documentation.py`).
+### The words of a message
+
+Write a message in the [documentation standard's](documentation.md#style) plain English. Someone who reads one may be stuck, so it follows five rules of [ASD-STE100](https://en.wikipedia.org/wiki/Simplified_Technical_English) as well ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)):
+
+| Rule | Instead of | Write |
+|---|---|---|
+| At most 25 words in a sentence, or 20 when it says what to do | One sentence with the fault and its repair | Two sentences |
+| An instruction has a sentence of its own, and speaks to the reader | "The file is newer than the PDF, so re-render it" | "Save the HTML again" |
+| A condition comes before what to do | "Move it if that is wrong" | "If that is wrong, move it" |
+| One thing has [one name](documentation.md#names) | "network connection", "timed run" | "internet connection", "scheduled run" |
+| Small words stay in | "no browser found" | "no browser was found" |
+
+Four more are our own:
+
+- **No contraction,** so "it is" and "you have" as well as "cannot".
+- **No name that only the code has,** such as a field of the AI's answer or the class of an exception. When the system gave no reason, say `names.NO_REASON`.
+- **A count of one is singular.** `ui.counted(n, "card")` does that.
+- **A stop says what to do,** unless it is plain news, such as that a role is being drafted already.
+
+`tests/test_messages.py` reads the texts in the code, so it holds a new message to what can be counted. `Words` has the length of a sentence, contractions, control characters and names with `_`. `Stops` asks each stop for what to do, and for its parts in order. Each says in its docstring what it cannot see. `LET_OFF` and `NO_STEP` there name the exceptions, each with its reason. The [checklist](checklists/terminal-output.md#errors) has what only a person can judge.
+
+Search the code and the tests for the words before you change them, as some are recognised. `status` knows a stop that passes by itself by its words, also in a `Status.md` that an earlier version wrote. `reformat` knows a line of a role's Log the same way.
+
+### Names in a message
 
 A message names a file by the path it really has, from `files.py`, never by a typed `~/.config` path. It differs on Windows, and with `ROLECRAWL_HOME`. A message that says how to install a program takes the words from `systems.hint(program)`. It gives one command where the system is known (`systems.PACKAGES`), and otherwise the ways in `systems.HINTS`.
 
-Name the program with `files.program()`, never by typing `./rolecrawl` into a message. It gives `rolecrawl` for a copy installed with pipx or pip, and `./rolecrawl` in a clone, or `python rolecrawl` in a clone on Windows. In the container it gives `docker compose run --rm rolecrawl`, which is typed on the server. The same test checks. Text written into a file that outlives the command follows these rules:
+Name the program with `files.program()`, never by typing `./rolecrawl` into a message. It gives `rolecrawl` for a copy installed with pipx or pip, and `./rolecrawl` in a clone, or `python rolecrawl` in a clone on Windows. In the container it gives `docker compose run --rm rolecrawl`, which is typed on the server. `Messages` in `tests/test_documentation.py` checks that. Text written into a file that outlives the command follows these rules:
 
 | Where | Names the program |
 |---|---|

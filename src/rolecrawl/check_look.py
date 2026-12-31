@@ -392,8 +392,8 @@ def as_drafted(cfg: Config, head: str, body: str, work: Path) -> tuple[Path, str
     if box != "header":
         cure = "A CV here has one column. Close the box above the first <h2>, and take its column out of the styles."
     said = (
-        f"{who} opens a box (<{box}>) above its first section and closes it further down, so a tailored CV would "
-        f"print inside that box: {inside} pages in place of {by_itself}. {cure} {guide()}"
+        f"{who} opens a box (<{box}>) above its first section and closes it further down. A tailored CV would "
+        f"print inside that box, on {inside} pages in place of {by_itself}. {cure} {guide()}"
     )
     stops = by_itself <= cfg["cv_pages"] < inside
     return (pdf, said, warnings) if stops else (pdf, "", [said, *warnings])

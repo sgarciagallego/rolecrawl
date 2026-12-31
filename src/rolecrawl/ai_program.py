@@ -112,7 +112,7 @@ def missing(provider: Provider) -> Failed:
         name = provider.program_name
         instead = (
             "Set CLAUDE_CODE=1 in .env, then run docker compose build and docker compose up -d. Or use the published "
-            "image whose tag ends in -claude-code, or an AI with a key"
+            "image whose tag ends in -claude-code. Or use an AI with a key"
             if provider.name == "claude-code"
             else "On a server, choose Claude Code or an AI with a key"
         )

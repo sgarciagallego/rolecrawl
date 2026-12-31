@@ -63,8 +63,16 @@ Use this for a new command or option, and for any change to what a command print
 
 - [ ] **A command stops with `sys.exit("message")`,** which `cli.py` shows as an error and turns into exit code 1.
   Source: project rule, AGENTS.md's Conventions; clig.dev, "Return zero exit code on success, non-zero on failure" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
-- [ ] **The message says what is wrong, then how to fix it,** in plain words: "The salary must be a whole number, such as 60000."
-  Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
+- [ ] **The message says what happened and why, then what to do,** in plain words. `ui.error` adds `Error:` and the line breaks, so the message itself is like this one: "Lots is not a whole number. Type one such as 400."
+  Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)); project rule, [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md).
+- [ ] **What it tells the reader to do would work,** and is the first thing to try. Someone who is no developer could follow it. It asks for nothing when it is only news.
+  Source: project rule, [The words of a message](../terminal-output.md#the-words-of-a-message).
+- [ ] **Each instruction has a sentence of its own, in the active voice.** A condition comes before it, as in "If that is wrong, move it." No small word such as "the" is left out.
+  Source: ASD-STE100, by way of [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md).
+- [ ] **It uses the names that other messages and the guides use.** It has no word that only the code has, and says one thing in the singular: "1 card waits".
+  Source: ASD-STE100, by way of [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md); project rule, [Names](../documentation.md#names).
+- [ ] **A message that something recognises by its words is still recognised,** also as an earlier version wrote it. `status` reads lines of `Status.md`, and `reformat` reads a role's Log.
+  Source: project rule, [The words of a message](../terminal-output.md#the-words-of-a-message).
 - [ ] **A missing tool, file, folder or setting is a stop that says what to do,** never a crash report.
   Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)); project rule, [decision 0005](../decisions/0005-bring-the-project-up-to-its-standards.md).
 - [ ] **An error that nothing foresaw is told through `bugs.said`,** and a site's unreadable answer through `sources.Unreadable`. Neither is put down to the AI, a site or a note.
@@ -73,8 +81,8 @@ Use this for a new command or option, and for any change to what a command print
   Source: project rule, [Output](../terminal-output.md#output) and [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md).
 - [ ] **A message that says how to install a program reads it from `systems.hint`,** so it suits the system it runs on.
   Source: project rule, [Terminal output and prompts](../terminal-output.md#errors-and-exit-codes).
-- [ ] **No message uses a negative contraction, and every message names the program with `files.program()`,** never `./rolecrawl` typed out. A test checks both.
-  Source: GOV.UK, [use clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/), "avoid negative contractions like 'can't' or 'don't'"; project rule, [Terminal output and prompts](../terminal-output.md#errors-and-exit-codes).
+- [ ] **No message uses a contraction, and every message names the program with `files.program()`,** never `./rolecrawl` typed out. A test checks both.
+  Source: GOV.UK, [use clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/), "avoid negative contractions like 'can't' or 'don't'"; project rule, [The words of a message](../terminal-output.md#the-words-of-a-message).
 - [ ] **A new error message says by itself what to do.** It has an entry in [Fixing problems](../../troubleshooting.md) only when a person needs more than it can hold, such as steps to find the cause. A page it names is given with `files.page()`, as an installed copy has no `docs/`.
   Source: project rule, [Documentation](../documentation.md#what-every-change-owes).
 

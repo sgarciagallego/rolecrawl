@@ -105,12 +105,10 @@ class CallLimitError(BudgetError):
 
     def __init__(self, limit: int) -> None:
         words = (
-            f"today's limit of {limit} calls to the AI is reached. Calls start again at midnight, local time, "
-            "or raise max_calls_per_day in config.toml."
+            f"today's limit of {ui.counted(limit, 'call')} to the AI is reached. Calls start again at midnight, local "
+            "time. To go on now, raise max_calls_per_day in config.toml."
         )
-        super().__init__(
-            names.Reason(words, f"Today's limit of {limit} calls to the AI is reached.", cause=names.CALL_LIMIT)
-        )
+        super().__init__(names.Reason(words, f"T{words[1:].partition('.')[0]}.", cause=names.CALL_LIMIT))
 
     def next_run(self, partway: bool = False) -> str:
         return f"The first run after midnight {DOES[partway]}."
@@ -210,7 +208,7 @@ WORDS: dict[ai.Fault, str] = {
     Fault.SLOW: "{ai} took too long to answer, so the call was stopped.",
     Fault.OVERLOADED: "{ai}'s servers had a fault, or were too busy to answer.",
     Fault.DROPPED: "The connection to {ai} was lost before its answer was whole.",
-    Fault.UNREADABLE: "{ai}'s answer did not have the form rolecrawl asked for: {wrong}.",
+    Fault.UNREADABLE: "{ai}'s answer did not have the form that rolecrawl asked for.",
     Fault.USED_TOOLS: "{ai} tried to use a tool where it may use none, so its answer was thrown away.",
     Fault.NO_SEARCH: "{ai} did not search the web, or read a site that rolecrawl never reads, so its answer was thrown "
     "away.",
@@ -349,13 +347,12 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         correct=correct,
         key=next(iter(provider.keys), "its key"),
         env=ui.short(files.env_file()),
-        wrong=wrong_with(failed),
         check=provider.look_first or ai.look(provider),
         claude_keys=ai.PROVIDERS["anthropic"].key_page,
         settings=settings,
     )
     words = ai.with_more(words, failed.then) if failed.then else words
-    if said and kept:
+    if kept and (said or failed.fault is Fault.UNREADABLE):  # what was wrong can name a field, so the file alone has it
         words = f"{words.rstrip()}{ai.DETAILS}{ui.short(kept)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
     if question.prompt:  # a question that was asked, and no look at whether one can be
@@ -418,7 +415,9 @@ def keep(provider: ai.Provider, failed: ai.Failed) -> Path | None:
     That can quote anything, so nothing else repeats it. A message names the file, for whoever wants to read more.
     """
     known = (names.of_ai(failed.fault.name), f"HTTP {failed.status}" if failed.status else "", failed.upstream)
-    written = logs.ai_failed(f"{provider.label} ({provider.name})", known, failed.said)
+    unreadable = failed.fault is Fault.UNREADABLE
+    said = failed.said or (f"The answer cannot be used: {wrong_with(failed)}." if unreadable else "")
+    written = logs.ai_failed(f"{provider.label} ({provider.name})", known, said)
     return saved_files.LOGS / logs.AI_ERRORS if written else None
 
 
@@ -636,7 +635,7 @@ def count_call() -> bool:
             short = "rolecrawl cannot save in its state folder. Check that it may write there."
             raise UnavailableError(
                 names.Reason(
-                    f"usage.json in the state folder cannot be saved ({e.strerror or type(e).__name__}), so calls to "
+                    f"usage.json in the state folder cannot be saved ({e.strerror or names.NO_REASON}), so calls to "
                     "the AI cannot be counted. Check that rolecrawl may write to that folder, and that the disk has "
                     "room.",
                     files.DISK_FULL.short if files.disk_full(e) else short,
@@ -682,7 +681,7 @@ def busy_call(limit: int, day: date, e: StateBusyError) -> None:
             raise UnavailableError(
                 names.Reason(
                     f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
-                    "as another rolecrawl process held the shared files. Try again in a minute.",
+                    "as another part of rolecrawl kept its shared files busy. Try again in a minute.",
                     cause=names.BUSY,
                 )
             ) from e
@@ -850,8 +849,8 @@ def within_budget() -> None:
     budget = float(config().get("monthly_budget") or 0)
     if budget and spent() >= budget:
         words = (
-            f"this month's API use has reached monthly_budget (${budget:.2f}). Calls start again next month, "
-            "or raise monthly_budget in config.toml."
+            f"this month's API use has reached monthly_budget (${budget:.2f}). Calls start again next month. "
+            "To go on now, raise monthly_budget in config.toml."
         )
         told = f"This month's budget of ${budget:.2f} is spent. Raise monthly_budget, or wait for next month."
         raise MonthError(names.Reason(words, told, cause=names.MONTH_BUDGET))
@@ -1028,7 +1027,7 @@ def stop_if_signed_out(cfg: Config, *steps: str) -> None:
     """Stop a command that needs the AI before it fetches or changes anything, when the AI cannot be reached as you."""
     if stop := signed_out(cfg, steps):
         told = f"{names.short(stop.why)} {stop.next_run()}".strip()
-        sys.exit(names.Reason(ai.with_more(str(stop), "Nothing was changed."), told, cause=stop.cause))
+        sys.exit(names.Reason(ui.and_said(str(stop), names.UNCHANGED), told, cause=stop.cause))
 
 
 SHORT_QUESTION = ("Answer with the word OK, and nothing else.", "Do you answer?")

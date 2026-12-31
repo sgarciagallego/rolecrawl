@@ -29,6 +29,7 @@ from . import (
     draft,
     files,
     llm,
+    names,
     places,
     saved_files,
     settings,
@@ -52,8 +53,8 @@ BY_HAND = (
 
 # What each question says, the same in both ways of asking.
 WHERE_CV = "Where is your CV?"
-YOUR_NAME = "What's your full name?"
-HOME = "What country do you live in?"
+YOUR_NAME = "What is your full name?"
+HOME = "Which country do you live in?"
 JOBS = "Which job titles do you want?"
 WORK = "How do you want to work?"
 TOWNS = "Add the towns to search"
@@ -128,7 +129,7 @@ class Setup:
             # STOPPED_FILE, as a literal for the test of shared files
             saved_files.save_state("init_answers.json", now, private=True)
         except OSError as e:
-            return e.strerror or type(e).__name__
+            return e.strerror or names.NO_REASON
         return ""
 
     def whole(self) -> dict[str, Any]:
@@ -697,7 +698,7 @@ def take_folder(s: Setup, answer: str) -> str:
                 f"vault's folder as VAULT_DIR in .env, and run {files.program()} init again."
             )
         raise ValueError(
-            f"Notes in {path} would be lost with the container. Your vault is {new_folder()}, so give that, or a folder in it."
+            f"Notes in {path} would be lost with the container. Give your vault, {new_folder()}, or a folder in it."
         )
     if demo.is_in(files.expanded(path)):
         raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")

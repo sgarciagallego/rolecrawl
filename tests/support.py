@@ -213,6 +213,11 @@ CFG = _away_from_home(config())
 Path(CFG["roles_dir"]).mkdir(parents=True, exist_ok=True)
 
 
+def stop_said(err: str) -> str:
+    """The stop at the end of what a command wrote on stderr, as a note has it: each part after the other, no "Error:"."""
+    return err.rpartition(f"{ui.STOP} ")[2].strip().replace("\n", " ")
+
+
 def listing(**overrides: object) -> dict[str, Any]:
     base = {
         "src": "ashby",

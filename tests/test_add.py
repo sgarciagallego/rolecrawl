@@ -1027,7 +1027,7 @@ class TheCommand(Added):
                 code, out, err = self.command(BOARD_URL)
                 self.assertEqual((code, out), (1, f"failed\t{BOARD_URL}\n"))
                 self.assertIn(problem, err)
-                self.assertIn("1 of 1 adverts could not be added", err)
+                self.assertIn("The advert could not be added. The message above says why, and what to do.", err)
                 self.assertEqual("--text FILE" in err, outcome not in (Outcome.BAD_ADDRESS, Outcome.UNREACHED))
                 self.assertEqual("Then run this again." in err, outcome == Outcome.UNREACHED)
         self.assertEqual(set(add.READ_PROBLEMS), set(Outcome) - {Outcome.FOUND})
@@ -1143,11 +1143,12 @@ class TheCommand(Added):
 
     def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
         second = "https://jobs.ashbyhq.com/acme/3333-4444"
-        for links, more in (((BOARD_URL,), "Nothing was remembered"), ((BOARD_URL, second), "1 more link was skipped")):
+        for links, more in (((BOARD_URL,), f"for {BOARD_URL}"), ((BOARD_URL, second), "1 more link was skipped")):
             with self.subTest(more), mock.patch.object(add, "review", side_effect=blocked_by_organisation()):
                 code, _, err = self.command(*links)
             self.assertEqual(code, 1)
-            tells_of_the_block(self, err, more, "Run the command again")
+            tells_of_the_block(self, err, "When the AI can be reached, run this again.")
+            self.assertIn(f"{more}. Ask its admin", " ".join(err.split()))  # what was lost comes before what to do
             self.assertNotIn("0 more", err)
 
     def test_the_day_limit_of_calls_skips_the_rest_and_names_the_setting(self) -> None:
@@ -1182,7 +1183,8 @@ class TheCommand(Added):
 
         bad = "https://bad.example/1"
         self.adverts[bad] = Advert(Outcome.NO_POSTING)
-        for links, cause in (([BOARD_URL], names.BUSY), ([BOARD_URL, bad], "")):
+        one, two = "The advert could not be added.", "2 of 2 adverts could not be added."
+        for links, cause, said in (([BOARD_URL], names.BUSY, one), ([BOARD_URL, bad], "", two)):
             with (
                 self.subTest(links),
                 mock.patch.object(add, "already_tracked", side_effect=busy),
@@ -1190,9 +1192,11 @@ class TheCommand(Added):
             ):
                 self.command(*links)
                 (why,) = stop.call_args.args
-                self.assertIn("The messages above say why.", why)
+                self.assertIn(
+                    f"{said} The message{'s above say' if len(links) > 1 else ' above says'} why, and what to do.", why
+                )
                 self.assertEqual(why.cause, cause)
-                self.assertTrue(why.log.startswith(f"{len(links)} of {len(links)} adverts could not be added. Another"))
+                self.assertTrue(why.log.startswith(f"{said} Another"))
                 self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
 
     def test_the_file_of_an_ai_that_failed_ends_the_line_in_the_log_once(self) -> None:

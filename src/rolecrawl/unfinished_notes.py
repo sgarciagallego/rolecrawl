@@ -79,7 +79,7 @@ def _waits(copy: Path, e: Exception) -> str:
     with suppress(OSError):
         saved = next(iter(vault_files.Saved.read_together(copy)), None) or vault_files.Saved.read(copy)
     name = f"{ui.shown(saved.note.parent)}/{ui.shown(saved.note)}" if saved else ui.short(copy)
-    why = getattr(e, "strerror", None) or type(e).__name__
+    why = getattr(e, "strerror", None) or names.NO_REASON
     return (
         f"{name} was being written when rolecrawl stopped, and cannot be finished yet ({why}). Its text is safe, and "
         "rolecrawl tries again at its next start"

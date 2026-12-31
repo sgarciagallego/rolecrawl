@@ -675,7 +675,8 @@ class Command(unittest.TestCase):
     def test_where_the_details_are_is_said_as_the_command_that_stops_has_them(self) -> None:
         health = {f"ashby:{n}": {"count": 0, "ok": False, "why": web.Refusal.ODD} for n in range(9)}
         code, _ = self.ended([], health)  # it has no log of its own, so the lines are on the screen
-        self.assertTrue(str(code).endswith("or rolecrawl has a fault. The lines above say more."), code)
+        self.assertTrue(str(code).endswith("or rolecrawl has a fault."), code)
+        self.assertIn(" that rolecrawl cannot read. The lines above say more. If your network ", str(code))
         self.assertNotIn("log", str(code))
         self.assertTrue(collect.network_fault([], health).endswith(" The log says more."))  # a run's
 

@@ -561,7 +561,7 @@ class OtherAnswers(Refusals):
         self.assertIn("api", self.refused(answers.backend, "chatgpt"))
 
     def test_a_question_in_a_refusal_ends_in_one_mark(self) -> None:
-        self.assertTrue(self.refused(answers.backend, "claud-code").endswith("did you mean 'claude-code'?"))
+        self.assertTrue(self.refused(answers.backend, "claud-code").endswith("Did you mean 'claude-code'?"))
 
     def test_a_language_is_a_code_never_a_path(self) -> None:
         self.assertEqual([answers.locale(a) for a in ("en-GB", "de-DE", "fr")], ["en-GB", "de-DE", "fr"])

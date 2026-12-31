@@ -217,7 +217,10 @@ def show_settings(raw: dict[str, Any], path: Path) -> None:
             ui.pairs(rows)
     if missing := [name for name in settings.SETTINGS if name not in raw]:
         ui.say()
-        ui.say(f"{len(missing)} more are still unset, so they use their defaults.")
+        one = len(missing) == 1
+        ui.say(
+            f"{len(missing)} more {'is' if one else 'are'} still unset, so {'it uses its default' if one else 'they use their defaults'}."
+        )
 
 
 def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[str, Any], bool]:
@@ -238,12 +241,12 @@ def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[
         )
         if not yes("Update the setting names?", d, default=True):
             sys.exit(
-                f"Left as it is. The pipeline needs the new names, so run {files.program()} init again when you're ready."
+                f"The file was left as it is. A run needs the new names. When you are ready, run {files.program()} init again."
             )
         raw, whole = new, True
     master = files.expanded(raw.get("master_cv") or "")
     if raw.get("master_cv") and not master.is_file():  # it may only be missing for now: a drive not mounted, a sync
-        ui.warn(f"There's no master CV at {ui.short(master)} right now.")
+        ui.warn(f"There is no master CV at {ui.short(master)} right now.")
     if d:
         changes = questions.filled_in(raw)
     return raw | changes, changes, whole
@@ -327,7 +330,11 @@ def first_settings(
 ) -> tuple[dict[str, Any], bool, questions.Given | None]:
     """The first config.toml: from the questions, or about a made-up person with --defaults."""
     # Tried before the first question, in the nearest folder there is, so nobody answers them all for nothing.
-    tempfile.TemporaryFile(dir=next(p for p in path.parents if p.is_dir())).close()
+    try:
+        tempfile.TemporaryFile(dir=next(p for p in path.parents if p.is_dir())).close()
+    except OSError as e:
+        e.filename = str(path)  # not the name made up for the try, so bugs.no_bug knows the folder as rolecrawl's own
+        raise
     if d:
         raw = questions.defaults()
         write(path, raw, {}, whole=True)
@@ -338,7 +345,9 @@ def first_settings(
             raw = questions.new(setup.have)
             if problems := settings.problems(raw):
                 raise settings.ConfigError(
-                    "Those answers need changing first:\n" + "\n".join(f"  - {p}" for p in problems),
+                    "Some of these answers cannot be used:\n"
+                    + "\n".join(f"  - {p}" for p in problems)
+                    + f"\nTo change them, run {files.program()} init again.",
                     settings.summary(problems, raw, ui.short(path)),
                 )
             write(path, raw, {}, whole=True)
@@ -373,10 +382,7 @@ def stop_for_problems(
     problems: list[str], path: Path, raw: dict[str, Any], changes: dict[str, Any], whole: bool
 ) -> None:
     """List what is wrong with the settings and stop, once the answers so far are saved if you want them to be."""
-    ui.heading("Your settings need fixing")
-    for problem in problems:
-        ui.fail(problem)
-    ui.hint(f"Every setting is described in {files.page('configuration.md')}.")
+    ui.error(settings.all_wrong(problems, ui.short(path)))
     if (changes or whole) and yes("Save your answers so far anyway?", not ui.interactive(), default=True):
         write(path, raw, changes, whole)
     raise names.SaidStop(settings.summary(problems, raw, ui.short(path)))
@@ -428,14 +434,18 @@ def move_renamed_folders(d: bool) -> None:
         ui.item(f"{ui.short(old)} to {ui.short(new)}")
     if not yes("Move them now?", d, default=True):
         sys.exit(
-            f"Left where they are. Runs stop until they're moved, so run {files.program()} init again when you're ready."
+            f"The folders were left where they are. Runs stop until they are moved. When you are ready, run {files.program()} "
+            "init again."
         )
     moved, clashes = relocate.rename()
     ui.ok(f"Moved {len(moved)} folder{'s' if len(moved) != 1 else ''}")
     for old, new in clashes:
-        ui.warn(f"Left {ui.short(old)}", f"{ui.short(new)} already exists: keep one and delete the other")
+        ui.warn(f"Left {ui.short(old)}", f"{ui.short(new)} already exists. Keep one and delete the other.")
     if clashes:
-        sys.exit(f"Runs stop until those are sorted out. Then run {files.program()} init again.")
+        sys.exit(SORT_OUT.format(files.program()))
+
+
+SORT_OUT = "Runs stop while a file or folder is in both places. Keep one of each pair above. Then run {} init again."
 
 
 def move_saved_files(d: bool) -> None:
@@ -452,14 +462,15 @@ def move_saved_files(d: bool) -> None:
         ui.item(line.strip())
     if not yes("Move your data now?", d, default=True):
         sys.exit(
-            f"Left where it is. Runs stop until it's moved, so run {files.program()} init again when you're ready."
+            f"Your data was left where it is. Runs stop until it is moved. When you are ready, run {files.program()} init "
+            "again."
         )
     moved, clashes = relocate.move()
-    ui.ok(f"Moved {len(moved)} files")
+    ui.ok(f"Moved {ui.counted(len(moved), 'file')}")
     for old, new in clashes:
-        ui.warn(f"Left {old.relative_to(ROOT)}", f"{ui.short(new)} already exists: keep one and delete the other")
+        ui.warn(f"Left {old.relative_to(ROOT)}", f"{ui.short(new)} already exists. Keep one and delete the other.")
     if clashes:
-        sys.exit(f"Runs stop until those are sorted out. Then run {files.program()} init again.")
+        sys.exit(SORT_OUT.format(files.program()))
 
 
 def stop_for_cloud_notes(cfg: dict[str, Any], also: list[Path] | None = None) -> None:
@@ -494,9 +505,9 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
     stop_for_cloud_notes(cfg)
     ui.heading("Role notes")
     ui.say(
-        f"{len(todo)} role folders use an older layout. Each will get a Company note and an Application note in "
-        "place of Research and Application Documents, and its Index will be rewritten into fixed sections, "
-        "with skills_fit, remote and mission becoming skills, location and values."
+        f"{count(len(todo), 'role folder uses', 'role folders use')} an older layout. Each will get a Company note and an "
+        "Application note in place of Research and Application Documents. Its Index will be rewritten into fixed "
+        "sections. There, skills, location and values take the place of skills_fit, remote and mission."
     )
     ui.hint(
         f"The whole Roles folder is copied to {ui.short(saved_files.BACKUPS)} first. Anything you wrote in an Index "
@@ -512,7 +523,7 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
     backup, converted, relinked = restructure.apply(cfg)
     if backup:
         ui.ok(f"Backed up the Roles folder to {ui.short(backup)}")
-    ui.ok(f"Converted {converted} role folders", f"links updated in {relinked} notes")
+    ui.ok(f"Converted {ui.counted(converted, 'role folder')}", f"links updated in {ui.counted(relinked, 'note')}")
     if rename.pending_step(cfg):  # this version's views would mark the rename done before you agreed to it
         ui.hint("Tracker views: left for the rename of the statuses below, which writes them")
         return
@@ -679,12 +690,12 @@ def options() -> argparse.Namespace:
     asks = not (args.source is not None and files.config_path().exists())
     if args.only and not ui.interactive():
         sys.exit(
-            f"There's no terminal to answer questions on, so nothing was changed. Run {files.program()} init --only "
+            f"There is no terminal to answer questions on. Nothing was changed. Run {files.program()} init --only "
             f"{args.only} in one, or change {ui.short(files.config_path())} yourself."
         )
     if asks and not args.defaults and not ui.interactive():
         sys.exit(
-            f"There's no terminal to answer questions on. Run {files.program()} init --defaults to take every default."
+            f"There is no terminal to answer questions on. To take every default, run {files.program()} init --defaults."
         )
     return args
 
@@ -709,7 +720,8 @@ def stop_for_vault_away(cfg: dict[str, Any], d: bool) -> bool:
         ui.warn(f"{e.what}, and rolecrawl has used it before", f"{e.check}, then run {init} again")
         if not yes("Make the tracker's folders there again, with no roles?", d, default=False):
             moved = f" {e.moved} in {ui.short(files.config_path())}." if e.moved else ""
-            again = f" If you took them away yourself, say yes in {init} at a terminal." if d else ""
+            at = " at a terminal" if d else " again"
+            again = f" If you took them away yourself, run {init}{at} and answer yes."
             sys.exit(f"The tracker's folders were not made again, so the setup stopped here.{moved}{again}")
         return True
     return False
@@ -770,7 +782,7 @@ def make_folders(cfg: dict[str, Any]) -> list[str]:
             folder.mkdir(parents=True, exist_ok=True)
             ui.ok(ui.short(folder))
         except OSError as e:
-            ui.fail(ui.short(folder), f"cannot be created ({e.strerror}): check the path in config.toml")
+            ui.fail(ui.short(folder), f"cannot be created ({e.strerror}). Check the path in config.toml")
             problems.append(f"the folder {ui.short(folder)}")
     return problems
 
@@ -781,11 +793,17 @@ def read_cv(source: str) -> questions.Given:
     try:
         return questions.Given(path, cv.read(path))
     except cv.NoPopplerError:
-        sys.exit(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file. Nothing was changed.")
+        sys.exit(
+            f"Reading a PDF needs poppler, which is not installed. {names.UNCHANGED} Install it "
+            f"({systems.hint('poppler')}), or give the Word file."
+        )
     except cv.UnreadableError as e:
-        sys.exit(f"{e} Nothing was changed.")
+        sys.exit(ui.and_said(str(e), names.UNCHANGED))
     except OSError as e:
-        sys.exit(f"{ui.short(path)} cannot be read: {e.strerror}. Nothing was changed.")
+        sys.exit(
+            f"{ui.short(path)} cannot be read: {e.strerror}. {names.UNCHANGED} Check the path, and that you may read the "
+            "file."
+        )
 
 
 def take_cv(cfg: dict[str, Any], given: questions.Given) -> None:
@@ -798,7 +816,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
     """Start Evidence.md from the CV's lines, without how to reach you. One you have filled in stays: this goes beside it."""
     kept, left_out = cv.without_contact(lines)
     target = Path(cfg["evidence_file"])
-    where = f"Correct evidence_file in {ui.short(files.config_path())}, then run this again. Nothing was changed."
+    where = f"{names.UNCHANGED} Correct evidence_file in {ui.short(files.config_path())}, then run this again."
     if target.is_dir():
         sys.exit(f"{ui.short(target)} is a folder, not Evidence.md itself. {where}")
     if not target.parent.is_dir():
@@ -837,11 +855,11 @@ def copy_templates(cfg: dict[str, Any]) -> list[str]:
     master = cfg.get("master_cv_path")
     problems = []
     if master and Path(master).suffix.lower() not in answers.HTML:  # never a template under a name it does not have
-        ui.fail(ui.short(Path(master)), "is not an HTML file, which drafting needs: correct master_cv in config.toml")
+        ui.fail(ui.short(Path(master)), "is not an HTML file, which drafting needs. Correct master_cv in config.toml")
         problems.append("the master CV")
         master = None
     if (evidence := Path(cfg["evidence_file"])).is_dir():
-        ui.fail(ui.short(evidence), "is a folder, not Evidence.md itself: correct evidence_file in config.toml")
+        ui.fail(ui.short(evidence), "is a folder, not Evidence.md itself. Correct evidence_file in config.toml")
         problems.append("Evidence.md")
     master_page = Path(master) if master else None
     for template, target, when in (
@@ -1228,8 +1246,8 @@ def offer_note_changes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
         if done.left:
             ui.warn(
                 f"Left {count(len(done.left), 'note', 'notes')} as before",
-                "changed a moment ago, moved, being drafted, or rolecrawl's own files were busy or could not be saved: "
-                f"run {files.program()} init again later",
+                "changed a moment ago, moved, being drafted, or rolecrawl's own files were busy or could not be saved. "
+                f"Run {files.program()} init again later.",
             )
     if wanted[0].yes:
         rename_column(tracker.base_path(cfg))
@@ -1349,11 +1367,11 @@ def offer_remove_headings(cfg: dict[str, Any], d: bool) -> Wanted:
 
 def disk_stop(e: headings.DiskError) -> str:
     """What to say when a note or its copy could not be written: which note, what state it is in, and what to do."""
-    why = e.why.strerror or type(e.why).__name__
+    why = e.why.strerror or names.NO_REASON
     before = (
         f"{count(e.changed, 'note', 'notes')} before it {'was' if e.changed == 1 else 'were'} changed, and no other."
     )
-    again = f"Check the disk has space and can be written to, then run {files.program()} init again."
+    again = f"Check that the disk has space and can be written to. Then run {files.program()} init again."
     if e.note is None:
         return f"A folder for the copies could not be made in {ui.short(saved_files.BACKUPS)} ({why}), so no note was changed. {again}"
     note = ui.short(e.note)
@@ -1365,7 +1383,7 @@ def disk_stop(e: headings.DiskError) -> str:
         )
     return (
         f"{note} could not be written ({why}), and its text could not be put back: it may be empty or cut short. "
-        f"Its whole text is in {ui.short(e.kept)}: copy that over it. {before} {again}"
+        f"Its whole text is in {ui.short(e.kept)}. {before} Copy that text back into the note first. {again}"
     )
 
 
@@ -1669,8 +1687,8 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     steps += [
         f"{make or 'Open'} {board.name} in Obsidian, and turn on the job-tracker snippet under Settings, Appearance.",
         (
-            f"Make the list yours once you have seen it: {program} init --only jobs asks about pay and what to leave out, and "
-            f"{program} init --only skills about your skills."
+            f"Once you have seen the list, make it yours. {program} init --only jobs asks about pay and what to leave out. "
+            f"{program} init --only skills asks about your skills."
         ),
     ]
     # Only what is not filled in yet: someone who runs init again after an update has done most of this.

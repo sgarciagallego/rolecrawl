@@ -122,9 +122,9 @@ GUESSES: dict[tuple[str, ...], str] = {
     ("apply", "cv", "letter"): '{me} draft "<Company>" writes the CV and cover letter. You send them yourself.',
     ("theme", "themes", "look", "style", "print"): "{me} preview shows your CV and a sample letter as they will look, "
     "and {me} preview --all shows every theme.",
-    ("undo", "archive", "bin", "remove", "delete", "rm"): "Move the role's card on the board: back to "
-    f"{names.SHORTLISTED} to undo a draft, or to {names.NOT_APPLYING} to archive the role. "
-    '{me} restore "<Company>" brings an archived one back. {docs}applications.md#moving-a-card-back has the rest.',
+    ("undo", "archive", "bin", "remove", "delete", "rm"): "Move the role's card on the board. "
+    f"To undo a draft, move it back to {names.SHORTLISTED}. To archive the role, move it to {names.NOT_APPLYING}. "
+    'To bring an archived one back, run {me} restore "<Company>". {docs}applications.md#moving-a-card-back has the rest.',
     ("cost", "usage", "spend"): "Only an AI that you reach with a key charges by use. {me} status shows this "
     "month's cost, and today's calls to any AI. {docs}how-it-works.md#spend has the rest.",
     ("model",): "The AI model for each job is set by review_model, research_model and draft_model in {settings}. "
@@ -291,14 +291,12 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
         report = bugs.report(e)
         if os.environ.get("ROLECRAWL_DEBUG") or not report:
             traceback.print_exc()
-        kept = (
-            f"The details are in {ui.short(report)}: please report it, with that file,"
-            if report
-            else "Please report it"
+        file, details = (
+            (", with the file that has the details,", f"{ui.DETAILS}{ui.short(report)}") if report else ("", "")
         )
         stop(
-            f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
-            f"{kept} at {bug_report(name)}",
+            f"Something went wrong in {program()} {name}, and it stopped. That is a bug in rolecrawl, not something you "
+            f"did. Please report it{file} at {bug_report(name)}{details}",
             names.CRASHED,
             f"{type(e).__name__} {bugs.place(e)}. {f'The details are in {report.name}.' if report else ''}".rstrip(),
             how="crashed",
@@ -309,7 +307,9 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
 def stop(said: str, cause: str, logged: str = "", *, how: str = "stopped", code: int = 1) -> NoReturn:
     """End the command with a message, in its log first. Under a scheduler stderr is that log, so it is said once."""
     kept = logs_end(how, code, cause, logged or said)
-    if not kept:
+    if not kept and cause == names.INTERRUPTED:  # what a person asked for is no error
+        ui.say(said, essential=True)
+    elif not kept:
         ui.error(said)
     raise SystemExit(code) from None
 
@@ -408,14 +408,14 @@ def answer(word: str) -> str:
 def no_command(name: str) -> NoReturn:
     """Stop with code 2 for an unknown command: an answer or a suggestion when there is one, else the list."""
     if said := answer(name):
-        ui.error(f"There's no command {name!r}. {said}")
+        ui.error(f"There is no command {name!r}.\n{said}")
         sys.exit(2)
     hint = f" Did you mean {REMOVED[name]}?" if name in REMOVED else ui.suggest(name, [*COMMANDS, *GLOBAL_OPTIONS])
     if hint:  # one line to fix a typo, or to say what replaced a removed command, not the whole list
-        ui.error(f"There's no command {name!r}.{hint} {program()} --help lists them all.")
+        ui.error(f"There is no command {name!r}.{hint} To see them all, run {program()} --help.")
     else:
         print(f"{usage()}\n", file=sys.stderr)
-        ui.error(f"There's no command {name!r}. The commands are listed above.")  # last on screen (clig.dev)
+        ui.error(f"There is no command {name!r}. Choose one of those above.")  # last on screen (clig.dev)
     sys.exit(2)
 
 
@@ -503,7 +503,7 @@ def run(name: str, module: str, function: str, rest: list[str]) -> None:
 
 def stop_for(step: tuple[str, str] | None) -> None:
     if step:
-        sys.exit(names.Reason(f"{step[0]}\n{step[1]} Nothing was changed.", cause=names.OLDER_DATA))
+        sys.exit(names.Reason(f"{step[0]} {names.UNCHANGED}\n{step[1]}", cause=names.OLDER_DATA))
 
 
 def make_ready(name: str, rest: list[str]) -> None:

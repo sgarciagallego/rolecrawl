@@ -31,7 +31,7 @@
     },
     "elevator_pitch": {
       "type": "string",
-      "description": "Who you are in two or three sentences, as you'd say it; also a sample of your voice for letters.",
+      "description": "Who you are in two or three sentences, as you would say it; also a sample of your voice for letters.",
       "default": ""
     },
     "personal_values": {
@@ -47,7 +47,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Interests outside work you'd happily talk about, such as 'climbing'.",
+      "description": "Interests outside work that you would happily talk about, such as 'climbing'.",
       "default": []
     },
     "right_to_work": {
@@ -91,7 +91,7 @@
           "on-site"
         ]
       },
-      "description": "The kinds of work you'd take: any of remote, hybrid and on-site.",
+      "description": "The kinds of work you would take: any of remote, hybrid and on-site.",
       "default": [
         "remote"
       ]
@@ -113,7 +113,7 @@
     "office_days_max": {
       "type": "integer",
       "minimum": 1,
-      "description": "For hybrid roles, the most office days a week you'd do, 1 to 5.",
+      "description": "For hybrid roles, the most office days a week you would do, 1 to 5.",
       "maximum": 5,
       "default": 5
     },
@@ -125,7 +125,7 @@
     "salary_floor": {
       "type": "integer",
       "minimum": 0,
-      "description": "The lowest yearly pay you'd take, in your currency; 0 for no floor.",
+      "description": "The lowest yearly pay you would take, in your currency; 0 for no floor.",
       "default": 0
     },
     "employment_types": {
@@ -139,7 +139,7 @@
           "internship"
         ]
       },
-      "description": "The kinds of employment you'd take: any of permanent, fixed-term, contract, part-time and internship.",
+      "description": "The kinds of employment you would take: any of permanent, fixed-term, contract, part-time and internship.",
       "default": [
         "permanent"
       ]
@@ -151,7 +151,7 @@
         "part-time",
         "either"
       ],
-      "description": "The hours you'd work: full-time, part-time or either; empty means full-time, or either with part-time in employment_types.",
+      "description": "The hours you would work: full-time, part-time or either; empty means full-time, or either with part-time in employment_types.",
       "default": ""
     },
     "employment": {
@@ -234,13 +234,13 @@
       "items": {
         "type": "string"
       },
-      "description": "Skills you're missing: required in an advert, they're a hard gap.",
+      "description": "Skills you are missing: required in an advert, they are a hard gap.",
       "default": []
     },
     "max_off_stack_terms": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many of those an advert may require before it's dropped.",
+      "description": "How many of those an advert may require before it is dropped.",
       "default": 1
     },
     "max_age_days": {

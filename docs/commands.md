@@ -379,6 +379,16 @@ These have no letter:
 
 A command's result goes to standard output (stdout). Everything else goes to standard error (stderr): progress, questions, warnings and errors. A scheduled run sends both to `pipeline.log`.
 
+A command that stops says why in its last lines, in this order:
+
+```text
+Error: Your organisation does not allow Claude Code on its Claude subscription.
+Ask its admin to turn on Claude Code. Or use an API key instead. Run `rolecrawl init --only ai`, and choose an AI with a key.
+Details: ~/.local/state/rolecrawl/logs/ai-error.log
+```
+
+`Error:` says what happened, the next line what to do, and `Details:` which file says more. There is no `Details:` when no file does.
+
 | Exit code | Means |
 |---|---|
 | 0 | Done. For `check`, every document passed. For `status`, it could answer, even if something needs you |
@@ -411,7 +421,9 @@ A command also gives 1, with no message, when the program that reads its output 
 
 ### Colour, width and symbols
 
-In a terminal, ✓ is fine, ✗ needs fixing, ! is worth a look and - is only for you to know. Lines are as wide as the terminal, up to 88 characters.
+In a terminal, ✓ is fine, ✗ needs fixing, ! is worth a look and - is only for you to know. A command that stops says a red `Error:` instead.
+
+Lines are as wide as the terminal, up to 88 characters.
 
 A pipe or a file gets no colour. There, a line that starts with one of those marks stays whole, so that you can search for it. If a symbol shows as `?`, as on some Windows consoles, set `PYTHONIOENCODING=utf-8`.
 
@@ -438,7 +450,7 @@ These stay the same until a new major version, so a script may rely on them:
 - the fields of the status as JSON
 - the names of [the logs](files.md#logs).
 
-The words of a message and the lines of a log can change in any version. Never search them for a word.
+The words of a message and the lines of a log can change in any version, `Error:` and the marks among them. Never search them for a word. Read the exit code, or `cause` in the JSON.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>

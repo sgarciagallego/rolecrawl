@@ -149,7 +149,7 @@ class OpenRouter(Service, SameForAll):
     def test_a_model_that_nobody_runs_as_asked_is_named_with_one_that_somebody_does(self) -> None:
         error = self.errors()["nobody runs the model as asked"]
         failed, _ = self.fails(Reply(error["answer"], error["status"]), model="example/a-model")
-        self.assertIn("No company on OpenRouter runs example/a-model in the way rolecrawl asks", failed.detail)
+        self.assertIn("No company on OpenRouter runs example/a-model in the way that rolecrawl asks", failed.detail)
         self.assertIn('such as "anthropic/claude-sonnet-5.6"', failed.detail)
 
     def test_research_is_kept_off_every_site_rolecrawl_never_reads(self) -> None:

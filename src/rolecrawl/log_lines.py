@@ -175,7 +175,7 @@ def same_file(stream: IO[str] | None, path: Path) -> bool:
 class Dated(io.TextIOBase):
     """A stream that goes to a log, on which each thing that is printed becomes an entry with its time.
 
-    ui.py marks a warning and an error for a person. Here the mark becomes the entry's level.
+    ui.py marks a warning, an error and a stop for a person. Here the mark becomes the entry's level.
     """
 
     encoding = "utf-8"
@@ -183,6 +183,7 @@ class Dated(io.TextIOBase):
         "!": logging.WARNING,
         "✗": logging.ERROR,
         "x": logging.ERROR,
+        ui.STOP: logging.ERROR,
         ui.DEBUG: logging.DEBUG,
     }
 

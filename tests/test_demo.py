@@ -35,7 +35,7 @@ from rolecrawl import (
     settings,
     systems,
 )
-from tests.support import FOLDER_VARIABLES, in_the_container, posix_only
+from tests.support import FOLDER_VARIABLES, in_the_container, posix_only, stop_said
 
 SHIPPED = files.SHIPPED / "data" / "demo"
 # Runs rolecrawl as its launcher does, with every file it opens and program or connection it starts noted down.
@@ -318,7 +318,7 @@ class DemoFolder(unittest.TestCase):
         self.assertIn(
             f"~{os.sep}rolecrawl-demo is there already. Choose another folder with --folder. If it is an earlier demo, "
             "you can delete it.",
-            ran.said,
+            stop_said(ran.said),
         )
         self.assertEqual(contents(self.home), {"rolecrawl-demo/yours.md": b"yours"})
 

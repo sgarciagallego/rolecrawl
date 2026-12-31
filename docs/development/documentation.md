@@ -71,7 +71,7 @@ Write after the GOV.UK content design guidance and style guide, which set plain 
 | No em dashes. Use a colon, a comma, brackets or a new sentence | Project rule. GOV.UK only rules them out in ranges ("use 'to' in date ranges and not hyphens, en rules or em dashes") |
 | A table where the content is a table | Project rule |
 
-These rules cover the README, every page in `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, the skills, the subagents and GitHub's templates. A design note in `development/decisions/` follows them too, and an accepted one may be shortened ([Design notes](workflow.md#design-notes)). The contraction and sentence tests leave the design notes out, so check those by hand. Text the program shows a person follows the contraction rule too. That means messages, `--help`, log lines, alerts, notes it writes in the vault and the templates you fill in. The prompts are instructions to the AI, so these rules leave them alone. The 25-word limit is a guide for messages, not a test. A message's length depends on the paths, names and errors filled into it, which a test cannot count.
+These rules cover the README, every page in `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, the skills, the subagents and GitHub's templates. A design note in `development/decisions/` follows them too, and an accepted one may be shortened ([Design notes](workflow.md#design-notes)). The contraction and sentence tests leave the design notes out, so check those by hand. Text the program shows a person follows them too. That means messages, `--help`, log lines, alerts, notes it writes in the vault and the templates you fill in. A message has [a few more rules](terminal-output.md#the-words-of-a-message), and no contraction at all. A test counts its words, with each path, name or error filled into it as one. The prompts are instructions to the AI, so these rules leave them alone.
 
 <a id="pages-that-people-can-scan"></a>
 
@@ -260,9 +260,13 @@ The tests cover the names in `names.py`. Check other text against this section y
 | Job board | A site that lists adverts | "job board", never "board" alone |
 | The tracker | The whole of it: the file, the folder, the settings and the `tracker` command | "the tracker" |
 | The board | The tracker's Pipeline view, and nothing wider | "the board", or "the Pipeline view" beside other views |
-| Pipeline | The whole process, from collecting adverts to the tracker | "the pipeline" |
+| Pipeline | The whole process, from collecting adverts to the tracker | "the pipeline" in the docs. A message says "a run" or "rolecrawl" |
 | Card you add | A card you make on the board for an advert you found | "a card you add", never `stub`, the code's word for it |
-| Status | The column a card is in | "status". `Status.md` is "the status note": when the last run finished, and what the watcher is doing |
+| Status | The column a card is in | "status". The note that says how the runs go is `Status.md`, by its name |
+| Scheduled run | A run that starts by itself | "scheduled run", or "daily run" when it is one a day. Never "timed run" |
+| Internet connection | What a run needs to reach the job boards | "internet connection", never "network connection". "Network" is what a person's work or home has |
+| Another part of rolecrawl | A run, the watcher or a command that is at work | That, never "another process" |
+| `config.toml` | The file with the settings | By its name, never "your config" |
 | Review | The AI's reading of an advert, as in `max_reviews_per_run` and `review_model` | "review" for that alone. Bringing in an advert by hand is "add" |
 | Draft | Writing a CV and cover letter | "draft" for the command, the option, the label and the statuses |
 
@@ -358,6 +362,8 @@ Each command's `--help` follows clig.dev's [help](https://raw.githubusercontent.
 | A quotation of 12 characters or more in the development pages and checklists is in the words of the next outside link on its line. A quotation with an ellipsis is checked in parts, one for each side of it | The monthly links audit |
 | British spelling, no em dashes, no negative contractions, and no sentence over 25 words, outside code and quotations | `tests/test_documentation.py`, `Writing` |
 | No negative contractions in the package's messages and templates, and no message that types out `./rolecrawl` | `tests/test_documentation.py`, `Messages` |
+| In a message, no contraction, no name that only the code has and no sentence over 25 words. One that says what to do has at most 20 | `tests/test_messages.py`, `Words` |
+| Each stop says what to do, with its parts in order | `tests/test_messages.py`, `Stops` |
 | The images of the mark have the same drawing and the same orange, and the README opens with the wordmark as its heading. The card's title holds its words, and the card asks for no font | `tests/test_packaging.py`, `TheMark` |
 | Each drawing in the README has a light and a dark file that differ in their greys alone. Its words can be read on both | `tests/test_packaging.py`, `ReadmePictures` |
 | Every link and picture in the README has a full address on PyPI, in Markdown and in HTML | `tests/test_packaging.py`, `DescriptionOnPyPI` |

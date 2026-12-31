@@ -15,6 +15,7 @@ and FORCE_COLOR conventions (https://no-color.org/, https://force-color.org/):
   errors and results still show.
 - Every status has its own symbol (✓, ✗, !), so nothing depends on seeing the colour, and a
   terminal that can't show the symbols gets words instead.
+- What stops a command has no symbol. It begins with "Error:", and each of its parts starts a line (error()).
 - Prose wraps at word boundaries to the terminal's width, up to 88 columns. A link, a path from short(), an
   option's name and a command in a shape _COMMAND knows stay in one piece, on a longer line where they have to.
 
@@ -318,8 +319,10 @@ def _wrap(held: str, columns: int, first: str = "", rest: str = "") -> list[str]
     )
 
 
-def _fold(text: str, columns: int, lead: str = "") -> list[str]:
+def _fold(text: str, columns: int, lead: str = "", under: str = "") -> list[str]:
     """The lines of `text`, the first after `lead`, each one over `columns` wrapped under its own start.
+
+    With `under`, what is wrapped is set in by that much more.
 
     A line that fits stays as it is. `text` and `lead` can hold colour codes, which take no room: a line is wrapped
     without them, then each word is put back as it was. A word that is only codes shows nothing, so it is left out.
@@ -331,7 +334,7 @@ def _fold(text: str, columns: int, lead: str = "") -> list[str]:
             folded.append(lead + line)
         else:
             indent = " " * (len(plain) - len(plain.lstrip()))
-            rest = start + indent + ("  " if plain.lstrip().startswith("- ") else "")
+            rest = start + indent + ("  " if plain.lstrip().startswith("- ") else under)
             # Held before the line is cut into words, so a path keeps its spaces, two in a row too. Cut at plain
             # spaces alone: a file's name can hold others, such as the narrow one macOS puts in a picture's.
             shown = [(word, bare) for word in _SPACES.split(_hold(line)) if (bare := _CODES.sub("", word))]
@@ -368,6 +371,11 @@ def path(p: Path | str) -> str:
     return paint(short(p), CYAN)
 
 
+def counted(n: int, thing: str) -> str:
+    """A number with its noun, such as "1 note" or "3 notes"."""
+    return f"{n:,} {thing}{'' if n == 1 else 's'}"
+
+
 def joined(words: Sequence[str], last: str = "and") -> str:
     """Words as a sentence lists them: "a, b and c"."""
     return f" {last} ".join(filter(None, (", ".join(words[:-1]), *words[-1:])))
@@ -378,12 +386,12 @@ def command(text: str) -> str:
     return paint(text, BOLD)
 
 
-def say(text: str = "", indent: str = "") -> None:
-    """A paragraph, wrapped to the terminal. Leave `text` empty for a blank line."""
+def say(text: str = "", indent: str = "", essential: bool = False) -> None:
+    """A paragraph, wrapped to the terminal. Leave `text` empty for a blank line. `essential` shows it under --quiet too."""
     if not text:
         _emit()
         return
-    _emit(fill(text, indent, indent))
+    _emit(fill(text, indent, indent), essential)
 
 
 def heading(text: str) -> None:
@@ -476,14 +484,76 @@ def hint(text: str) -> None:
     _emit(paint(fill(text, "  ", "  "), DIM))
 
 
+# ---------- what stops a command, in its parts (decision 0093) ----------
+
+STOP = "Error:"  # what a stop begins with, on a screen and in a file alike
+DETAILS = names.DETAILS
+# What a sentence that tells you to do something begins with, once a condition is passed over. A stop whose next step
+# begins with another verb fails Stops in tests/test_messages.py, which says to add it here.
+_VERBS = (
+    "add|allow|answer|ask|build|change|check|choose|clear|close|connect|copy|correct|create|delete|download|edit|fill|find"
+    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|raise|read|remove|rename|report"
+    "|restart|restore|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
+)
+_BEFORE_IT = "after|before|for|from|if|in|on|once|otherwise|to|until|when|while|with|without"
+_NEXT_STEP = re.compile(
+    r"(?:^|(?<=[.?!)\"'”’`] ))(?=(?-i:[A-Z]))"  # where a sentence begins
+    rf"(?:(?:first|or|please|then),? )?(?:(?:{_BEFORE_IT})\b(?:[^.?!\n]|[.?!](?! ))*?, )?(?:(?:{_VERBS})\b|did you mean\b)",
+    re.I,
+)
+
+
+class Parts(NamedTuple):
+    """A message as a stop shows it: what happened and why, what to do, and the path of the file that says more."""
+
+    happened: str
+    to_do: str = ""
+    details: str = ""
+
+
+def parts(text: str) -> Parts:
+    """A message in its parts. What to do begins with the first sentence that tells you to do something.
+
+    One in quotes is no such sentence, as the name of a role can read like one. Nor is one in a list, where each line is
+    set in: a mistake there has its own repair beside it. The first sentence of all counts only when no other does, as a
+    message can begin with a name: "Open Cosmos changed while the draft was starting. Run this again."
+    """
+    said, _, path = text.partition(DETAILS)
+    start, begins_so = 0, False
+    for line in said.splitlines(keepends=True):
+        for found in _NEXT_STEP.finditer(line) if line[:1].strip() else ():
+            if line.count('"', 0, found.start()) % 2 == 0:
+                if not (at := start + found.start()):
+                    begins_so = True
+                    continue
+                return Parts(said[:at].rstrip(), said[at:], path)
+        start += len(line)
+    return Parts("", said, path) if begins_so else Parts(said, "", path)
+
+
+def and_said(text: str, more: str) -> str:
+    """A message with one more sentence on what happened, before what it says to do."""
+    happened, to_do, path = parts(text)
+    return " ".join(filter(None, (happened, more, to_do))) + (DETAILS + path if path else "")
+
+
 def error(text: str) -> None:
-    """A message that stops a command, on stderr: ✗ text, the last thing on screen."""
-    mark = paint(symbol("✗", "x", sys.stderr), RED, BOLD, stream=sys.stderr)
-    lines = _fold(text, width(), f"{mark} ") if watched(sys.stderr) else [f"{mark} {text}"]
+    """A message that stops a command, on stderr, the last thing on screen: "Error:", then each part on a line.
+
+    At a terminal, a line that is too long goes on set in, so the start of each part stands out without colour too.
+    """
+    happened, to_do, path = parts(text)
+    if not happened:  # one sentence alone, which stays beside the mark
+        happened, to_do = to_do, ""
+    said = "\n".join(filter(None, (f"{STOP} {happened}", to_do, path and f"{DETAILS.strip()} {path}")))
+    if watched(sys.stderr):
+        said = "\n".join(_fold(said, width(), under="  "))
+    if said.startswith(STOP):
+        said = paint(STOP, RED, BOLD, stream=sys.stderr) + said[len(STOP) :]
     with contextlib.suppress(OSError):  # a result that cannot be written, as on a full disk, never costs the message
         sys.stdout.flush()  # anything already printed as a result comes first, so this stays last
     with writing():
-        print(_harmless("\n".join(lines)), file=sys.stderr)
+        print(_harmless(said), file=sys.stderr)
 
 
 DEBUG = "debug:"  # before each line that --debug adds
@@ -505,7 +575,7 @@ def plain(text: str) -> str:
 def _prompt(question: str, extra: str) -> str:
     if not interactive():  # never wait on input nobody can type (clig.dev, Interactivity)
         raise SystemExit(
-            f'"{question}" needs an answer, and there\'s no terminal to ask it on (or --no-input was given). '
+            f'"{question}" needs an answer, and there is no terminal to ask it on (or --no-input was given). '
             "Run it in a terminal, or see its --help for the option that answers it."
         )
     # input() writes its question to stdout, where readline needs it to edit the line. When stdout
@@ -677,7 +747,7 @@ class Parser(argparse.ArgumentParser):
                 meant = self.one_hyphen(word)
                 if hint := f" Did you mean {meant}?" if meant else suggest(word, self.full_names()):
                     break
-        error(f"{message[0].upper()}{message[1:]}.{hint} {self.prog} --help shows the options and examples.")
+        error(f"{message[0].upper()}{message[1:]}.{hint} To see the options and examples, run {self.prog} --help.")
         raise SystemExit(2)
 
 

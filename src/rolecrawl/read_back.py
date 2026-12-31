@@ -265,7 +265,7 @@ def unread(share: float) -> Fault:
     """That a program finds only a part of a page's text."""
     return Fault(
         f"a program that reads PDFs finds only {100 - round(100 * share)}% of its text. The rest may be hidden by a "
-        "style, or in a font that does not say which letters it draws: try another font."
+        "style, or in a font that does not say which letters it draws. Try another font."
     )
 
 

@@ -79,7 +79,7 @@ class WaitingForTheNetwork(unittest.TestCase):
             why = run.network_problem(patient=False)
         sleep.assert_not_called()
         self.assertIn("boards-api.greenhouse.io", why)
-        self.assertIn("Check your network connection", why)
+        self.assertIn("Check your internet connection", why)
         self.assertIn("Nothing was changed", why)
 
     def test_an_unattended_run_waits_and_says_what_it_is_waiting_for(self) -> None:
@@ -103,7 +103,7 @@ class WaitingForTheNetwork(unittest.TestCase):
         with offline(), interfaces("lo"), mock.patch.object(run, "wait_for_network") as wait:
             why = run.network_problem(patient=True)
         wait.assert_not_called()
-        self.assertIn("no network connection", why)
+        self.assertIn("no internet connection", why)
         self.assertIn("boards-api.greenhouse.io", why)
 
     def test_a_board_that_answers_needs_no_wait(self) -> None:
@@ -126,7 +126,7 @@ class WaitingForTheNetwork(unittest.TestCase):
             self.assertRaises(SystemExit) as stop,
         ):
             run.run(run.options())
-        self.assertIn("Check your network connection", str(stop.exception.code))
+        self.assertIn("Check your internet connection", str(stop.exception.code))
 
     def test_a_dry_run_offline_stops_at_once_with_the_message(self) -> None:
         self.stops_at_once("--dry-run")
@@ -477,7 +477,7 @@ class PipelineSteps(unittest.TestCase):
                 "call collect_listings",
                 *GATE,
                 collected(5, "would review 5"),
-                "print The AI would review these 5, best match first:",
+                "print The AI would review 5 adverts, best match first:",
                 (
                     "out   Match  Company                  Role                                                 Days open  "
                     "Skills you lack"
@@ -501,7 +501,7 @@ class PipelineSteps(unittest.TestCase):
         p, _ = self.run_pipeline("--no-review", setup=lambda p: setattr(p, "passed", []))
         self.assertEqual(
             p.trace.events[-2:],
-            [collected(0, "would review 0"), "print No advert passed the rules today, so there's nothing to review."],
+            [collected(0, "would review 0"), "print No advert passed the rules today, so there is nothing to review."],
         )
 
     def test_a_run_from_saved_listings_skips_the_network_discovery_and_board_checks(self) -> None:
@@ -1109,7 +1109,7 @@ class PipelineSteps(unittest.TestCase):
         self.assertEqual(
             why,
             "Stopped before any role was added: today's limit of 400 calls to the AI is reached. Calls start again "
-            "at midnight, local time, or raise max_calls_per_day in config.toml.",
+            "at midnight, local time. To go on now, raise max_calls_per_day in config.toml.",
         )
         self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
@@ -1122,9 +1122,9 @@ class PipelineSteps(unittest.TestCase):
         self.assertEqual(
             why,
             f"{ui.short(Path(CFG['evidence_file']))} still has 3 of the template's placeholders in square "
-            "brackets, such as [Your job title]. Every advert is rated against this file, so replace them with your "
-            f"own facts first. While the file is still the template, {files.program()} init --from <your CV> starts "
-            "it from your CV. Nothing was changed.",
+            "brackets, such as [Your job title]. Every advert is rated against this file. Nothing was changed. "
+            "Replace them with your own facts first. To start the file from your CV instead, run "
+            f"{files.program()} init --from <your CV>.",
         )
 
     def test_two_placeholders_left_in_the_evidence_file_do_not_stop_the_run(self) -> None:
@@ -1142,8 +1142,8 @@ class PipelineSteps(unittest.TestCase):
         self.assertEqual(p.trace.events, START)
         self.assertEqual(
             why,
-            f"2 role notes in {p.cfg['roles_dir']} use the older one-file layout. Move them into folders first: "
-            f"{files.program()} migrate (to preview), then add --apply. Nothing was changed.",
+            f"2 role notes in {p.cfg['roles_dir']} use the older one-file layout. Nothing was changed. Move them "
+            f"into folders first. To see the move, run {files.program()} migrate. To make it, add --apply to that.",
         )
 
     def test_an_ai_that_is_signed_out_stops_the_run_before_anything_is_downloaded(self) -> None:
@@ -1153,7 +1153,7 @@ class PipelineSteps(unittest.TestCase):
         for options, stops in ((("--no-discover",), True), (("--dry-run",), True), (("--no-review",), False)):
             with self.subTest(options):
                 p, _ = self.run_pipeline(*options, setup=signed_out)
-                self.assertIn("sign in. Nothing was changed.", str(p.stop.code)) if p.stop else None
+                self.assertIn("is signed out. Nothing was changed. To fix it, ", str(p.stop.code)) if p.stop else None
                 self.assertEqual("call collect_listings" in p.trace.events, not stops)
 
     def test_a_network_problem_stops_the_run_with_its_reason(self) -> None:
@@ -1686,7 +1686,7 @@ class LostNetwork(unittest.TestCase):
         self.assertEqual(
             stop.exception.code,
             "Only 1 advert came in: 6 of 6 job boards and feeds gave no answer. "
-            "Check your internet connection, then run this again. Nothing was changed.",
+            "Nothing was changed. Check your internet connection, then run this again.",
         )
 
     def test_with_no_advert_it_is_said_how_many_refused_and_how_many_gave_no_answer(self) -> None:

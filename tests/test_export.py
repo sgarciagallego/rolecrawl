@@ -20,7 +20,7 @@ from rolecrawl import cli, export, files, names, relocate, restructure, ui
 from rolecrawl.export import safe_cell
 from rolecrawl.index_note import PROPERTIES, Role
 
-from .support import fixture_vault, held_files, index_note, own_state_folder, posix_only, vault_hashes
+from .support import fixture_vault, held_files, index_note, own_state_folder, posix_only, stop_said, vault_hashes
 
 # One export of the fixture vault (support.fixture_vault) to stdout, byte for byte. A file has the BOM first.
 FIXTURE_CSV = (
@@ -278,7 +278,7 @@ class RefusedOrFailed(ExportCase):
     def refused(self, path: str | Path, message: str) -> None:
         code, out, err = self.command("-o", str(path))
         self.assertEqual((code, out), (1, b""))
-        self.assertEqual(err, f"x {message}\n")
+        self.assertEqual((err[:7], stop_said(err)), ("Error: ", message))
         self.assert_no_temporary_file()
         self.assert_vault_untouched()
 
@@ -344,21 +344,23 @@ class RefusedOrFailed(ExportCase):
         with mock.patch.object(os, "fdopen", side_effect=full):
             self.refused(
                 self.out / "roles.csv",
-                f"{ui.short(self.out / 'roles.csv')} could not be written: No space left on device.",
+                f"{ui.short(self.out / 'roles.csv')} could not be written: No space left on device. {export.CHECK}",
             )
 
     def test_a_refused_rename_off_windows_is_a_write_error(self) -> None:
         with held_files(None, windows=False):
             self.refused(
                 self.out / "roles.csv",
-                f"{ui.short(self.out / 'roles.csv')} could not be written: The process cannot access the file.",
+                f"{ui.short(self.out / 'roles.csv')} could not be written: The process cannot access the file. {export.CHECK}",
             )
 
     def test_a_path_that_cannot_be_resolved_is_a_write_error(self) -> None:
         loop = self.out / "loop.csv"
         loop.symlink_to(loop)
         with mock.patch.object(Path, "resolve", side_effect=RuntimeError(f"Symlink loop from {loop!r}")):
-            self.refused(loop, f"{ui.short(loop)} could not be written: Symlink loop from {loop!r}.")
+            self.refused(
+                loop, f"{ui.short(loop)} could not be written: a link in that path leads back to itself. {export.CHECK}"
+            )
 
     def test_no_roles_folder_is_refused_naming_the_settings_to_check(self) -> None:
         own_state_folder(self)  # with no role on record: a board that had one is a vault that is away

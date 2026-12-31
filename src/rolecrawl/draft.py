@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draft a role's CV and cover letter, check them, and say whether they're ready.
+"""Draft a role's CV and cover letter, check them, and say whether they are ready.
 
 Usage:
   ./rolecrawl draft "<Company or part of the role folder name>"
@@ -47,6 +47,7 @@ from . import (
     bugs,
     cards,
     check_look,
+    evidence_file,
     files,
     layout,
     llm,
@@ -166,7 +167,7 @@ YOUR_REASON = (
     f"A detail about this company in {names.MOTIVATION.label} would make it stronger"
 )
 NEXT_STEP = (
-    f"Edit the HTML and save it to have it checked again, or move the card into {names.TO_DRAFT} for a new draft."
+    f"To have it checked again, edit the HTML and save it. For a new draft, move the card into {names.TO_DRAFT}."
 )
 
 
@@ -213,7 +214,7 @@ def guides(cfg: Config) -> str:
         path = files.expanded(entry)
         if not path.is_file():
             raise DraftError(
-                f"writing_guides names {entry}, and there's no file there. Fix or remove it in config.toml."
+                f"writing_guides names {entry}, and there is no file there. Correct or remove it in config.toml."
             )
         parts.append(f'<guide file="{path.name}">\n{files.own_text(path).strip()}\n</guide>')
     return "\n\n".join(parts)
@@ -250,7 +251,10 @@ def master_parts(cfg: Config) -> tuple[str, str]:
     """The master CV split at its first section: (everything up to it, with the name and contact details; the rest)."""
     path = cfg.get("master_cv_path")
     if not path:
-        raise DraftError("A CV is tailored from your master CV: set master_cv in config.toml to its HTML file.")
+        raise DraftError(
+            "A CV is tailored from your master CV, and master_cv in config.toml is empty. Set it to the path of your master "
+            "CV, an HTML file."
+        )
     if not Path(path).is_file():
         raise DraftError(
             f"Your master CV is not at {ui.short(Path(path))}, where master_cv in config.toml says it is. Put it back, "
@@ -260,7 +264,8 @@ def master_parts(cfg: Config) -> tuple[str, str]:
     m = re.search(r"(?i)<h2\b", text)
     if not m:
         raise DraftError(
-            f"{ui.short(path)} has no <h2> section headings, so there's nowhere to split the header from the CV."
+            f"{ui.short(path)} has no section headings (<h2>), so its header cannot be told from the rest. Put the title "
+            "of each section in an <h2>."
         )
     if UNFILLED in text:
         raise DraftError(f"{ui.short(path)} is still the template. Fill in your master CV there, then try again.")
@@ -422,7 +427,9 @@ def cv_html(cfg: Config, company: str, body: str) -> str:
     """The tailored CV's page: your master CV's header and the look that is set, then the tailored sections."""
     body = body.replace("\x00", "")  # a browser and the cleaner drop it, so it could split a name looked for here
     if re.search(r"(?i)<\s*(script|style|html|head|body|iframe|link)\b", body):
-        raise DraftError("the CV came back with a script or other page parts it must not have, so it was not kept.")
+        raise DraftError(
+            "the CV came back with a script or other page parts it must not have, so it was not kept. Try again."
+        )
     head, _ = master_parts(cfg)
     title = f"{cfg['applicant_name']}, CV ({company})"
     head = re.sub(r"(?is)<title>.*?</title>", f"<title>{html.escape(title)}</title>", head, count=1)
@@ -518,9 +525,7 @@ def beyond_limits(found: dict[str, Any], paragraphs: list[str], work: Work) -> t
             said_of[key] = sure, f'"{statement[:160]}" Your evidence says: "{limit[:200]}"'
     fails = [f"{key[0]}: goes against a limit in your evidence: {s}" for key, (sure, s) in said_of.items() if sure]
     warns = [
-        f"{key[0]}: may go beyond your evidence, so read it again: {s}"
-        for key, (sure, s) in said_of.items()
-        if not sure
+        f"{key[0]}: may go beyond your evidence. Read it again: {s}" for key, (sure, s) in said_of.items() if not sure
     ]
     return fails, warns
 
@@ -697,7 +702,7 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
         missing += [f"[{word}]"] if f"[{word}]" not in text else []
         if missing:
             bad.append(
-                f"Cover letter: does not say where to see your work: add {' and '.join(missing)}, as your master CV "
+                f"Cover letter: does not say where to see your work. Add {' and '.join(missing)}, as your master CV "
                 f"gives {address} with [{word}] beside it"
             )
     return bad
@@ -708,7 +713,9 @@ def said(e: BaseException) -> names.Reason:
     if isinstance(e, (DraftError, binned.BinError, render.RenderError, llm.ClaudeError, SystemExit)):
         return names.Reason(str(e), cause=names.cause(e))
     if isinstance(e, FileNotFoundError) and e.filename:
-        return names.Reason(f"{e.filename} is missing or not installed, and a draft needs it.")
+        return names.Reason(
+            f"{e.filename} is missing or not installed, and a draft needs it. Put it back, or install it."
+        )
     if disk_full(e):  # a write that finds no room can name no file
         return names.Reason("the disk is full. Free some space first.", cause=names.DISK_FULL)
     if why := bugs.no_bug(e):
@@ -716,7 +723,7 @@ def said(e: BaseException) -> names.Reason:
     if isinstance(e, OSError) and e.filename and e.strerror:
         where = ui.short(Path(e.filename))
         if e.errno not in bugs.REFUSED:
-            return names.Reason(f"{where} could not be used: {e.strerror}.")
+            return names.Reason(f"{where} could not be used: {e.strerror}. Check the drive that it is on.")
         text = f"{where} could not be saved: {e.strerror}. Check that you may write to that folder."
         return names.Reason(text, cause=names.NOT_WRITABLE)
     return bugs.said(e)
@@ -729,9 +736,9 @@ def preflight(cfg: Config, printed: bool = True) -> None:
     """
     master_parts(cfg)
     guides(cfg)
-    if not Path(cfg["evidence_file"]).is_file():
-        raise DraftError(f"evidence_file in config.toml names {cfg['evidence_file']}, and there's no file there.")
-    files.own_text(Path(cfg["evidence_file"]))
+    if not (evidence := Path(cfg["evidence_file"])).is_file():
+        raise DraftError(evidence_file.missing(evidence))
+    files.own_text(evidence)
     if not printed:
         return
     try:
@@ -827,7 +834,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
     """
     index = folder / f"{roles.INDEX}.md"
     if not index.exists():
-        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being drafted.")
+        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being drafted. Start its draft again.")
     docs = roles.documents_folder(cfg, folder.name)
     drafts, others = earlier(cfg, folder, company)
     if drafts and binned.was_sent(cfg, folder.name, files.note_text(index)):
@@ -957,9 +964,13 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
         research.deep(folder.name)
     wants = top_wants(layout.working_notes(folder))
     if not wants:
-        raise DraftError("the research came back incomplete, so nothing was drafted. The next try does it again.")
+        raise DraftError(
+            "the research came back incomplete, so nothing was drafted. Try again, as that does the research again."
+        )
     if not (folder / f"{roles.INDEX}.md").exists():  # moved during the research: never make its folder again
-        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being researched.")
+        raise SystemExit(
+            f"{ui.shown(folder)} was moved or archived while it was being researched. Start its draft again."
+        )
     index = files.note_text(folder / f"{roles.INDEX}.md")  # again: you may have written in it during the research
     same, this = brief(cfg, folder, index)
     by = llm.chosen(cfg, "drafts")
@@ -1101,7 +1112,7 @@ def recheck(cfg: Config, folder: Path) -> Outcome:
     line = "your edit was printed to PDF again; " + (
         "every check passed" + (f", with {len(out.warn)} to reread: " + "; ".join(out.warn) if out.warn else ".")
         if out.ok
-        else "it fails these checks: " + "; ".join(out.bad) + " Fix them in the HTML and save it again."
+        else "it fails these checks: " + "; ".join(out.bad).rstrip(".") + ". Fix them in the HTML and save it again."
     )
     if stopped:
         line = ai.with_more(f"your edit could not be printed and checked: {out.bad[0]}", NEXT_STEP)
@@ -1208,7 +1219,8 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
     if Path(folder / f"{roles.INDEX}.md").exists():
         return None
     return Outcome(
-        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are."
+        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are. "
+        "If you still want the draft, start it again."
     )
 
 
@@ -1230,7 +1242,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
         stays = still_there(cfg, folder, before)
         waits = ai.with_more(
             f"drafting is waiting: {e}",
-            f"The card is back in {names.TO_DRAFT} and will be drafted once that's fixed.{stays}",
+            f"The card is back in {names.TO_DRAFT} and will be drafted once that is fixed.{stays}",
         )
         if layout.fixed(folder):  # the status note has the whole reason, and it can be the same one each day
             why = layout.sentence(names.short(e.why))
@@ -1273,11 +1285,9 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     after writing it.
     """
     if out.paused:
-        why = ai.with_more(
-            f"No draft was written: {out.paused}",
-            f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again. Without the "
-            "watcher, run this again then.",
-        )
+        waits = f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again."
+        why = ui.and_said(ai.with_more(f"No draft was written: {out.paused}"), waits)
+        why = ai.with_more(why, "Without the watcher, run this again when the AI answers.")
         sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
@@ -1286,11 +1296,9 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     if out.moved:
         sys.exit(out.moved)
     if not out.ok and not out.files and in_place(cfg, folder) == before:
-        then = (
-            f"The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the card into "
-            f"{names.TO_DRAFT}.{still_there(cfg, folder, before)}"
-        )
-        why = ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then)
+        stands = f"The card is in {names.DRAFT_FAILED}.{still_there(cfg, folder, before)}"
+        why = ui.and_said(ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:]), stands)
+        why = ai.with_more(why, f"To draft it again, run this again, or move the card into {names.TO_DRAFT}.")
         sys.exit(names.Reason(why, cause=names.cause(out.bad[0])))
     with ui.result():  # the report below is what was asked for: stdout
         ui.heading(folder.name)
@@ -1304,7 +1312,8 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
             ui.item(ui.short(f))
         if not out.ok:
             sys.exit(
-                f"The drafts need fixing before they're sent: the role is in {names.DRAFT_FAILED}, and its Application note says why."
+                f"The drafts need fixing before you send them, so the role is in {names.DRAFT_FAILED}. To see what to fix, "
+                "read its Application note."
             )
         ui.ok(
             names.READY_TO_APPLY,
@@ -1333,7 +1342,8 @@ def main() -> None:
     try:
         stop_if_it_cannot_start(cfg, folder, text)
     except (DraftError, llm.ClaudeError, SystemExit) as e:
-        why = ai.with_more(f"Nothing was drafted: {said(e)}", f"The card stays in {was}." if was else "")
+        why = ai.with_more(f"Nothing was drafted: {said(e)}")
+        why = ui.and_said(why, f"The card stays in {was}.") if was else why
         sys.exit(names.Reason(why, cause=names.cause(e)))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
@@ -1357,7 +1367,7 @@ def main() -> None:
         raise
     end_work(work, cut=bool(out and out.away))  # so the watcher drafts it again, once the vault is back
     if out is None:
-        sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run the command again.")
+        sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run this again.")
     report(cfg, folder, out, before)
 
 

@@ -48,7 +48,7 @@ class NoSettings(unittest.TestCase):
                 settings_file.config()
         self.assertEqual(
             str(stop.exception.code),
-            f"Your settings are still in {ui.short(old)}: run {files.program()} init to move them to {ui.short(new)}",
+            f"Your settings are still in {ui.short(old)}. Run {files.program()} init to move them to {ui.short(new)}.",
         )
 
 

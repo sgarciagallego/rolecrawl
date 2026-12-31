@@ -148,7 +148,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="only show the changes, as it does without --apply")
     args = ap.parse_args()
     if args.apply and args.dry_run:
-        ap.error("--apply and --dry-run ask for opposite things: use one")
+        ap.error("--apply and --dry-run ask for opposite things. Use one of them")
     cfg = config()
     roles.stop_without_vault(cfg, preview=not args.apply)  # it would say that every role has its own folder
     moves = plan(cfg)
@@ -169,7 +169,7 @@ def main() -> None:
     loaded = copy.deepcopy(fps)
     # Before any note moves: one that has moved is planned no more, so a later run would not come back for its links.
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
-    ui.ok(f"Updated links in {relink(Path(cfg['vault']), cfg, renames, apply=True)} notes")
+    ui.ok(f"Updated links in {ui.counted(relink(Path(cfg['vault']), cfg, renames, apply=True), 'note')}")
     done: dict[str, str] = {}  # old note name: new folder name, for each note moved so far
     try:
         for m in moves:
@@ -198,7 +198,7 @@ def preview(cfg: Config, moves: list[dict[str, Any]]) -> None:
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
     links = relink(Path(cfg["vault"]), cfg, renames, apply=False)
     ui.say()
-    ui.say(f"{len(renames)} roles to move; links to them in {links} notes to update.")
+    ui.say(f"{ui.counted(len(renames), 'role')} to move. Links to update in {ui.counted(links, 'note')}.")
 
 
 def move(cfg: Config, m: dict[str, Any], backup: Path, fps: dict[str, Any], done: dict[str, str]) -> None:

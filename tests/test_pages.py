@@ -96,7 +96,7 @@ def which_ai(**more: Any) -> Pick:
 def country(**more: Any) -> Pick:
     names = ("Australia", "Austria", "Belgium", "Canada", "Denmark", "France", "Germany", "Ireland", "Italy", "Malta")
     more_names = ("Netherlands", "New Zealand", "Singapore", "United Kingdom", "United States")
-    return Pick("home", "What country do you live in?", options=[Option(n, n) for n in (*names, *more_names)], **more)
+    return Pick("home", "Which country do you live in?", options=[Option(n, n) for n in (*names, *more_names)], **more)
 
 
 def folder(*listed: str, **more: Any) -> Pick:

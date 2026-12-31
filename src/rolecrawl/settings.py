@@ -69,10 +69,12 @@ SETTINGS: dict[str, Setting] = {
     "outside_field": S("list", [], "disciplines outside your field: a must-have in one of these is a hard gap"),
     # About you, in your own words: what makes a letter sound like you rather than anyone
     "elevator_pitch": S(
-        "text", "", "who you are in two or three sentences, as you'd say it; also a sample of your voice for letters"
+        "text",
+        "",
+        "who you are in two or three sentences, as you would say it; also a sample of your voice for letters",
     ),
     "personal_values": S("list", [], "what matters to you in work, such as 'mentoring' or 'open source'"),
-    "personal_interests": S("list", [], "interests outside work you'd happily talk about, such as 'climbing'"),
+    "personal_interests": S("list", [], "interests outside work that you would happily talk about, such as 'climbing'"),
     "right_to_work": S(
         "text", "", "your right to work, as your CV should state it, without nationality; empty to leave it out"
     ),
@@ -82,7 +84,7 @@ SETTINGS: dict[str, Setting] = {
     "work_setup": S(
         "list",
         ["remote"],
-        "the kinds of work you'd take: any of remote, hybrid and on-site",
+        "the kinds of work you would take: any of remote, hybrid and on-site",
         ("remote", "hybrid", "on-site"),
         not_empty=True,
     ),
@@ -93,20 +95,20 @@ SETTINGS: dict[str, Setting] = {
         "how far from those places an office can be, in a straight line, such as '10 miles' or '20 km'; empty means only "
         "in them",
     ),
-    "office_days_max": S("number", 5, "for hybrid roles, the most office days a week you'd do, 1 to 5"),
+    "office_days_max": S("number", 5, "for hybrid roles, the most office days a week you would do, 1 to 5"),
     "currency": S("text", "", "currency for pay; empty means your country's own"),
-    "salary_floor": S("number", 0, "the lowest yearly pay you'd take, in your currency; 0 for no floor"),
+    "salary_floor": S("number", 0, "the lowest yearly pay you would take, in your currency; 0 for no floor"),
     "employment_types": S(
         "list",
         ["permanent"],
-        "the kinds of employment you'd take: any of permanent, fixed-term, contract, part-time and internship",
+        "the kinds of employment you would take: any of permanent, fixed-term, contract, part-time and internship",
         ("permanent", "fixed-term", "contract", "part-time", "internship"),
         not_empty=True,
     ),
     "hours": S(
         "choice",
         "",
-        "the hours you'd work: full-time, part-time or either; empty means full-time, or either with part-time in "
+        "the hours you would work: full-time, part-time or either; empty means full-time, or either with part-time in "
         "employment_types",
         ("", "full-time", "part-time", "either"),
     ),
@@ -121,8 +123,8 @@ SETTINGS: dict[str, Setting] = {
     "search_terms": S("list", REQUIRED, "what job feeds and search sites are asked for", not_empty=True),
     "advert_must_mention": S("words", [], "every advert must mention one of these; empty for no check"),
     "boost_keywords": S("words", [], "adverts mentioning more of these are reviewed first"),
-    "off_stack_must_haves": S("list", [], "skills you're missing: required in an advert, they're a hard gap"),
-    "max_off_stack_terms": S("number", 1, "how many of those an advert may require before it's dropped"),
+    "off_stack_must_haves": S("list", [], "skills you are missing: required in an advert, they are a hard gap"),
+    "max_off_stack_terms": S("number", 1, "how many of those an advert may require before it is dropped"),
     "max_age_days": S("number", 180, "adverts open longer than this go to the back of the queue"),
     "never": S("list", [], "kinds of role the AI must always leave out, in words"),
     # How the AI reviews
@@ -552,7 +554,7 @@ def _check_choice(key: str, value: Any, s: Setting) -> list[str]:
     """A choice that is not one of the setting's options, with the nearest one or the whole list."""
     if value not in s.choices:
         near = difflib.get_close_matches(str(value), [c for c in s.choices if c], n=1)
-        hint = f"; did you mean {near[0]!r}?" if near else f"; use one of: {', '.join(repr(c) for c in s.choices if c)}"
+        hint = f". Did you mean {near[0]!r}?" if near else f". Use one of: {', '.join(repr(c) for c in s.choices if c)}"
         if isinstance(value, list) and len(value) == 1 and value[0] in s.choices:
             hint = f". It takes one, without the brackets: {key} = {value[0]!r}"
         return _bad(key, s, f"{value!r} is not an option{hint}")
@@ -568,7 +570,7 @@ def _check_list(key: str, value: Any, s: Setting) -> list[str]:
     if s.not_empty and not [v for v in value if v.strip()]:
         return _bad(key, s, "needs at least one entry")
     if s.choices and (wrong := [v for v in value if v not in s.choices]):
-        return _bad(key, s, f"{', '.join(map(repr, wrong))} is not an option; use any of: {', '.join(s.choices)}")
+        return _bad(key, s, f"{', '.join(map(repr, wrong))} is not an option. Use any of: {', '.join(s.choices)}")
     problems: list[str] = []
     for v in value:
         if PLACEHOLDER.match(v):
@@ -604,7 +606,7 @@ def _check_days(key: str, value: Any, s: Setting) -> list[str]:
     problems: list[str] = []
     for d in value:
         if not isinstance(d, str) or d[:3].title() not in DAYS:
-            problems += _bad(key, s, f"{d!r} is not a day: use {', '.join(DAYS)}")
+            problems += _bad(key, s, f"{d!r} is not a day. Use any of: {', '.join(DAYS)}")
     return problems
 
 
@@ -670,7 +672,9 @@ def _check_money(key: str, value: Any, s: Setting) -> list[str]:
         if code.startswith("_"):
             continue
         if code not in s.choices:
-            problems += _bad(key, s, f"{code!r} is an unknown currency: use one of {', '.join(s.choices)}")
+            problems += _bad(
+                key, s, f"{code!r} is not a currency that rolecrawl knows. Use one of: {', '.join(s.choices)}"
+            )
         elif isinstance(rate, bool) or not isinstance(rate, int | float) or rate <= 0:
             problems += _bad(key, s, f"the rate for {code} should be a positive number")
     return problems
@@ -713,12 +717,12 @@ def problems(raw: dict[str, Any], ref: dict[str, Any] | None = None) -> list[str
     named = {"country": known["countries"], "fx_to_usd": known["currencies"]}
     old = sorted(k for k in raw if k in OLD)
     if old:
-        out.append(f"old setting names ({', '.join(old)}): run {files.program()} init to update them")
+        out.append(f"old setting names ({', '.join(old)}). Run {files.program()} init to update them")
     for k in raw:
         if k.startswith("_") or k in SETTINGS or k in OLD:
             continue
         near = difflib.get_close_matches(k, list(SETTINGS), n=1)
-        out.append(f"{k}: not a setting" + (f"; did you mean {near[0]!r}?" if near else ""))
+        out.append(f"{k}: not a setting" + (f". Did you mean {near[0]!r}?" if near else ""))
     for k, s in SETTINGS.items():
         if k not in raw:
             if s.default is REQUIRED:
@@ -747,7 +751,9 @@ def problems(raw: dict[str, Any], ref: dict[str, Any] | None = None) -> list[str
     out += ai_problems(raw)
     cur = raw.get("currency") or ""
     if cur and str(cur).upper() not in known["currencies"]:
-        out.append(f"currency: {cur!r} is unknown: use one of {', '.join(known['currencies'])}")
+        out.append(
+            f"currency: {cur!r} is not a currency that rolecrawl knows. Use one of: {', '.join(known['currencies'])}"
+        )
     return out
 
 
@@ -763,7 +769,7 @@ def ai_problems(raw: dict[str, Any]) -> list[str]:
         in_use.append(row)
         key, model = ai.model_named(raw, step)
         if not model and not row.pick:
-            out.append(f"{key}: missing. rolecrawl has no choice of model for {row.label}, so name one that it has")
+            out.append(f"{key}: missing. rolecrawl has no choice of model for {row.label}. Name one that it has")
         if said_by == "research_provider" and not row.web:
             out.append(f"{said_by}: {row.label} does no research on the web here. Name another AI, or remove the line")
         # Only for an AI set by its new name: a config from before may name the models of a gateway, and still loads.
@@ -1027,7 +1033,7 @@ def csv_file_problems(value: Any) -> list[str]:
         return [
             (
                 "tracker_csv_file: give a full path, such as ~/Documents/roles.csv. "
-                "A timed run starts in a folder you do not choose."
+                "A scheduled run starts in a folder that you do not choose."
             )
         ]
     if path.suffix.lower() != ".csv":
@@ -1109,6 +1115,16 @@ def resolve(c: dict[str, Any]) -> dict[str, Any]:
     return c
 
 
+def all_wrong(found: list[str], where: str = "config.toml") -> str:
+    """What `problems` found, one on a line, and what to do about it."""
+    return (
+        f"{where} needs fixing before a run can start:\n"
+        + "\n".join(f"  - {p}" for p in found)
+        + f"\nCorrect {'it' if len(found) == 1 else 'them'} there. Every setting is described in "
+        + f"{files.page('configuration.md')}."
+    )
+
+
 def summary(found: list[str], raw: dict[str, Any], where: str = "config.toml") -> names.Reason:
     """What `problems` found, for a log and an alert: the names of the settings alone, as each problem quotes a value."""
     named = sorted({k for k in [*SETTINGS, *raw, *OLD] if any(p.startswith(f"{k}:") for p in found)})
@@ -1116,7 +1132,7 @@ def summary(found: list[str], raw: dict[str, Any], where: str = "config.toml") -
         named.append("old setting names")
     more = f" and {len(named) - NAMED_IN_ALERT} more" if len(named) > NAMED_IN_ALERT else ""
     return names.Reason(
-        f"{where} needs fixing before the pipeline can run, in: {', '.join(named) or 'its settings'}. "
+        f"{where} needs fixing before a run can start, in: {', '.join(named) or 'its settings'}. "
         f"Run {files.program()} init at a terminal to see what is wrong with each.",
         f"Your last change to config.toml has a mistake, in: {', '.join(named[:NAMED_IN_ALERT]) or 'its settings'}{more}. "
         f"No run starts until it is right. {files.program()} init says what is wrong.",
@@ -1128,9 +1144,7 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
     """Check a config and return it with defaults and paths, or stop with every mistake listed."""
     if found := problems(raw, ref):
         raise ConfigError(
-            f"{where} needs fixing before the pipeline can run:\n"
-            + "\n".join(f"  - {p}" for p in found)
-            + f"\nEvery setting is described in {files.page('configuration.md')}.",
+            all_wrong(found, where),
             summary=summary(found, raw, where),
         )
     return _made_ready(raw)
@@ -1373,9 +1387,9 @@ def tracker_from_old_names(c: dict[str, Any]) -> list[str]:
             # The tracker now always reads <tracker_folder>/Roles. Pointing it anywhere else would leave every
             # existing role behind, with no error, so stop and say what to rename instead.
             raise ConfigError(
-                f"Your role notes are in '{roles}', but the tracker now expects a folder called Roles. "
-                f"Rename that folder to '{parent + '/' if parent else ''}Roles' in Obsidian (so links update), "
-                f"change roles_folder in your config to match, then run {files.program()} init again.",
+                f"Your role notes are in '{roles}', and rolecrawl needs them in a folder called Roles. In Obsidian, rename "
+                f"that folder to '{parent + '/' if parent else ''}Roles', so that links update. Change roles_folder in "
+                f"config.toml to match. Then run {files.program()} init again.",
                 f"roles_folder in config.toml names a folder that is not called Roles. Run {files.program()} init at a "
                 "terminal to see what to rename.",
             )
@@ -1390,9 +1404,9 @@ def tracker_from_old_names(c: dict[str, Any]) -> list[str]:
         vault = files.expanded(str(c.get("vault") or ""))
         if c.get("vault") and "tracker_folder" not in c and not vault.is_dir():
             raise ConfigError(
-                f"runs_folder in your config is an old setting, and which folder replaces it depends on where your "
-                f"roles are. They are looked for in your vault, {vault}, which is not there. Connect or sync it, or "
-                f"correct vault, then run {files.program()} init again.",
+                f"runs_folder in config.toml is an old setting, and which folder replaces it depends on where your roles "
+                f"are. They are looked for in your vault, {vault}, which is not there. Connect or sync it, or correct "
+                f"vault. Then run {files.program()} init again.",
                 "runs_folder in config.toml is an old setting, and which folder replaces it is not known while your vault "
                 f"is not there. Connect or sync it, or correct vault, then run {files.program()} init again.",
             )
@@ -1426,8 +1440,8 @@ def documents_from_old_names(c: dict[str, Any]) -> list[str]:
             notes.append("applications_folder is gone: documents_dir already says where documents go")
         else:
             notes.append(
-                f"applications_folder was {apps!r}, inside a career_dir the file never names: to keep documents "
-                "there, set documents_dir to its full path. Without it they go in each role's folder"
+                f"applications_folder was {apps!r}, inside a career_dir that the file never names. To keep "
+                "documents there, set documents_dir to its full path. Without it, they go in each role's folder"
             )
     return notes
 
@@ -1443,7 +1457,7 @@ def upgrade(old: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     for k in ("roles_folder", "runs_folder", "career_dir", "applications_folder"):
         if not isinstance(c.get(k, ""), str):
             raise ConfigError(
-                f"{k} in your config must be text in quotes. Correct it, then run {files.program()} init again."
+                f"{k} in config.toml must be text in quotes. Correct it, then run {files.program()} init again."
             )
 
     def regex_list(v: Any) -> Any:

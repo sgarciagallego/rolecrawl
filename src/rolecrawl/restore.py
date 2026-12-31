@@ -42,7 +42,7 @@ def restore(cfg: Config, name: str) -> Path:
         _put_back(index, text, target)
         raise
     if not ours:
-        raise SystemExit(f"{ui.shown(folder)} changed while it was being restored. Run the command again.")
+        raise SystemExit(f"{ui.shown(folder)} changed while it was being restored. Run this again.")
     return target
 
 
@@ -77,8 +77,8 @@ def _move_back(folder: Path, target: Path) -> None:
             raise
         raise SystemExit(
             f"{ui.shown(folder)} could not be moved from {ui.short(folder.parent)} to {ui.short(target.parent)}: "
-            f"{e.strerror or e}. Check that both folders are there and on the same drive, and that you can write to "
-            f"them and to {ui.shown(folder)}. Then run {files.program()} restore again."
+            f"{e.strerror or e}. Check that both folders are there, and on the same drive. Check also that you can "
+            f"write to them and to {ui.shown(folder)}. Then run {files.program()} restore again."
         ) from e
 
 
@@ -118,4 +118,4 @@ def main() -> None:
     cfg = config()
     roles.stop_without_vault(cfg)
     target = restore(cfg, args.role)
-    ui.ok(f"Restored {ui.shown(target)}", f"it's back on the board under {names.SHORTLISTED}")
+    ui.ok(f"Restored {ui.shown(target)}", f"it is back on the board under {names.SHORTLISTED}")

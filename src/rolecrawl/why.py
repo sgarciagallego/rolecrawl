@@ -721,13 +721,14 @@ def show(asked: Asked, fates: list[Fate]) -> None:
         for f in lines[:most]:
             in_short(f)
         if len(lines) > most:
-            say(f"{len(lines) - most:,} more are not listed.", "  ")
+            say(f"{len(lines) - most:,} more {'is' if len(lines) - most == 1 else 'are'} not listed.", "  ")
     if counted:
         if told:
             ui.say()
         such = reasons.both([reasons.quoted(f.name.partition(", ")[2]) for f in counted[:SHOWN]])
         say(
-            f"{len(counted):,} {'more ' if told else ''}adverts were left out for a title with none of your job_titles, "
+            f"{ui.counted(len(counted), 'more advert' if told else 'advert')} {'was' if len(counted) == 1 else 'were'} left "
+            f"out for a title with none of your job_titles, "
             f"such as {such}."
         )
     if not whole or counted:
@@ -784,7 +785,9 @@ def never_seen(cfg: Config, asked: Asked, days: Days) -> str:
     )
     places = ["your tracker", *([] if asked.link else ["the bin"]), "the AI's verdicts"]
     said = f"Nothing is known of {reasons.quoted(asked.text)}: it is not in {', '.join(places)} or {since if first else 'any saved advert'}.\n"
-    said += f"A run saves the adverts it collects for {cfg['keep_run_files_days']} days (keep_run_files_days)"
+    said += (
+        f"A run saves the adverts it collects for {ui.counted(cfg['keep_run_files_days'], 'day')} (keep_run_files_days)"
+    )
     said += ". " if first else ", and none are saved now. "
     if asked.link and sites.never_read(asked.link):
         return (
@@ -792,8 +795,8 @@ def never_seen(cfg: Config, asked: Asked, days: Days) -> str:
             f"{me} add <link>"
         )
     if sites.is_web(asked.link):
-        return f"{said}To add this one: {me} add {typed(asked.link)}"
-    add_one = f"To add one advert: {me} add <link>"
+        return f"{said}To add this one, run {me} add {typed(asked.link)}"
+    add_one = f"To add one advert, run {me} add <link>"
     if boards := boards_read(cfg, asked):
         return f"{said}{said_of_boards(boards, bool(first))} {add_one}"
     return (
@@ -840,7 +843,9 @@ def said_of_boards(boards: list[dict[str, str]], saved: bool) -> str:
     if last and not last["ok"]:
         return f"{said} In the last run, it {publish.BOARDS_DID.get(last.get('why', ''), 'did not answer')}."
     if last and (saved or not last["count"]):
-        said += f" The last run took {last['count']:,} adverts from it" + (", and none fits." if last["count"] else ".")
+        said += f" The last run took {ui.counted(last['count'], 'advert')} from it" + (
+            ", and none fits." if last["count"] else "."
+        )
     if f"{board['ats']}:" in job_boards.PARTIAL:
         said += " From there it takes only those with a title like yours (job_titles)."
     return said

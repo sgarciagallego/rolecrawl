@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import ai_program, files
 
-from .support import CFG, named_not_in_utf8
+from .support import CFG, named_not_in_utf8, stop_said
 
 
 class ApplicationRules(unittest.TestCase):
@@ -97,7 +97,7 @@ class ApplicationRules(unittest.TestCase):
                 with self.subTest(asks):
                     bad, warn = own_rules("Cover letter", f"I build calm software. {asks}")
                     self.assertEqual((len(bad), len(warn)), counts)
-        self.assertIn("read it again", own_rules("Cover letter", self.UNSURE[0])[1][0])
+        self.assertIn("Read it again", own_rules("Cover letter", self.UNSURE[0])[1][0])
 
     def test_a_question_with_none_of_the_words_is_not_mentioned(self) -> None:
         from rolecrawl.check_docs import own_rules
@@ -228,7 +228,7 @@ class ApplicationRules(unittest.TestCase):
                 bad, warn = check_docs.check(Path(tmp))
         # "CV:" sends the failure back to the CV's writer; the letter's line is only to reread.
         self.assertEqual([b.split(" comes")[0] for b in bad], ["CV: number 47"])
-        self.assertIn("remove it or use a figure from your evidence", bad[0])
+        self.assertIn("Remove it, or use a figure from your evidence", bad[0])
         self.assertEqual([w.split(" comes")[0] for w in warn], ["Cover letter: number 300"])
         self.assertFalse(any(isinstance(x, Plain) for x in bad + warn))  # they quote the draft: never in an alert
         self.assertNotIn("best hires", " ".join(bad + warn))
@@ -411,8 +411,8 @@ class ClaimsOption(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertEqual(
-            err.strip().splitlines()[-1],
-            "x There's no command 'claims'. Did you mean check --claims? rolecrawl --help lists them all.",
+            stop_said(err),
+            "There is no command 'claims'. Did you mean check --claims? To see them all, run rolecrawl --help.",
         )
 
     def test_check_help_offers_the_claim_check_alone(self) -> None:
@@ -936,7 +936,7 @@ class TextFromTheHtml(unittest.TestCase):
         from rolecrawl.names import Plain
 
         bad, _ = self.check("<p>Dear Acme,</p>", "<p>Full right to work in the UK.</p>", pdf=(None, ""))
-        cannot = [b for b in bad if "cannot count the pages" in b]
+        cannot = [b for b in bad if "cannot be counted" in b]
         self.assertEqual(len(cannot), 2, bad)
         self.assertTrue(all(isinstance(b, Plain) for b in cannot))
 

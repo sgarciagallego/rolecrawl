@@ -15,7 +15,7 @@ from rolecrawl import calibrate, choose_ai, files, init, parts, questions, saved
 
 from .support import TEST_CONFIG
 
-FLOOR = "What's the lowest yearly salary you'd take, in EUR?"
+FLOOR = "What is the lowest yearly salary you would take, in EUR?"
 TITLE_WORDS = "Which words in a job title rule it out?"
 NEVER = "Which kinds of role should always be left out?"
 WATCH = "Which companies should every run check?"
@@ -79,7 +79,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(list(self.root.glob("*.bak")), [])
 
     def test_only_what_you_change_is_written_and_a_list_of_companies_is_added_to(self) -> None:
-        page = "What's the careers page of Shopify?"
+        page = "What is the careers page of Shopify?"
         typed = {FLOOR: ["55k"], TITLE_WORDS: ["intern"], WATCH: ["Acme https://acme.com/careers, Shopify"]}
         self.ask("jobs", typed | {page: ["https://shopify.com/careers"]})
         now = self.changed()
@@ -118,12 +118,24 @@ class Parts(unittest.TestCase):
 
     def test_a_tool_you_only_tried_becomes_a_rule_that_still_lets_you_say_so(self) -> None:
         said = self.ask("skills", {TRIED: ["Vue.js, C++, .NET"]})
-        self.assertIn("claims C++, which you've only tried;", said)
+        self.assertIn("claims C++, which you have only tried;", said)
         self.assertNotIn(r"(?<!\w)", said)
         rules = [settings.rule_regex(rule) for rule in self.changed()["claim_rules"]]
         for rule, claimed, other in zip(rules, ("Vue.js", "C++", ".NET"), ("Vuex", "xC++x", "x.NETx"), strict=True):
             self.assertTrue(rule.search(f"I use {claimed}."))
             self.assertFalse(rule.search(f"I use {other} daily"))
+
+    def test_a_tool_that_an_earlier_version_made_a_rule_of_gets_no_second_one(self) -> None:
+        earlier = {
+            "pattern": r"(?<!\w)Vue\.js(?!\w)",
+            "message": "claims Vue.js, which you've only tried",
+            "skip_if_gap": True,
+        }
+        self.write(self.old | {"claim_rules": [earlier]})
+        self.ask("skills", {TRIED: ["Vue.js, Svelte"]})
+        rules = files.read_toml(self.path)["claim_rules"]
+        self.assertEqual(rules[0], earlier)
+        self.assertEqual([rule["message"] for rule in rules[1:]], ["claims Svelte, which you have only tried"])
 
     def test_a_stopped_part_goes_on_and_writes_nothing_until_then(self) -> None:
         before = self.path.read_bytes()

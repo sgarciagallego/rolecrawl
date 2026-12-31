@@ -572,7 +572,11 @@ def _index(cfg: Config, old: Old, answer: Mapping[str, Any]) -> str:
         "Closes": (publish.long_date(closes) if closes else layout.NOT_GIVEN)
         + (f". Posted {publish.long_date(posted)}" if posted else ""),
         "Skills": role.value("skills")
-        + (f". The advert asks for {details['Years asked']} years" if "Years asked" in details else ""),
+        + (
+            f". The advert asks for {years} year{'' if years == '1' else 's'}"
+            if (years := details.get("Years asked"))
+            else ""
+        ),
         "Values": role.value("values") or "Not rated",
     }
     asks = [roles.inline(str(a)) for a in answer.get("to_check") or [] if not layout.nothing(str(a))]
@@ -772,7 +776,8 @@ def _letters_reason(old: Old) -> tuple[str, str, list[str]]:
 
 _DONE = re.compile(r"every check passed(?:, with (?P<n>\d+) to reread: (?P<warn>.+))?")
 _FAILED = re.compile(
-    r"fail(?:ed|s) these checks: (?P<bad>.+?)(?:, with (?P<n>\d+) to reread: (?P<warn>.+?))?\.? (?:Edit|Fix them in) the HTML"
+    r"fail(?:ed|s) these checks: (?P<bad>.+?)(?:, with (?P<n>\d+) to reread: (?P<warn>.+?))?"
+    r"\.? (?:To have it checked again, edit|Edit|Fix them in) the HTML"  # "Edit" up to 5.21
 )
 
 
@@ -970,7 +975,7 @@ def move(cfg: Config, folder: Path, with_ai: bool = True) -> None:
     except roles.VaultAwayError:
         raise
     except OSError as e:
-        raise FaultError(f"its notes could not be written ({e.strerror or type(e).__name__})") from e
+        raise FaultError(f"its notes could not be written ({e.strerror or names.NO_REASON})") from e
 
 
 def _move(cfg: Config, folder: Path, with_ai: bool) -> None:

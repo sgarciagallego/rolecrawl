@@ -18,7 +18,7 @@ from unittest import mock
 
 from rolecrawl import files
 
-from .support import windows_only
+from .support import stop_said, windows_only
 from .test_documentation import command_parsers
 
 
@@ -197,6 +197,14 @@ class TerminalOutput(unittest.TestCase):
             cli.main(["init"])
         self.assertEqual(stop.exception.code, 1)
         self.assertIn("--defaults", err.getvalue())
+
+
+class Counts(unittest.TestCase):
+    def test_a_count_has_its_noun_and_one_is_singular(self) -> None:
+        from rolecrawl import ui
+
+        said = [ui.counted(n, "advert") for n in (0, 1, 2, 1200)]
+        self.assertEqual(said, ["0 adverts", "1 advert", "2 adverts", "1,200 adverts"])
 
 
 class Streams(unittest.TestCase):
@@ -496,7 +504,7 @@ class InOnePiece(unittest.TestCase):
             "ok": (f"✓ {text}  {detail}", lambda: ui.ok(text, detail)),
             "fail": (f"✗ {text}  {detail}", lambda: ui.fail(text, detail)),
             "warn": (f"! {text}  {detail}", lambda: ui.warn(text, detail)),
-            "error": (f"✗ {text}", lambda: ui.error(text)),
+            "error": (f"Error: {text}", lambda: ui.error(text)),
         }
         longest = max(map(len, whole))
         for kind, (one_line, show) in kinds.items():
@@ -530,7 +538,7 @@ class InOnePiece(unittest.TestCase):
         )
         self.assertEqual(
             self.shown(40, lambda: ui.error(text), terminal=True),
-            "✗ config.toml needs fixing:\n"
+            "Error: config.toml needs fixing:\n"
             "  - run_days: a list of days, such as\n"
             "    Monday and Tuesday\n"
             "  - vault: a folder\n",
@@ -693,8 +701,7 @@ class Help(unittest.TestCase):
     def test_a_mistyped_command_is_answered_with_the_one_meant_last(self) -> None:
         code, out, err = self.run_cli("colect")
         self.assertEqual((code, out), (2, ""))
-        last = err.strip().splitlines()[-1]
-        self.assertIn("There's no command 'colect'. Did you mean collect?", last)
+        self.assertTrue(stop_said(err).startswith("There is no command 'colect'. Did you mean collect?"), err)
 
     def test_a_mistyped_option_for_every_command_is_answered_too(self) -> None:
         code, _, err = self.run_cli("--quite", "run")
@@ -704,7 +711,7 @@ class Help(unittest.TestCase):
     def test_an_unknown_command_lists_the_commands_before_the_error(self) -> None:
         code, _, err = self.run_cli("zzzz")
         self.assertEqual(code, 2)
-        self.assertLess(err.index("commands to start with:"), err.index("There's no command 'zzzz'"))
+        self.assertLess(err.index("commands to start with:"), err.index("Error: There is no command 'zzzz'"))
 
     def test_a_mistyped_option_is_answered_with_the_one_meant(self) -> None:
         from rolecrawl import ui
@@ -780,7 +787,7 @@ class Help(unittest.TestCase):
         ):
             parser.parse_args()
         text = err.getvalue()
-        for part in ("Draft a role's CV.", "usage:", './rolecrawl draft "Acme"', "--help shows"):
+        for part in ("Draft a role's CV.", "usage:", './rolecrawl draft "Acme"', "To see the options"):
             self.assertIn(part, text)
 
     def test_a_command_s_help_leads_with_examples_and_links_the_docs(self) -> None:
@@ -899,7 +906,8 @@ class Bugs(unittest.TestCase):
                 self.assertEqual(len(reports), 1)
                 self.assertIn("KeyError: 'types'", reports[0].read_text(encoding="utf-8"))
                 self.assertEqual(stop.exception.code, 1)
-                self.assertIn("That's a bug, not something you did", err.getvalue().splitlines()[-1])
+                self.assertIn("That is a bug in rolecrawl, not something you did", stop_said(err.getvalue()))
+                self.assertTrue(err.getvalue().endswith(f"\nDetails: {reports[0]}\n"), err.getvalue())
                 self.assertEqual("Traceback" in err.getvalue(), bool(debug))
                 self.assertEqual("debug: cause: crash" in err.getvalue(), bool(debug))
 
@@ -919,7 +927,7 @@ class FullDisk(unittest.TestCase):
             ):
                 cli.main(["tracker"])
             self.assertEqual(stop.exception.code, 1)
-            self.assertIn("The disk is full, so this stopped. Free some space, then run it again.", err.getvalue())
+            self.assertEqual(stop_said(err.getvalue()), files.DISK_FULL)
             report.assert_not_called()
         with (
             mock.patch.object(run, "run", side_effect=OSError(errno.ENOSPC, "refused")),
@@ -1189,7 +1197,7 @@ class OnEverySystem(unittest.TestCase):
         for stream in (out, err):
             stream.flush()
         self.assertEqual(out.buffer.getvalue().decode("cp1252"), "Zoë ? ?ód?\n")
-        self.assertEqual(err.buffer.getvalue().decode("cp1252"), "x No role matches ?ód?\n")
+        self.assertEqual(err.buffer.getvalue().decode("cp1252"), "Error: No role matches ?ód?\n")
 
     def test_force_color_on_a_windows_console_turns_escape_codes_on_too(self) -> None:
         from rolecrawl import ui

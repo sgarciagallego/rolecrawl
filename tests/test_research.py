@@ -137,6 +137,10 @@ class DeepResearchKeepsYourEdits(RoleFolder):
             research.deep("Acme")
         self.assertIsInstance(stop.exception.code, str)  # a message at a terminal, not a traceback
         self.assertIn("Acme, Frontend Engineer was moved or archived", str(stop.exception.code))
+        self.assertIn(
+            f'restore it first. Then run {files.program()} research "Acme, Frontend Engineer".',
+            str(stop.exception.code),
+        )
         self.assertFalse(self.folder.exists())  # nothing written back where the folder was
         moved = archive / self.folder.name
         self.assertEqual(sorted(p.name for p in moved.iterdir()), ["Ad.md", "Index.md"])
@@ -216,7 +220,7 @@ class ResearchThatClaudeCannotDo(unittest.TestCase):
     def test_it_stops_with_the_reason_and_what_to_do_instead_of_a_crash_report(self) -> None:
         for error, says in (
             (llm.SignInError("not signed in. Run `claude`"), "not signed in. Run `claude`."),
-            (llm.ClaudeError("Claude took longer than 25 minutes to answer."), "25 minutes to answer. Run it again."),
+            (llm.ClaudeError("Claude took longer than 25 minutes to answer."), "25 minutes to answer. Run this again."),
         ):
             with (
                 self.subTest(says),

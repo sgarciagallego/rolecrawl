@@ -203,7 +203,7 @@ def ask_again(
 ) -> dict[str, Read]:
     """What these job boards give the second time, once the hosts that refused have had their rest."""
     rest = pace.rest_left(refused_by)
-    wait = f" in {math.ceil(rest / 60)} minutes, as some sites asked for fewer requests" if rest else ""
+    wait = f" in {ui.counted(math.ceil(rest / 60), 'minute')}, as some sites asked for fewer requests" if rest else ""
     log.info("asking %s job board%s again%s", f"{len(again):,}", "s" if len(again) != 1 else "", wait)
     time.sleep(rest)
     lanes: dict[str, list[Task]] = {}  # one for each platform, so a slow one never uses up the time of the others
@@ -289,17 +289,18 @@ def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]], more: str 
     )
     odd = odd_answers(health)
     if 2 * odd > down:  # they were reached, though it can be the network that answered in their place
-        none = f"{odd:,} of {asked:,} {boards} gave {NOT_READ}"
+        unread = f"{odd:,} of {asked:,} {boards} gave {NOT_READ}."
         return names.Reason(
-            f"{came}: {none}. If your network has a sign-in page, sign in there. Then run this again. If it goes on, "
+            f"{came}: {unread} If your network has a sign-in page, sign in there. Then run this again. If it goes on, "
             f"either the sites changed their answers, or rolecrawl has a fault.{more}",
-            f"{none}. The next run tries again.",
+            f"{unread} The next run tries again.",
             cause=names.NO_ADVERTS,
         )
-    none = f"{down - odd:,} of {asked:,} {boards} gave no answer{f' and {odd:,} gave {NOT_READ}' if odd else ''}. "
-    none += "Check your internet connection"
+    none = f"{down - odd:,} of {asked:,} {boards} gave no answer{f' and {odd:,} gave {NOT_READ}' if odd else ''}."
     return names.Reason(
-        f"{came}: {none}, then run this again.", f"{none}. The next run tries again.", cause=names.NO_NETWORK
+        f"{came}: {none} Check your internet connection, then run this again.",
+        f"{none} Check your internet connection. The next run tries again.",
+        cause=names.NO_NETWORK,
     )
 
 
@@ -348,7 +349,7 @@ def main() -> None:
     jobs, health = collect(feeds=False)
     if why := network_fault(jobs, health, more=""):
         if names.cause(why) == names.NO_ADVERTS:  # this command has no log of its own, so the lines are on the screen
-            why = names.Reason(f"{why} The lines above say more.", cause=names.NO_ADVERTS, log=why)
+            why = names.Reason(ui.and_said(why, "The lines above say more."), cause=names.NO_ADVERTS, log=why)
         sys.exit(why)
     down, _ = sources_down(health)
     with ui.result():  # the count is what was asked for: stdout
