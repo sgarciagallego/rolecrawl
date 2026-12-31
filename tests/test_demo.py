@@ -185,18 +185,18 @@ class DemoRun(unittest.TestCase):
         rated = [a for a in adverts if "verdict" in a]
         printed = " ".join(self.ran.printed.split())
         for step in (
-            f"1. Read {len(adverts)} adverts from 5 job boards",
-            f"2. Filter {len(left_out)} break a rule",
-            f"3. Rate {len(rated)} rated",
-            f"4. Track {len(rated) - 1} on the board",
-            "5. Draft Robin picks Fennelbridge",
+            f"1. Read: {len(adverts)} adverts from 5 job boards",
+            f"2. Filter: {len(left_out)} break a rule",
+            f"3. Rate: {len(rated)} rated",
+            f"4. Track: {len(rated) - 1} on the board",
+            "5. Draft: Robin picks Fennelbridge",
         ):
             self.assertIn(step, printed)
         for a in left_out:
             self.assertIn(f"{a['co']}: {a['left_out']['why']}", printed)
         for a in rated:
-            self.assertIn(f"{a['verdict']['skills_fit']} {a['co']}: {a['title']}", printed)
-            self.assertIn(a["verdict"]["reason"], printed)
+            said = f"{a['verdict']['skills_fit']}: {a['co']}, {a['title']}. {a['verdict']['reason']}"
+            self.assertIn(said, printed)
         self.assertEqual(self.ran.said, "")
 
     def test_it_says_what_is_saved_what_it_never_does_and_what_to_do_next(self) -> None:
@@ -215,6 +215,7 @@ class DemoRun(unittest.TestCase):
         lines = self.ran.printed.splitlines()
         wide = [x for x in lines if len(x) > 88 and "rolecrawl-demo" not in x and str(self.ran.home) not in x]
         self.assertEqual(wide, [])
+        self.assertEqual([x for x in lines if x.startswith(" ")], [])
 
     def test_the_board_holds_every_role_with_the_drafted_one_ready_to_apply(self) -> None:
         statuses = [
@@ -233,7 +234,13 @@ class DemoRun(unittest.TestCase):
         )
         for page in pages:
             self.assertIn(page, " ".join(self.ran.printed.split()))
-        self.assertIn("They are web pages for now: CHROME_PATH is", " ".join(self.ran.printed.split()))
+        printed = " ".join(self.ran.printed.split())
+        self.assertIn("They are web pages for now: CHROME_PATH is", printed)
+        self.assertNotIn("..", printed.replace("...", ""))
+
+    def test_nothing_it_prints_is_set_in_or_has_a_bullet(self) -> None:
+        self.assertEqual([x for x in self.ran.printed.splitlines() if re.match(r"[ \t]|[•✓✗!-]", x)], [])
+        self.assertRegex(self.ran.printed, r"(?m)^\S*rolecrawl init$")  # a command to type, on a line of its own
 
     def test_every_link_between_its_notes_leads_to_one(self) -> None:
         notes = {p.relative_to(self.ran.folder).as_posix() for p in self.ran.folder.rglob("*") if p.is_file()}

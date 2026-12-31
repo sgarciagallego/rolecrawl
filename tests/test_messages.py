@@ -70,22 +70,29 @@ class AStop(unittest.TestCase):
         self.assertNotIn("\033[31", self.shown(self.WHAT, 100, NO_COLOR="1"))
         self.assertNotIn("\033", self.shown(self.WHAT))
 
-    def test_in_a_narrow_window_a_long_part_goes_on_set_in(self) -> None:
+    def test_in_a_narrow_window_a_long_part_goes_on_at_the_left_edge(self) -> None:
         said = self.plain(f"{self.WHAT} {self.FIX}{ai.DETAILS}{self.PATH}", 40).splitlines()
         self.assertEqual(
-            [line for line in said if not line.startswith("  ")],
-            ["Error: Your organisation does not allow", "Ask its admin to turn on Claude Code. Or", "Details:"],
+            said,
+            [
+                "Error: Your organisation does not allow",
+                "Claude Code on its Claude subscription.",
+                "Ask its admin to turn on Claude Code. Or",
+                "use an API key instead.",
+                "Details:",
+                self.PATH,
+            ],
         )
-        self.assertIn(f"  {self.PATH}", said)
 
     def test_what_to_do_begins_at_the_first_sentence_that_tells_you_to_do_something(self) -> None:
         for happened, to_do in (
             ("The vault is not there.", "Connect the drive, then run this again."),
             ("The vault is not there. It was there before.", "If it is on a drive, connect that."),
+            ("Every advert is rated against it.", "Replace them with your own facts first. To start it, run this."),
             ("No role matches it.", "Or use more of the name."),
             ("There is no command 'colect'.", "Did you mean collect?"),
             ("The key was refused (HTTP 401.)", "To fix it, sign in with version 2.1 of the program."),
-            ("config.toml needs fixing:\n  - pay: Give a number.\n  - vault: Give a folder.", "Correct them there."),
+            ("config.toml needs fixing:\n- pay: Give a number.\n- vault: Give a folder.", "Correct them there."),
             ('No role matches "Acme. Open to work".', "Check the spelling."),
             ("It checks its runs. Runs stop at midnight.", ""),
             ("Open Cosmos, Engineer - UK changed while the draft was starting.", "Run this again."),
@@ -97,7 +104,7 @@ class AStop(unittest.TestCase):
                 found = ui.parts(f"{happened}{between}{to_do}".rstrip() + f"{ai.DETAILS}{self.PATH}")
                 self.assertEqual(found, (happened, to_do, self.PATH))
 
-    def test_a_stop_of_one_sentence_stays_beside_the_mark(self) -> None:
+    def test_a_stop_of_one_sentence_stays_beside_the_label(self) -> None:
         self.assertEqual(self.shown("Read AI is on the board."), "Error: Read AI is on the board.\n")
 
     def test_one_more_sentence_on_what_happened_goes_before_what_to_do(self) -> None:
@@ -254,6 +261,20 @@ class Words(unittest.TestCase):
                 if said.where not in LET_OFF:
                     with self.subTest(f"{module}.py, line {said.line}"):
                         self.assertEqual(faults(said), [], said.text)
+
+    def test_nothing_said_on_the_screen_has_a_bullet_or_parts_kept_apart_by_spaces_alone(self) -> None:
+        def said(module: str, tree: ast.Module) -> Iterator[Text]:
+            for call in ast.walk(tree):
+                if isinstance(call, ast.Call) and re.match(r"ui\.(?!listing|beside|parser)", ast.unparse(call.func)):
+                    yield from texts_in(module, ast.Module([ast.Expr(call)], []))
+
+        wrong = re.compile(r"(?m)^[-•→✓✗!] |\S {2,}\S")
+        for module, tree in PACKAGE.items():
+            for text in said(module, tree):
+                with self.subTest(f"{module}.py, line {text.line}"):
+                    self.assertNotRegex(text.text, wrong)
+        for code in ('ui.say(f"{a}  the board and the views")', 'ui.items([f"- {a} was moved there"])'):
+            self.assertTrue([text for text in said("new", ast.parse(code)) if wrong.search(text.text)], code)
 
     def test_it_finds_each_fault_wherever_a_module_says_something(self) -> None:
         long = "word " * 25
@@ -490,7 +511,8 @@ class Stops(unittest.TestCase):
     def test_each_stop_shows_its_parts_in_order_each_on_a_line(self) -> None:
         for stop in every_stop():
             said = filled(stop.text)
-            parts = ui.parts(said)
+            self.assertNotRegex(said, r"(?m)^(?:[ \t]|- )")
+            parts = ui.parts(ui.capital(said))
             with self.subTest(f"{stop.where}, line {stop.line}"):
                 details = f"Details: {parts.details}" if parts.details else ""
                 first, then = (parts.happened, parts.to_do) if parts.happened else (parts.to_do, "")

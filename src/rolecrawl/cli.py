@@ -163,7 +163,7 @@ UPDATES = {
 def deprecation(name: str) -> str:
     """The one line a deprecated command prints on stderr, and its --help starts with."""
     instead, removed = DEPRECATED[name]
-    return f"Deprecated: use {program()} {instead} instead. {program()} {name} is removed in {removed}."
+    return f"{program()} {name} is deprecated, and is removed in {removed}. Use {program()} {instead} instead."
 
 
 def program() -> str:
@@ -292,7 +292,7 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
         if os.environ.get("ROLECRAWL_DEBUG") or not report:
             traceback.print_exc()
         file, details = (
-            (", with the file that has the details,", f"{ui.DETAILS}{ui.short(report)}") if report else ("", "")
+            (", with the file that has the details,", f"{names.DETAILS}{ui.short(report)}") if report else ("", "")
         )
         stop(
             f"Something went wrong in {program()} {name}, and it stopped. That is a bug in rolecrawl, not something you "

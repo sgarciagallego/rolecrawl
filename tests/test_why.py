@@ -130,7 +130,7 @@ class LeftOutByARule(Fixture):
         self.cfg |= {"hours": "part-time"}
         self.run_of(self.advert(employment="Full Time"))
         said = self.why("Jura")
-        self.assertIn("it is full-time work, which your hours setting leaves out", said)
+        self.assertIn("It is full-time work, which your hours setting leaves out.", said)
         self.assertRegex(said, r"To let adverts like it through, change hours\b")
 
     def test_the_setting_and_the_entry_are_named_with_how_to_let_it_through(self) -> None:
@@ -155,7 +155,7 @@ class LeftOutByARule(Fixture):
         self.assertIn("Your rules left it out today", said)
         self.assertIn("By your settings now, it breaks these too:", said)
         self.assertIn('"junior"', said)
-        self.assertIn("it is closed to people where you live", said)
+        self.assertIn("It is closed to people where you live", said)
         self.assertNotIn("To let adverts like it through", said)  # it would still be closed to you
 
     def test_a_place_no_setting_changes_is_said_to_be_one(self) -> None:
@@ -165,7 +165,7 @@ class LeftOutByARule(Fixture):
     def test_an_advert_with_no_place_is_not_said_to_be_about_where_you_live(self) -> None:
         self.run_of(self.advert(loc=""))
         said = self.why("Jura")
-        self.assertIn("it gives no location", said)
+        self.assertIn("It gives no location.", said)
         self.assertNotIn("where you live", said)
 
     def test_after_a_change_of_settings_it_says_that_the_advert_gets_through(self) -> None:
@@ -192,7 +192,7 @@ class LeftOutByARule(Fixture):
         listings[0]["text"] = "We write React. " * 60
         (self.listings / f"{TODAY}_listings.json").write_text(json.dumps(listings), encoding="utf-8")
         said = self.why("Jura")
-        self.assertIn('have "junior" By your settings now, this leaves it out:', said)
+        self.assertIn('have "junior". By your settings now, this leaves it out:', said)
         self.assertIn("change advert_must_mention in", said)
 
     def test_an_excluded_title_is_not_said_to_be_none_of_yours(self) -> None:
@@ -217,7 +217,7 @@ class LeftOutByARule(Fixture):
             "url": "https://a.example/1",
         }
         (self.listings / f"{TODAY}_discards.jsonl").write_text(json.dumps(line), encoding="utf-8")
-        self.assertIn('your rule "location" left it out', self.why("Jura"))
+        self.assertIn('Your rule "location" left it out', self.why("Jura"))
 
     def test_a_job_listed_twice_gives_the_listing_that_was_taken(self) -> None:
         self.run_of(self.advert(n=1), self.advert(n=2))
@@ -278,13 +278,13 @@ class ReadByTheAI(Fixture):
         self.assertNotIn("\x1b", self.why("Jura"))
 
     def test_an_advert_can_forge_no_line_and_turn_none_round(self) -> None:
-        self.judged(self.advert(title="Engineer\n  ok Acme, a forged line\u202e", loc="Remote\u2066, UK"))
+        self.judged(self.advert(title="Engineer\nOk: Acme, a forged line\u202e", loc="Remote\u2066, UK"))
         out = io.StringIO()
         argv = mock.patch.object(sys, "argv", ["rolecrawl why", "Jura"])
         with argv, contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             why.main()
         self.assertTrue(
-            out.getvalue().startswith("Jura, Engineer   ok Acme, a forged line (Remote, UK)"), out.getvalue()
+            out.getvalue().startswith("Jura, Engineer Ok: Acme, a forged line (Remote, UK)"), out.getvalue()
         )
         for mark in "\u202e\u2066":
             self.assertNotIn(mark, out.getvalue())
@@ -394,7 +394,7 @@ class ReadByTheAI(Fixture):
         self.seen = [listings.key(again)]
         self.run_of(again)
         said = self.why("https://jobs.example.com/jura/000002")
-        self.assertRegex(said, "By your settings now, this leaves it out too: . it is closed to people where you live")
+        self.assertRegex(said, "By your settings now, this leaves it out too: It is closed to people where you live")
         self.assertIn('Its reason: "It asks for Rust."', said)
 
     def test_an_advert_whose_text_changed_since_the_ai_read_it_is_not_passed_over(self) -> None:
@@ -752,7 +752,7 @@ class WhatIsAskedFor(Fixture):
         said = self.why("Jura")
         self.assertIn("7 more adverts were left out for a title with none of your job_titles, such as", said)
         self.assertIn('why "Jura <words>"', said)
-        self.assertIn("its title has none of your job_titles", self.why("Jura Accountant 3"))
+        self.assertIn("Its title has none of your job_titles.", self.why("Jura Accountant 3"))
 
     def test_a_link_in_a_command_can_run_nothing_in_a_shell(self) -> None:
         for link in (

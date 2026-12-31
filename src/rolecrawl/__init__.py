@@ -22,11 +22,11 @@ def old_python(version: str, program: str, typed: "list[str]") -> str:
         if shutil.which(later):
             command = ["-m", "rolecrawl", *typed[1:]] if typed[:1] == ["-m"] else typed
             words = " ".join(shlex.quote(word) for word in [later, *command])
-            return said + f"This computer has a later one too. Run it with that:\n  {words}"
+            return said + f"This computer has a later one too. Run it with that:\n{words}"
     return said + (
         "The simplest way to a later one is uv, which brings its own Python and leaves yours as it is.\n"
         "Install uv (https://docs.astral.sh/uv/getting-started/installation/), then run:\n"
-        "  uv tool install rolecrawl\n"
+        "uv tool install rolecrawl\n"
         "After that, type rolecrawl from any folder."
     )
 

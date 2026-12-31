@@ -1307,20 +1307,19 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
         for w in out.warn:
             ui.warn(w)
         for how in out.fitted:
-            ui.ok(how)
-        for f in out.files:
-            ui.item(ui.short(f))
+            ui.say(ui.sentence(how))
+        ui.items([ui.short(f) for f in out.files])
         if not out.ok:
             sys.exit(
                 f"The drafts need fixing before you send them, so the role is in {names.DRAFT_FAILED}. To see what to fix, "
                 "read its Application note."
             )
-        ui.ok(
-            names.READY_TO_APPLY,
-            f'read "{layout.REREAD}" and "{layout.REASON}" in the Application note'
+        reread = (
+            f'Read "{layout.REREAD}" and "{layout.REASON}" in the Application note.'
             if layout.fixed(folder)
-            else f'check the reasons at the top of the Application note\'s "{roles.REASONS}"',
+            else f'Check the reasons at the top of the Application note\'s "{roles.REASONS}".'
         )
+        ui.say(f"The drafts are ready, so the role is in {names.READY_TO_APPLY}. {reread}")
 
 
 @keeps_settings

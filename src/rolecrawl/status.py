@@ -1600,8 +1600,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
         ui.say(ui.paint(f"{ui.counted(len(problems), 'thing')} need{'s' if len(problems) == 1 else ''} you", ui.BOLD))
         for p in problems:
             ui.warn(p.what, p.fix)
-            for mistake in p.each:
-                ui.item(mistake)
+            ui.items([ui.sentence(mistake) for mistake in p.each])
     elif s:
         ui.say(ui.paint(nothing_needed(s), ui.BOLD))
     if stopped:
@@ -1610,9 +1609,11 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
         alike: dict[tuple[str, str], list[Stopped]] = {}  # one reason can stop them all
         for stop in stopped:
             alike.setdefault((stop.what, stop.fix), []).append(stop)
+        said = []
         for (what, fix), stops in alike.items():
             when = f"{'last ' if len(stops) > 1 else ''}{on(stops[0].at, datetime.now())}"
-            ui.item(f"{ui.joined([stop.command for stop in stops])}, {when}: {what} {fix}".strip())
+            said.append(f"{ui.joined([stop.command for stop in stops])}, {when}: {what} {fix}")
+        ui.items(said)
     ui.say()
     rows = [("Last run", last_run_words(s)), ("Next run", next_run_words(s))] if s else []
     if s:
@@ -1621,7 +1622,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
     if tracker:
         rows.append(("Tracker file", ui.short(tracker)))
     rows.append(("Logs", ui.short(LOGS)))
-    ui.say_listing(rows)
+    ui.say_each(rows)
     if problems:
         ui.say()
         ui.say(f"To try each part of your setup now, run {files.program()} doctor.")
@@ -1632,7 +1633,7 @@ def last_run_words(s: Standing) -> str:
     lines = s.lines or {}
     line, stop = lines.get(LAST_RUN, ""), when_was(lines.get(LAST_ATTEMPT, ""), s.now)
     at, what = when_was(line, s.now), line.partition(", ")[2]
-    done = f"{on(at, s.now)}: {what}" if at else ""
+    done = f"{on(at, s.now)}, {what}" if at else ""
     if began := run_began():
         return f"one is going on, since {on(began, s.now)}" + (f". The last to end was {done}" if done else "")
     if s.lines is None:

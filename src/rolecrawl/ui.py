@@ -13,11 +13,13 @@ and FORCE_COLOR conventions (https://no-color.org/, https://force-color.org/):
   wins over FORCE_COLOR, as in Python itself.
 - -q or --quiet (ROLECRAWL_QUIET) hides messages that only say how things are going; warnings,
   errors and results still show.
-- Every status has its own symbol (✓, ✗, !), so nothing depends on seeing the colour, and a
-  terminal that can't show the symbols gets words instead.
-- What stops a command has no symbol. It begins with "Error:", and each of its parts starts a line (error()).
-- Prose wraps at word boundaries to the terminal's width, up to 88 columns. A link, a path from short(), an
+- A line that has a status begins with a word for it, in bold and in colour (LABELS), so nothing depends on seeing
+  the colour. Only the word is coloured. What stops a command begins with "Error:", and each of its parts starts a
+  line (error()).
+- Every line starts at the left edge, also what is left of one that was wrapped, and a list has no bullets. A line
+  wraps between words to the width of the window, or to 88 columns where there is none. A link, a path from short(), an
   option's name and a command in a shape _COMMAND knows stay in one piece, on a longer line where they have to.
+- --help is laid out as argparse does it, and so is the list of commands.
 
 This module imports only names.py from the package, so any module can use it.
 """
@@ -30,12 +32,10 @@ import difflib
 import errno
 import getpass
 import io
-import itertools
 import os
 import re
 import stat
 import sys
-import textwrap
 import warnings
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -48,9 +48,13 @@ except ImportError:
 
 from . import names
 
-WIDTH = 88  # the longest line prose is wrapped to, however wide the terminal
-BOLD, DIM, RED, GREEN, YELLOW, CYAN = "1", "2", "31", "32", "33", "36"
-COLOURS = {RED, GREEN, YELLOW, CYAN}
+WIDTH = 88  # the longest line prose is wrapped to where there is no window
+BOLD, DIM, RED, GREEN, YELLOW, CYAN, BRIGHT_BLUE = "1", "2", "31", "32", "33", "36", "94"
+COLOURS = {RED, GREEN, YELLOW, CYAN, BRIGHT_BLUE}
+# What a line with a status begins with, and its colour (decision 0094)
+STOP, FAILED, WARNING, OK, NOTE, DETAILS = "Error:", "Failed:", "Warning:", "Ok:", "Note:", names.DETAILS.strip()
+LABELS = {STOP: RED, FAILED: RED, WARNING: YELLOW, OK: GREEN, NOTE: CYAN, DETAILS: BRIGHT_BLUE}
+DEBUG = "debug:"  # before each line that --debug adds
 DOCS = "https://github.com/sgarciagallego/rolecrawl/blob/main/docs/commands.md"
 ISSUES = "https://github.com/sgarciagallego/rolecrawl/issues"
 PAGES = "https://github.com/sgarciagallego/rolecrawl/blob/main/docs/"
@@ -61,14 +65,18 @@ GLOBAL_FLAGS = ["--no-color", "--no-input", "--quiet", "--debug"]  # cli.py take
 _results = False  # True inside `with result():`, where lines are the command's result, for stdout
 # Windows: whether the console behind stdout (1) or stderr (2) took escape codes, asked once each
 _CONSOLES: dict[int, bool] = {}
-# The paths short() has given that hold a space: fill() cannot tell where one ends from the text around it.
+# The paths short() has given that hold a space: lines() cannot tell where one ends from the text around it.
 _SPACED: set[str] = set()
 _OPTION = r"--?[A-Za-z][\w-]*(?:[= ]\d+)?"
+_INSTALLERS = "apk|apt|brew|dnf|git|npm|pacman|pipx|uv tool|winget|zypper"
 _ARGUMENTS = rf"""(?: (?:{_OPTION}|"[^"]*"|'[^']*'|<[^>]*>|https?://\S+))*"""
-# What to type, as messages write it: a command of rolecrawl's, Docker's or pip's, or any word with the options after it.
+# What to type, as messages write it: words in backticks, a command of rolecrawl's, Docker's or pip's, one that installs
+# or updates a program, or any word with the options after it.
 _COMMAND = re.compile(
-    rf"(?:python |docker compose run --rm )?\S*\brolecrawl (?:[a-z]+|--help){_ARGUMENTS}|docker compose [a-z]+{_ARGUMENTS}"
-    rf"|(?:& )?\"[^\"]*\" -m pip install{_ARGUMENTS} [a-z]+|\S+(?: {_OPTION})+"
+    rf"`[^`\n]+`|(?:python |docker compose run --rm )?\S*\brolecrawl (?:[a-z]+|--help){_ARGUMENTS}"
+    rf"|docker compose [a-z]+{_ARGUMENTS}|(?:& )?(?:\"[^\"]*\"|\S+) -m pip install{_ARGUMENTS} [a-z]+"
+    rf"|(?:sudo )?(?:{_INSTALLERS}) (?:install|upgrade|pull){_ARGUMENTS}(?: [\w.-]+)?|launchctl bootout \S+"
+    rf"|schtasks(?: /\w+(?: [^\s/]\S*)?)+|\S+(?: {_OPTION})+"
 )
 _HELD = "\0"  # stands for a space no line may end at, while text is wrapped
 _CODES = re.compile(r"\033\[[0-9;]*m")
@@ -78,8 +86,9 @@ _SPACES = re.compile(r"[ \t]+")
 _ACTS = "\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff"
 _IN_A_NAME = re.compile(f"[\t\n{_ACTS}]")
 _IN_A_TEXT = re.compile(f"({_CODES.pattern})|[{_ACTS}]")
-# The start of a line that could pass for an entry of a log (log_lines.LogFormatter)
-_AS_AN_ENTRY = re.compile(rf"(?m)^(?=(?:{_CODES.pattern})*\s?\d{{4}}-\d\d-\d\d[ T]\d\d:\d\d:\d\d)")
+# What an entry of a log (log_lines.LogFormatter) and a line with a label begin with
+_BEGINS_ONE = rf"\d{{4}}-\d\d-\d\d[ T]\d\d:\d\d:\d\d|(?:{'|'.join((*LABELS, DEBUG))})(?![^\s\0])"
+_AS_ONE = re.compile(rf"(?m)^[ \t]*(?=(?:{_CODES.pattern}|[ \t])*(?:{_BEGINS_ONE}))")
 
 
 class ReaderGoneError(BrokenPipeError):
@@ -177,18 +186,22 @@ def seen(text: str) -> str:
     return _IN_A_TEXT.sub(lambda found: found[1] or _escape(found), text.replace("\r\n", "\n"))
 
 
-def _harmless(text: str) -> str:
-    """The same, in which no line can pass for an entry of a log. A title or a name can hold a line break."""
-    return _AS_AN_ENTRY.sub("    ", seen(text))
+def _harmless(text: str, lead: str = "") -> str:
+    """The same after `lead`, in which no line of `text` can pass for an entry of a log or for one with a label.
+
+    A title or a name can hold a line break. A line that begins as one of those does is quoted, as "> Error: …".
+    """
+    first, end, more = seen(text).partition("\n")
+    return (lead + first if lead else _AS_ONE.sub("> ", first)) + end + _AS_ONE.sub("> ", more)
 
 
 def _emit(text: str = "", essential: bool = False) -> None:
-    """One line, or several, to stdout or stderr as target() says; a message that isn't essential is
+    """What lines() made, to stdout or stderr as target() says; a message that isn't essential is
     dropped under --quiet."""
     if not _results and not essential and quiet():
         return
     with writing():
-        print(_harmless(text), file=target())
+        print(text, file=target())
 
 
 def out(text: str = "") -> None:
@@ -278,73 +291,79 @@ def symbol(fancy: str, plain: str, stream: TextIO | None = None) -> str:
     return fancy
 
 
-def width() -> int:
-    """How wide to wrap: the terminal the next line goes to, up to WIDTH, or WIDTH when it isn't one."""
+def label(word: str, stream: TextIO | None = None) -> str:
+    """One of LABELS as a line begins with it: in bold and in its colour."""
+    return paint(word, LABELS[word], BOLD, stream=stream)
+
+
+def width(stream: TextIO | None = None) -> int:
+    """How wide to wrap what goes to `stream` (the one the next line goes to, by default): its window, else WIDTH."""
+    to = stream or target()
     try:
-        columns = os.get_terminal_size(target().fileno()).columns
+        columns = os.get_terminal_size(to.fileno()).columns
     except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
         columns = 0
+    if columns > 0:
+        return columns
+    # Not a terminal, or one that does not know its size, such as some serial lines and containers: COLUMNS if set, else
+    # WIDTH. Never stdout's terminal, which shutil would measure.
+    try:
+        columns = int(os.environ.get("COLUMNS", WIDTH))
+    except ValueError:
+        columns = WIDTH
     if columns <= 0:
-        # Not a terminal, or one that does not know its size, such as some serial lines and containers: COLUMNS if
-        # set, else WIDTH. Never stdout's terminal, which shutil would measure.
-        try:
-            columns = int(os.environ.get("COLUMNS", WIDTH))
-        except ValueError:
-            columns = WIDTH
-    return min(columns, WIDTH) if columns > 0 else WIDTH
+        return WIDTH
+    return columns if watched(to) else min(columns, WIDTH)
 
 
-def fill(text: str, first: str = "", rest: str = "") -> str:
-    """`text` wrapped to width(), its first line after `first` and the others after `rest`.
+def lines(text: str, lead: str = "", stream: TextIO | None = None, whole: bool = False) -> str:
+    """`text` as it is shown, after `lead`: each line from the left edge, and wrapped between words to width().
 
-    A link, a path from short(), an option's name and a command in a shape _COMMAND knows are never split, so each
-    can be clicked or copied. A line goes over the width where one is longer. Any other command can break at a space.
+    The path at its end of a file that says more (names.DETAILS) starts a line of its own, after its label. With `whole`,
+    nothing is wrapped off a terminal, so grep finds a line with all it says.
     """
-    return "\n".join(_wrap(_hold(text), width(), first, rest)).replace(_HELD, " ")
+    to = stream or target()
+    said, path = names.split_details(text)
+    shown = [_harmless(said, lead), *([f"{label(DETAILS, to)} {seen(path)}"] if path else [])]
+    columns = 0 if whole and not watched(to) else width(to)
+    return "\n".join(_fold(line.lstrip(" \t"), columns) for part in shown for line in part.split("\n"))
+
+
+def _fold(line: str, columns: int) -> str:
+    """One line cut between words into lines of up to `columns`, or left as it is with 0.
+
+    A link, a path from short(), an option's name and a command in a shape _COMMAND knows are never split, so each can be
+    clicked or copied. A line goes over the width where one is longer. Colour codes take no room, and a word that is only
+    codes shows nothing, so it is left out.
+    """
+    if not columns or len(plain(line)) <= columns:
+        return line
+    folded: list[str] = []
+    room = 0
+    for word in filter(plain, _hold(line).split(" ")):
+        long = len(plain(word))
+        if folded and long < room:
+            folded[-1] += f" {word}"
+            room -= long + 1
+        else:
+            folded.append(word)
+            room = columns - long
+    return "\n".join(folded).replace(_HELD, " ")
 
 
 def _hold(text: str) -> str:
-    """`text` with _HELD for each space in a path from short() and in a command _COMMAND knows, in colour or not."""
-    held = _CODES.sub("", text)
+    """`text` with _HELD for each space that no line may end at, in colour or not.
+
+    Those are in a path from short() and in a command that _COMMAND knows. They are also what sets a column apart, and
+    what stands before a word that would pass for a label, or a time for an entry of a log, at the start of a line.
+    """
+    held = plain(text)
     for spaced in sorted(_SPACED, key=len, reverse=True):
         held = held.replace(spaced, spaced.replace(" ", _HELD))
     held = _COMMAND.sub(lambda found: found[0].replace(" ", _HELD), held)
+    held = re.sub(rf" {{2,}}| (?={_BEGINS_ONE})", lambda found: _HELD * len(found[0]), held)
     characters = iter(held)  # as many as before, so each code goes back where it was
     return re.sub(rf"({_CODES.pattern})|.", lambda found: found[1] or next(characters), text, flags=re.S)
-
-
-def _wrap(held: str, columns: int, first: str = "", rest: str = "") -> list[str]:
-    return textwrap.wrap(
-        held, columns, initial_indent=first, subsequent_indent=rest, break_on_hyphens=False, break_long_words=False
-    )
-
-
-def _fold(text: str, columns: int, lead: str = "", under: str = "") -> list[str]:
-    """The lines of `text`, the first after `lead`, each one over `columns` wrapped under its own start.
-
-    With `under`, what is wrapped is set in by that much more.
-
-    A line that fits stays as it is. `text` and `lead` can hold colour codes, which take no room: a line is wrapped
-    without them, then each word is put back as it was. A word that is only codes shows nothing, so it is left out.
-    """
-    folded = []
-    for line in text.split("\n"):
-        plain, start = _CODES.sub("", line), " " * len(_CODES.sub("", lead))
-        if len(start + plain) <= columns:
-            folded.append(lead + line)
-        else:
-            indent = " " * (len(plain) - len(plain.lstrip()))
-            rest = start + indent + ("  " if plain.lstrip().startswith("- ") else under)
-            # Held before the line is cut into words, so a path keeps its spaces, two in a row too. Cut at plain
-            # spaces alone: a file's name can hold others, such as the narrow one macOS puts in a picture's.
-            shown = [(word, bare) for word in _SPACES.split(_hold(line)) if (bare := _CODES.sub("", word))]
-            words = iter([word.replace(_HELD, " ") for word, _ in shown])
-            first = lead + indent
-            for wrapped in _wrap(" ".join(bare for _, bare in shown), columns, start + indent, rest):
-                folded.append(first + " ".join(itertools.islice(words, len(_SPACES.split(wrapped.strip(" "))))))
-                first = rest
-        lead = ""
-    return folded
 
 
 def watched(stream: TextIO) -> bool:
@@ -381,63 +400,86 @@ def joined(words: Sequence[str], last: str = "and") -> str:
     return f" {last} ".join(filter(None, (", ".join(words[:-1]), *words[-1:])))
 
 
+# The name of the program, a setting or a file, which keeps its small letter where it begins a sentence
+_NAME = re.compile(r"rolecrawl\b|[a-z]+_\w|[\w./-]+\.[a-z]{2,4}\b")
+
+
+def capital(text: str) -> str:
+    """The text with a capital first letter, unless it begins with a name that has none."""
+    return text if _NAME.match(text) else f"{text[:1].upper()}{text[1:]}"
+
+
+def sentence(text: str) -> str:
+    """A reason that can come without a capital or a full stop, as the system's own do, with both."""
+    text = capital(text.strip())
+    ends = names.split_details(text)[1] or re.search(r"[.!?:][\"'”’)*_]*$", text)  # a stop would join the path
+    return f"{text}{'' if ends or not text else '.'}"
+
+
 def command(text: str) -> str:
     """A command to type, in bold."""
     return paint(text, BOLD)
 
 
-def say(text: str = "", indent: str = "", essential: bool = False) -> None:
-    """A paragraph, wrapped to the terminal. Leave `text` empty for a blank line. `essential` shows it under --quiet too."""
-    if not text:
-        _emit()
-        return
-    _emit(fill(text, indent, indent), essential)
+def say(text: str = "", essential: bool = False) -> None:
+    """A paragraph, wrapped. Leave `text` empty for a blank line. `essential` shows it under --quiet too."""
+    _emit(lines(_joined(text)) if text else "", essential and bool(text))
+
+
+def _joined(text: str) -> str:
+    """A text as one paragraph: what follows a line break goes on in the same line."""
+    return re.sub(r"\s*\n\s*", " ", text.strip())
 
 
 def heading(text: str) -> None:
     """A section heading, after a blank line."""
     _emit()
-    _emit(paint(text, BOLD))
+    _emit(lines(paint(text, BOLD)))
 
 
-def _status(mark: str, colour: str, text: str, detail: str = "", essential: bool = False) -> None:
-    lead = f"  {paint(mark, colour, BOLD)} "
-    line = lead + text + (paint(f"  {detail}", DIM) if detail else "")
-    if watched(target()) and len(_CODES.sub("", line)) > width():
-        under = " " * (len(mark) + 3)  # the detail starts a line of its own, so where it begins is plain without colour
-        about = [under + paint(part.strip(), DIM) for part in _fold(detail, width(), under)] if detail else []
-        line = "\n".join(_fold(text, width(), lead) + about)
-    _emit(line, essential)
+def _status(word: str, text: str, more: str = "", essential: bool = False) -> None:
+    """`text` after its label, and then `more`, a sentence or several on why or on what to do."""
+    ends = " " if text.endswith((".", "?", "!", ":")) else ". "
+    _emit(lines(f"{text}{ends}{more}" if more else text, f"{label(word)} ", whole=True), essential)
 
 
-def ok(text: str, detail: str = "") -> None:
-    """Something that's fine, or a change made: ✓ text."""
-    _status(symbol("✓", "ok"), GREEN, text, detail)
+def ok(text: str, more: str = "") -> None:
+    """A check that passed, in a list where another could fail: "Ok: …". What a command did is a sentence, with say()."""
+    _status(OK, text, more)
 
 
-def fail(text: str, fix: str = "") -> None:
-    """Something that needs fixing, and how: ✗ text  fix. Shown under --quiet too."""
-    _status(symbol("✗", "x"), RED, text, fix, essential=True)
+def fail(text: str, more: str = "") -> None:
+    """A check of several that failed, or a step while the work goes on, and how to fix it: "Failed: …". Shown under
+    --quiet too."""
+    _status(FAILED, text, more, essential=True)
 
 
-def warn(text: str, detail: str = "") -> None:
-    """Something worth a look that doesn't stop anything: ! text. Shown under --quiet too."""
-    _status("!", YELLOW, text, detail, essential=True)
+def warn(text: str, more: str = "") -> None:
+    """Something worth a look that doesn't stop anything: "Warning: …". Shown under --quiet too."""
+    _status(WARNING, text, more, essential=True)
 
 
-def aside(text: str, detail: str = "") -> None:
-    """Something that is neither good nor bad, such as a part you have not set up: - text."""
-    _status("-", DIM, text, detail)
+def note(text: str, more: str = "") -> None:
+    """Something good to know, with nothing to do, such as a part you have not set up: "Note: …"."""
+    _status(NOTE, text, more)
 
 
-def item(text: str) -> None:
-    """A bullet in a list, indented and wrapped. A result read by a program, on a stdout that is no terminal,
-    stays one line per item, so a long path is never split across lines (or at a space in it)."""
-    mark = symbol("•", "-")
-    if _results and not watched(sys.stdout):
-        _emit(f"  {mark} {text}")
-        return
-    _emit(fill(text, f"  {mark} ", "    "))
+def items(texts: Sequence[str]) -> None:
+    """A list: each on a line of its own. Once one of several is wrapped, a blank line stands before each of them, so that
+    you see where it ends.
+
+    In a result read by a program, on a stdout that is no terminal, each stays one line.
+    """
+    shown = [lines(_joined(text), whole=_results) for text in texts]
+    apart = len(shown) > 1 and any("\n" in one for one in shown)
+    for one in shown:
+        _emit(f"\n{one}" if apart else one)
+
+
+def cut(text: str, room: int) -> str:
+    """A value of a table on one line, and cut where it is longer than its column."""
+    one_line, dots = " ".join(seen(text).split()), symbol("…", "...")
+    return one_line if len(one_line) <= room else one_line[: room - len(dots)].rstrip() + dots
 
 
 def pairs(rows: list[tuple[str, str]]) -> None:
@@ -445,54 +487,51 @@ def pairs(rows: list[tuple[str, str]]) -> None:
     if not rows:
         return
     pad = max(len(name) for name, _ in rows)
-    room = max(width() - pad - 4, 20)
+    room = max(width() - pad - 2, 20)
     for name, value in rows:
-        one_line = " ".join(value.split())
-        cut = one_line if len(one_line) <= room else one_line[: room - 1].rstrip() + symbol("…", "...")
-        _emit(f"  {paint(name.ljust(pad), DIM)}  {cut}")
+        _emit(f"{paint(name.ljust(pad), DIM)}  {cut(value, room)}")
 
 
 def beside(lead: str, text: str) -> str:
-    """`text` after `lead`, wrapped to width() under its own start, with room for a few words however narrow.
+    """`text` after `lead`, wrapped under its own start as argparse does it, with room for a few words however narrow.
 
     Whole where a program reads it, so grep finds a line with all it says.
     """
     if not watched(target()):
         return lead + text
-    return "\n".join(_fold(text, max(width(), len(_CODES.sub("", lead)) + 20), lead))
+    start = len(plain(lead))
+    return lead + _fold(text, max(width() - start, 20)).replace("\n", "\n" + " " * start)
 
 
 def listing(rows: Sequence[tuple[str, str]], *codes: str) -> str:
-    """Names in the given styles, each with what it is beside it."""
+    """Names in the given styles, each with what it is beside it: a part of --help, set in as argparse does it."""
     pad = max(len(name) for name, _ in rows)
     return "\n".join(beside(f"  {paint(name.ljust(pad), *codes)}  ", about) for name, about in rows)
 
 
-def say_listing(rows: Sequence[tuple[str, str]]) -> None:
-    """Names, dimmed, and what is beside each, wrapped under its own start."""
-    _emit(listing(rows, DIM))
+def say_each(rows: Sequence[tuple[str, str]]) -> None:
+    """Names, dimmed, each with what is said of it on the same line: "Last run: today at 07:04"."""
+    for name, about in rows:
+        _emit(lines(about, f"{paint(f'{name}:', DIM)} ", whole=True))
 
 
 def step(number: int, text: str) -> None:
-    """A numbered step, wrapped so later lines line up under the text."""
-    lead = f"  {number}. "
-    _emit(fill(text, lead, " " * len(lead)))
+    """A numbered step."""
+    _emit(lines(_joined(text), f"{number}. "))
 
 
 def hint(text: str) -> None:
     """A dim aside, such as what to type."""
-    _emit(paint(fill(text, "  ", "  "), DIM))
+    _emit(paint(lines(_joined(text)), DIM))
 
 
 # ---------- what stops a command, in its parts (decision 0093) ----------
 
-STOP = "Error:"  # what a stop begins with, on a screen and in a file alike
-DETAILS = names.DETAILS
 # What a sentence that tells you to do something begins with, once a condition is passed over. A stop whose next step
 # begins with another verb fails Stops in tests/test_messages.py, which says to add it here.
 _VERBS = (
     "add|allow|answer|ask|build|change|check|choose|clear|close|connect|copy|correct|create|delete|download|edit|fill|find"
-    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|raise|read|remove|rename|report"
+    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|raise|read|remove|rename|replace|report"
     "|restart|restore|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
 )
 _BEFORE_IT = "after|before|for|from|if|in|on|once|otherwise|to|until|when|while|with|without"
@@ -514,49 +553,41 @@ class Parts(NamedTuple):
 def parts(text: str) -> Parts:
     """A message in its parts. What to do begins with the first sentence that tells you to do something.
 
-    One in quotes is no such sentence, as the name of a role can read like one. Nor is one in a list, where each line is
-    set in: a mistake there has its own repair beside it. The first sentence of all counts only when no other does, as a
-    message can begin with a name: "Open Cosmos changed while the draft was starting. Run this again."
+    One in quotes is no such sentence, as the name of a role can read like one. Nor is one in a list, where a mistake has
+    its own repair beside it: that is each line between one that ends with a colon and the last. The first sentence of
+    all counts only when no other does, as a message can begin with a name: "Open Cosmos changed while the draft was
+    starting. Run this again."
     """
-    said, _, path = text.partition(DETAILS)
-    start, begins_so = 0, False
-    for line in said.splitlines(keepends=True):
-        for found in _NEXT_STEP.finditer(line) if line[:1].strip() else ():
+    said, path = names.split_details(text)
+    start, begins_so, listed = 0, False, False
+    *before, last = said.splitlines(keepends=True) or [""]
+    for line in (*before, last):
+        for found in () if listed and line is not last else _NEXT_STEP.finditer(line):
             if line.count('"', 0, found.start()) % 2 == 0:
                 if not (at := start + found.start()):
                     begins_so = True
                     continue
                 return Parts(said[:at].rstrip(), said[at:], path)
         start += len(line)
+        listed = listed or line.endswith(":\n")
     return Parts("", said, path) if begins_so else Parts(said, "", path)
 
 
 def and_said(text: str, more: str) -> str:
     """A message with one more sentence on what happened, before what it says to do."""
     happened, to_do, path = parts(text)
-    return " ".join(filter(None, (happened, more, to_do))) + (DETAILS + path if path else "")
+    return " ".join(filter(None, (happened, more, to_do))) + (names.DETAILS + path if path else "")
 
 
 def error(text: str) -> None:
-    """A message that stops a command, on stderr, the last thing on screen: "Error:", then each part on a line.
-
-    At a terminal, a line that is too long goes on set in, so the start of each part stands out without colour too.
-    """
-    happened, to_do, path = parts(text)
-    if not happened:  # one sentence alone, which stays beside the mark
-        happened, to_do = to_do, ""
-    said = "\n".join(filter(None, (f"{STOP} {happened}", to_do, path and f"{DETAILS.strip()} {path}")))
-    if watched(sys.stderr):
-        said = "\n".join(_fold(said, width(), under="  "))
-    if said.startswith(STOP):
-        said = paint(STOP, RED, BOLD, stream=sys.stderr) + said[len(STOP) :]
+    """A message that stops a command, on stderr, the last thing on screen: "Error:", then each part on a line."""
+    happened, to_do, path = parts(capital(text))
+    said = "\n".join(filter(None, (happened, to_do))) + (names.DETAILS + path if path else "")
+    said = lines(said, f"{label(STOP, sys.stderr)} ", sys.stderr, whole=True)
     with contextlib.suppress(OSError):  # a result that cannot be written, as on a full disk, never costs the message
         sys.stdout.flush()  # anything already printed as a result comes first, so this stays last
     with writing():
-        print(_harmless(said), file=sys.stderr)
-
-
-DEBUG = "debug:"  # before each line that --debug adds
+        print(said, file=sys.stderr)
 
 
 def debug(text: str) -> None:
@@ -599,7 +630,7 @@ def ask(question: str, default: str = "", note: str = "", hint: str = "") -> str
     with the default dimmed in brackets, or else `note`, such as "optional"."""
     if hint:  # after a blank line, so the hint reads as part of this question, not the last one
         print(file=sys.stderr)
-        print(paint(fill(hint, "  ", "  "), DIM, stream=sys.stderr), file=sys.stderr)
+        print(paint(lines(_joined(hint), stream=sys.stderr), DIM, stream=sys.stderr), file=sys.stderr)
     return _prompt(question, f"[{default}]" if default else (f"({note})" if note else "")) or default
 
 
@@ -609,7 +640,7 @@ def ask_hidden(question: str, note: str = "", hint: str = "") -> str | None:
         return None
     if hint:
         print(file=sys.stderr)
-        print(paint(fill(hint, "  ", "  "), DIM, stream=sys.stderr), file=sys.stderr)
+        print(paint(lines(_joined(hint), stream=sys.stderr), DIM, stream=sys.stderr), file=sys.stderr)
     shown = f"{paint('?', CYAN, BOLD, stream=sys.stderr)} {paint(question, BOLD, stream=sys.stderr)}"
     if note:
         shown += f" {paint(f'({note})', DIM, stream=sys.stderr)}"
@@ -645,7 +676,7 @@ def say_paste(what: str) -> None:
     """Before reading stdin: at a terminal, say what to paste and how to end it, even under --quiet, as a question is."""
     if sys.stdin.isatty():
         end = "Ctrl+Z, then Enter," if sys.platform == "win32" else "Ctrl+D"
-        _emit(fill(f"Paste {what}. To end, press {end} on a new line."), essential=True)
+        _emit(lines(f"Paste {what}. To end, press {end} on a new line."), essential=True)
 
 
 def suggest(word: str, choices: Sequence[str]) -> str:
@@ -655,10 +686,13 @@ def suggest(word: str, choices: Sequence[str]) -> str:
 
 
 class HelpFormatter(argparse.RawDescriptionHelpFormatter):
-    """argparse's layout, with each option's text wrapped as every message is: argparse splits words at a hyphen."""
+    """argparse's layout, with its texts wrapped as every message is: argparse splits words at a hyphen."""
 
     def _split_lines(self, text: str, width: int) -> list[str]:
-        return _fold(" ".join(text.splitlines()), width)  # from Python 3.14 the text can hold colour codes
+        return _fold(" ".join(text.split()), width).split("\n")  # from Python 3.14 the text can hold colour codes
+
+    def _fill_text(self, text: str, width: int, indent: str) -> str:
+        return "".join(f"{indent}{_fold(line, width)}\n" for line in text.split("\n"))
 
 
 class Typed(NamedTuple):
@@ -727,11 +761,11 @@ class Parser(argparse.ArgumentParser):
         given = sys.argv[1:]
         sys.stdout.flush()
         if not given and self.description:  # nothing typed at all: a short help, as clig.dev asks
-            print(self.description.split("\n\n", 1)[0], file=sys.stderr)
+            print(lines(self.description.split("\n\n", 1)[0], stream=sys.stderr), file=sys.stderr)
             print(file=sys.stderr)
-        self.print_usage(sys.stderr)
+        print(lines(self.format_usage().rstrip("\n"), stream=sys.stderr), file=sys.stderr)
         if not given and self.examples:
-            print("\nexamples:\n" + "\n".join(f"  {e}" for e in self.examples), file=sys.stderr)
+            print("\n".join(["", "examples:", *self.examples]), file=sys.stderr)
         hint = ""
         if message.startswith("unrecognized arguments:"):
             words = message.split(":", 1)[1].split()
@@ -747,7 +781,7 @@ class Parser(argparse.ArgumentParser):
                 meant = self.one_hyphen(word)
                 if hint := f" Did you mean {meant}?" if meant else suggest(word, self.full_names()):
                     break
-        error(f"{message[0].upper()}{message[1:]}.{hint} To see the options and examples, run {self.prog} --help.")
+        error(f"{message}.{hint} To see the options and examples, run {self.prog} --help.")
         raise SystemExit(2)
 
 
@@ -776,5 +810,5 @@ def no_match(name: str, hits: list[Path], where: Path, kind: str = "role") -> Sy
         return SystemExit(
             f'No {kind} matches "{name}" in {short(where)}. Check the spelling, or use part of a folder name there.'
         )
-    names = "\n".join(f"  {shown(d)}" for d in hits[:10])
-    return SystemExit(f'"{name}" matches {len(hits)} {kind}s. Use more of the name, to pick one of:\n{names}')
+    found = "\n".join(shown(d) for d in hits[:10])
+    return SystemExit(f'"{name}" matches {len(hits)} {kind}s. Use more of the name, to pick one of:\n{found}')

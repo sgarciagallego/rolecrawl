@@ -478,24 +478,50 @@ class PipelineSteps(unittest.TestCase):
                 *GATE,
                 collected(5, "would review 5"),
                 "print The AI would review 5 adverts, best match first:",
-                (
-                    "out   Match  Company                  Role                                                 Days open  "
-                    "Skills you lack"
-                ),
-                "out       3  Acme                     Frontend Engineer                                            2  ",
-                (
-                    "out       3  Bolt                     Frontend Engineer                                               "
-                    "Vue, Go"
-                ),
-                "out       3  Core                     Frontend Engineer                                            2  ",
-                "out       3  Dyno                     Frontend Engineer                                            2  ",
-                "out       3  Echo                     Frontend Engineer                                            2  ",
-                "print   Match counts your boost_keywords in the advert. Run without --no-review to have the AI",
-                "print   review them.",
+                "out Match  Company  Role               Days open  Skills you lack",
+                "out 3      Acme     Frontend Engineer          2",
+                "out 3      Bolt     Frontend Engineer             Vue, Go",
+                "out 3      Core     Frontend Engineer          2",
+                "out 3      Dyno     Frontend Engineer          2",
+                "out 3      Echo     Frontend Engineer          2",
+                "print Match counts your boost_keywords in the advert. Run without --no-review to have the AI",
+                "print review them.",
             ],
         )
         fakes["network_problem"].assert_called_once_with(patient=False)
         fakes["discover"].assert_not_called()
+
+    def test_the_list_of_what_would_be_reviewed_fits_the_window(self) -> None:
+        class Terminal(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        batch = [
+            {
+                "score": 12,
+                "co": "Fennelbridge Community Care",
+                "title": "Senior Learning Designer",
+                "age": 2,
+                "off_stack": [],
+            },
+            {"score": 3, "co": "Acme", "title": "Engineer", "age": None, "off_stack": ["Vue", "Go"]},
+        ]
+        for width, first in (
+            (60, "12     Fennelbri...  Senior L...          2"),
+            (120, "12     Fennelbridge Communit...  Senior Learning Designer          2"),
+        ):
+            with (
+                self.subTest(width=width),
+                mock.patch.dict(os.environ, {"COLUMNS": str(width), "TERM": "dumb"}),
+                contextlib.redirect_stdout(Terminal()) as out,
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                run.show_would_review(batch)
+                header, *rows = out.getvalue().splitlines()
+                self.assertRegex(header, r"^Match  Company +Role +Days open  Skills you lack$")
+                self.assertEqual(rows[0], first)
+                self.assertEqual(rows[1].index("Vue, Go"), header.index("Skills you lack"))
+                self.assertLessEqual(max(map(len, (header, *rows))), width)
 
     def test_a_no_review_run_with_nothing_past_the_rules_says_so(self) -> None:
         p, _ = self.run_pipeline("--no-review", setup=lambda p: setattr(p, "passed", []))

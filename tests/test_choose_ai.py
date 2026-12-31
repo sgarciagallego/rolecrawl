@@ -126,7 +126,7 @@ class Choosing(unittest.TestCase):
         now, said = self.choose("gemini", keys=(KEY,), faults=(offline,))
         self.assertEqual(now["ai_provider"], "gemini")
         self.assertTrue(self.env.exists())
-        self.assertIn("Gemini could not be reached Gemini cannot be reached from this computer. It is set all", said)
+        self.assertIn("Gemini could not be reached. Gemini cannot be reached from this computer. It is set all", said)
         self.assertIn(f"run {files.program()} init --only ai.", said)
 
     def test_claude_code_is_asked_the_short_question_as_any_other(self) -> None:
@@ -136,7 +136,7 @@ class Choosing(unittest.TestCase):
         self.assertIn("Claude Code works", said)
         now, said = self.choose("Claude Code", faults=(blocked_by_organisation(),))
         self.assertEqual(now["ai_provider"], "claude-code")
-        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", said)
 
     def test_without_a_key_the_ai_from_before_goes_on_only_when_it_works(self) -> None:
         self.out.return_value = False  # signed in, which says nothing of what the account may do
@@ -153,7 +153,7 @@ class Choosing(unittest.TestCase):
                         "Gemini is chosen all the same. Until it is ready, no job is rated." in said, bool(why)
                     )
                     if why:
-                        self.assertIn(f"Claude Code {choose_ai.answer(why)} {why}", said)
+                        self.assertIn(f"Claude Code {choose_ai.answer(why)}. {why}", said)
 
     def test_an_ai_that_was_tried_in_this_setup_is_not_tried_again_to_see_whether_it_goes_on(self) -> None:
         self.out.return_value = False
@@ -289,7 +289,7 @@ class Choosing(unittest.TestCase):
 
     def test_a_terminal_that_would_show_the_key_is_told_where_to_put_it(self) -> None:
         _, said = self.choose("gemini", keys=(None,))
-        self.assertIn("put GEMINI_API_KEY=<key> in", said)
+        self.assertIn("Put GEMINI_API_KEY=<key> in", said)
 
     def test_back_at_the_key_is_no_key(self) -> None:
         with self.assertRaises(asking.BackError):
@@ -319,7 +319,7 @@ class Choosing(unittest.TestCase):
         self.enterContext(mock.patch.object(ai_program, "find"))
         now, said = self.choose("1", have={"ai_provider": ""})
         self.assertEqual(now["ai_provider"], "claude-code")
-        self.assertIn("Claude Code is signed out to fix it, run `claude`", said)
+        self.assertIn("Claude Code is signed out. To fix it, run `claude`", said)
         self.out.side_effect = ai.Failed(ai.Fault.MISSING, "Install it.")
         self.assertIn("Claude Code is not on this computer", self.choose("1", have={"ai_provider": ""})[1])
         self.tries.assert_not_called()

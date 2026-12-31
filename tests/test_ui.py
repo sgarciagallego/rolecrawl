@@ -8,15 +8,16 @@ import errno
 import io
 import os
 import re
+import sys
 import tempfile
 import unittest
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import files
+from rolecrawl import files, names
 
 from .support import stop_said, windows_only
 from .test_documentation import command_parsers
@@ -199,6 +200,80 @@ class TerminalOutput(unittest.TestCase):
         self.assertIn("--defaults", err.getvalue())
 
 
+class Labels(unittest.TestCase):
+    """A line that has a status begins with a word for it (decision 0094)."""
+
+    COLOURS: ClassVar[dict[str, str]] = {
+        **{"Error:": "31", "Failed:": "31", "Warning:": "33"},
+        **{"Ok:": "32", "Note:": "36", "Details:": "94"},
+    }
+
+    def told(self, **env: str) -> str:
+        """A line with each label, as a terminal gets them."""
+        from rolecrawl import ui
+
+        clean = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "FORCE_COLOR", "TERM")}
+        with (
+            mock.patch.dict(os.environ, clean | env, clear=True),
+            contextlib.redirect_stderr(TerminalOutput.Tty()) as err,
+        ):
+            ui.ok("Python 3.15")
+            ui.note("No alerts are set up")
+            ui.warn("Nothing is watching the board.", "Start it.")
+            ui.fail(f"Tracker views.{names.DETAILS}~/logs/tracker.log")
+            ui.error("It is gone. Run it again.")
+        return err.getvalue()
+
+    def test_each_is_bold_and_has_its_colour_and_nothing_else_has_one(self) -> None:
+        said = self.told()
+        for word, colour in self.COLOURS.items():
+            with self.subTest(word):
+                self.assertRegex(said, rf"(?m)^\033\[{colour};1m{word}\033\[0m ")
+        self.assertEqual(said.count("\033["), 2 * len(self.COLOURS))
+
+    def test_without_colour_and_off_a_terminal_the_words_are_the_same(self) -> None:
+        words = (
+            "Ok: Python 3.15\nNote: No alerts are set up\nWarning: Nothing is watching the board. Start it.\n"
+            "Failed: Tracker views.\nDetails: ~/logs/tracker.log\nError: It is gone.\nRun it again.\n"
+        )
+        for env in ({}, {"NO_COLOR": "1"}, {"TERM": "dumb"}):
+            with self.subTest(env):
+                said = self.told(**env)
+                self.assertEqual(re.sub(r"\033\[[0-9;]*m", "", said), words)
+                self.assertEqual("\033[1mOk:\033[0m" in said, "NO_COLOR" in env)
+
+    def test_only_the_pages_of_the_first_setup_have_a_mark(self) -> None:
+        marked = [f.name for f in files.SHIPPED.glob("*.py") if re.search("[✓✔✗✘]", f.read_text(encoding="utf-8"))]
+        self.assertEqual(sorted(marked), ["pages.py", "screen.py"])
+
+    def test_ok_is_for_a_check_and_no_command_says_it_of_what_it_did(self) -> None:
+        checks = [f.name for f in files.SHIPPED.glob("*.py") if re.search(r"\bui\.ok\(", f.read_text(encoding="utf-8"))]
+        self.assertEqual(sorted(checks), ["check_docs.py", "choose_ai.py", "doctor.py"])
+
+    def test_details_in_a_title_is_no_label(self) -> None:
+        for text, path in {
+            f"Nothing was read.{names.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log": "ai-error.log",
+            f"There is no role called Acme, Product{names.DETAILS}Manager": "",
+            f"There is no role called Acme, Head of{names.DETAILS}/etc/passwd": "",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(Path(names.split_details(text)[1]).name, path)
+
+    def test_a_sentence_begins_with_a_capital_but_for_a_name_that_has_none(self) -> None:
+        from rolecrawl import ui
+
+        for text, says in {
+            "no job board answers": "No job board answers.",
+            "hands-on work.": "Hands-on work.",
+            "rolecrawl is not set up": "rolecrawl is not set up.",
+            "evidence_file names no file": "evidence_file names no file.",
+            "config.toml cannot be read": "config.toml cannot be read.",
+            "~/logs is full": "~/logs is full.",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(ui.sentence(text), says)
+
+
 class Counts(unittest.TestCase):
     def test_a_count_has_its_noun_and_one_is_singular(self) -> None:
         from rolecrawl import ui
@@ -228,9 +303,10 @@ class Streams(unittest.TestCase):
         ui.heading("Tools")
         ui.say("A paragraph.")
         ui.ok("fine", "detail")
+        ui.note("good to know")
         ui.warn("a look")
         ui.fail("broken", "fix it")
-        ui.item("a bullet")
+        ui.items(["an item"])
         ui.step(1, "a step")
         ui.pairs([("name", "value")])
         ui.hint("an aside")
@@ -238,7 +314,18 @@ class Streams(unittest.TestCase):
     def test_messages_go_to_stderr_and_nothing_to_stdout(self) -> None:
         out, err = self.capture(self.every_kind)
         self.assertEqual(out, "")
-        for text in ("Tools", "A paragraph.", "fine", "a look", "broken", "a bullet", "a step", "value", "an aside"):
+        for text in (
+            "Tools",
+            "A paragraph.",
+            "fine",
+            "to know",
+            "a look",
+            "broken",
+            "an item",
+            "a step",
+            "value",
+            "an aside",
+        ):
             self.assertIn(text, err)
 
     def test_a_result_goes_to_stdout_and_nothing_to_stderr(self) -> None:
@@ -261,11 +348,11 @@ class Streams(unittest.TestCase):
 
         def show() -> None:
             with ui.result():
-                ui.item(f"{path}  replaced")
-            ui.item(f"{path}  replaced")  # a message, for a person: wrapped to the width
+                ui.items([f"{path}: replaced by this version of rolecrawl."])
+            ui.items([f"{path}: replaced by this version of rolecrawl."])  # a message, for a person: wrapped
 
         out, err = self.capture(show, NO_COLOR="1")
-        self.assertEqual(out, f"  - {path}  replaced\n")
+        self.assertEqual(out, f"{path}: replaced by this version of rolecrawl.\n")
         self.assertGreater(len(err.splitlines()), 1)
 
     def test_quiet_keeps_warnings_errors_and_results_only(self) -> None:
@@ -277,10 +364,10 @@ class Streams(unittest.TestCase):
                 ui.ok("the result")
 
         out, err = self.capture(both, ROLECRAWL_QUIET="1")
-        self.assertEqual(out.splitlines(), ["  ok the result"])  # StringIO has no encoding, so the word for ✓
+        self.assertEqual(out.splitlines(), ["Ok: the result"])
         self.assertIn("a look", err)
         self.assertIn("broken", err)
-        for text in ("Tools", "A paragraph.", "fine", "a bullet", "a step", "an aside"):
+        for text in ("Tools", "A paragraph.", "fine", "good to know", "an item", "a step", "an aside"):
             self.assertNotIn(text, err)
 
     def test_styling_follows_the_stream_each_line_goes_to(self) -> None:
@@ -334,14 +421,20 @@ class Streams(unittest.TestCase):
             self.assertTrue(ui.quiet())
         self.assertEqual(run.call_args.args[3], [])  # the global options aren't passed on to the command
 
-    def test_a_terminal_log_line_has_a_mark_but_no_time_or_level(self) -> None:
+    def test_a_terminal_log_line_has_a_label_but_no_time_or_level(self) -> None:
         import logging
 
         from rolecrawl import log_lines
 
-        line = logging.LogRecord("rolecrawl.run", logging.WARNING, "", 0, "two sources down", None, None)
-        with mock.patch.dict(os.environ, {"NO_COLOR": "1", "TERM": "dumb"}):
-            self.assertEqual(log_lines.TerminalFormatter().format(line), "! two sources down")
+        # The work goes on after an error in a log too, so only a stop begins with "Error:"
+        for level, said in (
+            (logging.INFO, "two sources down"),
+            (logging.WARNING, "Warning: two sources down"),
+            (logging.ERROR, "Warning: two sources down"),
+        ):
+            line = logging.LogRecord("rolecrawl.run", level, "", 0, "two sources down", None, None)
+            with self.subTest(level), mock.patch.dict(os.environ, {"NO_COLOR": "1", "TERM": "dumb"}):
+                self.assertEqual(log_lines.TerminalFormatter().format(line), said)
 
     def test_rolecrawl_no_color_turns_colour_off_here_and_in_argparse_s_help(self) -> None:
         from rolecrawl import ui
@@ -413,6 +506,25 @@ class Streams(unittest.TestCase):
         ):
             self.assertEqual(ui.width(), ui.WIDTH)
 
+    def test_text_is_as_wide_as_the_window_and_88_columns_where_there_is_none(self) -> None:
+        from rolecrawl import ui
+
+        text = "a few short words " * 30
+        for window, setting, widest in ((60, "", 60), (200, "", 200), (0, "", 88), (0, "60", 60), (0, "200", 88)):
+            stream = TerminalOutput.Tty() if window else io.StringIO()
+            size = mock.Mock(return_value=os.terminal_size((window, 24)), side_effect=None if window else OSError)
+            with (
+                self.subTest(window=window, setting=setting),
+                mock.patch.dict(os.environ, {"COLUMNS": setting}),
+                mock.patch("sys.stderr", stream),
+                mock.patch.object(stream, "fileno", return_value=2),
+                mock.patch("os.get_terminal_size", size),
+            ):
+                self.assertEqual(ui.width(), widest)
+                ui.say(text)
+                self.assertGreater(max(map(len, stream.getvalue().splitlines())), widest - len("words "))
+                self.assertLessEqual(max(map(len, stream.getvalue().splitlines())), widest)
+
     def test_a_terminal_that_reports_no_columns_wraps_as_if_it_were_none(self) -> None:
         from rolecrawl import ui
 
@@ -473,8 +585,7 @@ class InOnePiece(unittest.TestCase):
         text = f"Some well-known words first, {', then '.join(whole)}, and a few more words to end it."
         kinds: dict[str, Callable[[], object]] = {
             "say": lambda: ui.say(text),
-            "say, indented": lambda: ui.say(text, "  "),
-            "item": lambda: ui.item(text),
+            "items": lambda: ui.items([text]),
             "step": lambda: ui.step(12, text),
             "hint": lambda: ui.hint(text),
             "ask": lambda: ui.ask("Which?", hint=text),
@@ -492,8 +603,9 @@ class InOnePiece(unittest.TestCase):
                             self.assertIn(piece, shown)
                     with self.subTest(kind=kind, width=width):
                         self.assertIn(" ".join(text.split()), " ".join(shown.split()))  # nothing lost or added
+                        self.assertNotRegex(shown, r"(?m)^[ \t]")
 
-    def test_a_line_with_a_symbol_and_an_error_wrap_at_a_terminal_and_stay_whole_in_a_log(self) -> None:
+    def test_a_line_with_a_label_wraps_at_a_terminal_and_stays_whole_in_a_log(self) -> None:
         from rolecrawl import ui
 
         folders = (ui.short(self.FOLDER), ui.short(self.TWO_SPACES))
@@ -501,9 +613,10 @@ class InOnePiece(unittest.TestCase):
         text = f"Some well-known words first, {', then '.join(whole)}, and a few more words to end it."
         detail = "a detail of some length, which says what to do about it"
         kinds: dict[str, tuple[str, Callable[[], object]]] = {
-            "ok": (f"✓ {text}  {detail}", lambda: ui.ok(text, detail)),
-            "fail": (f"✗ {text}  {detail}", lambda: ui.fail(text, detail)),
-            "warn": (f"! {text}  {detail}", lambda: ui.warn(text, detail)),
+            "ok": (f"Ok: {text} {detail}", lambda: ui.ok(text, detail)),
+            "fail": (f"Failed: {text} {detail}", lambda: ui.fail(text, detail)),
+            "warn": (f"Warning: {text} {detail}", lambda: ui.warn(text, detail)),
+            "note": (f"Note: {text} {detail}", lambda: ui.note(text, detail)),
             "error": (f"Error: {text}", lambda: ui.error(text)),
         }
         longest = max(map(len, whole))
@@ -514,35 +627,94 @@ class InOnePiece(unittest.TestCase):
                 lines = self.shown(width, show, terminal=True).splitlines()
                 with self.subTest(kind=kind, width=width):
                     self.assertEqual(" ".join(" ".join(lines).split()), " ".join(one_line.split()))
+                    self.assertEqual([line for line in lines if line.startswith(" ")], [])
                     for line in lines:
                         self.assertTrue(len(line) <= width or len(line.split()) == 1 or len(line) <= longest + 6, line)
                     for piece in whole:
                         self.assertTrue(any(piece in line for line in lines), piece)
 
-    def test_the_detail_starts_a_line_of_its_own_when_both_do_not_fit(self) -> None:
+    def test_what_more_there_is_to_say_is_a_sentence_after_the_first(self) -> None:
         from rolecrawl import ui
 
-        show = lambda: ui.ok("Wrote ~/Notes/Tracker.base", "the board and the other views")  # noqa: E731
-        self.assertEqual(
-            self.shown(80, show, terminal=True), "  ✓ Wrote ~/Notes/Tracker.base  the board and the other views\n"
-        )
-        self.assertEqual(
-            self.shown(50, show, terminal=True), "  ✓ Wrote ~/Notes/Tracker.base\n    the board and the other views\n"
-        )
+        for first in ("The board is off", "The board is off."):
+            with self.subTest(first):
+                said = self.shown(80, lambda first=first: ui.warn(first, "Turn it on."))  # type: ignore[misc]
+                self.assertEqual(said, "Warning: The board is off. Turn it on.\n")
 
-    def test_an_error_of_several_lines_keeps_them_and_their_indents(self) -> None:
+    def test_the_file_that_says_more_has_a_line_and_a_label_of_its_own(self) -> None:
         from rolecrawl import ui
 
-        text = (
-            "config.toml needs fixing:\n  - run_days: a list of days, such as Monday and Tuesday\n  - vault: a folder"
+        text = f"It failed. Try again.{names.DETAILS}~/logs/ai-error.log"
+        for way, first in ((ui.fail, "Failed: "), (ui.warn, "Warning: "), (ui.say, "")):
+            for terminal in (True, False):
+                with self.subTest(way.__name__, terminal=terminal):
+                    said = self.shown(80, lambda way=way: way(text), terminal=terminal)  # type: ignore[misc]
+                    self.assertEqual(said, f"{first}It failed. Try again.\nDetails: ~/logs/ai-error.log\n")
+
+    def test_a_list_has_no_bullet_and_a_blank_line_before_each_once_one_of_several_is_wrapped(self) -> None:
+        from rolecrawl import ui
+
+        paths = ["~/Notes/Tracker.base: replaced.", "~/Notes/types.json: yours kept."]
+        rules = ["Its pay is under your salary_floor of 48,000 a year.", "It is closed to people where you live."]
+        for width, texts, shown in (
+            (60, paths, "\n".join(paths) + "\n"),
+            (60, rules, "\n".join(rules) + "\n"),
+            (
+                40,
+                rules,
+                "\nIts pay is under your salary_floor of\n48,000 a year.\n\nIt is closed to people where you live.\n",
+            ),
+            (40, rules[:1], "Its pay is under your salary_floor of\n48,000 a year.\n"),
+            (40, [], ""),
+        ):
+            with self.subTest(width=width, texts=texts):
+                self.assertEqual(self.shown(width, lambda texts=texts: ui.items(texts), terminal=True), shown)  # type: ignore[misc]
+
+    def test_a_name_and_what_is_said_of_it_have_a_colon_between_them(self) -> None:
+        from rolecrawl import ui
+
+        rows = [("Last run", "today at 07:04, 4 roles added"), ("AI", "Claude. 0 of 400 calls used today")]
+        self.assertEqual(
+            self.shown(30, lambda: ui.say_each(rows), terminal=True),
+            "Last run: today at 07:04, 4\nroles added\nAI: Claude. 0 of 400 calls\nused today\n",
         )
+
+    def test_an_error_of_several_lines_keeps_them_at_the_left_edge(self) -> None:
+        from rolecrawl import ui
+
+        text = "config.toml needs fixing:\n- run_days: a list of days, such as Monday and Tuesday\n  - vault: a folder"
         self.assertEqual(
             self.shown(40, lambda: ui.error(text), terminal=True),
             "Error: config.toml needs fixing:\n"
-            "  - run_days: a list of days, such as\n"
-            "    Monday and Tuesday\n"
-            "  - vault: a folder\n",
+            "- run_days: a list of days, such as\n"
+            "Monday and Tuesday\n"
+            "- vault: a folder\n",
         )
+
+    def test_a_word_that_would_pass_for_a_label_never_begins_a_wrapped_line(self) -> None:
+        from rolecrawl import ui
+
+        for width in self.WIDTHS:
+            said = self.shown(width, lambda: ui.say("The log has these words, and a colon: Error: it broke. Ok: no."))
+            with self.subTest(width=width):
+                self.assertNotRegex(said, r"(?m)^(?:Error|Ok):")
+
+    def test_a_line_of_a_run_wraps_to_the_window_and_cuts_no_path(self) -> None:
+        import logging
+
+        from rolecrawl import log_lines, ui
+
+        path = ui.short(self.FOLDER)
+        text = f"the review of Acme was saved in {path}, and the next one starts in a minute or two from now"
+        line = logging.LogRecord("rolecrawl.run", logging.WARNING, "", 0, "%s", (text,), None)
+        for width in self.WIDTHS:
+            shown = self.shown(width, lambda: print(log_lines.TerminalFormatter().format(line), file=sys.stderr), True)
+            with self.subTest(width=width):
+                self.assertIn(path, shown)
+                self.assertEqual(" ".join(shown.split()), f"Warning: {text}")
+                rows = shown.splitlines()
+                self.assertLessEqual(max(len(row) for row in rows if path not in row), width)
+                self.assertEqual([row for row in rows if row.startswith(" ")], [])
 
     def test_a_wrapped_line_in_colour_loses_no_word_and_no_colour(self) -> None:
         from rolecrawl import ui
@@ -550,14 +722,12 @@ class InOnePiece(unittest.TestCase):
         with mock.patch.dict(os.environ, {"FORCE_COLOR": "1", "COLUMNS": "30"}):
             os.environ.pop("NO_COLOR", None)
             with contextlib.redirect_stderr(self.Tty()) as err:
-                ui.warn(f"Run {ui.command('rolecrawl init')} before the next run of the day", "then look at the board")
+                ui.warn(f"Run {ui.command('rolecrawl init')} before the next run of the day", "Then look at the board.")
         shown = err.getvalue()
         self.assertIn("\033[1mrolecrawl init\033[0m", shown)
-        self.assertIn("\033[2mthen look at the board\033[0m", shown)
         plain = re.sub(r"\x1b\[[0-9;]*m", "", shown)
-        self.assertEqual(
-            " ".join(plain.split()), "! Run rolecrawl init before the next run of the day then look at the board"
-        )
+        said = "Warning: Run rolecrawl init before the next run of the day. Then look at the board."
+        self.assertEqual(" ".join(plain.split()), said)
         self.assertLessEqual(max(map(len, plain.splitlines())), 30)
 
     def test_a_path_with_spaces_in_a_stop_is_never_split(self) -> None:
@@ -596,7 +766,7 @@ class InOnePiece(unittest.TestCase):
         return self.shown(width, lambda: ui.error(text), terminal=True)
 
     def test_the_command_list_wraps_beside_the_names_of_the_commands(self) -> None:
-        from rolecrawl import cli, ui
+        from rolecrawl import cli
 
         for width in (40, 50, 80, 120):
             started_as = mock.patch.object(cli, "program", return_value="./rolecrawl")  # a longer one never fits in 40
@@ -605,7 +775,7 @@ class InOnePiece(unittest.TestCase):
             with self.subTest(width=width):
                 for line in lines:
                     whole = re.search(r"https://|--output \S+|usage:", line)
-                    self.assertTrue(len(line) <= min(width, ui.WIDTH) or whole, line)
+                    self.assertTrue(len(line) <= width or whole, line)
                 self.assertTrue(any(line.startswith("             ") for line in lines))
                 self.assertEqual([n for n in cli.COMMANDS if not any(x.startswith(f"  {n} ") for x in lines)], [])
 
@@ -789,6 +959,7 @@ class Help(unittest.TestCase):
         text = err.getvalue()
         for part in ("Draft a role's CV.", "usage:", './rolecrawl draft "Acme"', "To see the options"):
             self.assertIn(part, text)
+        self.assertNotRegex(text, r"(?m)^[ \t]")  # only --help itself sets anything in
 
     def test_a_command_s_help_leads_with_examples_and_links_the_docs(self) -> None:
         from rolecrawl import ui
@@ -798,7 +969,7 @@ class Help(unittest.TestCase):
         shown = parser.format_help()
         self.assertLess(shown.index("examples:"), shown.index("--dry-run  "))
         self.assertIn(f"docs: {ui.DOCS}", shown)
-        self.assertIn(f"fix a problem: {ui.PAGES}troubleshooting.md", shown)
+        self.assertIn(f"fix a problem: {ui.PAGES}troubleshooting.md", " ".join(shown.split()))
 
     def test_a_crash_points_at_a_bug_form_with_the_version_filled_in(self) -> None:
         from urllib.parse import parse_qs, urlparse
@@ -892,7 +1063,7 @@ class Bugs(unittest.TestCase):
             with (
                 self.subTest(debug=debug),
                 tempfile.TemporaryDirectory() as tmp,
-                mock.patch.object(saved_files, "LOGS", Path(tmp)),
+                mock.patch.object(saved_files, "LOGS", Path(tmp) / "logs"),
             ):
                 err = io.StringIO()
                 with (
@@ -902,7 +1073,7 @@ class Bugs(unittest.TestCase):
                     self.assertRaises(SystemExit) as stop,
                 ):
                     cli.main(["tracker"])
-                reports = list(Path(tmp).glob("crash-*.log"))
+                reports = list(Path(tmp).glob("logs/crash-*.log"))
                 self.assertEqual(len(reports), 1)
                 self.assertIn("KeyError: 'types'", reports[0].read_text(encoding="utf-8"))
                 self.assertEqual(stop.exception.code, 1)

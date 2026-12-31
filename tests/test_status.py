@@ -347,9 +347,9 @@ class WhatNeedsYou(Fixture):
     def test_a_vault_that_is_gone_is_said_and_what_it_held_is_not_known(self) -> None:
         self.vault.rename(self.root / "Elsewhere")
         said = self.screen()
-        self.assertTrue(said.startswith("1 thing needs you\n  ! Your vault is not at "), said)
-        self.assertRegex(said, r"Last run +not known")
-        self.assertRegex(said, r"Cards +not known")
+        self.assertTrue(said.startswith("1 thing needs you\nWarning: Your vault is not at "), said)
+        self.assertRegex(said, r"Last run: not known")
+        self.assertRegex(said, r"Cards: not known")
         self.assertEqual([self.fields()[name] for name in ("ok", "last_run", "board")], [False, None, None])
 
     def test_an_empty_place_where_the_vaults_drive_goes_is_no_empty_board(self) -> None:
@@ -358,7 +358,7 @@ class WhatNeedsYou(Fixture):
             (self.vault / "Job search").rename(self.root / "Elsewhere")
             said = self.screen()
         self.assertRegex(said, r"The folder of your roles, .* is not there")
-        self.assertRegex(said, r"Cards +not known")
+        self.assertRegex(said, r"Cards: not known")
 
     @posix_only("needs a folder that this user cannot open")
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "needs a user who is not root")
@@ -381,9 +381,9 @@ class WhatNeedsYou(Fixture):
         ):
             said = self.screen()
         self.assertIn("did not answer within", said)
-        self.assertRegex(said, r"Last run +today at 07:04")  # read before it hung
-        self.assertRegex(said, r"Next run +tomorrow at 07:00")
-        self.assertRegex(said, r"Cards +not known")
+        self.assertRegex(said, r"Last run: today at 07:04")  # read before it hung
+        self.assertRegex(said, r"Next run: tomorrow at 07:00")
+        self.assertRegex(said, r"Cards: not known")
 
     def test_a_status_note_that_cannot_be_read_is_no_note_without_a_run(self) -> None:
         note = status.status_file(self.cfg)
@@ -401,7 +401,7 @@ class WhatNeedsYou(Fixture):
             ):
                 said = self.screen()
                 self.assertTrue(said.startswith("Nothing needs you."), said)
-                self.assertRegex(said, r"Last run +not known, as Status.md could not be read")
+                self.assertRegex(said, r"Last run: not known, as Status.md could not be read")
                 self.assertIsNone(self.fields()["last_run"])
 
     def test_a_run_that_goes_on_for_too_long_is_said_with_its_process(self) -> None:
@@ -434,7 +434,7 @@ class WhatNeedsYou(Fixture):
     def test_a_time_from_a_wrong_clock_is_passed_over(self) -> None:
         self.lines[status.LAST_RUN] = "2027-06-24 07:04, 4 roles added"
         self.assertIn("No run has ended since", self.problem().what)
-        self.assertRegex(self.screen(), r"Last run +none has finished yet")
+        self.assertRegex(self.screen(), r"Last run: none has finished yet")
 
     def test_notes_only_in_the_cloud_are_counted_and_left_there(self) -> None:
         index = self.card("Brightwell", names.TO_DRAFT)
@@ -456,7 +456,7 @@ class WhatNeedsYou(Fixture):
                 self.assertTrue(found.what.startswith(f"{shown} is not UTF-8 text"), found.what)
                 self.assertIn("Save it again as UTF-8", found.fix)
                 self.assertIn(shown, self.screen())
-                self.assertRegex(self.screen(), r"Cards +(1 To draft, )?1 that cannot be read")
+                self.assertRegex(self.screen(), r"Cards: (1 To draft, )?1 that cannot be read")
             note.write_bytes(was)
 
     def test_any_other_note_of_a_role_that_cannot_be_read_is_named_and_its_card_still_counts(self) -> None:
@@ -468,7 +468,7 @@ class WhatNeedsYou(Fixture):
                 found = self.problem()
                 self.assertEqual((found.label, found.cause), ("Cannot be read", names.NOT_READABLE))
                 self.assertTrue(found.what.startswith(f"Brightwell/{name}.md is not UTF-8 text"), found.what)
-                self.assertRegex(self.screen(), r"Cards +1 To draft\n")
+                self.assertRegex(self.screen(), r"Cards: 1 To draft\n")
                 with only_in_cloud({note}):  # a look downloads nothing
                     self.assertEqual(self.standing().problems, [])
             note.unlink()
@@ -483,7 +483,7 @@ class WhatNeedsYou(Fixture):
                 )
                 for text in (screen, note):
                     self.assertTrue(text.startswith(opening), text)
-                self.assertIn(f"Cards 1 To draft{'' if whole else f'. {self.NOT_ALL}'} AI", screen)
+                self.assertIn(f"Cards: 1 To draft{'' if whole else f'. {self.NOT_ALL}'} AI:", screen)
                 # no problem was found, and what was not looked at is said beside it
                 self.assertEqual((said["ok"], said["problems"], said["all_notes_read"]), (True, [], whole))
                 self.assertEqual(said["board"], {names.TO_DRAFT: 1})
@@ -603,8 +603,8 @@ class TheWatcher(Fixture):
         self.system = status.System(watcher=None, cron=[])
         said = self.screen()
         self.assertTrue(said.startswith("Nothing needs you.\n"), said)
-        self.assertRegex(said, r"Watcher +not known, as the system did not answer")
-        self.assertRegex(said, r"Next run +not known")
+        self.assertRegex(said, r"Watcher: not known, as the system did not answer")
+        self.assertRegex(said, r"Next run: not known")
         self.assertIsNone(self.fields()["watcher"])
 
     def test_a_lock_that_cannot_be_opened_is_no_stopped_watcher(self) -> None:
@@ -734,7 +734,7 @@ class TheNextRun(Fixture):
         self.system = status.System(watcher=False, cron=["5 4 * * * rolecrawl run"])
         self.assertEqual(self.standing().plan[:2], (None, "at the times in your crontab"))
         self.system = status.System(watcher=False, cron=None)
-        self.assertRegex(self.screen(), r"Next run +not known, as crontab did not answer")
+        self.assertRegex(self.screen(), r"Next run: not known, as crontab did not answer")
 
     def test_a_run_that_cron_did_not_make_is_said(self) -> None:
         self.off()
@@ -1121,7 +1121,7 @@ class YourOwnLists(Fixture):
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         for path in both:
             self.assertIn(f"{ui.short(path)} has a mistake on line 1", " ".join(done.stdout.split()))
-        self.assertRegex(done.stdout, r"Last run +.* at 07:04: 4 roles added")
+        self.assertRegex(done.stdout, r"Last run: .* at 07:04, 4 roles added")
 
     def test_every_other_command_that_needs_one_still_stops_for_it(self) -> None:
         for name in ("hosts", "places"):
@@ -1176,7 +1176,7 @@ class YourOwnLists(Fixture):
         ):
             said = " ".join(self.screen().split())
         self.assertIn("2 things need you", said)
-        self.assertRegex(said, r"Last run +today at 07:04")
+        self.assertRegex(said, r"Last run: today at 07:04")
 
     def test_a_list_left_open_over_several_lines_says_where_to_correct_it(self) -> None:
         path = self.save("tools", 'tools = [\n  "Rust",\n  "Go"\nalso_words = []')
@@ -1648,8 +1648,8 @@ class WhatFailedLast(Fixture):
             )
         self.failed("commands", "draft", "Odd.", "stopped", timedelta(hours=5))
         screen = " ".join(self.screen().split())
-        self.assertIn("- check, add and tracker, last today at 15:50: Your vault is not there. Connect it.", screen)
-        self.assertIn("- draft, today at 11:50: Odd.", screen)
+        self.assertIn("check, add and tracker, last today at 15:50: Your vault is not there. Connect it.", screen)
+        self.assertIn("draft, today at 11:50: Odd.", screen)
         self.assertEqual(len(self.fields()["stopped_commands"]), 4)
 
     def test_status_md_tells_of_none_of_them_as_other_computers_share_it(self) -> None:
@@ -1771,7 +1771,7 @@ class TheCommand(Fixture):
         files.write_text(index.with_name("Research.md"), "---\n---\n")  # as before each role had two more notes
         said = self.screen()
         self.assertIn("rolecrawl init to convert them", said)
-        self.assertRegex(said, r"Last run +today at 07:04")
+        self.assertRegex(said, r"Last run: today at 07:04")
 
     def test_no_note_that_is_only_in_the_cloud_is_read_for_a_step_that_init_has_left(self) -> None:
         index = self.card("Brightwell", names.TO_DRAFT)

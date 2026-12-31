@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import discover, files, saved_files, web, work_marks
+from rolecrawl import discover, files, names, saved_files, web, work_marks
 from rolecrawl.sources import SourceDownError
 from rolecrawl.web import Refusal
 from tests.support import CFG, PATIENCE, forget_sites, nested, own_state_folder, wait_for
@@ -53,7 +53,26 @@ class Registry(unittest.TestCase):
                 self.assertEqual(list(Path(tmp).iterdir()), [])  # the half-made clone is gone
                 self.assertNotIn("rm", [c.args[0][0] for c in run.call_args_list])  # removed by Python, not rm -rf
                 self.assertIsInstance(stop.exception.code, str)  # a message for you, not the crash report
-                self.assertIn("git", str(stop.exception.code))
+                self.assertRegex(str(stop.exception.code), "needs git, which is missing|could not be downloaded")
+
+    def test_what_git_says_of_a_download_that_failed_is_for_the_log_alone(self) -> None:
+        said = b"Cloning into '.'...\nfatal: unable to access 'https://github.com/x/': Could not connect to server\n"
+        with (
+            mock.patch("shutil.which", return_value="/usr/bin/git"),
+            mock.patch("subprocess.run", side_effect=subprocess.CalledProcessError(128, ["git"], stderr=said)),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            discover.registry()
+        why = stop.exception.code
+        assert isinstance(why, names.Reason)
+        self.assertEqual(
+            why,
+            "The registry that new companies are found in could not be downloaded. The companies you have are unchanged. "
+            "Check your internet connection, then run this again.",
+        )
+        self.assertTrue(
+            why.log.endswith("git said: fatal: unable to access 'https://github.com/x/': Could not connect to server")
+        )
 
     def test_a_registry_with_no_job_board_it_knows_is_said_and_never_kept(self) -> None:
         """As when the registry moves its files: an empty list would be kept for a week, and no search would find any."""

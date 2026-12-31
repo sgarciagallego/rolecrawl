@@ -89,13 +89,13 @@ def not_ready(row: ai.Provider) -> tuple[str, str]:
     if row.program_name:
         try:
             if ai.signed_out(row):
-                return f"{title(row)} is signed out", f"to fix it, {ai.sign_in(row)}"
+                return f"{title(row)} is signed out", f"To fix it, {ai.sign_in(row)}"
         except ai.Failed as e:
             here = "cannot be used in the container" if systems.in_image() else "is not on this computer"
             lacks = here if e.fault is ai.Fault.MISSING else "cannot be used yet"
             return f"{title(row)} {lacks}", e.detail
     elif needs_key(row) and not has_key(row):
-        return f"{title(row)} has no key yet", f"make one at {row.key_page}"
+        return f"{title(row)} has no key yet", f"Make one at {row.key_page}"
     return "", ""
 
 
@@ -224,7 +224,7 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
         ui.warn(know)
     was = dict(have)
     for line in use(have, row):
-        ui.say(line, indent="  ")
+        ui.say(line)
     if row.own_server:
         ask_server(have, row, row.name == now)
     if not get_ready(have, row, whole) and row.name != now and now in can:
@@ -234,11 +234,11 @@ def ask_ai(have: dict[str, Any], whole: Callable[[], dict[str, Any]]) -> None:
         if not (have.get("ai_provider") or have.get("claude_backend")):
             have["ai_provider"] = now
         if still_works(chosen(have), whole):
-            ui.say(f"{title(chosen(have))} goes on doing the work until then.", indent="  ")
+            ui.say(f"{title(chosen(have))} goes on doing the work until then.")
             return
         have.clear()
         have.update(picked)
-        ui.say(f"{title(row)} is chosen all the same. Until it is ready, no job is rated.", indent="  ")
+        ui.say(f"{title(row)} is chosen all the same. Until it is ready, no job is rated.")
 
 
 def still_works(row: ai.Provider, whole: Callable[[], dict[str, Any]]) -> bool:
@@ -297,7 +297,7 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
     if row.program_name:
         lacks, fix = not_ready(row)
         if lacks:
-            ui.warn(lacks, f"{fix.rstrip('.')}. Then {later()}")
+            ui.warn(lacks, f"{fix.rstrip('.')}. Then {later()}.")
             return False
     typed, needed = "", needs_key(row)
     while True:
@@ -306,9 +306,9 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
         why = try_out(whole(), say=True)
         if why and why.fault in REFUSED and row.keys and not row.program_name:
             if has_key(row):
-                ui.warn(f"{title(row)} refused that key", "copy the whole of it, or make another")
+                ui.warn(f"{title(row)} refused that key. Copy the whole of it, or make another.")
             else:
-                ui.warn(f"{title(row)} asks for a key", "it is the one you gave that server")
+                ui.warn(f"{title(row)} asks for a key. It is the one you gave that server.")
             for name in row.keys:
                 os.environ.pop(name, None)
             needed = True
@@ -317,9 +317,9 @@ def get_ready(have: dict[str, Any], row: ai.Provider, whole: Callable[[], dict[s
             keep_key(row, typed)
         say_result(row, why)
         if why:
-            ui.say(f"It is set all the same. To test it again, or to use another AI, {later()}.", indent="  ")
+            ui.say(f"It is set all the same. To test it again, or to use another AI, {later()}.")
         elif row.billed and not have.get("monthly_budget"):
-            ui.say("To stop it at an amount each month, set monthly_budget in config.toml.", indent="  ")
+            ui.say("To stop it at an amount each month, set monthly_budget in config.toml.")
         return True
 
 
@@ -343,13 +343,13 @@ def ask_key(row: ai.Provider) -> str:
     while True:
         typed = ui.ask_hidden(f"What is your {title(row)} key?", "optional", hint)
         if typed is None:
-            ui.warn("This terminal would show the key, so it is not asked for", f"put {row.keys[0]}=<key> in {file}")
+            ui.warn(f"This terminal would show the key, so it is not asked for. Put {row.keys[0]}=<key> in {file}.")
             return ""
         if typed.strip("'\"").casefold() == asking.BACK:
             raise asking.BackError
         key = typed.strip("'\" ")
         if not key:
-            ui.say(none, indent="  ")
+            ui.say(none)
             return ""
         if could_be_a_key(key):
             os.environ[row.keys[0]] = key
@@ -366,9 +366,9 @@ def could_be_a_key(typed: str) -> bool:
 def keep_key(row: ai.Provider, key: str) -> None:
     """Save the key in the key file, and nowhere else."""
     if why := save_key(row, key):
-        ui.warn(why, f"put {row.keys[0]}=<key> there yourself")
+        ui.warn(f"{why}.", f"Put {row.keys[0]}=<key> there yourself.")
     else:
-        ui.ok(f"Saved the key in {ui.short(files.env_file())}", "readable only by you")
+        ui.say(f"Saved the key in {ui.short(files.env_file())}, which only you can read.")
 
 
 def save_key(row: ai.Provider, key: str) -> str:
@@ -396,7 +396,7 @@ def try_out(raw: dict[str, Any], say: bool = False) -> llm.ClaudeError | None:
     cfg = settings.load(raw)
     row = llm.chosen(cfg, "review").provider
     if say:
-        ui.say(trying(row), indent="  ")
+        ui.say(trying(row))
     settings_file.keep_settings(cfg)
     try:
         tried[row.name] = why = llm.first_question(cfg)

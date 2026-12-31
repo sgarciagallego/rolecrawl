@@ -206,19 +206,18 @@ def show(cfg: Config, why: str, name: str = "", every: bool = False) -> tuple[li
         if why:
             ui.say(f"{why}, so this is an invented person's CV.")
         for one_pdf in shown:
-            ui.ok(f"{one_pdf.what}: {one_pdf.about}")
-            ui.out(f"    {ui.path(one_pdf.pdf)}")
+            ui.say(f"{one_pdf.what}: {one_pdf.about}")
+            ui.out(ui.path(one_pdf.pdf))
         if where := files.on_server(shown[0].pdf):
             ui.say(where)
         for stop in stops:
             ui.fail(stop)
         for warning in said:
             ui.warn(warning)
-        for note in told:
-            ui.item(note)
+        ui.items([ui.sentence(note) for note in told])
         ui.say()
         for line in after(cfg, why, name, every, own):
-            ui.say(line.strip(), line[: -len(line.lstrip())])
+            ui.say(line)
     return [one_pdf.pdf for one_pdf in shown], not stops
 
 
@@ -228,7 +227,7 @@ def after(cfg: Config, why: str, name: str, every: bool, own: bool) -> list[str]
     if not files.config_path().is_file():
         return [f"{files.program()} init sets up your own."]
     if every or name:
-        lines = [f"To use {'one' if every else 'it'}, put this line in {config}:", f'  theme = "{name or "classic"}"']
+        lines = [f"To use {'one' if every else 'it'}, put this line in {config}:", f'theme = "{name or "classic"}"']
         if own:
             lines.insert(
                 0,

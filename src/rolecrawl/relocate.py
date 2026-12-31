@@ -111,4 +111,4 @@ def summary(pairs: list[tuple[Path, Path]]) -> list[str]:
     for _, new in pairs:
         top = next((f for f in (REVIEWS, LISTINGS, LOGS, BACKUPS) if f == new.parent or f in new.parents), new.parent)
         counts[top] = counts.get(top, 0) + 1
-    return [f"{n:>5} file{'s' if n > 1 else ' '} to {folder}" for folder, n in sorted(counts.items())]
+    return [f"{n:,} file{'' if n == 1 else 's'} to {folder}" for folder, n in sorted(counts.items())]

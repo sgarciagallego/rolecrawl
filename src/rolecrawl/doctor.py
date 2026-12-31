@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import sys
 import time
@@ -53,16 +54,16 @@ from . import (
 from .settings_file import Config
 from .status import in_two
 
-FINE, WRONG, LOOK, ASIDE = "fine", "wrong", "look", "aside"
+FINE, WRONG, LOOK, NOTE = "fine", "wrong", "look", "note"
 TRY = 6.0  # seconds that each program and connection has to answer
 ALL_TRIES = 8.0  # and all of them, side by side
 
 
 class Check(NamedTuple):
-    """One part of the setup, as it is now. Its words follow the name of its group and a colon, as in "Draft: …"."""
+    """One part of the setup, as it is now. show() makes a sentence of its words, and joins those that are fine."""
 
-    mark: str  # FINE, WRONG for a part that cannot work, LOOK for one that needs you, ASIDE for neither
-    text: str  # public: nothing of yours in it
+    mark: str  # FINE, WRONG for a part that cannot work, LOOK for one that needs you, NOTE for neither
+    text: str  # public: nothing of yours in it. It begins with a small letter
     fix: str = ""  # for your screen alone, as are the rest: what puts it right, in whole sentences
     said: str = ""  # what your screen says in place of `text`
     each: tuple[str, ...] = ()  # each mistake
@@ -74,12 +75,6 @@ class Check(NamedTuple):
 Group = tuple[str, list[Check]]
 FIND, RATE, DRAFT, SEE, DAILY = "Find jobs", "Rate them", "Draft a CV and letter", "See them", "Run every day"
 TRYING = "Trying each part, which takes a few seconds."
-
-
-def mid(said: str) -> str:
-    """A sentence of another module's, to follow "Find jobs: ". A name keeps its capital."""
-    opens = said.partition(" ")[0] in ("The", "Your", "No", "You", "A")
-    return (said[:1].lower() + said[1:] if opens else said).rstrip(".")
 
 
 # ---------- what is tried side by side ----------
@@ -146,7 +141,7 @@ def the_ai(by: llm.Chosen) -> Check:
         first = ""
         if e.fault in (ai.Fault.MISSING, ai.Fault.BLOCKED):  # a key or a sign-in can follow the setup
             first = name if row.program else "the anthropic package"
-        return Check(WRONG, lacks, fix, mid(said), first=first)
+        return Check(WRONG, lacks, fix, said, first=first)
     if row.own_server:
         return server(by)
     if not row.program:
@@ -169,7 +164,12 @@ def last_refusal(cfg: Config, by: llm.Chosen, now: Check) -> Check:
     text, (what, fix) = f"{choose_ai.title(by.provider)} last refused a request", in_two(last.words)
     again = status.asks_again(cfg, by.provider.name)
     said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
-    return Check(WRONG, text, ai.with_more(fix, again), said.rstrip("."))
+    return Check(WRONG, text, ai.with_more(fix, again), said)
+
+
+def your_server(by: llm.Chosen) -> str:
+    """The name of a server of your own inside a sentence. Only "Your AI server" is no name."""
+    return re.sub("^Your ", "your ", by.provider.label)
 
 
 def server(by: llm.Chosen) -> Check:
@@ -177,9 +177,9 @@ def server(by: llm.Chosen) -> Check:
     with suppress(ValueError):
         at = urlsplit(by.provider.url)
         if at.hostname and run.reachable((at.hostname, at.port or (443 if at.scheme == "https" else 80))):
-            return Check(FINE, f"{mid(by.provider.label)} answers")
+            return Check(FINE, f"{your_server(by)} answers")
     where = " at the address in ai_url" if by.provider.url != ai.PROVIDERS[by.provider.name].url else ""
-    return Check(WRONG, f"{mid(by.provider.label)} does not answer{where}", by.provider.start)
+    return Check(WRONG, f"{your_server(by)} does not answer{where}", by.provider.start)
 
 
 OUT_OF_ENV = "Take it out of .env on the server, then run docker compose up -d there."
@@ -234,7 +234,7 @@ def setup(problems: list[status.Problem]) -> list[Check]:
             text = f"your settings have a mistake{in_which(p.each)}"
         elif p.what == status.NOT_SET_UP_HERE:
             text = "rolecrawl is not set up here yet"
-        checks.append(Check(WRONG, text, p.fix, mid(p.what), p.each))
+        checks.append(Check(WRONG, text, p.fix, p.what, p.each))
     return checks or [Check(FINE, "your settings have no mistake")]
 
 
@@ -260,7 +260,7 @@ def own_files(vault: Path | None = None) -> list[Check]:
         disk = status.made(saved_files.STATE)
         full = status.disk_full(disk, "rolecrawl's own files")
     if full and not (vault and on_one_disk(vault, disk)):  # one repair is enough
-        checks.append(Check(WRONG, "the disk with rolecrawl's files is full", full.fix, mid(full.what)))
+        checks.append(Check(WRONG, "the disk with rolecrawl's files is full", full.fix, full.what))
     return checks
 
 
@@ -288,7 +288,7 @@ def your_evidence(cfg: Config) -> Check:
         text = "your evidence file cannot be used" if path.is_file() else "your evidence file is not there"
         still = path.is_file() and "placeholders" in stop.what
         text = "your evidence is still the template, so no run starts" if still else text
-        return Check(WRONG, text, stop.fix, mid(stop.what), later=still)
+        return Check(WRONG, text, stop.fix, stop.what, later=still)
     try:
         left = evidence_file.unfilled_evidence(cfg)
     except OSError as e:
@@ -328,7 +328,7 @@ def key_not_used(cfg: Config) -> list[Check]:
     if not ai_claude_code.key_unused(cfg) or not any(saved.get(name) for name in ai_claude_code.API_CREDENTIALS):
         return []
     said, fix = in_two(ai_claude_code.KEY_UNUSED)
-    return [Check(ASIDE, "there is a key that Claude Code is not given", fix, mid(said))]
+    return [Check(NOTE, "there is a key that Claude Code is not given", fix, said)]
 
 
 def master_cv(cfg: Config) -> Check:
@@ -342,7 +342,7 @@ def master_cv(cfg: Config) -> Check:
         draft.master_parts(cfg)
     except (OSError, ValueError, SystemExit, draft.DraftError) as e:
         said, fix = in_two(str(e))
-        return Check(LOOK, "your master CV is not ready for a draft", fix, mid(said), later=True)
+        return Check(LOOK, "your master CV is not ready for a draft", fix, said, later=True)
     return Check(FINE, "your master CV is filled in")
 
 
@@ -356,15 +356,15 @@ def drafting(master: Check, browser: Check, writers: list[Check]) -> list[Check]
         browser = browser._replace(mark=LOOK, text=f"{browser.text}, which your first draft needs")
     checks = [master, browser, *writers]
     for program, package, what in (
-        (files.program_path("pdftotext"), "poppler", "pdftotext is not here, so a draft is checked in its HTML alone"),
+        (files.program_path("pdftotext"), "poppler", "without pdftotext, a draft is checked in its HTML alone"),
         (
             files.program_path("node", ai_program.ENV["PATH"]),
             "node",
-            "Node.js is not here, so a letter's prose is not checked",
+            "without Node.js, a letter's prose is not checked",
         ),
     ):
         if not program:
-            checks.append(Check(ASIDE, what, to_install(package)))
+            checks.append(Check(NOTE, what, to_install(package)))
     return checks
 
 
@@ -373,9 +373,9 @@ def the_board(cfg: Config, vault: status.Vault) -> list[Check]:
     checks = []
     for p in vault.problems:
         if p.label == status.VAULT:
-            checks.append(Check(WRONG, "your vault is away, or cannot be used", p.fix, mid(p.what)))
+            checks.append(Check(WRONG, "your vault is away, or cannot be used", p.fix, p.what))
         elif p.label == status.DISK:
-            checks.append(Check(WRONG, "the disk with your vault is full", p.fix, mid(p.what)))
+            checks.append(Check(WRONG, "the disk with your vault is full", p.fix, p.what))
     if checks:
         return checks
     base, snippet, types = tracker.paths(cfg)
@@ -385,7 +385,7 @@ def the_board(cfg: Config, vault: status.Vault) -> list[Check]:
         fix = (
             f"To turn them on, open Settings, Appearance in Obsidian, and switch on {snippet.stem} under CSS snippets."
         )
-        checks.append(Check(ASIDE, "the board's colours are off", fix, later=True))
+        checks.append(Check(NOTE, "the board's colours are off", fix, later=True))
     return [Check(FINE, "your vault is there, and can be written to"), *checks]
 
 
@@ -411,22 +411,22 @@ def every_day(cfg: Config, vault: status.Vault, system: status.System, twice: bo
         fix = "Remove its rolecrawl lines with crontab -e."
         checks.append(Check(LOOK, "your crontab starts the runs too, so each one happens twice", fix))
     if long := status.long_run(now):
-        checks.append(Check(LOOK, "a run has gone on for too long", long.fix, mid(long.what)))
+        checks.append(Check(LOOK, "a run has gone on for too long", long.fix, long.what))
     if stopped:
         fix = f"{files.program()} schedule starts it, or says why systemd will not."
         checks.append(Check(WRONG, "the timer is installed but not started, so it starts no run", fix))
     elif plan.problem:
         off = not plan.at
         text = "the timer that starts the runs is off" if off else "a run is overdue, or the runs keep older times"
-        checks.append(Check(WRONG if off else LOOK, text, plan.problem.fix, mid(plan.problem.what)))
+        checks.append(Check(WRONG if off else LOOK, text, plan.problem.fix, plan.problem.what))
     elif plan.at:
         checks.append(Check(FINE, "the next run is planned", said=f"the next run is {status.on(plan.at, now)}"))
     elif system.cron:
         checks.append(Check(FINE, "cron starts the runs"))
     elif plan.words.startswith(status.NOT_KNOWN):
-        checks.append(Check(ASIDE, "when the next run is could not be found out", said=f"the next run is {plan.words}"))
+        checks.append(Check(NOTE, "when the next run is could not be found out", said=f"the next run is {plan.words}"))
     elif watching.state != status.STOPPED:
-        checks.append(Check(ASIDE, "no runs are planned, so each starts only when you start it", status.steps().runs))
+        checks.append(Check(NOTE, "no runs are planned, so each starts only when you start it", status.steps().runs))
     if watching.problem:
         text = {
             status.STOPPED: "the watcher has stopped",
@@ -435,14 +435,14 @@ def every_day(cfg: Config, vault: status.Vault, system: status.System, twice: bo
         text = "the watcher was not started yet" if watching.words == status.NOT_STARTED else text
         mark = LOOK if watching.state == status.NOT_SET_UP else WRONG
         # In the container, `docker compose up -d` comes after init, whose next steps say so
-        checks.append(Check(mark, text, watching.problem.fix, mid(watching.problem.what), later=systems.in_image()))
+        checks.append(Check(mark, text, watching.problem.fix, watching.problem.what, later=systems.in_image()))
     elif watching.state == status.RUNNING:
         checks.append(Check(FINE, "the board is watched"))
     elif watching.state == status.NOT_SET_UP and (plan.at or system.cron):
-        checks.append(Check(ASIDE, "nothing watches the board, so the cards you move wait", status.steps().watcher))
+        checks.append(Check(NOTE, "nothing watches the board, so the cards you move wait", status.steps().watcher))
     if systems.system() == "linux" and at_a_desktop() and not shutil.which("notify-send"):
         fix = "To get them, install libnotify, or name an address in notify_url."
-        checks.append(Check(ASIDE, "notify-send is not here, so you get no alerts on your desktop", fix))
+        checks.append(Check(NOTE, "without notify-send, you get no alerts on your desktop", fix))
     return checks
 
 
@@ -502,7 +502,7 @@ def look(cfg: Config | None, problems: list[status.Problem]) -> list[Group]:
         documents = drafting(master(), browser(), only)
     else:
         fix = "To start, set master_cv in config.toml."
-        documents = [Check(ASIDE, "no master CV is set, so nothing is drafted", fix)]
+        documents = [Check(NOTE, "no master CV is set, so nothing is drafted", fix)]
     found = vault()
     if found.step and not problems:
         problems = [status.Problem("Setup", *found.step)]
@@ -530,7 +530,7 @@ def about() -> str:
     return f"rolecrawl {files.version()} ({kind}), {systems.described()}, Python {platform.python_version()}"
 
 
-SHOWN: dict[str, Callable[[str, str], None]] = {FINE: ui.ok, WRONG: ui.fail, LOOK: ui.warn, ASIDE: ui.aside}
+SHOWN: dict[str, Callable[[str, str], None]] = {FINE: ui.ok, WRONG: ui.fail, LOOK: ui.warn, NOTE: ui.note}
 
 
 def show(groups: list[Group], report: bool = False) -> None:
@@ -539,14 +539,12 @@ def show(groups: list[Group], report: bool = False) -> None:
     for title, checks in groups:
         fine = [c.text if report else c.said or c.text for c in checks if c.mark == FINE]
         if fine and (report or not any(c.mark in (WRONG, LOOK) for c in checks)):
-            ui.ok(f"{title}: {ui.joined(fine)}")
+            ui.ok(f"{title}. {ui.sentence(ui.joined(fine))}")
         for c in checks:
             if c.mark == FINE:
                 continue
-            fix = "" if report else c.fix
-            SHOWN[c.mark](f"{title}: {c.text if report else c.said or c.text}{'.' if fix else ''}", fix)
-            for mistake in () if report else c.each:
-                ui.item(mistake)
+            SHOWN[c.mark](f"{title}. {ui.sentence(c.text if report else c.said or c.text)}", "" if report else c.fix)
+            ui.items([] if report else [ui.sentence(mistake) for mistake in c.each])
 
 
 def failures() -> list[str]:
@@ -615,12 +613,11 @@ def main() -> None:
         if args.report and (last := failures()):
             ui.say()
             ui.say("Last failures, each until it works again:")
-            for line in last:
-                ui.item(line)
+            ui.items(last)
         ui.say()
         if unasked(groups):
             only = "The AI was asked nothing, and only a question shows whether your account may use it."
-            ui.say(f"{only} To ask one, run {me} {choose_ai.AGAIN}.", indent="  ")
+            ui.say(f"{only} To ask one, run {me} {choose_ai.AGAIN}.")
             ui.say()
         ui.say(verdict(groups))
     if args.report:

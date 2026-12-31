@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,12 +52,14 @@ class AddedByHand(unittest.TestCase):
             with mock.patch.object(calibrate, "REVIEWS", reviews):
                 text = calibrate.report(cfg)
         self.assertIn("Of the 1 role a run added that you have decided on, you went ahead with 0 of 1", text)
-        self.assertIn("- 1 Medium-fit role added so far, 1 passed on.", text)
+        self.assertIn("1 Medium-fit role added so far, 1 passed on.", text)
         self.assertIn("Across 1 advert the AI excluded", text)
         section = text.split("## Roles you added by hand", 1)[1]
-        self.assertIn("- 2 roles in the tracker you added yourself.", section)
-        self.assertIn("- A run would have left out 1 of the 2 you added, for these reasons:", section)
-        self.assertIn("  - pay under floor: 1", section)
+        self.assertIn("2 roles in the tracker you added yourself.", section)
+        self.assertIn("A run would have left out 1 of the 2 you added.\n", section)
+        self.assertIn(
+            "These rules would have left them out:\n\nexcluded by the review: 1\npay under floor: 1\n", section
+        )
 
 
 class NotDecidedYet(unittest.TestCase):
@@ -97,19 +101,19 @@ class Blockers(unittest.TestCase):
 
     def test_a_discipline_counts_as_a_gap_only_when_it_is_outside_your_field(self) -> None:
         def counted(outside: list[str]) -> list[str]:
-            return sorted(line for line in calibrate.blockers(self.VERDICTS, outside) if line.startswith("- "))
+            return sorted(line for line in calibrate.blockers(self.VERDICTS, outside) if re.search(r": \d+$", line))
 
-        self.assertEqual(counted([]), ["- Kafka: 1", "- years of experience: 1"])
+        self.assertEqual(counted([]), ["Kafka: 1", "years of experience: 1"])
         self.assertEqual(
             counted(["backend services", "native mobile"]),
-            ["- Kafka: 1", "- backend services: 1", "- years of experience: 1"],
+            ["Kafka: 1", "backend services: 1", "years of experience: 1"],
         )
 
     def test_a_tool_counts_whatever_its_first_letter_or_version(self) -> None:
         verdict = {"verdict": {"decision": "exclude", "gaps": "Pandas, C++17", "reason": ""}}
         lines = calibrate.blockers([verdict], [])
-        self.assertIn("- pandas: 1", lines)
-        self.assertIn("- C++: 1", lines)
+        self.assertIn("pandas: 1", lines)
+        self.assertIn("C++: 1", lines)
 
 
 class TheCommand(unittest.TestCase):
@@ -119,8 +123,8 @@ class TheCommand(unittest.TestCase):
         self.enterContext(one_day())
         self.cfg = fixture_vault(Path(self.enterContext(tempfile.TemporaryDirectory())))
 
-    def printed(self, cfg: Config) -> tuple[str, str]:
-        out, err = io.StringIO(), io.StringIO()
+    def printed(self, cfg: Config, to: io.StringIO | None = None) -> tuple[str, str]:
+        out, err = to or io.StringIO(), io.StringIO()
         with (
             mock.patch.object(calibrate, "config", return_value=cfg),
             mock.patch("sys.argv", ["calibrate"]),
@@ -142,6 +146,23 @@ class TheCommand(unittest.TestCase):
         self.assertEqual((out, err), (calibrate.report(self.cfg).rstrip("\n") + "\n", ""))
         self.assertNotIn("my note", out)
         self.assertEqual(vault(), before)
+
+    def test_a_heading_is_bold_at_a_terminal_and_a_heading_of_markdown_in_a_file(self) -> None:
+        class Terminal(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        env = {k: v for k, v in os.environ.items() if k not in ("TERM", "FORCE_COLOR")}
+        for stream, heading in (
+            (Terminal(), "\033[1mWhere to change it\033[0m\n"),
+            (io.StringIO(), "## Where to change it\n"),
+        ):
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(calibrate, "report") as report:
+                report.return_value = "\n".join(("## Where to change it", "", "One line of the report. " * 8))
+                said, _ = self.printed(self.cfg, stream)
+            with self.subTest(heading):
+                self.assertIn(heading, said)
+                self.assertEqual(len(said.splitlines()) > 3, stream.isatty())  # wrapped only for a person
 
     def test_the_report_names_your_evidence_and_settings_as_where_to_change_a_rating(self) -> None:
         out, _ = self.printed(self.cfg)
@@ -174,30 +195,29 @@ REPORT = (
     "\n"
     "## Do you agree with the review?\n"
     "\n"
-    "- Of the 1 role a run added that you have decided on, you went ahead with 1 of 1 (too few to call).\n"
-    "  - Medium confidence from the AI: went ahead with 1 of 1 (too few to call).\n"
+    "Of the 1 role a run added that you have decided on, you went ahead with 1 of 1 (too few to call).\n"
+    "Medium confidence from the AI: you went ahead with 1 of 1 (too few to call).\n"
     "\n"
     "## Is letting Medium fits through right?\n"
     "\n"
-    "- 1 Medium-fit role added so far, 0 passed on. Nothing to change yet.\n"
+    "1 Medium-fit role added so far, 0 passed on. Nothing to change yet.\n"
     "\n"
     "## Do higher ratings get more interviews?\n"
     "\n"
-    "- Medium fit: interviews from 0 decided; 1 still waiting.\n"
+    "Medium fit: interviews from 0 decided; 1 still waiting.\n"
     "\n"
     "## What keeps ruling roles out?\n"
     "\n"
     "Across 0 adverts the AI excluded, these gaps came up most:\n"
     "\n"
-    "- No exclusions yet.\n"
+    "No exclusions yet.\n"
     "\n"
     "A skill near the top that you want to learn is worth adding to `Evidence.md` once you have proof of it.\n"
     "\n"
     "## Roles you added by hand\n"
     "\n"
-    "- 1 role in the tracker you added yourself.\n"
-    "- A run would have left out 0 of the 0 you added, for these reasons:\n"
-    "  - None.\n"
+    "1 role in the tracker you added yourself.\n"
+    "A run would have left out 0 of the 0 you added.\n"
     "\n"
     "A rule that keeps coming up here may be too strict for you: check its setting.\n"
 )

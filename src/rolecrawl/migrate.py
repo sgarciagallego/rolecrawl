@@ -153,7 +153,7 @@ def main() -> None:
     roles.stop_without_vault(cfg, preview=not args.apply)  # it would say that every role has its own folder
     moves = plan(cfg)
     if not moves:
-        ui.ok("Nothing to move", f"every role in {ui.short(cfg['roles_dir'])} already has its own folder")
+        ui.say(f"There is nothing to move, as every role in {ui.short(cfg['roles_dir'])} already has its own folder.")
         return
     with ui.result():  # the plan is what's asked for: stdout
         preview(cfg, moves)
@@ -164,12 +164,12 @@ def main() -> None:
     files.make_dir(BACKUPS)
     backup = BACKUPS / f"migrate-roles-{datetime.now():%Y-%m-%d-%H%M%S}"
     shutil.copytree(cfg["roles_dir"], backup / "Roles")
-    ui.ok(f"Backed up the Roles folder to {ui.short(backup)}")
+    ui.say(f"Backed up the Roles folder to {ui.short(backup)}.")
     fps = load_state("fingerprints.json", {})
     loaded = copy.deepcopy(fps)
     # Before any note moves: one that has moved is planned no more, so a later run would not come back for its links.
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
-    ui.ok(f"Updated links in {ui.counted(relink(Path(cfg['vault']), cfg, renames, apply=True), 'note')}")
+    ui.say(f"Updated links in {ui.counted(relink(Path(cfg['vault']), cfg, renames, apply=True), 'note')}.")
     done: dict[str, str] = {}  # old note name: new folder name, for each note moved so far
     try:
         for m in moves:
@@ -186,15 +186,15 @@ def preview(cfg: Config, moves: list[dict[str, Any]]) -> None:
     """Show each move and skip, and how many notes link to the roles that would move."""
     for m in moves:
         if m["skip"]:
-            ui.warn(ui.shown(m["old"].stem), f"skipped: {m['skip']}")
+            ui.warn(f"{ui.shown(m['old'].stem)} is skipped: {m['skip']}")
         else:
             folder = ui.short(f"Roles/{m['name']}/")
-            ui.item(f"{ui.shown(m['old'].stem)}  {ui.symbol('→', '->')}  {folder}")
+            ui.say(f"{ui.shown(m['old'].stem)} moves to {folder}.")
         if m["docs_old"] and m["docs_old"] != m["docs_new"] and not m["skip"]:
-            ui.hint(f"documents folder renamed to {m['name']}")
-    if skipped := [m for m in moves if m["skip"]]:
+            ui.hint(f"Its documents folder is renamed to {m['name']}.")
+    if any(m["skip"] for m in moves):
         ui.say()
-        ui.warn(f"{len(skipped)} skipped", "rename those notes in Obsidian so their names differ, then run this again")
+        ui.say("To have a skipped note moved, give it another name in Obsidian. Then run this again.")
     renames = {m["old"].stem: m["name"] for m in moves if not m["skip"]}
     links = relink(Path(cfg["vault"]), cfg, renames, apply=False)
     ui.say()
@@ -233,7 +233,7 @@ def move(cfg: Config, m: dict[str, Any], backup: Path, fps: dict[str, Any], done
     done[old.stem] = m["name"]
     if f"tracked:{old.stem}" in fps:
         fps[f"tracked:{m['name']}"] = fps.pop(f"tracked:{old.stem}")
-    ui.ok(f"Moved {m['name']}")
+    ui.say(f"Moved {m['name']}.")
 
 
 def advert(ad_file: Path | None, url: str) -> str:

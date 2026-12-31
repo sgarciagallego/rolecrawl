@@ -19,6 +19,7 @@ nothing from the package, so any module can import it.
 from __future__ import annotations
 
 import difflib
+import re
 from dataclasses import dataclass
 from typing import Literal, LiteralString, Self
 
@@ -243,6 +244,16 @@ def short(why: object, otherwise: str = "") -> str:
 UNCHANGED = "Nothing was changed."  # in a stop, before what to do. status leaves it out of what it shows
 NO_REASON = "the system gave no reason"  # of an error that comes without its own words
 DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
+# Such a file is in rolecrawl's folder of logs. A title of an advert can end in "Details:" and more, and names no file
+_DETAILS = re.compile(rf"{DETAILS}((?:~|/|\\\\|[A-Za-z]:)[^\n]*[\\/]logs[\\/][^\\/\n]+)\Z")
+
+
+def split_details(text: str) -> tuple[str, str]:
+    """A message without the path that ends it, and that path, or "" when no file has more."""
+    found = _DETAILS.search(text)
+    return (text[: found.start()], found[1]) if found else (text, "")
+
+
 KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
 
 # ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------

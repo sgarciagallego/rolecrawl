@@ -201,11 +201,11 @@ class InTheImage(unittest.TestCase):
         when = schedule.describe(CFG)
         day = when.split(";")[0]
         for alive, said in (
-            ("2026-12-23T10:00:00\nruns=yes\n", f"Runs {when}. ✓ The board is being watched"),
+            ("2026-12-23T10:00:00\nruns=yes\n", f"Runs {when}. The board is being watched."),
             (
                 "2026-12-23T10:00:00\nruns=no\n",
                 (
-                    "Scheduled runs are paused. ✓ The board is being watched cards you add or move are still acted on "
+                    "Scheduled runs are paused. The board is being watched, so cards you add or move are still acted on. "
                     "To resume, delete the command: line under rolecrawl in compose.yaml. Then run: docker compose up -d "
                     f"Runs then start {day}. More: docs/deployment.md#pause-the-daily-runs"
                 ),
@@ -213,14 +213,14 @@ class InTheImage(unittest.TestCase):
             (
                 "2026-12-23T10:00:00",
                 (
-                    "Whether scheduled runs are on is not known. ✓ The board is being watched The watcher has not "
+                    "Whether scheduled runs are on is not known. The board is being watched. The watcher has not "
                     "recorded it. To find out, restart it: docker compose restart rolecrawl"
                 ),
             ),
             (
                 "",  # empty: nothing is claimed of the version
                 (
-                    "Whether scheduled runs are on is not known. ✓ The board is being watched The watcher has not "
+                    "Whether scheduled runs are on is not known. The board is being watched. The watcher has not "
                     "recorded it. To find out, restart it: docker compose restart rolecrawl"
                 ),
             ),
@@ -256,7 +256,6 @@ class InTheImage(unittest.TestCase):
             mock.patch.object(schedule, "tool", side_effect=AssertionError("ran a system program")),
             mock.patch.object(sys, "argv", ["schedule", *args]),
             mock.patch.dict(os.environ, {"NO_COLOR": "1"}),
-            mock.patch("rolecrawl.ui.symbol", side_effect=lambda mark, *_: mark),
             watcher_at_work() if at_work and alive is not None else contextlib.nullcontext(),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),

@@ -178,7 +178,7 @@ class WhatIsPrinted(PreviewCase):
             read_back, "faults", lambda page, _: ["it reads wrong."] if "This is a sample" in page else []
         ):
             _, said = self.run_it()
-        self.assertIn("! Sample letter: it reads wrong.", said)
+        self.assertIn("\nWarning: Sample letter: it reads wrong.\n", said)
 
     def test_a_warning_for_both_is_said_once(self) -> None:
         self.settings(heading_font="Lora")
@@ -191,7 +191,7 @@ class Themes(PreviewCase):
         self.assertEqual(code, 0, said)
         for _, text in self.printed:
             self.assertIn(theme.MARK.format("banner"), text)
-        self.assertIn('config.toml:\n  theme = "banner"\n', said)
+        self.assertIn('config.toml:\ntheme = "banner"\n', said)
         self.assertNotIn("theme =", self.config.read_text(encoding="utf-8").replace("# theme =", ""))
 
     def test_every_theme_is_shown_side_by_side(self) -> None:
@@ -235,13 +235,15 @@ class Notes(PreviewCase):
         self.settings(accent="#E4572E")
         out = self.run_it()[1]
         self.assertIn("headings are in #D3451B, the same colour made darker", " ".join(out.split()))
-        self.assertNotIn(" ! ", out)
+        self.assertNotIn("Warning:", out)
 
     def test_a_photo_is_warned_about_as_a_draft_would_and_once(self) -> None:
         shutil.copyfile(files.SHIPPED / "images" / "icon.svg", self.profile / "me.svg")
         self.settings(photo="me.svg", country="Canada")
         out = " ".join(self.run_it()[1].split())
-        self.assertEqual(out.count("! photo is set, and country is Canada. Think twice about one there."), 1, out)
+        self.assertEqual(
+            out.count("Warning: photo is set, and country is Canada. Think twice about one there."), 1, out
+        )
 
     def test_paper_that_is_not_usual_where_you_live_is_named_for_styles_of_your_own(self) -> None:
         for country, master, named in (("United States", OWN, True), ("United States", PLAIN, False), ("", OWN, False)):
@@ -401,4 +403,4 @@ class PrintedForReal(unittest.TestCase):
                     font = "Newsreader" if name == "classic" else "Public Sans"
                     wanted = f"1 page, {preview.PAPERS[paper][0]}, in {font}"
                     self.assertEqual([preview.about(pdf) for pdf in pdfs], [wanted, wanted])
-                    self.assertNotIn(" ! ", out.getvalue())
+                    self.assertNotIn("Warning:", out.getvalue())

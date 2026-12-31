@@ -617,7 +617,7 @@ class Command(unittest.TestCase):
             contextlib.redirect_stderr(err),
         ):
             collect.main()
-        self.assertEqual(out.getvalue(), "  ok 2 adverts  1 source down\n")
+        self.assertEqual(out.getvalue(), "Found 2 adverts. 1 source could not be read.\n")
         self.assertIn("Reading every job board", err.getvalue())
         self.assertNotIn("listings", err.getvalue())
 
@@ -662,11 +662,12 @@ class Command(unittest.TestCase):
     def test_no_advert_is_a_count_unless_a_board_was_silent_and_none_turned_rolecrawl_away(self) -> None:
         quiet, silent = {"count": 0, "ok": True}, {"count": 0, "ok": False, "why": web.Refusal.UNREACHED}
         rests, no = (silent | {"why": why} for why in (web.Refusal.BUSY, web.Refusal.REFUSED))
-        for each, down in (([quiet] * 3, ""), ([rests] * 3, "3 sources down"), ([no, silent, quiet], "2 sources down")):
+        for each, down in (([quiet] * 3, 0), ([rests] * 3, 3), ([no, silent, quiet], 2)):
             with self.subTest(each):
                 code, out = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})
                 self.assertIsNone(code)
-                self.assertEqual(out, f"  ok 0 adverts  {down or 'every source answered'}\n")
+                answered = f"{down} sources could not be read." if down else "Every source answered."
+                self.assertEqual(out, f"Found 0 adverts. {answered}\n")
         for each in ([silent, quiet], [silent | {"why": web.Refusal.ODD}, quiet, quiet]):
             with self.subTest(each):
                 code, _ = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})

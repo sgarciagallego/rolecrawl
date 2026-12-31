@@ -1119,7 +1119,7 @@ def all_wrong(found: list[str], where: str = "config.toml") -> str:
     """What `problems` found, one on a line, and what to do about it."""
     return (
         f"{where} needs fixing before a run can start:\n"
-        + "\n".join(f"  - {p}" for p in found)
+        + "\n".join(p if p.endswith((".", "?", "!")) else f"{p}." for p in found)
         + f"\nCorrect {'it' if len(found) == 1 else 'them'} there. Every setting is described in "
         + f"{files.page('configuration.md')}."
     )

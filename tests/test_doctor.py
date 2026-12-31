@@ -44,7 +44,7 @@ from rolecrawl import (
     ui,
     work_marks,
 )
-from rolecrawl.doctor import ASIDE, FINE, LOOK, WRONG
+from rolecrawl.doctor import FINE, LOOK, NOTE, WRONG
 
 from .support import CFG, NOTHING_SET_UP, in_the_container, only_in_cloud, posix_only
 from .test_status import NOW
@@ -152,14 +152,14 @@ class TheScreen(Fixture):
             said.splitlines()[1:],
             [
                 "",
-                "  ok Find jobs: your settings have no mistake and job boards answer",
-                "  ok Rate them: there is a sign-in for Claude Code and your evidence is filled in",
-                "  ok Draft a CV and letter: your master CV is filled in and chromium makes PDFs",
-                "  ok See them: your vault is there, and can be written to",
-                "  ok Run every day: the next run is tomorrow at 07:00 and the board is watched",
+                "Ok: Find jobs. Your settings have no mistake and job boards answer.",
+                "Ok: Rate them. There is a sign-in for Claude Code and your evidence is filled in.",
+                "Ok: Draft a CV and letter. Your master CV is filled in and chromium makes PDFs.",
+                "Ok: See them. Your vault is there, and can be written to.",
+                "Ok: Run every day. The next run is tomorrow at 07:00 and the board is watched.",
                 "",
-                "  The AI was asked nothing, and only a question shows whether your account may use it.",
-                f"  To ask one, run {files.program()} init --only ai.",
+                "The AI was asked nothing, and only a question shows whether your account may use it. To",
+                f"ask one, run {files.program()} init --only ai.",
                 "",
                 "Everything that was tested works.",
             ],
@@ -170,8 +170,8 @@ class TheScreen(Fixture):
         self.base.unlink()
         said, code = self.doctor()
         self.assertEqual(code, 1)
-        self.assertIn("  x See them: the board's file is missing.  rolecrawl tracker writes it again.\n", said)
-        self.assertNotIn("ok See them", said)
+        self.assertIn("\nFailed: See them. The board's file is missing. rolecrawl tracker writes it again.\n", said)
+        self.assertNotIn("Ok: See them", said)
         self.assertTrue(said.endswith("\n\n1 thing to fix.\n"), said)
 
     def test_a_program_that_is_optional_and_a_schedule_you_did_not_set_up_are_no_problem(self) -> None:
@@ -179,8 +179,10 @@ class TheScreen(Fixture):
         self.not_scheduled()
         said, code = self.doctor()
         self.assertEqual(code, 0)
-        self.assertIn("  - Draft a CV and letter: Node.js is not here, so a letter's prose is not checked.", said)
-        self.assertIn("  - Run every day: no runs are planned, so each starts only when you start it.", said)
+        self.assertIn(
+            "\nNote: Draft a CV and letter. Without Node.js, a letter's prose is not checked. To install", said
+        )
+        self.assertIn("\nNote: Run every day. No runs are planned, so each starts only when you start it. ", said)
         self.assertIn("\n\nEverything that was tested works.\n", said)
 
     def test_it_changes_no_file_with_any_ai(self) -> None:
@@ -270,16 +272,16 @@ class FindJobs(Fixture):
             with mock.patch.object(run, "reachable", return_value=False):
                 offline, _ = self.doctor(trouble=status.trouble())
         self.assertEqual(code, 1)
-        self.assertIn("  x Find jobs: rolecrawl is not set up here yet.  Run rolecrawl init to do that.\n", said)
+        self.assertIn("\nFailed: Find jobs. rolecrawl is not set up here yet. Run rolecrawl init to do that.\n", said)
         self.assertNotIn("Rate them", said)
-        self.assertIn("  x Find jobs: no job board answers.", offline)
+        self.assertIn("\nFailed: Find jobs. No job board answers. Check", offline)
 
     def test_each_mistake_is_said_on_your_screen_and_only_the_setting_in_a_report(self) -> None:
         files.write_text(self.config, 'salary_floor = "lots"\nmy_secret_plan = 1\n')
         screen, _ = self.doctor(trouble=status.trouble())
         report, _ = self.doctor("--report", trouble=status.trouble())
         self.assertIn("my_secret_plan: not a setting", screen)
-        self.assertRegex(report, r"  x Find jobs: your settings have a mistake, in .*salary_floor")
+        self.assertRegex(report, r"\nFailed: Find jobs\. Your settings have a mistake, in .*salary_floor")
         for private in ("my_secret_plan", "lots", str(self.root)):
             self.assertNotIn(private, report)
 
@@ -295,7 +297,7 @@ class FindJobs(Fixture):
         with mock.patch.object(
             after_update, "init_step", return_value=("Your notes use old names.", "Run rolecrawl init.")
         ):
-            self.assertEqual(self.the_one(WRONG).said, "your notes use old names")
+            self.assertEqual(self.the_one(WRONG).said, "Your notes use old names.")
 
     def test_it_runs_when_most_commands_stop_for_init(self) -> None:
         self.assertIn("doctor", cli.CHANGE_NONE)
@@ -349,7 +351,7 @@ class RateThem(Fixture):
         with mock.patch.object(ai_program, "check_version", side_effect=too_old):
             found = self.the_one(WRONG)
         self.assertEqual(found.first, "Codex")
-        self.assertIn("the Codex here is 0.1.0", found.said)
+        self.assertIn("The Codex here is 0.1.0", found.said)
 
     def test_a_key_that_is_missing_and_one_that_is_set(self) -> None:
         for name in ("openai", "gemini", "mistral"):
@@ -430,7 +432,7 @@ class RateThem(Fixture):
             self.assertEqual([c for c in self.checks() if c.mark != FINE], [])
             files.write_text(home / "env", "ANTHROPIC_API_KEY=fake-key-0000\n")
             (home / "env").chmod(0o600)
-            found = self.the_one(ASIDE)
+            found = self.the_one(NOTE)
         self.assertIn(found.fix, ai_claude_code.KEY_UNUSED)
         self.assertNotIn("fake-key-0000", repr(found))
 
@@ -520,19 +522,19 @@ class LastRefused(Fixture):
         self.refused()
         at = last_failures.read()["refusals"]["claude-code"].at
         found = self.the_one(WRONG)
-        self.assertEqual(found.said, f"Claude Code last refused a request, today at {at:%H:%M}. Claude is signed out")
+        self.assertEqual(found.said, f"Claude Code last refused a request, today at {at:%H:%M}. Claude is signed out.")
         self.assertEqual(found.fix, "Run `claude`, then /login. rolecrawl init --only ai tests it again.")
         self.assertEqual(found.first, "")  # it stops no setup
         said, code = self.doctor()
         self.assertEqual(code, 1)
-        self.assertIn("Rate them: Claude Code last refused a request, today", " ".join(said.split()))
+        self.assertIn("Failed: Rate them. Claude Code last refused a request, today", " ".join(said.split()))
         self.assertNotIn("ai-signed-out", said)
 
     def test_the_file_with_the_details_stays_last(self) -> None:
-        self.refused(words=f"{self.WORDS} Details: ~/ai-error.log")
+        self.refused(words=f"{self.WORDS} Details: ~/logs/ai-error.log")
         self.assertEqual(
             self.the_one(WRONG).fix,
-            "Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: ~/ai-error.log",
+            "Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: ~/logs/ai-error.log",
         )
 
     def test_its_next_answer_ends_it(self) -> None:
@@ -628,15 +630,15 @@ class LastRefused(Fixture):
         self.refused(ai.Fault.UNREACHED)
         said, code = self.doctor("--report")
         self.assertEqual(code, 1)
-        self.assertIn("Rate them: Claude Code last refused a request", said)
+        self.assertIn("\nFailed: Rate them. Claude Code last refused a request.\n", said)
         lines = [line.strip() for line in said.splitlines()]
         begins = lines.index("Last failures, each until it works again:")
         self.assertEqual(
             lines[begins + 1 : begins + 4],
             [
-                f"- add: no-network, {added}",
-                f"- Claude Code: ai-unreached, {self.AT}",
-                f"- Claude Code, which refused a request: ai-signed-out, {self.AT}",
+                f"add: no-network, {added}",
+                f"Claude Code: ai-unreached, {self.AT}",
+                f"Claude Code, which refused a request: ai-signed-out, {self.AT}",
             ],
         )
         for private in PRIVATE:
@@ -652,7 +654,7 @@ class DraftThem(Fixture):
         self.cfg["master_cv_path"] = None
         self.missing |= {"node", "pdftotext"}
         with mock.patch.object(render, "browser", side_effect=AssertionError):
-            self.assertIn("nothing is drafted", self.the_one(ASIDE).text)
+            self.assertIn("nothing is drafted", self.the_one(NOTE).text)
 
     def test_a_master_cv_is_checked_as_a_draft_would(self) -> None:
         files.write_text(self.master, files.find("templates/master-cv.html").read_text(encoding="utf-8"))
@@ -719,10 +721,10 @@ class SeeThem(Fixture):
 
     def test_colours_that_are_off_say_where_to_turn_them_on_and_are_no_problem(self) -> None:
         self.obsidian_has("another")
-        self.assertIn("switch on job-tracker under CSS snippets", self.the_one(ASIDE).fix)
+        self.assertIn("switch on job-tracker under CSS snippets", self.the_one(NOTE).fix)
         (self.vault / ".obsidian" / "appearance.json").unlink()
         files.write_text(self.vault / ".obsidian" / "app.json", "{}")  # as in a vault that is new
-        self.assertEqual(self.the_one(ASIDE).text, "the board's colours are off")
+        self.assertEqual(self.the_one(NOTE).text, "the board's colours are off")
         self.snippet.unlink()  # you did not want them
         self.assertEqual([c for c in self.checks() if c.mark != FINE], [])
 
@@ -787,7 +789,7 @@ class EveryDay(Fixture):
         self.missing.add("notify-send")
         self.assertEqual([c for c in self.checks() if c.mark != FINE], [])
         with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0"}):
-            self.assertIn("no alerts on your desktop", self.the_one(ASIDE).text)
+            self.assertIn("no alerts on your desktop", self.the_one(NOTE).text)
 
     def test_in_the_container_it_names_no_command_that_nobody_can_run_there(self) -> None:
         self.missing |= {"node", "pdftotext"}
@@ -800,7 +802,7 @@ class EveryDay(Fixture):
         ):
             said, _ = self.doctor()
         self.assertIn("(the container)", said)
-        self.assertIn("the watcher has not been started yet", said)
+        self.assertIn("Failed: Run every day. The watcher has not been started yet", said)
         self.assertIn("docker compose up -d, outside the container", said)
         for wrong in ("sudo", "crontab", "rolecrawl schedule", "systemd"):
             self.assertNotIn(wrong, said)
@@ -918,9 +920,11 @@ class ForABugReport(Fixture):
 
     def test_a_home_full_of_personal_details_leaves_none_when_all_is_well(self) -> None:
         said = self.report()
-        self.assertIn("ok Rate them: there is a sign-in for Claude Code", said)
-        self.assertIn("ok Draft a CV and letter: your master CV is filled in and the browser makes PDFs", said)
-        self.assertIn("ok Run every day: the next run is planned and the board is watched", said)  # not when: a setting
+        self.assertIn("\nOk: Rate them. There is a sign-in for Claude Code", said)
+        self.assertIn("\nOk: Draft a CV and letter. Your master CV is filled in and the browser makes PDFs", said)
+        self.assertIn(
+            "\nOk: Run every day. The next run is planned and the board is watched", said
+        )  # not when: a setting
 
     def test_a_home_full_of_personal_details_leaves_none_when_everything_is_wrong(self) -> None:
         private = "Marisol Quennell of Zandvoort"
@@ -952,15 +956,15 @@ class ForABugReport(Fixture):
             screen, _ = self.doctor(trouble=(self.cfg, [problem]))
         for there in ("Marisol", "Tamsin", "Halyard", "pinnace"):
             self.assertIn(there, screen)  # as each is there to be left out
-        self.assertGreaterEqual(said.count("\n  x "), 9, said)
+        self.assertGreaterEqual(said.count("\nFailed: "), 9, said)
 
     def test_a_vault_or_files_that_are_gone_and_a_full_disk_leave_no_name_either(self) -> None:
         with mock.patch("shutil.disk_usage", return_value=mock.Mock(total=1, free=1)):
-            self.assertIn("the disk with your vault is full", self.report())
+            self.assertIn("The disk with your vault is full", self.report())
         self.cfg |= {"vault": self.home / "Oxbow", "evidence_file": str(self.home / "Oxbow.md")}
         self.cfg |= {"tracker_dir": self.home / "Oxbow", "roles_dir": self.home / "Oxbow" / "Roles"}
         self.cfg["master_cv_path"] = self.home / "Oxbow.html"
-        self.assertIn("your vault is away, or cannot be used", self.report())
+        self.assertIn("Your vault is away, or cannot be used", self.report())
 
     def test_mistakes_in_the_settings_leave_no_value_and_no_name_you_made_up(self) -> None:
         for text in (
@@ -969,7 +973,7 @@ class ForABugReport(Fixture):
         ):
             with self.subTest(text):
                 files.write_text(self.config, text)
-                self.assertIn("your settings have a mistake", self.report(status.trouble()))
+                self.assertIn("Your settings have a mistake", self.report(status.trouble()))
 
     def test_every_word_of_a_report_is_rolecrawls_own_in_the_code_too(self) -> None:
         """A check's `text` is put together from words of rolecrawl's own: nothing here can put a path or a value in it."""
@@ -1072,10 +1076,6 @@ class OwnWords(unittest.TestCase):
         mistakes = ("salary_floor: 'x' should be a number", "marisol: not a setting")
         self.assertEqual(doctor.in_which(mistakes), ", in salary_floor")
         self.assertEqual(doctor.in_which(mistakes[1:]), "")
-
-    def test_a_sentence_that_follows_a_group_begins_in_lower_case_but_for_a_name(self) -> None:
-        self.assertEqual(doctor.mid("Your vault is not at ~/Notes."), "your vault is not at ~/Notes")
-        self.assertEqual(doctor.mid("Claude is signed out."), "Claude is signed out")
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ def ask[T](
         if typed.strip("'\"").casefold() == BACK:
             raise BackError
         if default and typed.casefold() in ui.YES and typed != default:  # yes, the one in brackets
-            ui.say(f"Read as {default}.", indent="  ")
+            ui.say(f"Read as {default}.")
             typed = default
         try:
             value = read(typed)
@@ -43,7 +43,7 @@ def ask[T](
             hint = ""  # it is still on the screen, and the refusal has an example of its own
             continue
         if typed != default and (understood := told(typed, value)):
-            ui.say(understood, indent="  ")
+            ui.say(understood)
         return value
 
 
@@ -68,7 +68,7 @@ def as_it_is(current: list[str], read: Callable[[str], list[str]]) -> tuple[str,
 def explain(*lines: str, rows: tuple[str, ...] = ()) -> None:
     """The lines before a question that explain it, and what there is to pick from."""
     for line in lines:
-        ui.say(line, indent="  ")
+        ui.say(line)
     for n, row in enumerate(rows, 1):
         ui.step(n, row)
 

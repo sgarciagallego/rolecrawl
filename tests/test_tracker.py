@@ -742,11 +742,11 @@ class Command(unittest.TestCase):
         old = self.cfg["tracker_dir"] / tracker.EARLIER_VALUES
         old.parent.mkdir()
         lacking = tracker.values_note().replace("  - Offer\n", "")
-        renamed = f"{tracker.VALUES} renamed from {old.name}"
+        renamed = f"{tracker.VALUES}: renamed from {old.name}"
         for text, fate in (
-            ("Mine\n", f"{tracker.VALUES} replaced"),
-            (lacking, f"{renamed}, and written again, as it lacks a status"),
-            (tracker.values_note(), renamed),
+            ("Mine\n", f"{tracker.VALUES}: replaced."),
+            (lacking, f"{renamed}, and written again, as it lacks a status."),
+            (tracker.values_note(), f"{renamed}."),
         ):
             with self.subTest(fate):
                 old.write_text(text, encoding="utf-8")

@@ -104,7 +104,7 @@ class SetupRerun(unittest.TestCase):
             init.show_settings({"applicant_name": "Alex Example", "salary_floor": 60000} | urls, Path("config.toml"))
         text = out.getvalue()
         self.assertIn("Already set", text)
-        self.assertRegex(text, r"About you\n  applicant_name\s+Alex Example")
+        self.assertRegex(text, r"About you\napplicant_name\s+Alex Example")
         self.assertIn("salary_floor", text)
         self.assertNotIn("candidate", text)  # not in the file, so not listed as set
         self.assertNotIn("s3cret", text)
@@ -156,7 +156,7 @@ class AStopForAMistake(SettingsStep):
         with contextlib.redirect_stderr(said), self.assertRaises(names.SaidStop) as stop:
             init.stop_for_problems(wrong, self.path, {"salary_floor": "zebra"}, {}, whole=False)
         self.assertRegex(
-            said.getvalue(), r"^Error: .*config\.toml needs fixing.*:\n  - salary_floor: .*zebra.*\nCorrect it there\."
+            said.getvalue(), r"^Error: .*config\.toml needs fixing.*:\nsalary_floor: .*zebra.*\.\nCorrect it there\."
         )
         self.assertEqual((stop.exception.code, names.cause(stop.exception)), (1, names.SETTINGS))
         self.assertIn("salary_floor", stop.exception.summary)
@@ -187,8 +187,11 @@ class WhatYouSent(SettingsStep):
 
     def test_with_defaults_the_setting_is_left_out(self) -> None:
         old = {k: v for k, v in files.read_toml(TEST_CONFIG).items() if k != "keep_sent_days"}
-        self.run_setup(old, True)
+        said = " ".join(self.run_setup(old, True).split())
         self.assertNotIn("keep_sent_days", files.read_toml(self.path))
+        # It says what stays so, and offers nothing that it does not ask about
+        self.assertIn("are kept for good, with your address and phone number in them. That is as before, as", said)
+        self.assertNotIn("rolecrawl can keep them for a year", said)
 
 
 class TheFolderOfTheBoard(SettingsStep):
@@ -1126,7 +1129,7 @@ class SetupSteps(Steps):
         self.assertIn("Led 4 people at Acme", (s.home / "Notes/Evidence.md").read_text(encoding="utf-8"))
         self.assertIn(CREATED[1], s.trace.events)
         self.assertNotIn(CREATED[0], s.trace.events)
-        self.assertIn("print   1. Read ~/Notes/Evidence.md once: every advert is rated against it.", s.trace.events)
+        self.assertIn("print 1. Read ~/Notes/Evidence.md once: every advert is rated against it.", s.trace.events)
 
     def test_setup_with_every_default_takes_each_step_in_the_same_order(self) -> None:
         s = self.setup("--defaults")
@@ -1143,9 +1146,8 @@ class SetupSteps(Steps):
                 *FOLDERS,
                 *CREATED,
                 "call subprocess.run rolecrawl tracker",
-                "print   ok Tracker views",
+                "print Wrote the tracker views.",
                 *ELSEWHERE,
-                "print ",
                 "call schedule.describe",
                 "call schedule.is_on",
                 "ask Run it on a schedule, and watch the board for cards you move?",
@@ -1199,18 +1201,18 @@ class SetupSteps(Steps):
                 "call flat_notes",
                 "print ",
                 "print Role notes",
-                "print 1 role notes use the older one-file layout, which runs no longer read. They need moving",
-                "print into one folder per role (backed up first). Until then, runs stop.",
+                "print 1 role note uses the older one-file layout, which runs no longer read. Each has to be",
+                "print moved into a folder of its own (backed up first). Until then, runs stop.",
                 "ask Move the role notes now?",
                 "call subprocess.run rolecrawl migrate --apply",
-                "print   x The move stopped  see the messages above; preview it with rolecrawl migrate",
+                "print Failed: The move stopped. See the messages above. To preview it, run rolecrawl migrate.",
                 "call convert_role_notes",
                 "call rename_statuses",
                 *FOLDERS,
                 *CREATED,
                 "call offer_board",
                 *WHEN,
-                "print   ok Runs on a schedule  rolecrawl schedule --off stops it",
+                "print Runs on a schedule. rolecrawl schedule --off stops it.",
                 *NEXT,
             ],
         )
@@ -1316,7 +1318,7 @@ class SetupSteps(Steps):
             answers={"Run it on a schedule, and watch the board for cards you move?": True},
         )
         self.assertIsNone(s.stop)
-        self.assertIn("print   x The schedule is not fully on  launchd did not load it.", s.trace.events)
+        self.assertIn("print Failed: The schedule is not fully on. launchd did not load it.", s.trace.events)
         self.assertEqual(s.trace.events[-len(NEXT) :], NEXT)
 
     def test_a_schedule_systemd_refused_is_said_and_never_called_on_or_off(self) -> None:
@@ -1336,7 +1338,7 @@ class SetupSteps(Steps):
                     answers={keep: answer},
                 )
                 self.assertIsNone(s.stop)
-                self.assertIn(f"print   x {said}  systemd said no.", s.trace.events)
+                self.assertIn(f"print Failed: {said}. systemd said no.", s.trace.events)
                 self.assertFalse([e for e in s.trace.events if "Runs on a schedule" in e])
                 self.assertEqual(s.trace.events[-len(NEXT) :], NEXT)
 
@@ -1441,8 +1443,8 @@ class SetupSteps(Steps):
                 "print No systemd here. Add these lines with crontab -e:",
                 "call schedule.python_for",
                 "call schedule.cron_line",
-                "out   0 7 * * * run",
-                "out   * * * * * watch",
+                "out 0 7 * * * run",
+                "out * * * * * watch",
                 "print cron starts the runs only. For the cards you add or move, keep rolecrawl watch running",
                 "print too.",
             ],
@@ -1483,22 +1485,22 @@ class SetupSteps(Steps):
                 "call flat_notes",
                 "print ",
                 "print Role notes",
-                "print 2 role notes use the older one-file layout, which runs no longer read. They need moving",
-                "print into one folder per role (backed up first). Until then, runs stop.",
-                "print   Preview it with rolecrawl migrate, then add --apply, or run rolecrawl init --force.",
+                "print 2 role notes use the older one-file layout, which runs no longer read. Each has to be",
+                "print moved into a folder of its own (backed up first). Until then, runs stop.",
+                "print Preview it with rolecrawl migrate, then add --apply, or run rolecrawl init --force.",
                 "call convert_role_notes",
                 "call rename_statuses",
             ],
         )
-        at = s.trace.events.index("print   ok ~/Notes/Runs")
+        at = s.trace.events.index("print ~/Notes/Runs is ready.")
         self.assertEqual(
             s.trace.events[at + 1 : at + 4],
             [
-                f"print   x ~/afile/Applications  cannot be created ({under_a_file}). Check the path in config.toml",
-                "print   ok Created ~/Notes/Evidence.md  fill this in before the first run",
+                f"print Failed: ~/afile/Applications cannot be created ({under_a_file}). Check the path in config.toml.",
+                "print Created ~/Notes/Evidence.md. Fill it in before the first run.",
                 (
-                    f"print   x Could not create ~/bfile/Master CV.html ({a_file})  make its folder writable, "
-                    "or point the setting at a folder that is, then run rolecrawl init again"
+                    f"print Failed: ~/bfile/Master CV.html cannot be created ({a_file}). Make its folder writable, "
+                    "or point the setting at a folder that is. Then run rolecrawl init again."
                 ),
             ],
         )
@@ -1523,8 +1525,17 @@ class SetupSteps(Steps):
     def test_tracker_views_that_fail_show_the_end_of_the_error(self) -> None:
         s = self.setup("--defaults", tracker=mock.Mock(returncode=1, stderr="  " + "x" * 250 + "\nboom  "))
         at = s.trace.events.index("call subprocess.run rolecrawl tracker")
-        # The last line of its stderr: the error, after any line it wrote on the way (decision 0003)
-        self.assertEqual(s.trace.events[at + 1], "print   x Tracker views  boom")
+        # The last line of its stderr where it gave no error, as when it was stopped (decision 0003)
+        self.assertEqual(s.trace.events[at + 1], "print Failed: The tracker views were not written. boom")
+
+    def test_the_whole_error_of_the_tracker_views_is_said_and_not_what_came_before_it(self) -> None:
+        stderr = "Warning: Tracker.base was changed.\nError: The disk is full.\nFree some space, then run this again.\n"
+        s = self.setup("--defaults", tracker=mock.Mock(returncode=1, stderr=stderr))
+        at = s.trace.events.index("call subprocess.run rolecrawl tracker")
+        self.assertEqual(
+            s.trace.events[at + 1],
+            "print Failed: The tracker views were not written. The disk is full. Free some space, then run this again.",
+        )
 
     def test_a_first_setup_says_once_what_a_device_without_the_hidden_folder_needs(self) -> None:
         from rolecrawl import tracker
@@ -1589,7 +1600,7 @@ class SetupSteps(Steps):
         self.assertEqual([e for e in s.trace.events if "Created" in e], [])
         self.assertFalse([e for e in s.trace.events if "Master CV" in e])
         self.assertIn(
-            "print   4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about",
+            "print 4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about pay",
             s.trace.events,
         )
 
@@ -1623,10 +1634,11 @@ class AfterThePages(Steps):
             [line for line in self.said if line],
             [
                 self.WANTED[0].removeprefix("print "),
-                "ok Your jobs are ready.",
-                "- Open Tracker in Obsidian to see your jobs.",
-                "- Correct what your CV says in ~/Notes/Evidence.md.",
-                "- Run rolecrawl schedule to search every day.",
+                "Your jobs are ready.",
+                "Next",
+                "Open Tracker in Obsidian to see your jobs.",
+                "Correct what your CV says in ~/Notes/Evidence.md.",
+                "Run rolecrawl schedule to search every day.",
             ],
         )
         self.assertEqual(s.made(), MADE)  # what went well is made, and not told
@@ -1638,10 +1650,10 @@ class AfterThePages(Steps):
         s = self.end(why="Claude Code is signed out.")
         said = " ".join(self.said)
         self.assertIn(
-            "rolecrawl has not searched yet, as no advert can be rated Claude Code is signed out.",
+            "rolecrawl has not searched yet, as no advert can be rated. Claude Code is signed out.",
             " ".join(said.split()),
         )
-        self.assertIn("- Run rolecrawl run to search for jobs.", said)
+        self.assertIn("Run rolecrawl run to search for jobs.", said)
         self.assertNotIn(self.WANTED[1], s.trace.events)
 
     def test_a_first_search_that_finds_nothing_says_which_answer_to_change(self) -> None:
@@ -1667,12 +1679,12 @@ class AfterThePages(Steps):
         self.end(tracker=mock.Mock(returncode=1, stderr=""))
         said = " ".join(self.said)
         self.assertIn("The first look stopped early", said)
-        self.assertIn("- Run rolecrawl run to search for jobs.", said)
+        self.assertIn("Run rolecrawl run to search for jobs.", said)
         self.assertNotIn("Your jobs are ready", said)
 
     def test_a_copy_that_goes_when_its_program_ends_is_to_be_kept_first(self) -> None:
         self.end(temporary=Path("/tmp/uvx"))  # noqa: S108, only its name is used
-        steps = [line for line in self.said if line.startswith("- ")]
+        steps = [line for line in self.said[self.said.index("Next") + 1 :] if line]
         self.assertIn("as this copy is temporary", steps[0])
         self.assertNotIn("schedule", steps[-1])
 
@@ -1703,7 +1715,7 @@ class TheAIFirst(unittest.TestCase):
             contextlib.redirect_stderr(io.StringIO()) as said,
         ):
             end(CFG | {"master_cv_path": None}, False)
-        return [" ".join(step.split()) for step in re.split(r"\n +(?:-|\d\.) ", said.getvalue())]
+        return [" ".join(step.split()) for step in re.split(r"\n(?:\n|\d\. )", said.getvalue())]
 
     def test_the_first_step_is_the_ai_and_the_run_comes_after_it(self) -> None:
         for end in (init.first_steps, init.next_steps):
@@ -1770,46 +1782,46 @@ FOLDERS = [
     "print ",
     "print Folders",
     *["call make_dir"] * 5,
-    "print   ok ~/.local/share/rolecrawl  your job boards and the AI's verdicts: back this up",
-    "print   ok ~/.local/state/rolecrawl  seen adverts, fingerprints, logs",
-    "print   ok ~/.cache/rolecrawl  adverts a run can fetch again",
-    "print   ok ~/Notes",
-    "print   ok ~/Notes/Roles",
-    "print   ok ~/Notes/Runs",
-    "print   ok ~/Documents/Applications",
+    "print ~/.local/share/rolecrawl has your job boards and the AI's verdicts. Back it up.",
+    "print ~/.local/state/rolecrawl has the logs, and what rolecrawl knows of adverts it has seen.",
+    "print ~/.cache/rolecrawl has adverts that a run can fetch again.",
+    "print ~/Notes is ready.",
+    "print ~/Notes/Roles is ready.",
+    "print ~/Notes/Runs is ready.",
+    "print ~/Documents/Applications is ready.",
 ]
 CREATED = [
-    "print   ok Created ~/Notes/Evidence.md  fill this in before the first run",
-    "print   ok Created ~/Career/Master CV.html  fill this in before drafting an application",
+    "print Created ~/Notes/Evidence.md. Fill it in before the first run.",
+    "print Created ~/Career/Master CV.html. Fill it in before drafting an application.",
 ]
 WHEN = [
     "print ",
     "call schedule.describe",
-    "print   Runs every day at 07:00. Change the days and times in config.toml.",
+    "print Runs every day at 07:00. Change the days and times in config.toml.",
 ]
 ELSEWHERE = [  # tracker.ELSEWHERE, as it is wrapped
-    "print   Some devices do not sync .obsidian. On those, do this before you use the board: open",
-    "print   any role's Index, and click the icon beside status. Choose Property type, then Text.",
+    "print Some devices do not sync .obsidian. On those, do this before you use the board: open any",
+    "print role's Index, and click the icon beside status. Choose Property type, then Text.",
 ]
 NEXT = [
     "call doctor",
     "print ",
     "print Next",
-    "print   1. Fill in ~/Notes/Evidence.md, or start it from your CV:",
-    "print      rolecrawl init --from <your CV>",
-    "print   2. Try it with rolecrawl run --no-discover --limit 10, which reviews 10 adverts and",
-    "print      writes their notes.",
-    "print   3. Open Tracker.base in Obsidian, and turn on the job-tracker snippet under Settings,",
-    "print      Appearance.",
-    "print   4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about",
-    "print      pay and what to leave out. rolecrawl init --only skills asks about your skills.",
-    "print   5. Before the first draft, fill in ~/Career/Master CV.html, which each CV is chosen",
-    "print      from. Also fill in elevator_pitch, personal_values and personal_interests in",
-    "print      config.toml, so that a letter sounds like you. docs/configuration.md describes",
-    "print      every setting.",
-    "print   6. Move a card into To draft to have its CV and cover letter drafted. That needs the",
-    "print      board watched: rolecrawl schedule starts the daily run and the watcher, or run",
-    "print      rolecrawl watch yourself.",
+    "print 1. Fill in ~/Notes/Evidence.md, or start it from your CV:",
+    "print rolecrawl init --from <your CV>",
+    "print 2. Try it with rolecrawl run --no-discover --limit 10, which reviews 10 adverts and",
+    "print writes their notes.",
+    "print 3. Open Tracker.base in Obsidian, and turn on the job-tracker snippet under Settings,",
+    "print Appearance.",
+    "print 4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about pay",
+    "print and what to leave out. rolecrawl init --only skills asks about your skills.",
+    "print 5. Before the first draft, fill in ~/Career/Master CV.html, which each CV is chosen",
+    "print from. Also fill in elevator_pitch, personal_values and personal_interests in",
+    "print config.toml, so that a letter sounds like you. docs/configuration.md describes every",
+    "print setting.",
+    "print 6. Move a card into To draft to have its CV and cover letter drafted. That needs the",
+    "print board watched: rolecrawl schedule starts the daily run and the watcher, or run",
+    "print rolecrawl watch yourself.",
     "print ",
     "print See how your CV will look: rolecrawl preview --all",
 ]
@@ -1893,7 +1905,10 @@ class MovingRoleNotes(unittest.TestCase):
         v.run("--apply")
         self.assertEqual(
             v.trace.events,
-            [f"print   ok Nothing to move  every role in {ui.short(v.roles)} already has its own folder"],
+            [
+                "print There is nothing to move, as every role in",
+                f"print {ui.short(v.roles)} already has its own folder.",
+            ],
         )
         self.assertEqual(v.files(), {})
 
@@ -1909,14 +1924,14 @@ class MovingRoleNotes(unittest.TestCase):
         self.assertEqual(
             v.trace.events,
             [
-                "out   - Acme, Engineer  ->  Roles/Acme, Engineer - UK/",
-                "out   documents folder renamed to Acme, Engineer - UK",
-                "out   ! Bolt, Engineer  skipped: already there",
+                "out Acme, Engineer moves to Roles/Acme, Engineer - UK/.",
+                "out Its documents folder is renamed to Acme, Engineer - UK.",
+                "out Warning: Bolt, Engineer is skipped: already there",
                 "out ",
-                "out   ! 1 skipped  rename those notes in Obsidian so their names differ, then run this again",
+                "out To have a skipped note moved, give it another name in Obsidian. Then run this again.",
                 "out ",
                 "out 1 role to move. Links to update in 1 note.",
-                "print   Nothing changed. Run again with --apply to do it.",
+                "print Nothing changed. Run again with --apply to do it.",
             ],
         )
         self.assertEqual(v.files(), before)
@@ -1941,17 +1956,18 @@ class MovingRoleNotes(unittest.TestCase):
         self.assertEqual(
             v.trace.events,
             [
-                "out   - Acme, Engineer  ->  Roles/Acme, Engineer - UK/",
-                "out   documents folder renamed to Acme, Engineer - UK",
-                "out   - Bolt, Engineer  ->  Roles/Bolt, Engineer - UK/",
-                "out   - Core, Engineer  ->  Roles/Core, Engineer - UK/",
+                "out Acme, Engineer moves to Roles/Acme, Engineer - UK/.",
+                "out Its documents folder is renamed to Acme, Engineer - UK.",
+                "out Bolt, Engineer moves to Roles/Bolt, Engineer - UK/.",
+                "out Core, Engineer moves to Roles/Core, Engineer - UK/.",
                 "out ",
                 "out 3 roles to move. Links to update in 1 note.",
-                f"print   ok Backed up the Roles folder to {ui.short(v.root / backup)}",
-                "print   ok Updated links in 1 note",
-                "print   ok Moved Acme, Engineer - UK",
-                "print   ok Moved Bolt, Engineer - UK",
-                "print   ok Moved Core, Engineer - UK",
+                "print Backed up the Roles folder to",
+                f"print {ui.short(v.root / backup)}.",
+                "print Updated links in 1 note.",
+                "print Moved Acme, Engineer - UK.",
+                "print Moved Bolt, Engineer - UK.",
+                "print Moved Core, Engineer - UK.",
                 "print Done. Run rolecrawl init to bring the notes up to the current layout.",
             ],
         )
@@ -1970,9 +1986,8 @@ class MovingRoleNotes(unittest.TestCase):
         self.assertEqual(
             v.trace.events[-3:-1],
             [
-                "print   ok Backed up the Roles folder to "
-                + ui.short(v.root / "backups/migrate-roles-2026-12-21-093000"),
-                "print   ok Updated links in 0 notes",
+                f"print {ui.short(v.root / 'backups/migrate-roles-2026-12-21-093000')}.",
+                "print Updated links in 0 notes.",
             ],
         )
 
@@ -2262,7 +2277,7 @@ class OutOfDateTrackerViews(unittest.TestCase):
             contextlib.redirect_stderr(io.StringIO()) as said,
         ):
             init.offer_board_colours(self.cfg, d=False)
-        self.assertIn("templates cannot be opened", said.getvalue())
+        self.assertIn("Templates cannot be opened.", said.getvalue())
 
     def test_the_note_with_every_status_is_offered_to_a_board_that_has_none(self) -> None:
         from rolecrawl import init
@@ -2307,7 +2322,7 @@ class OutOfDateTrackerViews(unittest.TestCase):
             ):
                 init.offer_status_values(self.cfg, False)
                 self.assertEqual(yes.call_args.args[0], "Rename that note?")
-                self.assertIn(f"is now called {note.name}", say.call_args.args[0])
+                self.assertIn(f"is now called {note.name}", say.call_args_list[0].args[0])
                 self.assertEqual((old.exists(), note.exists()), (not answer, answer))
 
     def test_what_to_do_on_a_device_without_the_hidden_folder_is_said_before_the_question(self) -> None:

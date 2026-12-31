@@ -149,10 +149,11 @@ class Entries(unittest.TestCase):
                 )
             return log.read_text(encoding="utf-8").splitlines()
 
-    def test_what_is_printed_in_a_log_is_an_entry_with_the_level_of_its_mark(self) -> None:
+    def test_what_is_printed_in_a_log_is_an_entry_with_the_level_of_its_label(self) -> None:
         said = self.printed(
             'ui.say("reading"); ui.warn("two sources down"); ui.error("The café\\nis shut."); ui.out("a result")',
             'print(file=sys.stderr); print("a", "b", sep="", end="\\n\\n")',
+            'ui.fail("Tracker views"); ui.ok("Python 3.15"); ui.note("No alerts"); print("Error:")',
         )
         says = ["INFO rolecrawl: reading", "WARNING rolecrawl: two sources down", "ERROR rolecrawl: The café"]
         for line, says_so in zip(said, says, strict=False):
@@ -160,7 +161,44 @@ class Entries(unittest.TestCase):
         self.assertEqual(said[3], "    is shut.")
         self.assertRegex(said[4], "INFO rolecrawl: a result$")
         self.assertRegex(said[5], "INFO rolecrawl: ab$")
-        self.assertEqual(len(said), 6)
+        # A level says neither that something failed nor that it is fine, so the word stays
+        self.assertRegex(said[6], "ERROR rolecrawl: Failed: Tracker views$")
+        self.assertRegex(said[7], "INFO rolecrawl: Ok: Python 3.15$")
+        self.assertRegex(said[8], "INFO rolecrawl: Note: No alerts$")
+        self.assertRegex(said[9], "INFO rolecrawl: Error:$")  # alone, it says nothing of a stop
+        self.assertEqual(len(said), 10)
+
+    def test_an_error_that_the_work_goes_on_after_is_a_warning_on_the_screen_and_an_error_in_the_file(self) -> None:
+        class Terminal(io.StringIO):
+            encoding = "utf-8"
+
+            def isatty(self) -> bool:
+                return True
+
+        root = logging.getLogger()
+        before = root.level, root.handlers[:]
+        env = {k: v for k, v in os.environ.items() if k not in ("TERM", "NO_COLOR", "FORCE_COLOR", "ROLECRAWL_QUIET")}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch.object(sys, "stderr", Terminal()) as screen,
+        ):
+            log = Path(tmp) / "pipeline.log"
+            try:
+                root.handlers.clear()
+                log_lines.setup_logging(log)
+                logging.getLogger("rolecrawl.review").error("Acme could not be reviewed")
+                logging.getLogger("rolecrawl.collect").warning("two sources down")
+            finally:
+                for handler in root.handlers:
+                    handler.close()
+                root.setLevel(before[0])
+                root.handlers[:] = before[1]
+            kept = log.read_text(encoding="utf-8").splitlines()
+        word = "\033[33;1mWarning:\033[0m"
+        self.assertEqual(screen.getvalue(), f"{word} Acme could not be reviewed\n{word} two sources down\n")
+        self.assertRegex(kept[0], rf"^{self.AT} ERROR rolecrawl\.review: Acme could not be reviewed$")
+        self.assertRegex(kept[1], rf"^{self.AT} WARNING rolecrawl\.collect: two sources down$")
 
     def test_two_threads_never_mix_in_one_entry(self) -> None:
         said = self.printed(
@@ -261,7 +299,7 @@ class ALogOnAFullDisk(unittest.TestCase):
                     except Exception:  # noqa: BLE001 - the two above
                         record = logging.LogRecord("x", logging.ERROR, "x.py", 1, "not told", None, sys.exc_info())
                     said = formatter.format(record)
-                    indent = "  " if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
+                    indent = "" if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
                     self.assertIn(f"not told\n{indent}{says}", said)
                     self.assertEqual("Traceback" in said, says == "Traceback")
 

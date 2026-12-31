@@ -1595,16 +1595,25 @@ class WhatTheAISaid(unittest.TestCase):
 
     def test_what_is_said_after_it_comes_before_the_file(self) -> None:
         for parts, said in (
-            (("It failed. Details: ~/a b.log", "Try it."), "It failed. Try it. Details: ~/a b.log"),
+            (("It failed. Details: ~/logs/a b.log", "Try it."), "It failed. Try it. Details: ~/logs/a b.log"),
             (
-                ("It failed. Details: a.log", "No help", "So did this. Details: a.log"),
-                "It failed. No help. So did this. Details: a.log",
+                ("It failed. Details: ~/logs/a.log", "No help", "So did this. Details: ~/logs/a.log"),
+                "It failed. No help. So did this. Details: ~/logs/a.log",
             ),
             (("It failed", ""), "It failed."),
-            (("Details: a.log", "Try it."), "Try it. Details: a.log"),  # the rest of a message of one sentence
+            (
+                ("Details: ~/logs/a.log", "Try it."),
+                "Try it. Details: ~/logs/a.log",
+            ),  # the rest of a message of one sentence
             (("It failed.", "Try it."), "It failed. Try it."),
-            (("It failed.", "It failed. Details: a.log"), "It failed. Details: a.log"),  # one reason, said once
-            (("It failed. Details: a.log", "It failed. Details: a.log", "Wait."), "It failed. Wait. Details: a.log"),
+            (
+                ("It failed.", "It failed. Details: ~/logs/a.log"),
+                "It failed. Details: ~/logs/a.log",
+            ),  # one reason, said once
+            (
+                ("It failed. Details: ~/logs/a.log", "It failed. Details: ~/logs/a.log", "Wait."),
+                "It failed. Wait. Details: ~/logs/a.log",
+            ),
         ):
             with self.subTest(parts):
                 self.assertEqual(ai.with_more(*parts), said)

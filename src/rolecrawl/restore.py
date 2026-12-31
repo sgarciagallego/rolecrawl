@@ -118,4 +118,4 @@ def main() -> None:
     cfg = config()
     roles.stop_without_vault(cfg)
     target = restore(cfg, args.role)
-    ui.ok(f"Restored {ui.shown(target)}", f"it is back on the board under {names.SHORTLISTED}")
+    ui.say(f"Restored {ui.shown(target)}. It is back on the board under {names.SHORTLISTED}.")

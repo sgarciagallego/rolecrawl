@@ -71,22 +71,22 @@ def report(cfg: Config) -> str:
     lines += ["## Do you agree with the review?", ""]
     if decided:
         added = f"the {len(decided)} role{'' if len(decided) == 1 else 's'} a run added that you have decided on"
-        lines += [f"- Of {added}, you went ahead with {rate(len(agreed), len(decided))}."]
+        lines += [f"Of {added}, you went ahead with {rate(len(agreed), len(decided))}."]
         for conf in ("High", "Medium", "Low"):
             grp = [n for n in decided if n["confidence"] == conf]
             if grp:
                 lines += [
-                    f"  - {conf} confidence from the AI: went ahead with {rate(sum(n in agreed for n in grp), len(grp))}."
+                    f"{conf} confidence from the AI: you went ahead with {rate(sum(n in agreed for n in grp), len(grp))}."
                 ]
         reasons = collections.Counter(
             n["dealbreaker"].strip() for n in decided if n["status"] == names.NOT_APPLYING and n["dealbreaker"].strip()
         )
         if reasons:
-            lines += ["- Why you passed (`dealbreaker`):"] + [f"  - {r} ({c})" for r, c in reasons.most_common(8)]
+            lines += ["", "Why you passed (`dealbreaker`):", ""] + [f"{r} ({c})" for r, c in reasons.most_common(8)]
         elif any(n["status"] == names.NOT_APPLYING for n in decided):
-            lines += ["- Add a short `dealbreaker` to roles you pass on, and this will show what the review misses."]
+            lines += ["Add a short `dealbreaker` to roles you pass on, and this will show what the review misses."]
     else:
-        lines += [f"- Nothing to compare yet: no pipeline-added role has moved on from {names.SHORTLISTED}."]
+        lines += [f"Nothing to compare yet: no pipeline-added role has moved on from {names.SHORTLISTED}."]
     lines += [""]
 
     # 2. cut-off
@@ -95,12 +95,12 @@ def report(cfg: Config) -> str:
     lines += ["## Is letting Medium fits through right?", ""]
     if len(medium) >= 5 and len(passed_on) > len(medium) / 2:
         lines += [
-            f"- You passed on {len(passed_on)} of {len(medium)} Medium-fit roles. If that keeps up, set `tracker_min_fit` to High."
+            f"You passed on {len(passed_on)} of {len(medium)} Medium-fit roles. If that keeps up, set `tracker_min_fit` to High."
         ]
     else:
         lines += [
             (
-                f"- {len(medium)} Medium-fit {'role' if len(medium) == 1 else 'roles'} added so far, "
+                f"{len(medium)} Medium-fit {'role' if len(medium) == 1 else 'roles'} added so far, "
                 f"{len(passed_on)} passed on. Nothing to change yet."
             )
         ]
@@ -115,10 +115,10 @@ def report(cfg: Config) -> str:
         if done or waiting:
             won = sum(n["status"] in WON for n in done)
             lines += [
-                f"- {fit} fit: interviews from {rate(won, len(done)) if done else '0 decided'}; {len(waiting)} still waiting."
+                f"{fit} fit: interviews from {rate(won, len(done)) if done else '0 decided'}; {len(waiting)} still waiting."
             ]
     if len(lines) == start:
-        lines += [f"- No applications yet. This fills in once roles reach {names.APPLIED}."]
+        lines += [f"No applications yet. This fills in once roles reach {names.APPLIED}."]
     lines += [""]
 
     # 4. blockers, and 5. your own picks, from the verdicts
@@ -141,7 +141,7 @@ def blockers(verdicts: list[dict[str, Any]], outside_field: list[str]) -> list[s
         f"Across {ui.counted(excluded, 'advert')} the AI excluded, these gaps came up most:",
         "",
     ]
-    lines += [f"- {g}: {c}" for g, c in gaps.most_common(15)] or ["- No exclusions yet."]
+    lines += [f"{g}: {c}" for g, c in gaps.most_common(15)] or ["No exclusions yet."]
     return [
         *lines,
         "",
@@ -179,12 +179,14 @@ def added_by_hand(notes: list[dict[str, str]], verdicts: list[dict[str, Any]]) -
     left_out = sum(bool(j.get("would_drop")) for j in verdicts)
     lines = ["## Roles you added by hand", ""]
     if not yours and not verdicts:
-        return [*lines, "- None yet. Roles you add with the add command show here."]
+        return [*lines, "None yet. Roles you add with the add command show here."]
     lines += [
-        f"- {yours} {'role' if yours == 1 else 'roles'} in the tracker you added yourself.",
-        f"- A run would have left out {left_out} of the {len(verdicts)} you added, for these reasons:",
+        f"{yours} {'role' if yours == 1 else 'roles'} in the tracker you added yourself.",
+        f"A run would have left out {left_out} of the {len(verdicts)} you added.",
     ]
-    lines += [f"  - {rule}: {count}" for rule, count in rules.most_common(10)] or ["  - None."]
+    if rules:
+        lines += ["", "These rules would have left them out:", ""]
+        lines += [f"{rule}: {count}" for rule, count in rules.most_common(10)]
     return [*lines, "", "A rule that keeps coming up here may be too strict for you: check its setting."]
 
 
@@ -194,9 +196,9 @@ def where_to_change_it(cfg: Config) -> list[str]:
     return [
         "## Where to change it",
         "",
-        f"- **Skills ratings:** `{ui.short(Path(cfg['evidence_file']))}`. The AI judges every advert against it.",
-        f"- **Values ratings:** `personal_values` in `{settings_file}`.",
-        f"- **Which fits reach the board:** `tracker_min_fit` in `{settings_file}`.",
+        f"The skills ratings come from `{ui.short(Path(cfg['evidence_file']))}`. The AI judges every advert against it.",
+        f"The values ratings come from `personal_values` in `{settings_file}`.",
+        f"Which fits reach the board is set by `tracker_min_fit` in `{settings_file}`.",
         "",
     ]
 
@@ -214,7 +216,11 @@ def main() -> None:
             f"There is no tracker at {ui.short(folder)}. Check vault and tracker_folder in config.toml. "
             f"If you have none yet, run {files.program()} tracker to make it."
         )
-    ui.out(report(cfg).rstrip("\n"))  # the result: stdout
+    with ui.result():
+        for line in report(cfg).rstrip("\n").split("\n"):
+            heading = line.removeprefix("## ")
+            on_screen = heading != line and ui.watched(sys.stdout)  # a file keeps the headings of Markdown
+            ui.out(ui.paint(heading, ui.BOLD) if on_screen else ui.lines(line, whole=True))
 
 
 if __name__ == "__main__":

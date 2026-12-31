@@ -2392,14 +2392,14 @@ class YourEditsAndNotes(WholeDraft):
                 self.assertIn("with 1 to reread: Cover letter: leaves out something: a crew", log.splitlines()[-1])
 
     def test_the_file_of_a_check_that_failed_ends_the_line_in_the_log(self) -> None:
-        unread = f"Coverage check: nothing compared the letter. Claude was too busy.{ai.DETAILS}~/ai-error.log"
+        unread = f"Coverage check: nothing compared the letter. Claude was too busy.{ai.DETAILS}~/logs/ai-error.log"
         for bad in (["Cover letter: too long"], []):
             out = draft.Outcome(bad=bad, warn=[unread, "Cover letter: a figure"], reasons=["Open source"])
             with self.subTest(bad):
                 draft.record(self.cfg, self.folder, out)
                 line = self.logged()
                 self.assertIn("nothing compared the letter. Claude was too busy; Cover letter: a figure.", line)
-                self.assertTrue(line.endswith(f".{ai.DETAILS}~/ai-error.log"), line)
+                self.assertTrue(line.endswith(f".{ai.DETAILS}~/logs/ai-error.log"), line)
 
     def motivated(self, line: str, notes: str = "") -> None:
         """The role's Index with `line` as its motivation property, and `notes` under My notes."""
@@ -3032,4 +3032,4 @@ class Command(unittest.TestCase):
         self.assertNotIn("Drafting", out.getvalue())
         for part in ("Acme, Engineer, Remote", "reread the opening line", "CV.pdf", "Ready to apply"):
             self.assertIn(part, out.getvalue())
-        self.assertRegex(out.getvalue(), r"(?m)^\s*(?:✓|ok) CV: fitted to 2 pages with compact spacing$")
+        self.assertRegex(out.getvalue(), r"(?m)^CV: fitted to 2 pages with compact spacing\.$")

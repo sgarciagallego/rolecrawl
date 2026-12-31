@@ -50,15 +50,17 @@ If you have pipx, `pipx run rolecrawl demo` does the same. In a clone, it is `./
 After a few seconds, it has gone through five steps: read, filter, rate, track and draft. They start like this:
 
 ```
-1. Read     8 adverts from 5 job boards
-2. Filter   3 break a rule Robin set, so no AI reads them
-            Cinderfold Outfitters: only open to people in the United States
-            Pebblecross Hotels: pays at most €39,000, and Robin asks for €48,000
-            Hexfen Simulations: needs Unity and C#, which Robin has never used
-3. Rate     5 rated by an AI against what Robin has done
-            High    Fennelbridge: Learning Designer
-                    It turns a classroom induction into short lessons on a phone, and
-                    Robin has done that for warehouse staff.
+1. Read: 8 adverts from 5 job boards.
+
+2. Filter: 3 break a rule Robin set, so no AI reads them.
+Cinderfold Outfitters: only open to people in the United States.
+Pebblecross Hotels: pays at most €39,000, and Robin asks for €48,000.
+Hexfen Simulations: needs Unity and C#, which Robin has never used.
+
+3. Rate: 5 rated by an AI against what Robin has done.
+
+High: Fennelbridge, Learning Designer. It turns a classroom induction into short lessons
+on a phone, and Robin has done that for warehouse staff.
 ...
 ```
 
