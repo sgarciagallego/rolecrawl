@@ -25,7 +25,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 | `rolecrawl init` | Sets rolecrawl up. Later, checks your setup and moves what an older version saved |
 | `rolecrawl init --only jobs` | Asks what drops an advert: the lowest pay, words in a title, kinds of role. Also which companies to check |
 | `rolecrawl init --only skills` | Asks for your strengths, the skills you lack, the tools you could pick up, and what is outside your field |
-| `rolecrawl init --only ai` | Asks which AI does the work, and tries its key at once |
+| `rolecrawl init --only ai` | Asks which AI does the work, and [tests it](#what-setup-says-of-your-ai) |
 | `rolecrawl init --from <your CV>` | Starts `Evidence.md` from your CV, word for word |
 | `rolecrawl init --plain` | Asks in plain lines, one after the other, which suits a screen reader |
 | `rolecrawl init --defaults` | Sets up without a question, for a machine with no terminal |
@@ -60,7 +60,24 @@ Once you are set up, it lists your answers. Choose the one to change, and then "
 
 With `--only jobs` and `--only skills`, Enter keeps an answer as it is. The first names the words it sees most in titles, and the second the gaps that ruled out most adverts.
 
-A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, an AI that works goes on doing the work.
+A key that you type for `--only ai` is hidden, and saved in [the key file](files.md#the-key-file) alone. Without one, the AI from before goes on doing the work, if it still answers.
+
+<a id="what-setup-says-of-your-ai"></a>
+
+### What setup says of your AI
+
+Setup asks your AI one short question, which holds nothing of yours. It asks again when it goes on after a stop. It then says one of these:
+
+| It says | What it means |
+|---|---|
+| "… works" | The AI answered, so it can rate jobs |
+| "… refused" | The AI does not accept your account or the request. The message says why, and what to do |
+| "… could not be reached" | No answer came. Check your connection, or try again later |
+| "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
+
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again once setup has ended, run `rolecrawl init --only ai`.
+
+With no key for the AI you choose there, setup tests the one from before. If that does not work either, your choice is saved, and no job is rated until the AI has its key.
 
 <a id="more-on-init---plain"></a>
 
@@ -88,7 +105,7 @@ In a container, put the file in `profile/` first, and give its name alone.
 
 ### init --defaults in detail
 
-Every setting that you have not set takes its default, and nothing is scheduled. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
+Every setting that you have not set takes its default, nothing is scheduled, and the AI is not tested. In a first setup, the name is a made-up one, `Alex Example`, which it reminds you to change. Notes from an older version wait until you confirm, or add `--force`.
 
 It never gives [older roles the same headings](older-roles.md), also with `--force`, as that takes calls to the AI.
 
@@ -147,7 +164,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
-It changes none of your files and asks the AI nothing. So it can say that you are signed in, but not that your plan has calls left.
+It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left. To test that, run `rolecrawl init --only ai`.
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 
@@ -383,6 +400,15 @@ Use an option's full name there, as it explains itself.
 | Never wait for an answer | Add `--no-input` |
 | Set up, and change older notes too | `rolecrawl init --defaults --force` |
 | Tell success from failure | Read the exit code. For `status`, read `ok` in its JSON |
+
+A script can rely on these from one minor version to the next:
+
+- the exit codes, and whether something goes to stdout or stderr
+- the full names of commands and options
+- the fields of `status --json`
+- the names of [the logs](files.md#logs)
+
+The words of a message and the lines of a log can change in any version, so do not search for them.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>

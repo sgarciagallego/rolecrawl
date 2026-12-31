@@ -28,6 +28,7 @@ from . import (
     demo,
     draft,
     files,
+    llm,
     places,
     saved_files,
     settings,
@@ -66,6 +67,7 @@ YOUR_FIELD = "What is your field?"
 SITES = "What should job sites search for?"
 
 
+GOING_ON = "Going on from the setup you stopped. Any answer you gave can be changed at the end."
 SENT_DAYS = 365  # keep_sent_days in a new config.toml, and what an older one is offered (decision 0089)
 
 
@@ -156,7 +158,7 @@ class Setup:
 
     def say_going_on(self) -> None:
         if self.go_on():
-            ui.hint("Going on from the setup you stopped. Any answer you gave can be changed at the end.")
+            ui.hint(GOING_ON)
 
     @contextlib.contextmanager
     def keeping(self) -> Iterator[None]:
@@ -809,17 +811,49 @@ PAGE = (CV_STEP, NAME, COUNTRY, TITLES, FIELD, WAYS, CONTRACT, TIME, AI, NOTES) 
 # ---------- going through them ----------
 
 
-def steps_of(s: Setup) -> list[Step]:
-    """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready."""
-    steps = [step for step in EIGHT if step is not AI or choose_ai.ready() != ["claude-code"]]
+def claude_code_alone() -> bool:
+    """Whether Claude Code is the only AI that is ready. It is then tried before the first question."""
+    return choose_ai.ready() == [choose_ai.CLAUDE_CODE]
+
+
+def ai_to_try(s: Setup) -> tuple[dict[str, Any], bool]:
+    """The settings of the AI to try before the first question, or {}. And whether it is no question if it works.
+
+    One that was picked in a setup that was stopped is tried again: that it refused is not kept, and it may work by now.
+    """
+    picked = choose_ai.of_the_ai(s.have)
+    row = choose_ai.chosen(picked)
+    alone = row.name == choose_ai.CLAUDE_CODE and AI.label not in s.answered and claude_code_alone()
+    if not picked:
+        return ({"ai_provider": row.name}, True) if alone else ({}, False)
+    lacks_key = choose_ai.needs_key(row) and not choose_ai.has_key(row)
+    return ({} if lacks_key else picked), alone
+
+
+def try_first(s: Setup, to_try: dict[str, Any], say: bool = False) -> llm.ClaudeError | None:
+    """What is wrong with that AI, which is then a question. The rest of the settings are those of a made-up person."""
+    if why := choose_ai.try_out(defaults() | to_try, say):
+        s.answered = [label for label in s.answered if label != AI.label]
+    return why
+
+
+def steps_of(s: Setup, works: bool) -> list[Step]:
+    """The steps of a first setup. Which AI is no question when Claude Code is the only one that is ready, and `works`."""
+    steps = [step for step in EIGHT if step is not AI or not works]
     cv_is_enough(s)
     return steps
 
 
 def first_setup(s: Setup) -> None:
     """The questions one line at a time, and a page to check, for someone who has no settings yet."""
-    from_cv = s.cv is not None
-    steps = steps_of(s)
+    from_cv, works = s.cv is not None, False
+    goes_on = s.go_on()
+    to_try, alone = ai_to_try(s)
+    if to_try:
+        why = try_first(s, to_try, say=True)
+        choose_ai.say_result(choose_ai.chosen(to_try), why)
+        works = alone and not why
+    steps = steps_of(s, works)
     if from_cv:  # its other question, your name, goes with the next one
         steps = [COUNTRY._replace(asks=(find_name, ask_country)), *steps[2:]]
     ui.say(
@@ -827,7 +861,8 @@ def first_setup(s: Setup) -> None:
         "to the question before, and Ctrl+C stops and keeps your answers.",
         indent="  ",
     )
-    s.say_going_on()
+    if goes_on:
+        ui.hint(GOING_ON)
     go_through(s, steps)
     s.have.setdefault("ai_provider", "claude-code")
     calls = settings.SETTINGS["max_calls_per_day"].default

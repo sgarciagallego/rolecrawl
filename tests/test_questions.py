@@ -6,6 +6,7 @@ import contextlib
 import errno
 import io
 import json
+import os
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -13,14 +14,31 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import asking, choose_ai, cv, demo, files, parts, places, questions, saved_files, settings, ui
+from rolecrawl import (
+    ai,
+    asking,
+    choose_ai,
+    cv,
+    demo,
+    files,
+    init,
+    llm,
+    parts,
+    places,
+    questions,
+    saved_files,
+    settings,
+    ui,
+)
 
 from .setup_session import CTRL_C, Session
-from .support import TEST_CONFIG, in_the_container, posix_only
+from .support import TEST_CONFIG, blocked_by_organisation, in_the_container, posix_only
 
 CHECK = "Is this right?"
 TITLES, COUNTRY, WAYS, TOWNS = questions.JOBS, questions.HOME, questions.WORK, questions.TOWNS
 DAYS, SAVE = questions.DAYS, questions.SAVE
+KEY = "not-a-real-key-0123"
+NO_QUESTION = ai.Ask(rules="", prompt="", model="sonnet")
 
 
 def can_save() -> contextlib.AbstractContextManager[Any]:
@@ -196,6 +214,54 @@ class LineByLine(Session):
         self.assertIn(str(self.root / "gone.docx"), said)
         self.assertEqual(self.set()["applicant_name"], "Marta Ruiz")
 
+    def test_claude_code_alone_is_tried_first_and_becomes_a_question_when_it_does_not_work(self) -> None:
+        said = self.answer({})
+        self.assertEqual(self.tries.call_count, 1)
+        self.assertLess(said.index("Claude Code works"), said.index("7 questions, then a page"))
+        self.path.unlink()
+        self.tries.return_value = blocked_by_organisation()
+        said = self.answer({})
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertIn("8 questions, then a page", said)
+        self.assertIn(choose_ai.WHICH, self.questions())
+        self.assertIn("The AI: Claude Code. It refused when it was tested", said)
+
+    def test_a_company_that_blocks_claude_code_is_led_to_an_ai_with_a_key(self) -> None:
+        self.block()
+        said = self.answer({choose_ai.WHICH: ["gemini"]}, keys=[KEY])
+        before, _, after = said.partition("8 questions, then a page")
+        self.assertIn("Choose an AI with a key when setup asks which AI to use.", before)
+        self.assertNotIn("--only", before)  # there are no settings for it to change
+        self.assertIn("Gemini works", after)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+        with mock.patch.object(llm, "signed_out", return_value=None):
+            self.assertEqual(init.cannot_rate(settings.load(self.set())), "")
+
+    def test_a_company_that_blocks_it_once_you_are_set_up_leads_to_an_ai_with_a_key_too(self) -> None:
+        self.answer({})
+        self.block()
+        self.assertIn(f"Run `{files.program()} init --only ai`, and choose an AI with a key.", str(self.refusal()))
+        choose_ai.tried.clear()
+        said = self.answer({choose_ai.WHICH: ["gemini"]}, part="ai", keys=[""])
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertNotIn("goes on doing the work", said)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+        said = self.answer({}, part="ai", keys=[KEY])  # Enter takes the one that was chosen
+        self.assertIn("Gemini works", said)
+        self.assertEqual(self.set()["ai_provider"], "gemini")
+
+    def refusal(self) -> llm.UnavailableError:
+        """The block as rolecrawl tells it now, with the settings as they are."""
+        with mock.patch.object(llm, "config", return_value={}):
+            stop = llm.explained(ai.PROVIDERS["claude-code"], ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION), NO_QUESTION)
+        assert isinstance(stop, llm.UnavailableError)
+        return stop
+
+    def block(self) -> None:
+        """From here on Claude Code refuses, and any other AI works. A key goes no further than this test."""
+        self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_HOME": str(self.root / "settings")}))
+        self.tries.side_effect = lambda cfg: self.refusal() if ai.named(cfg)[1] == "claude-code" else None
+
     def test_which_ai_is_asked_unless_claude_code_is_the_only_one_ready(self) -> None:
         for ready, asked in (
             (["claude-code"], False),
@@ -203,6 +269,7 @@ class LineByLine(Session):
             (["claude-code", "gemini"], True),
             (["gemini"], True),
         ):
+            choose_ai.tried.clear()
             self.ready.return_value = ready
             with self.subTest(ready=ready), mock.patch.object(choose_ai, "get_ready", return_value=True):
                 said = self.answer({choose_ai.WHICH: ["gemini"]})
@@ -377,6 +444,38 @@ class StoppedSetup(Session):
         self.assertEqual(self.asked[0], (WAYS, "2"))  # a question that was half answered is asked again, as it stands
         self.assertEqual((self.set()["country"], self.set()["work_setup"]), ("Spain", ["hybrid"]))
         self.assertFalse(saved_files.saved(questions.STOPPED_FILE).exists())
+
+    def test_the_ai_that_was_taken_is_tested_again_whichever_others_are_ready(self) -> None:
+        refused = blocked_by_organisation()
+        for taken, ready in (
+            ("claude-code", ["claude-code"]),
+            ("claude-code", ["claude-code", "gemini"]),
+            ("gemini", ["claude-code", "gemini"]),
+            ("gemini", ["gemini"]),
+            ("gemini", []),
+        ):
+            for why in (refused, None):
+                self.ready.return_value = ready
+                self.tries.side_effect = lambda cfg, taken=taken: refused if ai.named(cfg)[1] == taken else None
+                with (
+                    self.subTest(taken=taken, ready=ready, why=why),
+                    mock.patch.dict(os.environ, {"GEMINI_API_KEY": KEY}),
+                    mock.patch.object(llm, "signed_out", return_value=None),
+                ):
+                    choose_ai.tried.clear()
+                    self.answer({choose_ai.WHICH: [taken]}, stop_at=questions.SAVE)
+                    choose_ai.tried.clear()  # another process
+                    self.tries.side_effect = lambda cfg, taken=taken, why=why: (
+                        why if ai.named(cfg)[1] == taken else None
+                    )
+                    said = self.answer({})
+                    title = choose_ai.title(ai.PROVIDERS[taken])
+                    self.assertIn(f"{title} {choose_ai.answer(why)}", said)
+                    self.assertEqual(choose_ai.WHICH in self.questions(), bool(why))
+                    self.assertEqual(self.set()["ai_provider"], taken)
+                    waits = init.cannot_rate(settings.load(self.set()))
+                    self.assertEqual(waits.partition(". ")[0], f"{title} refused when it was tested" if why else "")
+                self.path.unlink()
 
     def test_the_way_of_asking_is_in_the_command_to_go_on_with(self) -> None:
         said = io.StringIO()

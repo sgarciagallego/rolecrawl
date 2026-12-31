@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Mapping
 from typing import Any
 
-from . import ai_program
-from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, fault_in, named
-from .ai_anthropic import SIGNS
+from . import ai_program, files, systems
+from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, Signs, fault_in, named, sign_in
+from .ai_anthropic import SIGNS as OF_CLAUDE
+from .ai_anthropic import fault_of
 from .sites import NEVER_READ, NEVER_READ_NAMES
 
 # The two credentials Claude Code takes from the environment ahead of your plan and CLAUDE_CODE_OAUTH_TOKEN:
@@ -94,8 +96,12 @@ CC_WEB = ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch", "WebFe
 # a call that loops, set well above what a research should need; it is no budget. A call that reaches it
 # ends as an ordinary error, so that research fails and the rest carries on.
 MAX_TURNS = 50
+# One JSON object on each line. The `json` format gives the last of them alone, and so not Anthropic's name for a failure.
+# `-p` takes `stream-json` only with `--verbose` (https://code.claude.com/docs/en/headless.md).
+AS_EVENTS = ("--output-format", "stream-json", "--verbose")
 RENEW_WAIT = 5.0  # seconds before the one more try, once another Claude Code was renewing the sign-in
-# What rolecrawl knows better words for than the fault's own: the parts of what it says then, and what you read.
+# What rolecrawl knows better words for than the fault's own: the parts of what it says then, and what you read. {update}
+# and {sign_in} are steps that differ in the container (`own_words`).
 CREDITS = (
     ("usage credits required", "requires usage credits", "uses usage credits"),
     (
@@ -105,13 +111,13 @@ CREDITS = (
 )
 TOO_OLD = (
     ("does not support this model",),
-    "The Claude Code here is too old for the model it was asked for. Update it, or name another model in config.toml.",
+    "The Claude Code here is too old for the model it was asked for. {update} Or name another model in config.toml.",
 )
 RENEWING = (
     ("another claude code process",),
     (
         "Claude Code could not renew its sign-in, as another Claude Code was renewing it. That is over in a minute. "
-        "If it goes on, close the other Claude Code windows, or run `claude` where rolecrawl runs and sign in again."
+        "If it goes on, close the other Claude Code. If that does not help, {sign_in}."
     ),
 )
 DISK_FULL = (
@@ -121,6 +127,67 @@ DISK_FULL = (
         "used up. Delete files you no longer need on that disk. Signing in again does not help."
     ),
 )
+# What Claude Code alone says when it fails, before what Claude says through it too.
+SIGNS: Signs = (
+    (
+        Fault.BLOCKED_BY_ORGANISATION,
+        None,
+        (
+            "disabled claude subscription access",
+            "code access has not been granted",
+        ),
+    ),
+    # It says "may", and is right: a gateway, a proxy or a firewall that answers 403 gives the same sentence
+    # (https://code.claude.com/docs/en/claude-apps-gateway-deploy.md#troubleshooting)
+    (Fault.NOT_ENABLED, None, ("code may not be enabled for your organization",)),
+    (
+        Fault.NO_USABLE_PLAN,
+        None,
+        ("use your claude subscription", "oauth authentication is currently not allowed for this organization"),
+    ),
+    (Fault.KEY_REQUIRED, None, ("your organization requires an api key",)),
+    (Fault.ORGANISATION_SIGN_IN, None, ("usable organization sign-in", "readable organization sign-in")),
+    (
+        Fault.ORGANISATION_SETTINGS,
+        None,
+        ("remote managed settings to load", "load your organization", "start this session yet"),
+    ),
+    (
+        Fault.VERSION_TOO_OLD,
+        None,
+        ("or later is required for your organization", "older than the minimum version required by your organization"),
+    ),
+    *OF_CLAUDE,
+)
+# Why the settings of an organisation did not load, which Claude Code says beside that they did not. Where none of these is
+# there, they stay ORGANISATION_SETTINGS (https://code.claude.com/docs/en/errors.md#couldnt-load-your-organizations-settings).
+# So does a fault of Anthropic's server: Claude Code never started, so it is no fault of one question (ai.ONE_QUESTION).
+NOT_LOADED: Signs = (
+    (Fault.BLOCKED_BY_NETWORK, None, ("from a network proxy",)),
+    (Fault.UNREACHED, None, ("could not connect", "timed out", "network or server problem")),
+    (Fault.SIGNED_OUT, None, ("session has expired",)),
+)
+# With no network, Claude Code 2.1.358 says "a network or server problem", so this computer may be online after all.
+IF_ONLINE = "If it is online, try again in a few minutes. If that does not help, ask your organisation's admin."
+# Anthropic's names for a failure (https://code.claude.com/docs/en/agent-sdk/typescript), when Claude Code's words are
+# new. `server_error`, `invalid_request` and `unknown` are left out, as they say too little: the first also comes with no
+# network.
+NAMES = {
+    "oauth_org_not_allowed": Fault.NO_USABLE_PLAN,  # it covers every reason that a plan cannot be used
+    "account_on_hold": Fault.NOT_ALLOWED,
+    "billing_error": Fault.NO_CREDIT,
+    "rate_limit": Fault.TOO_MANY,
+    "overloaded": Fault.OVERLOADED,
+    "model_not_found": Fault.NO_MODEL,
+    "max_output_tokens": Fault.CUT_SHORT,
+    "cloud_credential_error": Fault.WAY_IN,
+}
+NAME = re.compile(r"[a-z_]{1,40}")
+REFUSED = "authentication_failed"  # its name for every 401 and every 403, so the status says more
+STATUS = re.compile(r"\bapi error: (\d{3})\b", re.I)  # where a version that has no field for the status gives it
+# What it puts round the words of the server. With a 403 they mislead: that one is no matter of signing in again.
+WRAPPING = re.compile(r"failed to authenticate\.?|please run /login", re.I)
+SAID = 300  # characters of what it said that are kept
 
 
 def ask(provider: Provider, question: Ask) -> Answer:
@@ -130,7 +197,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
     else:
         args = ["--tools", "", "--system-prompt", question.rules]
     # By its full path, found for each call. On Windows a bare name finds only an .exe.
-    command = [ai_program.find(provider), "-p", "--output-format", "json", "--model", question.model, *args, *CC_COMMON]
+    command = [ai_program.find(provider), "-p", *AS_EVENTS, "--model", question.model, *args, *CC_COMMON]
     if question.schema:
         command += ["--json-schema", json.dumps(question.schema)]
     prompt = f"{question.context}\n\n{question.prompt}" if question.context else question.prompt
@@ -142,7 +209,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
     try:
         out = run()
     except Failed as e:
-        if e.detail != RENEWING[1]:
+        if e.detail != own_words(RENEWING[1]):
             raise
         time.sleep(RENEW_WAIT)  # rolecrawl starts three calls at once, so the other one can be its own
         out = run()
@@ -151,7 +218,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
             return Answer(text=json.dumps(found))
         except RecursionError as e:  # Python reads JSON a little deeper than it writes it
             raise Failed(Fault.UNREADABLE) from e
-    return Answer(text=out.get("result") or "")
+    return Answer(text=str(out.get("result") or ""))
 
 
 def signed_in(provider: Provider, wait: float) -> bool | None:
@@ -174,32 +241,90 @@ def signed_in(provider: Provider, wait: float) -> bool | None:
     return answer if isinstance(answer, bool) else None
 
 
+def read_events(printed: str) -> tuple[list[dict[str, Any]], str, bool]:
+    """The events that Claude Code printed, any other text beside them, and whether one is nested too deep to read."""
+    events: list[dict[str, Any]] = []
+    other, too_deep = [], False
+    for line in printed.split("\n"):  # never splitlines: a text in JSON can hold other characters that end a line
+        try:
+            event = json.loads(line)
+        except ValueError:
+            event = None
+        except RecursionError:
+            too_deep = True
+            continue
+        if isinstance(event, dict):
+            events.append(event)
+        else:
+            other.append(line)
+    return events, "\n".join(other).strip(), too_deep
+
+
 def read_answer(r: ai_program.Done) -> dict[str, Any]:
-    """Claude Code's JSON answer, or the failure it reports there: its exit code says nothing more."""
-    try:
-        out: dict[str, Any] = dict[str, Any]() | json.loads(r.stdout)
-    except (ValueError, TypeError, RecursionError) as e:  # no JSON, no object, or one nested deeper than Python reads
-        failed = failure((r.stderr or r.stdout).strip()[:300], None)
-        if failed.fault is not Fault.BROKEN:
-            raise failed from e
-        if r.stdout.strip():  # only an answer that is there can be asked for again
-            raise Failed(Fault.UNREADABLE, failed.detail) from e
-        if (
-            r.returncode < 0 or r.returncode > 128
-        ):  # a signal ended it, as Ctrl+C does. A launcher adds 128 to its number
-            raise Failed(Fault.DROPPED, failed.detail) from e
-        said = failed.detail or f"Claude Code ended with exit code {r.returncode} and printed nothing"
-        raise Failed(Fault.BROKEN, said) from e
+    """The last `result` event, which holds the answer, or the failure it reports: the exit code says nothing more."""
+    events, other, too_deep = read_events(r.stdout)
+    out = next((event for event in reversed(events) if event.get("type") == "result"), None)
+    if out is None:
+        raise no_answer(r, other, too_deep)
     if out.get("subtype") == "error_max_turns":
         raise Failed(Fault.CUT_SHORT, f"Claude Code used all {MAX_TURNS} of its turns")
     if out.get("is_error"):
-        raise failure(str(out.get("result") or "Claude Code reported an error")[:300], out.get("api_error_status"))
+        said = out.get("result") or "; ".join(map(str, out.get("errors") or [])) or "Claude Code reported an error"
+        status = out.get("api_error_status")
+        raise failure(str(said), status if isinstance(status, int) else None, name_of_failure(events))
     return out
 
 
-def failure(said: str, status: int | None) -> Failed:
-    """What Claude Code's own words, or the HTTP status it passes on, say went wrong."""
-    for signs, words in (CREDITS, TOO_OLD, DISK_FULL, RENEWING):
-        if any(sign in said.lower() for sign in signs):
-            return Failed(Fault.BLOCKED, words)
-    return Failed(fault_in(said, status, SIGNS), said)
+def name_of_failure(events: list[dict[str, Any]]) -> str:
+    """What Anthropic calls the failure: the `error` of the last thing that Claude said.
+
+    An `api_retry` event has an `error` too, for a try that may have been followed by one that worked.
+    """
+    last = next((event for event in reversed(events) if event.get("type") == "assistant"), {})
+    name = str(last.get("error") or "")
+    return name if NAME.fullmatch(name) else ""  # a log may hold it, so it is one of theirs or nothing
+
+
+def no_answer(r: ai_program.Done, other: str, too_deep: bool) -> Failed:
+    """The failure of a Claude Code that ended without a result, by what it printed beside its events."""
+    said = r.stderr.strip() or other
+    for text in (r.stderr.strip(), other[:SAID]):
+        if (failed := failure(text, None)).fault is not Fault.BROKEN:
+            return failed
+    if r.returncode < 0 or r.returncode > 128:  # a signal ended it, as Ctrl+C does. A launcher adds 128 to its number
+        return Failed(Fault.DROPPED, said[:SAID])
+    # Only an answer that is there can be asked for again. Any other text is of a program in Claude Code's place, such as
+    # one that says that this computer does not allow it.
+    if r.returncode == 0 and (too_deep or any(line.startswith("{") for line in other.splitlines())):
+        return Failed(Fault.UNREADABLE, said[:SAID])
+    return Failed(Fault.BROKEN, said[:SAID] or f"Claude Code ended with exit code {r.returncode} and gave no answer")
+
+
+def failure(said: str, status: int | None, name: str = "") -> Failed:
+    """What went wrong, by Claude Code's own words, by Anthropic's `name` for it, or by the HTTP status it passes on."""
+    if status is None and (found := STATUS.search(said)):
+        status = int(found[1])
+    if status is None and name == REFUSED:
+        status = 401
+    words, said = WRAPPING.sub("", said) if status == 403 else said, said[:SAID]
+    for signs, own in (CREDITS, TOO_OLD, DISK_FULL, RENEWING):
+        if any(sign in words.lower() for sign in signs):
+            more = "" if own in (DISK_FULL[1], RENEWING[1]) else said  # those two say all that Claude Code did
+            return Failed(Fault.BLOCKED, own_words(own), said=more, status=status, upstream=name)
+    fault = fault_of(words, status, SIGNS, NAMES.get(name))
+    then = ""
+    if fault is Fault.ORGANISATION_SETTINGS and (reason := fault_in(words, None, NOT_LOADED)) is not Fault.BROKEN:
+        fault, then = reason, IF_ONLINE if reason is Fault.UNREACHED else ""
+    return Failed(fault, said, status=status, upstream=name, then=then)
+
+
+def update() -> str:
+    """How to have a newer Claude Code. The container's own is part of rolecrawl's image."""
+    if systems.in_image():
+        return f"Update rolecrawl's image on the server, as {files.page('deployment.md#updating')} says."
+    return "Update it with `claude update`."
+
+
+def own_words(text: str) -> str:
+    """One of the texts above, with the steps that can be done where rolecrawl runs."""
+    return text.replace("{update}", update()).replace("{sign_in}", sign_in(PROVIDERS["claude-code"]))

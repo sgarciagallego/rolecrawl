@@ -151,21 +151,25 @@ def send(
                 answer = read(read_json(raw))
                 return replace(answer, usage=known(provider, question, answer.usage, unsure + (answer.usage is None)))
             failed = refused(said := refusal(status, error_body(raw)))
+            failed.status = status
             did_nothing = status < 500 or status in DID_NOTHING
             passes = status not in GAVE_UP and FOR_TODAY not in said.codes and answered.get("x-should-retry") != "false"
             again = failed.fault in FOR_NOW and passes and (did_nothing or not (unsure or question.searches))
             unsure += not did_nothing
             first = first or failed
         except Failed as e:
-            failed, again = e, e.fault is Fault.UNREACHED and tries == 0  # a network that was only just waking up
-            unsure += e.usage is None and e.fault not in (Fault.UNREACHED, Fault.BLOCKED)
+            nobody = e.fault is Fault.UNREACHED and answered is None
+            failed, again = e, nobody and tries == 0  # a network that was only just waking up
+            if answered is not None:
+                failed.status = status
+            unsure += e.usage is None and not nobody and e.fault is not Fault.BLOCKED
         wait = (asked_wait(answered) if answered else 0) or pause or 0
         if pause is None or not again or wait > LONGEST or end - time.monotonic() - wait < question.timeout * ENOUGH:
             break
         time.sleep(wait * random.uniform(1, 1.2))  # noqa: S311 - so calls made together do not come back together
     why = first if first and failed.fault is Fault.SLOW else failed  # it says more than that the time then ran out
     detail = why.detail if why.fault in (Fault.BLOCKED, Fault.MISSING) else clean(why.detail, key, question)
-    raise Failed(why.fault, detail, known(provider, question, failed.usage, unsure))
+    raise Failed(why.fault, detail, known(provider, question, failed.usage, unsure), status=why.status)
 
 
 def known(provider: Provider, question: Ask, usage: Usage | None, unsure: int) -> Usage | None:
@@ -312,13 +316,21 @@ def whole(answer: http.client.HTTPResponse, given_up: threading.Event) -> bytes:
 
 
 def read_json(raw: bytes) -> dict[str, Any]:
-    """The JSON object an answer has to be. What came in its place is not quoted, as it can hold anything."""
+    """The JSON object an answer has to be. What came in its place is not quoted, as it can hold anything.
+
+    It is no answer of the AI's: a part of one, or what a proxy, a gateway or a network's sign-in page said instead.
+    """
+    fault = Fault.UNREACHED
     try:
         found = json.loads(raw)
-    except (ValueError, RecursionError):
+    except RecursionError:  # it is there, and nobody can read it
+        found, fault = None, Fault.UNREADABLE
+    except ValueError:
         found = None
+        if not raw.strip() or raw.lstrip().startswith(b"{"):
+            fault = Fault.DROPPED
     if not isinstance(found, dict):
-        raise Failed(Fault.UNREADABLE, f"an answer of {len(raw)} bytes that is not a JSON object")
+        raise Failed(fault, f"an answer of {len(raw)} bytes that is not a JSON object")
     return found
 
 

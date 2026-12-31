@@ -121,7 +121,7 @@ In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can 
 | `watch.log` | What the watcher did with your cards |
 | `discover.log` | What each search for new companies did |
 | `crash-<date>-<time>.log` | The details of a crash, for [a bug report](troubleshooting.md#read-a-crash-report) |
-| `ai-error.log` | What the AI said the last time a call failed. It can quote what it was sent |
+| `ai-error.log` | What the AI said when a call last failed. Messages name it after "Details". It can quote your CV |
 | `watch.alive` | When the watcher last read the board ([When the heartbeat is old](development/board-and-watcher.md#when-the-heartbeat-is-old)) |
 
 ### What rolecrawl remembers

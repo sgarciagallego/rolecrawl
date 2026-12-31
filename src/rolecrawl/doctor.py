@@ -65,6 +65,7 @@ class Check(NamedTuple):
     each: tuple[str, ...] = ()  # each mistake
     first: str = ""  # what `init` calls it when it says what to fix first, and "" for what stops no setup
     later: bool = False  # whether `init` has it among its next steps, so that it leaves it out here
+    unasked: bool = False  # for an AI with a sign-in or a key, which only a question to it can show to be accepted
 
 
 Group = tuple[str, list[Check]]
@@ -145,12 +146,12 @@ def the_ai(by: llm.Chosen) -> Check:
         return Check(WRONG, lacks, fix, mid(said), first=first)
     if row.own_server:
         return server(by)
-    if not row.program:  # whether the key is taken, only a call can say
-        return Check(FINE, f"there is a key for {name}")
+    if not row.program:
+        return Check(FINE, f"there is a key for {name}", unasked=True)
     if signed_in:
-        return Check(FINE, f"you are signed in to {name}")
+        return Check(FINE, f"there is a sign-in for {name}", unasked=True)
     if row.renewed and os.environ.get(row.renewed):
-        return Check(FINE, f"there is a token for {name}")
+        return Check(FINE, f"there is a token for {name}", unasked=True)
     return no_word(by)
 
 
@@ -529,12 +530,17 @@ def show(groups: list[Group], report: bool = False) -> None:
                 ui.item(mistake)
 
 
+def unasked(groups: list[Group]) -> bool:
+    """Whether an AI can still refuse you, though nothing here is wrong with its sign-in or its key."""
+    return any(c.unasked for _, checks in groups for c in checks)
+
+
 def verdict(groups: list[Group]) -> str:
     """The last line: how much there is to do."""
     marks = [c.mark for _, checks in groups for c in checks]
     wrong, worth = marks.count(WRONG), marks.count(LOOK)
     if not wrong:
-        said = "Everything you have set up works."
+        said = "Everything that was tested works." if unasked(groups) else "Everything you have set up works."
         return f"{said} {counted(worth, 'thing')} need{'s' if worth == 1 else ''} a look." if worth else said
     return f"{counted(wrong, 'thing')} to fix" + (f", and {worth:,} to look at." if worth else ".")
 
@@ -574,6 +580,10 @@ def main() -> None:
         ui.say()
         show(groups, args.report)
         ui.say()
+        if unasked(groups):
+            only = "The AI was asked nothing, and only a question shows whether your account may use it."
+            ui.say(f"{only} To ask one, run {me} {choose_ai.AGAIN}.", indent="  ")
+            ui.say()
         ui.say(verdict(groups))
     if args.report:
         ui.hint("It leaves out your names, files, addresses and settings. Read it before you post it all the same.")

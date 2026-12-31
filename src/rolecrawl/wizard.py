@@ -15,9 +15,9 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import ai, answers, choose_ai, colours, files, heron, places, questions, settings_file, systems, ui
+from . import ai, answers, choose_ai, colours, files, heron, llm, places, questions, settings_file, systems, ui
 from .asking import BackError
-from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick
+from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick, indented
 from .questions import Setup, Step
 from .screen import Screen
 from .typing_box import Paths, Words
@@ -238,25 +238,17 @@ def ai_page(q: Question, s: Setup, was: Any) -> Page:
         for row, _ in usable
     ]
     start = was or now or next((row.name for row, how in usable if how == "ready"), "")
-    take = partial(take_ai, s, now, of_the_ai(s.have))
-    return Pick(q.tag, q.label, take, options=options, start=start, wait=ai_wait)
-
-
-def of_the_ai(have: dict[str, Any]) -> dict[str, Any]:
-    """The settings that only one AI may have: its name, address and models."""
-    names = ("ai_provider", "claude_backend", "ai_url", *(model for _, model in ai.STEPS.values()))
-    return {name: have[name] for name in names if name in have}
+    take = partial(take_ai, s, now, choose_ai.of_the_ai(s.have))
+    why = choose_ai.tried.get(start)
+    hint = choose_ai.result(ai.PROVIDERS[start], why) if why else ""
+    return Pick(q.tag, q.label, take, hint=hint, options=options, start=start, wait=ai_wait)
 
 
 def ai_wait(name: str) -> str:
-    """What is said while an AI is tried at once. Claude Code says itself, and fast, whether it can work."""
+    """What is said while an AI is tried at once, or "" for one whose key or model is asked for first."""
     row = ai.PROVIDERS[name]
     asked_later = needs_a_key(row) or (row.own_server and not row.pick)
-    return "" if name == "claude-code" or asked_later else trying(row)
-
-
-def trying(row: ai.Provider) -> str:
-    return f"Asking {choose_ai.title(row)} one short question..."
+    return "" if asked_later else choose_ai.trying(row)
 
 
 def needs_a_key(row: ai.Provider) -> bool:
@@ -270,9 +262,9 @@ def take_ai(s: Setup, now: str, held: dict[str, Any], name: str) -> None:
     that your own model and address are there again after a look at another AI.
     """
     row = ai.PROVIDERS[name]
-    held = held if name == now else of_the_ai(s.before)
+    held = held if name == now else choose_ai.of_the_ai(s.before)
     same = bool(held.get("ai_provider") or held.get("claude_backend")) and ai.named(held)[1] == name
-    for setting in of_the_ai(s.have):
+    for setting in choose_ai.of_the_ai(s.have):
         del s.have[setting]
     s.have |= held
     s.of_ai = choose_ai.use(s.have, row)
@@ -284,8 +276,6 @@ def take_ai(s: Setup, now: str, held: dict[str, Any], name: str) -> None:
         lacks, _ = choose_ai.not_ready(row)
         if lacks:
             raise ValueError(f"{lacks}. {choose_ai.how_to_sign_in(row)}")
-        if name == "claude-code":
-            return
     if not needs_a_key(row) and not asks_model(s):
         try_it(s, row)
 
@@ -302,10 +292,9 @@ def try_it(s: Setup, row: ai.Provider, given: str = "") -> None:
         return  # the next page asks for one
     if why and s.doubted != (row.name, given):
         s.doubted = (row.name, given)
-        raise ValueError(f"{choose_ai.title(row)} did not answer. {why} To go on with it, press Enter again.")
-    if why:
-        s.of_ai.append(f"{choose_ai.title(row)} did not answer. {why}")
-    elif row.billed and not s.have.get("monthly_budget"):
+        raise ValueError(ai.with_more(choose_ai.result(row, why), "To go on with it, press Enter again."))
+    s.of_ai.append(choose_ai.result(row, why))
+    if not why and row.billed and not s.have.get("monthly_budget"):
         s.of_ai.append("To stop the AI at an amount each month, set monthly_budget in config.toml.")
 
 
@@ -325,7 +314,7 @@ def model_page(q: Question, s: Setup, was: Any) -> Page:
         try_it(s, row)
 
     start = was if was is not None else s.have.get("review_model") or ""
-    return Line(q.tag, q.label, read, start=start, wait=lambda typed: trying(row) if typed else "")
+    return Line(q.tag, q.label, read, start=start, wait=lambda typed: choose_ai.trying(row) if typed else "")
 
 
 def asks_key(s: Setup) -> bool:
@@ -352,7 +341,9 @@ def key_page(q: Question, s: Setup, was: Any) -> Page:  # noqa: ARG001, half a k
             s.of_ai.append(f"{why}. Put {row.keys[0]}=<key> there.")
 
     hint = f"Get one at {row.key_page.removeprefix('https://')}." if row.key_page else ""
-    return Line(q.tag, q.called(s), read, hint=hint, secret=True, wait=lambda typed: trying(row) if typed else "")
+    return Line(
+        q.tag, q.called(s), read, hint=hint, secret=True, wait=lambda typed: choose_ai.trying(row) if typed else ""
+    )
 
 
 # ---------- where it all goes ----------
@@ -540,11 +531,13 @@ def finished(screen: Screen, s: Setup, q: Question) -> list[str]:
 
 def first(s: Setup) -> None:
     """The questions of a first setup. Every answer stays on the screen, so there is no page to check them on."""
-    steps = questions.steps_of(s)
     begins = not s.go_on() and s.cv is None  # from its first question: nothing was answered, or given with --from
-    # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
-    s.answered = [label for label in s.answered if label != steps[-1].label]
     with Screen() as screen:
+        to_try, alone = questions.ai_to_try(s)
+        works = bool(to_try) and try_first(screen, s, to_try)
+        steps = questions.steps_of(s, works=alone and works)
+        # All answered, as in setup line by line that was stopped at its check: Enter still has to say "Search for jobs".
+        s.answered = [label for label in s.answered if label != steps[-1].label]
         title = [f" {screen.look.paint(f' {TITLE} ', colours.HERE)}", f" {INTRO}"]
         screen.begin(title, heron.film(screen.look) if begins else [], ROOM)
         go_through(screen, s, of_steps(steps), SEARCH)
@@ -552,6 +545,19 @@ def first(s: Setup) -> None:
     for title in s.have["job_titles"]:
         if found_too := questions.BROAD.get(title.casefold()):
             s.said.append(f"{title} alone also finds {found_too}.")
+
+
+def try_first(screen: Screen, s: Setup, to_try: dict[str, Any]) -> bool:
+    """Whether the AI in these settings works. If not, the page on the AI is asked and shows why, so its Enter goes on."""
+    row = choose_ai.chosen(to_try)
+    screen.draw([screen.look.paint(line, colours.GREY) for line in indented(choose_ai.trying(row), screen)])
+    with screen.working():
+        why = questions.try_first(s, to_try)
+    if why:
+        s.doubted = (row.name, "")
+    else:
+        s.of_ai.append(choose_ai.result(row, why))
+    return why is None
 
 
 def fill_gaps(s: Setup) -> None:
@@ -595,6 +601,6 @@ def change(screen: Screen, s: Setup, step: Step) -> None:
 
 
 def say_what_is_left(s: Setup) -> None:
-    """What the pages could not say while they were open, each once."""
+    """What the pages could not say while they were open, each once. The settings are written by then."""
     for text in dict.fromkeys([*s.said, *s.of_ai]):
-        ui.say(text)
+        ui.say(llm.once_set_up(text))

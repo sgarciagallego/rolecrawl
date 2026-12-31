@@ -246,7 +246,13 @@ A review fails when the AI gives no answer, or one without the form that was ask
 
 A failed review says nothing about the role. So the advert is not remembered as seen, and the next run reviews it again. The run note names them first, before the new roles, with the reason for each in a few fixed words. It names up to 25, then counts the rest. The error itself stays on your computer, in the day's file in `reviews/`, because it can quote your evidence or your settings.
 
-When every review failed, and there were three or more, the run ends as a stopped run does. It gives an error, sends the alert and says why in `Status.md`. An advert the AI declines, or cannot finish, is not one of the three, as its own text is the likely cause. When ten or more failed, those count too. The cause can then be your evidence or your settings, which go with every advert.
+When no review worked, the run may end as a stopped run does. It then gives an error and says why in `Status.md`. It sends the alert too, unless you started it at a terminal. How many it takes depends on the cause:
+
+| Why the reviews failed | Failures that stop the run |
+|---|---|
+| The AI's answer could not be read, or the error is one that rolecrawl does not know | One |
+| The AI was too slow or too busy, or the connection was lost, all of which pass | Three |
+| The AI declined or could not finish, which the advert's own text can cause | Ten, as your evidence and settings go with every advert |
 
 An advert that the AI declines is asked about once more, by the next run. If the AI declines it again, no later run asks: that would use up a call every day for the same answer. The run note then links the advert, so that you can read it yourself. It is reviewed again only if its text changes. A run in which no advert could be reviewed never counts towards this.
 

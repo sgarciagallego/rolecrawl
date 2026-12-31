@@ -30,12 +30,24 @@ class Fault(Enum):
     SIGNED_OUT = "the sign-in, key or token was refused"
     WAY_IN = "a cloud provider, a gateway or an organisation in between refused it"
     NOT_ALLOWED = "the account is not accepted"  # signing in again does not help
+    NO_ACCESS = "the account has no access, or its sign-in was taken back"  # its words do not say which
+    NOT_ENABLED = "the organisation does not have it turned on, or something on the way refused it"  # nor do these
+    BLOCKED_BY_ORGANISATION = "the organisation does not allow this program on its plan"
+    NO_USABLE_PLAN = "the plan has ended or is not paid, or gives this account no seat"
+    REQUEST_NOT_ALLOWED = "it refused the request, and its answer does not say why"
+    KEY_REQUIRED = "the organisation wants an API key in place of a sign-in"
+    ORGANISATION_SIGN_IN = "the sign-in to the organisation has ended"
+    ORGANISATION_SETTINGS = "the settings that the organisation requires did not load"
+    BLOCKED_BY_NETWORK = "a rule of the network stopped it on the way"
+    VERSION_TOO_OLD = "its program is older than the organisation allows"
     NO_CREDIT = "the account is out of money"
     SPENT = "a limit on spending is reached, which someone has to raise"
     LIMIT = "the plan is at its limit, which resets by itself"
     BUSY = "its servers are busy, whatever your plan is"
     TOO_MANY = "too many requests, and nothing says whose limit it is"
     NO_MODEL = "it does not have this model, or the account cannot use it"
+    MODEL_NOT_ALLOWED = "the organisation does not allow this model"
+    DATA_RETENTION = "the model needs data retention, which the organisation does not have"
     REFUSED = "it declined this one"
     CUT_SHORT = "it ran out of turns or tokens"
     SLOW = "it took too long"
@@ -88,17 +100,55 @@ class Usage:
     also: tuple[Usage, ...] = ()  # what other models used for the same answer, as one that declined it first
 
 
+DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
+
+
+def without_details(why: str) -> str:
+    """The reason alone, to compare it with another: one failure can come with a path at its end, or with none."""
+    return why.partition(DETAILS)[0]
+
+
+def with_more(why: str, *more: str) -> str:
+    """A message about an AI with more after it, each thing said once. The path of the file with the details stays last."""
+    parts = [part.partition(DETAILS) for part in (why, *more) if part]
+    said = (words if words.endswith((".", "?", "!")) else f"{words}." for words, _, _ in parts)
+    words = " ".join(dict.fromkeys(said))
+    path = next((path for _, _, path in parts if path), "")
+    return f"{words}{DETAILS}{path}" if path else words
+
+
+def with_details(why: str, other: str) -> str:
+    """This message, with the path at its end that another one about the same failure ends with, if it has one."""
+    _, details, path = other.partition(DETAILS)
+    return f"{why}{details}{path}"
+
+
 class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes the error you see from it
     """No answer, and why. `usage` is what was paid for anyway.
 
     `detail` is what the AI said, which nobody is shown, as it can quote anything (llm.explained). For MISSING and
     BLOCKED it is what you read, in rolecrawl's own words, and `said` is what a package or program said. Neither ever
-    holds a key, the question or an answer.
+    holds a key, the question or an answer. `status` is the HTTP status that came with it, and `upstream` the name that
+    the AI's maker gives the failure: a program can read both. `then` is what you read after the words of the fault, in
+    rolecrawl's own words too, when the adapter knows one more thing to do. `reached` is False when no AI answered,
+    although the fault does not say so: a server of your own that does not run is BLOCKED, for the words on how to start it.
     """
 
-    def __init__(self, fault: Fault, detail: str = "", usage: Usage | None = None, *, said: str = "") -> None:
+    def __init__(
+        self,
+        fault: Fault,
+        detail: str = "",
+        usage: Usage | None = None,
+        *,
+        said: str = "",
+        status: int | None = None,
+        upstream: str = "",
+        then: str = "",
+        reached: bool = True,
+    ) -> None:
         super().__init__(detail)
         self.fault, self.detail, self.usage = fault, detail, usage
+        self.status, self.upstream, self.then, self.reached = status, upstream, then, reached
         self.said = said if fault in (Fault.MISSING, Fault.BLOCKED) else detail  # for ai-error.log alone
 
 
@@ -153,8 +203,10 @@ class Provider:
     sign_in: str = ""  # how to sign in again, to follow "To fix it,"
     sign_in_server: str = ""  # sign_in in rolecrawl's container, where nobody can sign in to a program
     look: str = ""  # where to see why an account or a way in is not accepted
+    look_server: str = ""  # look in rolecrawl's container, where nobody can start a program by hand
     sign_in_short: str = ""  # sign_in for an alert, as a sentence. "" when a key that works is all it takes
     look_short: str = "Status.md says where to look."  # look for an alert, as a sentence
+    look_first: str = ""  # what to check when it refuses a request and does not say why. "" means that look says it
     renewed: str = ""  # the variable with what its program uses ahead of a sign-in, and that you renew
     renew_short: str = ""  # sign_in_short while that is set, as signing in again changes nothing then
     money_page: str = ""  # where to add credit or raise a limit, to follow "at"
@@ -177,6 +229,11 @@ def sign_in(row: Provider) -> str:
     return row.sign_in_server
 
 
+def look(row: Provider) -> str:
+    """Where to see why an account or a way in is not accepted, in sentences."""
+    return row.look_server if systems.in_image() and row.look_server else row.look
+
+
 CLAUDE_MODELS = ("claude", "sonnet", "opus", "haiku", "fable")  # by their full names, and by Claude's short ones
 
 # The name of each row is what ai_provider, research_provider and draft_provider take.
@@ -194,9 +251,14 @@ PROVIDERS = {
             "irm https://claude.ai/install.ps1 | iex",
             sign_in="run `claude` where rolecrawl runs and sign in, or renew CLAUDE_CODE_OAUTH_TOKEN with "
             "`claude setup-token`",
-            sign_in_server="run `claude setup-token` on your own computer, put the token in .env on the server as "
-            "CLAUDE_CODE_OAUTH_TOKEN, and run docker compose up -d there",
+            sign_in_server="run `claude setup-token` on your own computer. Put the token in .env on the server as "
+            "CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose up -d there",
             look="Run `claude` where rolecrawl runs to see why, or sign in there with another account.",
+            look_server="Run `claude` on your own computer to see why. To use another account, run `claude setup-token` "
+            "with it there. Put that token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose up -d "
+            "there.",
+            look_first="Check your plan at https://claude.ai/settings/billing. If your organisation pays for it, ask its "
+            "admin what your account may do.",
             sign_in_short="Run claude on the computer with rolecrawl, and sign in.",
             look_short="Run claude on the computer with rolecrawl to see why.",
             renewed="CLAUDE_CODE_OAUTH_TOKEN",

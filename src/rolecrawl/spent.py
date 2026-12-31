@@ -77,14 +77,14 @@ def take(cfg: Config, stub: Path, due: Spent) -> None:
     """
     text, home = files.note_text(stub), _home(cfg, due.role)
     if home is None or frontmatter(text, "status") != names.ADDED or said(text) != due.says:
-        log.info("%s stays in Roles/: you changed it since it was added, or its role is not there", stub.name)
+        log.warning("%s stays in Roles/: you changed it since it was added, or its role is not there", stub.name)
         return
     if not _role_has_all(home, text):
-        log.info("%s stays in Roles/: it holds something that its role does not have", stub.name)
+        log.warning("%s stays in Roles/: it holds something that its role does not have", stub.name)
         return
     _stop_if_away(cfg)
     if _came_back(cfg, stub, due):
-        log.info("%s stays in Roles/: it is in the bin already, and has come back", stub.name)
+        log.warning("%s stays in Roles/: it is in the bin already, and has come back", stub.name)
         return
     _say(cfg, home, stub.name, binned.put(cfg, home, WHAT, WHY, [stub], back=stub.parent))
 

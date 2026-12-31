@@ -7,8 +7,10 @@ import errno
 import io
 import json
 import os
+import re
 import shutil
 import socket
+import subprocess
 import tempfile
 import time
 import unittest
@@ -19,6 +21,8 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import (
+    ai,
+    ai_program,
     binned,
     changes,
     collect,
@@ -28,6 +32,7 @@ from rolecrawl import (
     files,
     layout,
     llm,
+    names,
     notify,
     publish,
     research,
@@ -41,7 +46,21 @@ from rolecrawl import (
     work_marks,
 )
 
-from .support import CFG, Trace, fixture_vault, listing, own_state_folder, second_writer_after, vault_hashes
+from .support import (
+    A_BLOCK,
+    CFG,
+    Trace,
+    ai_allowed,
+    events,
+    failed_review,
+    fixture_vault,
+    listing,
+    own_state_folder,
+    refused_as,
+    second_writer_after,
+    tells_of_the_block,
+    vault_hashes,
+)
 
 
 def offline() -> mock._patch[mock.MagicMock]:
@@ -289,7 +308,7 @@ REVIEW = ["call review", "call pay", "call pay", "call pay", "call save_verdicts
 INCLUDED = [
     "info include High   Acme, Frontend Engineer: 50000 to 60000 (advert)",
     "info include Medium Echo, Frontend Engineer: 50000 to 60000 (advert)",
-    "error Dyno, Frontend Engineer could not be reviewed: the AI reported an error",
+    "error Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know",
     "info the next run tries it again; the error for each is in <tmp>/reviews/2026-12-21_reviewed.json",
 ]
 FINISH = [
@@ -692,7 +711,7 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: out of credit")
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_a_run_that_loses_claude_partway_adds_and_remembers_what_was_reviewed_then_stops(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -810,26 +829,70 @@ class PipelineSteps(unittest.TestCase):
         assert p.stop is not None, "the run ended as if nothing were wrong"
         why = (
             "None of the 3 adverts could be reviewed: the AI took too long to answer. No role was added, and the next "
-            "run tries them again. Run `claude` where rolecrawl runs, to see whether it answers."
+            f"run tries them again. To see whether the AI answers, run {files.program()} init --only ai."
         )
         self.assertEqual(p.stop.code, why)
         stats = fakes["write_run_note"].call_args.args[1]
         self.assertEqual((stats["reviewed"], stats["failed"], stats["none_reviewed"]), (0, p.passed, why))
         # main() reports the stop (report_stop), so nothing here says that a run finished or that no role is new
-        for never in ("notify", "write_status", "alerts.heartbeat", "publish"):
+        for never in ("notify", "alerts.heartbeat", "publish"):
             fakes[never].assert_not_called()
+        self.assertEqual([c.kwargs for c in fakes["write_status"].call_args_list], [{"problem": why}])
         self.assertEqual(fakes["update_state"].call_args.args[1](["seen before"]), ["seen before"])
 
-    def test_a_run_goes_on_when_one_review_worked_or_fewer_than_three_were_asked_for(self) -> None:
+    def test_a_run_goes_on_when_one_review_worked_or_one_or_two_failed_for_what_passes(self) -> None:
         for companies in (["Dyno"], ["Dyno", "Dyno"], ["Dyno", "Dyno", "Dyno", "Core"]):
             with self.subTest(companies):
                 passed = [ranked(co, url=f"https://example.com/{n}") for n, co in enumerate(companies)]
-                p, fakes = self.run_pipeline(
-                    "--no-discover", setup=lambda p, passed=passed: setattr(p, "passed", passed)
-                )
+
+                def setup(p: Pipeline, passed: list[Any] = passed) -> None:
+                    p.passed = passed
+                    p.verdicts["Dyno"] = failed_review(ai.Fault.SLOW)
+
+                p, fakes = self.run_pipeline("--no-discover", setup=setup)
                 self.assertIsNone(p.stop)
                 self.assertEqual(len(fakes["write_run_note"].call_args.args[1]["failed"]), companies.count("Dyno"))
                 fakes["alerts.heartbeat"].assert_called_once_with(p.cfg, ok=True)
+
+    def test_a_run_of_one_or_two_stops_when_no_review_worked_and_the_cause_will_not_pass(self) -> None:
+        fault = ai.Fault
+        for faults, says in (
+            (
+                [fault.BROKEN],
+                "The only advert could not be reviewed: the review ended in an error that rolecrawl does not know.",
+            ),
+            (
+                [fault.UNREADABLE, fault.UNREADABLE],
+                "None of the 2 adverts could be reviewed: the AI's answer could not be read.",
+            ),
+            (
+                [fault.SLOW, fault.BROKEN],
+                "None of the 2 adverts could be reviewed, 1 of them because the review ended in an error that rolecrawl does not know",
+            ),
+            ([fault.SLOW], ""),  # each of these passes by itself
+            ([fault.OVERLOADED, fault.DROPPED], ""),
+            ([fault.REFUSED], ""),  # and each of these can be the advert's own
+            ([fault.CUT_SHORT, fault.USED_TOOLS], ""),
+        ):
+            with self.subTest(faults):
+
+                def setup(p: Pipeline, faults: list[ai.Fault] = faults) -> None:
+                    p.passed = [ranked(f"Company {n}", url=f"https://example.com/{n}") for n in range(len(faults))]
+                    p.verdicts = {j["co"]: failed_review(f) for j, f in zip(p.passed, faults, strict=True)}
+
+                p, fakes = self.run_pipeline("--no-discover", setup=setup)
+                if not says:
+                    self.assertIsNone(p.stop)
+                    continue
+                assert p.stop is not None, "the run ended as if nothing were wrong"
+                self.assertTrue(str(p.stop.code).startswith(says), p.stop.code)
+                self.assertTrue(
+                    str(p.stop.code).endswith(f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"), p.stop.code
+                )
+                self.assertNotIn("QUOTED", str(p.stop.code))
+                self.assertNotIn("Details", names.short(p.stop.code))
+                # At a terminal too, as report_stop is silent there: `status` reads it from this note
+                self.assertEqual(fakes["write_status"].call_args.kwargs["problem"], p.stop.code)
 
     def test_adverts_the_ai_declines_or_cannot_finish_never_stop_a_run_by_themselves(self) -> None:
         declined, cut, busy = "REFUSED", "CUT_SHORT", "OVERLOADED"
@@ -952,13 +1015,22 @@ class PipelineSteps(unittest.TestCase):
             p.passed = [ranked("Dyno") for _ in range(3)]
 
         p, why = self.stopped("--dry-run", setup=setup)
-        self.assertTrue(why.startswith("None of the 3 adverts could be reviewed: the AI reported an error."), why)
+        self.assertTrue(
+            why.startswith(
+                "None of the 3 adverts could be reviewed: the review ended in an error that rolecrawl does not know"
+            ),
+            why,
+        )
         self.assertEqual(p.trace.events[-1], "info dry run: nothing written")
 
     def test_the_stop_names_the_commonest_reason_and_what_to_do_about_it(self) -> None:
         cases = [
-            (["SLOW"] * 3, "the AI took too long to answer. ", "Run `claude` where rolecrawl runs"),
-            (["words nobody knows"] * 3, "the AI reported an error. ", "Run `claude` where rolecrawl runs"),
+            (["SLOW"] * 3, "the AI took too long to answer. ", "To see whether the AI answers, run "),
+            (
+                ["words nobody knows"] * 3,
+                "the review ended in an error that rolecrawl does not know. ",
+                "init --only ai.",
+            ),
             (
                 ["OVERLOADED", "OVERLOADED", "UNREADABLE"],
                 "None of the 3 adverts could be reviewed, 2 of them because the AI was too busy to answer",
@@ -990,7 +1062,7 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: your plan's usage limit is reached.")
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_a_dry_run_that_loses_claude_partway_says_so(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1033,7 +1105,7 @@ class PipelineSteps(unittest.TestCase):
             "Stopped before any role was added: today's limit of 400 calls to the AI is reached. Calls start again "
             "at midnight, local time, or raise max_calls_per_day in config.toml.",
         )
-        self.assertEqual(p.trace.events[-1], "call review")
+        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_an_evidence_file_still_full_of_placeholders_stops_the_run(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1085,6 +1157,75 @@ class PipelineSteps(unittest.TestCase):
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "No network: try again.")
         self.assertEqual(p.trace.events[-1], "call network_problem")
+
+
+class ACompanyThatBlocksTheAI(unittest.TestCase):
+    """A whole run against a Claude Code whose every answer is the block: what it says, tells and leaves in Status.md."""
+
+    def setUp(self) -> None:
+        state = own_state_folder(self)
+        vault = state / "Notes"
+        (vault / "Roles").mkdir(parents=True)
+        self.cfg = CFG | {"vault": str(vault), "tracker_dir": vault, "roles_dir": vault / "Roles"}
+        self.cfg["evidence_file"] = str(files.ROOT / "tests/evidence.md")
+        self.note, self.saved = vault / "Status.md", state / "saved.json"
+        self.saved.write_text(json.dumps([listing(co="Acme"), listing(co="Bolt")]), encoding="utf-8")
+        result = {"is_error": True, "api_error_status": 403, "result": f"API Error: 403 {A_BLOCK}"}
+        printed = events(result, refused_as("authentication_failed"))
+        done = subprocess.CompletedProcess(["claude"], 1, printed, "")
+        for target, attribute, value in (
+            (run, "setup_logging", None),
+            (run, "config", self.cfg),
+            (llm, "config", self.cfg),
+            (llm, "signed_out", None),
+            (run, "gate", (list(json.loads(self.saved.read_text(encoding="utf-8"))), {})),
+            (ai_program, "find", "/bin/claude"),
+        ):
+            self.enterContext(mock.patch.object(target, attribute, return_value=value))
+        self.enterContext(ai_allowed())
+        self.asked = self.enterContext(mock.patch.object(ai_program, "finished", return_value=done))
+        self.send = self.enterContext(mock.patch.object(notify, "send"))
+        self.enterContext(mock.patch.object(notify, "heartbeat"))
+
+    def stopped(self, *options: str, attended: bool) -> str:
+        """What the run says when it stops."""
+        with (
+            mock.patch.object(run, "attended", return_value=attended),
+            mock.patch("sys.argv", ["rolecrawl run", "--from", str(self.saved), *options]),
+            self.assertRaises(run.AIStopped) as stop,
+        ):
+            run.main()
+        said = str(stop.exception.code)
+        self.assertTrue(said.startswith("Stopped before any role was added: "), said)
+        tells_of_the_block(self, said)
+        return said
+
+    def test_one_that_nobody_watches_says_it_in_an_alert_and_in_the_status_note(self) -> None:
+        said = self.stopped(attended=False)
+        _, title, alert = self.send.call_args.args
+        self.assertEqual(title, names.ALERT + names.RUN_STOPPED)
+        self.assertEqual(
+            alert,
+            "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
+            "Once that is fixed, the next run catches up.",
+        )
+        self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
+
+    def test_one_at_a_terminal_leaves_it_in_the_status_note_and_sends_no_alert(self) -> None:
+        said = self.stopped(attended=True)
+        self.send.assert_not_called()
+        self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
+
+    def test_a_preview_leaves_nothing(self) -> None:
+        for attended in (True, False):
+            self.stopped("--dry-run", attended=attended)
+        self.assertFalse(self.note.exists())
+        self.send.assert_not_called()
+
+    def test_a_note_that_cannot_be_written_never_hides_why_the_run_stopped(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(run, "write_status", side_effect=full), self.assertLogs("rolecrawl.run", "ERROR"):
+            self.stopped(attended=True)
 
 
 class OneRunAtATime(unittest.TestCase):

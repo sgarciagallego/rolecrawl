@@ -27,6 +27,8 @@ A role that your tracker had already is not added twice.
 
 `why_failed` on the card says why. Put that right, and move the card back into **To add**.
 
+When the AI's review failed, `why_failed` gives the cause and says whether to try again. It also names the file with the AI's own words. [Messages about the AI](troubleshooting.md#other-messages-about-the-ai) has more on each.
+
 ### If your board has no To add column
 
 Run `rolecrawl init`, and say yes to [the newer tracker views](upgrading.md#get-the-newer-tracker-views).

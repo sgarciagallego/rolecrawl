@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
+    ai,
     cards,
     changes,
     direct,
@@ -106,7 +107,7 @@ READ_PROBLEMS = {
         f"the text you gave has no words. Paste the advert's text, with its title first, then {BACK}.",
     ),
 }
-REVIEW_FAILED = Reason(
+REVIEW_FAILED = Reason(  # when nothing says why: `why_review_failed`
     "The AI's review of the advert failed. Try again later.",
     f"the AI's review failed. {BACK[0].upper()}{BACK[1:]} to try again.",
 )
@@ -160,6 +161,21 @@ class Result:
     resting: bool = False
 
 
+def why_review_failed(job: Job) -> Reason:
+    """Why an advert's review failed, in the words llm.py has for it, and what to do. Nothing that the AI said is in it."""
+    if not (told := publish.failure_told(job)):
+        return REVIEW_FAILED
+    failure, then = publish.review_failure(job), "Try again later."
+    if failure.its_own:
+        then = "Try once more. If it fails again, read the advert yourself."
+    elif failure == publish.REVIEW_ERROR and ai.DETAILS in told:
+        then = "Try again later. If it goes on, read the file with the details."
+    return Reason(
+        ai.with_more(f"The AI's review of the advert failed. {told}", then),
+        f"{failure.why}. {BACK[0].upper()}{BACK[1:]} to try again.",
+    )
+
+
 def asked_to_wait() -> str:
     """What to say of an advert whose site is left alone, or "". It can be its job board's, though its page was read."""
     until = pace.rests_until(pace.refused_by())
@@ -210,7 +226,7 @@ def add_advert(
     review([j], cfg)  # llm.UnavailableError goes up to the caller: nothing is remembered
     reviewed()
     if run.decision(j) not in ("include", "exclude"):
-        return Result(FAILED, problem=REVIEW_FAILED, read=found.outcome)
+        return Result(FAILED, problem=why_review_failed(j), read=found.outcome)
     hold_to_thresholds(j, cfg)
     j["pay_info"] = pay(j, found.others or [j], cfg)
     research_it(j, cfg)
@@ -509,9 +525,13 @@ def main() -> None:
             result_line(FAILED, url)
             for rest in urls[n + 1 :]:
                 result_line(SKIPPED, rest)
+            left = len(urls) - n - 1
+            skipped = f", and {left} more link{' was' if left == 1 else 's were'} skipped" if left else ""
             sys.exit(
-                f"Stopped: {str(e).rstrip('.')}. Nothing was remembered for {url}, and {len(urls) - n - 1} more "
-                f"{'link was' if len(urls) - n - 1 == 1 else 'links were'} skipped. Run the command again once the AI can be reached."
+                ai.with_more(
+                    f"Stopped: {e}",
+                    f"Nothing was remembered for {url}{skipped}. Run the command again once the AI can be reached.",
+                )
             )
         except roles.VaultAwayError as e:
             raise roles.VaultAwayStop(e, f"nothing was added for {url} or any link after it") from e

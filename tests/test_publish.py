@@ -59,6 +59,7 @@ from .support import (
     NOTHING_SET_UP,
     ai_allowed,
     drive_that_goes,
+    events,
     fixture_vault,
     listing,
     nothing_slow_under_the_lock,
@@ -1063,6 +1064,15 @@ class StatusNoteWriters(unittest.TestCase):
         said = "2 roles added. Research stopped: Claude's usage limit is reached for now"
         self.assertIn(said, path.read_text(encoding="utf-8"))
 
+    def test_the_file_with_the_details_ends_what_the_run_note_and_the_status_say_of_research(self) -> None:
+        file = " Details: ~/logs/ai-error.log"
+        whys = [f"Dyno, Engineer: research failed. {why}.{file}" for why in ("Claude took too long", "It was busy")]
+        [said] = publish.unresearched(self.cfg, {"unresearched": whys}, [])
+        self.assertRegex(said, rf"took too long\. .* It was busy\. They are added without it\. .* first\.{file}$")
+        path = status.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=whys)
+        line = "2 roles added. Dyno, Engineer: research failed. Claude took too long. Dyno, Engineer: research failed."
+        self.assertRegex(path.read_text(encoding="utf-8"), rf"(?m){re.escape(line)} It was busy\.{file}$")
+
     def test_with_an_ai_that_researches_nothing_the_run_note_asks_you_to_check_where_each_employer_hires(self) -> None:
         added = [Path("Index.md")]
         with mock.patch.object(ai, "no_web", return_value=ai.NO_WEB.format("Gemini")):
@@ -1660,6 +1670,10 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         note = self.note(gated=3, reviewed=0, failed=[not_reviewed(ai.Fault.UNREADABLE)] * 3, none_reviewed=why)
         self.assertEqual(note.count(why), 1)
         self.assertEqual(roles.sections(note)[1][layout.NEW], "None.")
+        file = " Details: ~/logs/ai-error.log"
+        failed = [not_reviewed(ai.Fault.UNREADABLE)] * 3
+        note = self.note(gated=3, reviewed=0, failed=failed, none_reviewed=why + file)
+        self.assertRegex(note, rf"(?m)^.*{why} .* at the end, lists them\.{file}$")
 
     def test_one_or_two_adverts_that_all_failed_are_never_counted_as_none_reviewed(self) -> None:
         for stats in ({"failed": [not_reviewed(ai.Fault.UNREADABLE)]}, {"left_for_next": 2}):
@@ -1760,15 +1774,19 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_each_way_a_review_fails_has_its_own_words(self) -> None:
         def said(result: str) -> str:
-            return json.dumps({"is_error": True, "result": result})
+            return events({"is_error": True, "result": result})
 
         for stdout, why in (
-            ("<html>not an answer</html>", "the AI's answer could not be read"),
-            ("", "the AI reported an error"),
-            (json.dumps({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
-            (json.dumps({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
-            (json.dumps({"result": "Here is my verdict"}), "the AI's answer could not be read"),
-            (json.dumps({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
+            (
+                "<html>not an answer</html>",
+                "the review ended in an error that rolecrawl does not know",
+            ),  # no event at all
+            ('{"type": "result", "structured_outp', "the AI's answer could not be read"),
+            ("", "the review ended in an error that rolecrawl does not know"),
+            (events({"structured_output": {"decision": "maybe"}}), "the AI's answer could not be read"),
+            (events({"structured_output": {"decision": "include"}}), "the AI's answer could not be read"),
+            (events({"result": "Here is my verdict"}), "the AI's answer could not be read"),
+            (events({"is_error": True, "subtype": "error_max_turns"}), "the AI stopped before it finished"),
             (
                 said("Claude's response exceeded the 32000 output token maximum. To configure this behavior, ..."),
                 "the AI stopped before it finished",
@@ -1776,7 +1794,7 @@ class WhyAReviewFailed(unittest.TestCase):
             (said("API Error: Repeated 529 Overloaded errors"), "the AI was too busy to answer"),
             (said("Request timed out"), "the AI took too long to answer"),
             (said("Connection lost mid-response."), "the connection to the AI was lost"),
-            (said("Something nobody has seen before"), "the AI reported an error"),
+            (said("Something nobody has seen before"), "the review ended in an error that rolecrawl does not know"),
         ):
             with self.subTest(stdout):
                 self.assertEqual(self.reviewed_by(stdout), why)
@@ -1815,7 +1833,7 @@ class WhyAReviewFailed(unittest.TestCase):
 
     def test_an_error_kept_by_an_earlier_version_has_no_fault_and_is_still_explained(self) -> None:
         kept = {"verdict": {"decision": "error", "reason": "review failed: Claude took longer than 4 minutes"}}
-        self.assertEqual(publish.review_failure(kept).why, "the AI reported an error")
+        self.assertEqual(publish.review_failure(kept).why, "the review ended in an error that rolecrawl does not know")
 
     def test_a_key_a_path_or_the_prompt_in_the_reason_never_reaches_the_note(self) -> None:
         told = "usage limit for sk-ant-SECRET, /home/alex/evidence.md, You are reviewing adverts for Alex"

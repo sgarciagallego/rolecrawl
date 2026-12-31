@@ -67,6 +67,7 @@ from typing import Any
 
 from . import (
     add,
+    ai,
     binned,
     cards,
     check_docs,
@@ -900,7 +901,8 @@ class Watcher:
             return
         self.worked(AGAIN)
         if ended.how == undo.KEPT:
-            self.tell_not_again(name, Reason(f"{ended.why} The research from before stays.", short(ended.why)))
+            stays = ai.with_more(ended.why, "The research from before stays.")
+            self.tell_not_again(name, Reason(stays, short(ended.why)))
         elif ended.how == undo.WAITS:
             if name not in self.again_at:  # said once
                 log.warning("the new research of %s is not in its notes yet; trying again: %s", name, ended.why)
@@ -1351,9 +1353,10 @@ class Watcher:
         midnight instead, so the limit is never tried again every half hour.
         """
         until = max(time.time() + PAUSE, llm.next_midnight() if for_the_day else 0.0)
-        minutes, reason = round((until - time.time()) / 60), QUOTED.sub("", why)
+        minutes, reason = round((until - time.time()) / 60), QUOTED.sub("", ai.without_details(why))
         # Another kind of work met it first, with the same words, or this kind did before
-        known = reason == self.waits[kind].told or any(wait.why == why for wait in self.waits.values())
+        same = ai.without_details(why)  # only some have the path of the file with the details at their end
+        known = reason == self.waits[kind].told or any(ai.without_details(w.why) == same for w in self.waits.values())
         for held in self.waits if for_the_day else (kind,):
             self.waits[held] = Wait(until, for_the_day, why, told=reason)
         if known:
@@ -1371,7 +1374,7 @@ class Watcher:
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
         what = names.WAITING if drafts and adds else names.DRAFT_WAITING if drafts else names.ADD_WAITING
-        return what, " ".join(dict.fromkeys(held.values()))
+        return what, ai.with_more(*dict.fromkeys(held.values())) if held else ""
 
     def out_of_reach(self, kind: str) -> bool:
         """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.
@@ -2161,7 +2164,8 @@ def end(stub: Path, status: str, why: str, fields: Mapping[str, str | bool] | No
     write later: left in Adding with nothing owed, the card would be added, and paid for, a second time.
     """
     if status == ADD_FAILED:
-        fields = {**(fields or {}), names.WHY_FAILED.key: why}
+        # A property holds neither a double quote nor a backslash, and a path on Windows has backslashes
+        fields = {**(fields or {}), names.WHY_FAILED.key: why.replace("\\", "/").replace('"', "'")}
     moved = AddEnded(MOVED, f"moved or renamed while it was added, so it was left as it is ({status} was due)")
     due = due_as(status, why, fields)
     try:

@@ -26,9 +26,9 @@ ALIASES = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5", "haiku": "c
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 # What Claude says when it fails, through the API and through Claude Code, which passes the API's own errors on beside its
-# own. The first that fits counts. Anthropic lists Claude Code's texts at https://code.claude.com/docs/en/errors and the API's at
-# https://platform.claude.com/docs/en/api/errors. They change often, so each entry is the part that has stayed the
-# same, and none holds an apostrophe, which can be curly.
+# own. The first that fits counts, and the HTTP status only when none does (`fault_of`). Anthropic lists Claude Code's
+# texts at https://code.claude.com/docs/en/errors and the API's at https://platform.claude.com/docs/en/api/errors. They
+# change often, so each entry is the part that has stayed the same, and none holds an apostrophe, which can be curly.
 SIGNS: Signs = (
     (
         Fault.CUT_SHORT,  # one long prompt or answer, and no limit on the account
@@ -43,18 +43,15 @@ SIGNS: Signs = (
         ),
     ),
     (Fault.REFUSED, None, ("usage policy", "content filtering policy", "safeguards", "help with this. start a new")),
+    (Fault.BLOCKED_BY_NETWORK, None, ("by network policy",)),
+    (Fault.MODEL_NOT_ALLOWED, None, ("restricted by your organization", "organization restricts model selection")),
+    (Fault.DATA_RETENTION, None, ("must have data retention enabled", "data retention mode")),
     (
         Fault.NO_MODEL,
         None,
-        (
-            "issue with the selected model",
-            "not a recognized model",
-            "not_found_error",
-            "is not available on your",
-            "restricted by your organization",
-        ),
+        ("issue with the selected model", "not a recognized model", "not_found_error", "is not available on your"),
     ),
-    (Fault.NO_CREDIT, 402, ("credit balance is too low", "credit balance too low", "billing_error")),
+    (Fault.NO_CREDIT, None, ("credit balance is too low", "credit balance too low", "billing_error")),
     (
         Fault.NOT_ALLOWED,
         None,
@@ -66,6 +63,9 @@ SIGNS: Signs = (
             "usage is paused for your organization",
         ),
     ),
+    # Before 2.1.287, Claude Code said this of a sign-in that was taken back too
+    (Fault.NO_ACCESS, None, ("does not have access to claude",)),
+    (Fault.REQUEST_NOT_ALLOWED, None, ("request not allowed",)),
     (
         Fault.WAY_IN,  # what signs Claude Code in is a cloud provider, a gateway, an organisation or a script
         None,
@@ -81,9 +81,7 @@ SIGNS: Signs = (
             "cloud gateway",
             "gateway refused the request",
             "settings need an update",
-            "load your organization",
             "restart claude code to finish signing in",
-            "use your claude subscription",
             "authentication token belongs to organization",
             "sign-in to anthropic",
             "programs started in a claude app session",
@@ -110,10 +108,8 @@ SIGNS: Signs = (
             "invalid auth token",
             "authentication_error",
             "oauth token",
-            "does not have access to claude",
         ),
     ),
-    (Fault.WAY_IN, 401, ("api error: 401",)),  # in words that are new here: they may not come from Claude at all
     (Fault.BUSY, None, ("temporarily limiting requests",)),
     (
         Fault.TOO_MANY,  # a provider, a gateway or a proxy
@@ -134,9 +130,9 @@ SIGNS: Signs = (
         ),
     ),
     (Fault.LIMIT, None, ("hit your", "usage limit", "limit reached", "rate_limit_error", "rate limit")),
-    (Fault.TOO_MANY, 429, ("api error: 429",)),
-    (Fault.OVERLOADED, None, ("overloaded", "high load", "server error", "api error: 5")),
-    (Fault.UNREADABLE, None, ("malformed", "no response from api", "before any complete data")),
+    (Fault.OVERLOADED, None, ("overloaded", "high load", "server error")),
+    (Fault.UNREACHED, None, ("malformed response", "before any complete data")),  # a proxy answered, or a sign-in page
+    (Fault.SLOW, None, ("no response from api",)),
     (Fault.SLOW, None, ("timed out", "timeout")),
     (
         Fault.DROPPED,
@@ -168,9 +164,29 @@ SIGNS: Signs = (
             "ssl certificate",
             "local issuer certificate",
             "blocked before it reached",
+            "temporary network issue",
+            "econnrefused",  # and the system's own names, which outlast the words round them
+            "enotfound",
+            "eai_again",
+            "ehostunreach",
+            "enetunreach",
         ),
     ),
 )
+# What a status means in words that are new here. They may not come from Claude at all, but from a proxy or a gateway.
+STATUSES = {401: Fault.WAY_IN, 402: Fault.NO_CREDIT, 403: Fault.REQUEST_NOT_ALLOWED, 429: Fault.TOO_MANY}
+
+
+def fault_of(said: str, status: int | None, signs: Signs = SIGNS, named: Fault | None = None) -> Fault:
+    """What went wrong: by Claude's own words first, then by what its maker calls it (`named`), then by the HTTP status.
+
+    A status of 500 or more is of a server that was reached. So words such as "connection refused" are about what lies
+    behind it, and never about this computer.
+    """
+    by_words = fault_in(said, None, signs)
+    if by_words is Fault.UNREACHED and (status or 0) >= 500:
+        by_words = Fault.OVERLOADED
+    return by_words if by_words is not Fault.BROKEN else named or STATUSES.get(status or 0) or fault_in("", status, ())
 
 
 NOT_STARTED = (
@@ -218,8 +234,8 @@ def send(**request: Any) -> Any:
     except Failed:
         raise
     except Exception as e:
-        said = f"{type(e).__name__}: {e}"[:300]
-        raise Failed(fault_in(said, getattr(e, "status_code", None), SIGNS), said) from e
+        said, status = f"{type(e).__name__}: {e}"[:300], getattr(e, "status_code", None)
+        raise Failed(fault_of(said, status), said, status=status) from e
 
 
 def strict(schema: Mapping[str, Any]) -> dict[str, Any]:

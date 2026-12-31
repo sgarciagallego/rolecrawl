@@ -372,7 +372,8 @@ def write_status(
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
             )
-            lines[LAST_RUN] += "".join(f". {why[0].upper()}{why[1:].rstrip('.')}" for why in unresearched)
+            if whys := [f"{why[0].upper()}{why[1:]}" for why in unresearched]:
+                lines[LAST_RUN] = ai.with_more(lines[LAST_RUN], *whys).rstrip(".")
             if not elsewhere(lines):
                 lines.pop(LAST_ATTEMPT, None)
             lines[RULES] = rules
@@ -793,9 +794,9 @@ def goes_away(why: str) -> bool:
 
 def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
     """The last run, when it stopped for something that you can put right."""
-    at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).removesuffix(" Nothing was changed.")
+    at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).replace(" Nothing was changed.", "")
     # What the watcher waits for is said by its own line, and one repair is enough for both
-    held = waits(lines)[1]
+    held = ai.without_details(waits(lines)[1])
     if not why or goes_away(why) or (held and held in why) or corrected(lines):
         return None
     what, fix = in_two(why)
@@ -868,7 +869,7 @@ def no_ai(cfg: Config) -> Problem | None:
     return Problem(
         "The AI",
         what,
-        f"{fix} Or run {files.program()} init --only ai, which sets up this AI with you, or another.".strip(),
+        ai.with_more(fix, f"Or run {files.program()} init --only ai, which sets up this AI with you, or another."),
     )
 
 

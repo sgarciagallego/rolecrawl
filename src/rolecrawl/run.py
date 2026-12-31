@@ -64,6 +64,7 @@ from .log_lines import setup_logging
 from .pay import pay
 from .publish import (
     declined_twice,
+    failure_told,
     folder_of,
     known_roles,
     missed_in_words,
@@ -98,7 +99,7 @@ log = logging.getLogger(__name__)
 
 NETWORK_WAIT_SECONDS = 600
 NETWORK_PROBE = ("boards-api.greenhouse.io", 443)
-ALL_FAILED_FROM = 3  # this many failed reviews, and none that worked, is a fault to report rather than bad luck
+ALL_FAILED_FROM = 3  # this many reviews that failed for what passes, and none that worked, is no bad luck any more
 DECLINED = "declined: "  # comes before an advert's address in seen.json once the AI has declined it
 OF_THEIR_OWN_FROM = 10  # so is this many when the adverts may be the cause: they share what is sent with each
 FIT_RANK = {"High": 3, "Medium": 2, "Low": 1}
@@ -425,14 +426,15 @@ def log_without_reasons(jobs: list[Job], closed: bool) -> None:
     """Log reviews that failed, or roles research found closed to where you live: what happened and where to look.
 
     Never the reason itself. It can name the country you live in, or quote what the AI was sent. A failed review says
-    why in one of publish.review_failure's fixed phrases, and its own error is in the day's file.
+    why in rolecrawl's own words, and its own error is in the day's file.
     """
     verdicts = ui.short(REVIEWS / f"{today()}_reviewed.json")
     for j in jobs:
         if closed:
             log.info("left out after research: %s, %s: closed to where you live (%s)", j["co"], j["title"], verdicts)
         else:
-            log.error("%s, %s could not be reviewed: %s", j["co"], j["title"], review_failure(j).why)
+            why = failure_told(j) or review_failure(j).why
+            log.error("%s, %s could not be reviewed: %s", j["co"], j["title"], why)
     if closed or not jobs:
         return
     if again := sum(not set_aside(j) for j in jobs):
@@ -453,26 +455,32 @@ def count_declined(failed: list[Job], seen: set[str]) -> None:
 def none_reviewed(failed: list[Job], cfg: Config) -> str:
     """What a run says when every one of its reviews failed: why, what happens to the adverts, and what to do.
 
-    "" when that is no sign of a fault: fewer than ALL_FAILED_FROM, not counting those the advert itself may have caused.
-    One the AI declines, or cannot finish, fails every day while the AI works. OF_THEIR_OWN_FROM or more are counted
-    whatever the reason, as the evidence, the settings and the prompt go with every advert, and can be the cause.
+    "" when that is no sign of a fault. One the AI declines, or cannot finish, can be the advert's own, and fails every
+    day while the AI works. One that passes by itself, such as a busy AI, is bad luck. A single failure of any other
+    kind is told, ALL_FAILED_FROM of those that pass, and OF_THEIR_OWN_FROM whatever the reason: the evidence, the
+    settings and the prompt go with every advert, and can be the cause.
     """
     every = Counter(review_failure(j) for j in failed)
     reasons = Counter({failure: n for failure, n in every.items() if not failure.its_own})
     if reasons.total() < ALL_FAILED_FROM:
-        if len(failed) < OF_THEIR_OWN_FROM:
+        lasting = Counter({failure: n for failure, n in reasons.items() if not failure.passes})
+        if not lasting and len(failed) < OF_THEIR_OWN_FROM:
             return ""
-        reasons = every
-    (why, fix, _), times = reasons.most_common(1)[0]
+        reasons = lasting or every
+    commonest, times = reasons.most_common(1)[0]
+    why, fix = commonest.why, commonest.fix
     used = llm.chosen(cfg, "review").provider
     if not fix and used.program:
-        fix = f"Run `{used.program}` where rolecrawl runs, to see whether it answers."
+        fix = "To see whether the AI answers, run {program} init --only ai."
     elif not fix and used.status_page:
         fix = f"{used.status_page} says whether the AI has a fault."
     because = f": {why}" if times == len(failed) else f", {times} of them because {why}"
-    none = f"None of the {len(failed)} adverts could be reviewed{because}."
+    one = len(failed) == 1
+    none = f"{'The only advert could not' if one else f'None of the {len(failed)} adverts could'} be reviewed{because}."
+    then = f"No role was added, and the next run tries {'it' if one else 'them'} again."
+    told = next((failure_told(j) for j in failed if review_failure(j) == commonest), "")
     return names.Reason(
-        f"{none} No role was added, and the next run tries them again. {fix.format(program=files.program())}",
+        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), told),
         f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
     )
 
@@ -486,8 +494,8 @@ def main() -> None:
     """A run, with any stop reported where you'll see it.
 
     A stop nobody is watching, as when a timer, cron or the watcher started the run, goes to Status.md,
-    notify_url and heartbeat_url. One at a terminal (attended) is only shown there, and so is a preview's
-    (--dry-run, --no-review), which is never reported.
+    notify_url and heartbeat_url. One at a terminal (attended) is shown there, and goes to Status.md as well when the
+    AI stopped the run or no review worked. A preview's (--dry-run, --no-review) is shown alone, and never reported.
     """
     args = options()  # read by the parser, so every way to type an option counts: -n, -nq, --dry
     preview, began = args.dry_run or args.no_review, time.monotonic()
@@ -553,9 +561,10 @@ def report_stop(why: str) -> None:
     An alert has the short form of the reason (names.Reason). A stop that has none is a check before work, which can
     quote a path, so the alert sends you to Status.md, which has the reason in full.
 
-    A run you started at a terminal has already told you on screen, so only an unattended one
-    (the timer, the watcher, cron) writes Status.md and sends alerts. Each is tried whatever became of the others,
-    and Status.md comes last: on a full disk it cannot be written, and the alerts can still be sent.
+    A run you started at a terminal has already told you on screen, so this is for an unattended one alone (the timer,
+    the watcher, cron). One at a terminal that the AI stopped, or in which no review worked, has written Status.md
+    itself by now. Each way is tried whatever became of the others, and Status.md comes last: on a full disk it cannot
+    be written, and the alerts can still be sent.
     """
     if attended():
         return
@@ -735,12 +744,10 @@ def finish(
         roles_are = "1 new role is" if len(added) == 1 else f"{len(added)} new roles are"
         then = f"{roles_are} in {names.SHORTLISTED}, and this run has no note." if added else NO_NOTE
         raise roles.VaultAwayStop(e, no_run_note(len(added)), then) from e
-    if none:
-        raise AIStopped(none)
-    if partway:
+    if stop := none or partway:
         # Here, as report_stop says nothing of a run at a terminal, and Status.md would show this one as whole
-        write_status(cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=partway.splitlines()[0])
-        raise AIStopped(partway)
+        write_status(cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=stop.splitlines()[0])
+        raise AIStopped(stop)
 
 
 def make_ready(cfg: Config, args: argparse.Namespace) -> None:
@@ -849,7 +856,11 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
         batch = [j for j in batch if j.get("verdict")]
         if not any(decision(j) != "error" for j in batch):
             told = f"{names.short(e.why)} {e.next_run()}".strip()
-            raise AIStopped(names.Reason(f"Stopped before any role was added: {e}", told)) from None
+            why = f"Stopped before any role was added: {e}"
+            if kept.path and attended():  # report_stop says nothing of a run at a terminal, and `status` would not know
+                when = datetime.now().strftime("%Y-%m-%d %H:%M")
+                each_way({"Status.md": lambda: write_status(cfg, when, problem=why)})
+            raise AIStopped(names.Reason(why, told)) from None
         stopped = names.Reason(str(e), f"{names.short(e.why)} {e.next_run(partway=True)}".strip())
     if kept.again:
         log.info("%s of them rated already, by a run that was stopped, so the AI was not asked again", kept.again)

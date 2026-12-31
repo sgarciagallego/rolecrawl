@@ -4,19 +4,33 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import errno
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
 from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, llm, settings, ui
 
-from .support import CFG, TEST_CONFIG, ai_allowed, in_the_container, nested, posix_only
+from .support import (
+    CFG,
+    TEST_CONFIG,
+    Reply,
+    ai_allowed,
+    blocked_by_organisation,
+    closed_port,
+    in_the_container,
+    nested,
+    posix_only,
+    replaying,
+)
 
 ROOT = files.ROOT
 WHICH = choose_ai.WHICH
@@ -34,6 +48,7 @@ class Choosing(unittest.TestCase):
             for name in row.keys:
                 os.environ.pop(name, None)
         self.env = Path(home, "env")
+        self.enterContext(mock.patch.dict(choose_ai.tried, clear=True))
         self.out = self.enterContext(mock.patch.object(ai, "signed_out", return_value=True))
 
     def choose(
@@ -95,7 +110,7 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.tries.call_count, 1)
         self.assertEqual(self.env.read_text(encoding="utf-8"), f"GEMINI_API_KEY={KEY}\n")
         self.assertNotIn(KEY, said + str(now))
-        self.assertIn("Gemini answers", said)
+        self.assertIn("Gemini works", said)
         self.assertIn("monthly_budget", said)
 
     def test_a_refused_key_is_asked_for_again_and_never_saved(self) -> None:
@@ -109,8 +124,137 @@ class Choosing(unittest.TestCase):
         now, said = self.choose("gemini", keys=(KEY,), faults=(offline,))
         self.assertEqual(now["ai_provider"], "gemini")
         self.assertTrue(self.env.exists())
-        again = f"Run {files.program()} init --only ai"
-        self.assertIn(f"did not answer Gemini cannot be reached from this computer. {again}", said)
+        self.assertIn("Gemini could not be reached Gemini cannot be reached from this computer. It is set all", said)
+        self.assertIn(f"run {files.program()} init --only ai.", said)
+
+    def test_claude_code_is_asked_the_short_question_as_any_other(self) -> None:
+        self.out.return_value = False
+        now, said = self.choose("Claude Code")
+        self.assertEqual((now["ai_provider"], self.tries.call_count), ("claude-code", 1))
+        self.assertIn("Claude Code works", said)
+        now, said = self.choose("Claude Code", faults=(blocked_by_organisation(),))
+        self.assertEqual(now["ai_provider"], "claude-code")
+        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+
+    def test_without_a_key_the_ai_from_before_goes_on_only_when_it_works(self) -> None:
+        self.out.return_value = False  # signed in, which says nothing of what the account may do
+        for before in ({}, {"ai_provider": "claude-code"}):
+            for why in (None, blocked_by_organisation(), llm.UnavailableError("Not reached.", ai.Fault.UNREACHED)):
+                with self.subTest(before=before, why=why):
+                    choose_ai.tried.clear()
+                    now, said = self.choose("gemini", keys=("",), faults=(why,), have=before)
+                    goes_on = "Claude Code goes on doing the work until then."
+                    self.assertEqual(
+                        (ai.named(now)[1], goes_on in said), ("gemini", False) if why else ("claude-code", True)
+                    )
+                    self.assertEqual(
+                        "Gemini is chosen all the same. Until it is ready, no job is rated." in said, bool(why)
+                    )
+                    if why:
+                        self.assertIn(f"Claude Code {choose_ai.answer(why)} {why}", said)
+
+    def test_an_ai_that_was_tried_in_this_setup_is_not_tried_again_to_see_whether_it_goes_on(self) -> None:
+        self.out.return_value = False
+        choose_ai.tried["claude-code"] = blocked_by_organisation()
+        now, said = self.choose("gemini", keys=("",))
+        self.tries.assert_not_called()
+        self.assertEqual(now["ai_provider"], "gemini")
+        self.assertNotIn("goes on doing", said)
+
+    def test_with_no_settings_yet_the_command_to_test_it_again_comes_after_setup(self) -> None:
+        offline = llm.UnavailableError("Not reached.", ai.Fault.UNREACHED)
+        command = f"run {files.program()} init --only ai"
+        for there in (True, False):
+            path = TEST_CONFIG if there else Path("/nowhere/config.toml")
+            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+                for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
+                    self.out.return_value = picked == "claude-code"
+                    said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]
+                    self.assertIn(command, said)
+                    self.assertEqual(f"finish setup, and {command}" in said, not there)
+                    os.environ.pop("GEMINI_API_KEY", None)
+
+    def test_each_way_the_short_question_ends_is_one_of_four_answers(self) -> None:
+        fault = ai.Fault
+        answers = {
+            "works": (fault.REFUSED, fault.CUT_SHORT, fault.UNREADABLE, fault.USED_TOOLS),
+            "could not be reached": (
+                *(fault.UNREACHED, fault.BLOCKED_BY_NETWORK, fault.SLOW, fault.BUSY, fault.OVERLOADED, fault.DROPPED),
+            ),
+            "was not tested": (fault.OFF, fault.MISSING, fault.NO_KEY, fault.BLOCKED, fault.BROKEN, fault.NO_SEARCH),
+        }
+        named = {fault: answer for answer, faults in answers.items() for fault in faults}
+        for each in fault:
+            with self.subTest(each), mock.patch.object(llm, "writing", side_effect=llm.ClaudeError("x", each)):
+                self.assertEqual(choose_ai.answer(llm.first_question(CFG)), named.get(each, "refused"))
+        self.assertEqual(choose_ai.answer(None), "works")
+        self.assertEqual(choose_ai.answer(llm.CallLimitError(200)), "was not tested")  # rolecrawl asked nothing
+        own_words = llm.UnavailableError("Mend your key.", fault.BLOCKED, "HTTP 403: said by the AI")
+        self.assertEqual(choose_ai.answer(own_words), "refused")
+
+    def test_a_page_in_place_of_an_answer_is_never_said_to_be_an_ai_that_works(self) -> None:
+        for name in ("openai", "gemini", "deepseek"):
+            for body in (b"<html>Sign in to the hotel's network</html>", b"", b"null"):
+                row = ai.PROVIDERS[name]
+                with (
+                    self.subTest(name=name, body=body),
+                    replaying(Reply(body)) as replay,
+                    mock.patch.dict(ai.PROVIDERS, {name: replace(row, url=replay.url)}),
+                    mock.patch.dict(os.environ, {row.keys[0]: KEY}),
+                    mock.patch.dict(choose_ai.tried, clear=True),
+                    self.assertLogs("rolecrawl"),
+                ):
+                    raw = files.read_toml(TEST_CONFIG) | {"ai_provider": name, "monthly_budget": 9}
+                    raw = {key: value for key, value in raw.items() if not key.endswith("_model")}
+                    said = choose_ai.result(row, choose_ai.try_out(raw))
+                    self.assertIn("could not be reached.", said)
+
+    def test_a_server_of_your_own_that_does_not_run_could_not_be_reached_and_never_refused(self) -> None:
+        for row in ai.PROVIDERS.values():
+            if not row.own_server:
+                continue
+            for replies in ((), (Reply(b"<html>A page to chat on</html>"),)):
+                with (
+                    self.subTest(row.name, replies=replies),
+                    replaying(*replies) as replay,
+                    mock.patch.dict(choose_ai.tried, clear=True),
+                ):
+                    url = replay.url if replies else f"http://127.0.0.1:{closed_port()}/v1"
+                    have = files.read_toml(TEST_CONFIG) | {"ai_provider": row.name, "ai_url": url}
+                    have |= dict.fromkeys(("review_model", "research_model", "draft_model"), "a-model")
+                    said = choose_ai.result(row, choose_ai.try_out(have))
+                    self.assertTrue(said.startswith(f"{row.label} could not be reached."), said)
+                    self.assertIn("could not be reached when it was tested", choose_ai.ai_line(have))
+
+    def test_a_program_that_gives_no_answer_of_an_ai_is_never_said_to_work_and_stops_no_setup(self) -> None:
+        blocked = "This program is not allowed on this computer."
+        ends: tuple[Any, ...] = (
+            PermissionError(errno.EACCES, "Permission denied"),
+            OSError(errno.ENOEXEC, "Exec format error"),
+            *(subprocess.CompletedProcess(["claude"], code, blocked, "") for code in (0, 1, 126)),
+            subprocess.CompletedProcess(["claude"], 1, "", blocked),
+        )
+        for end in ends:
+            with (
+                self.subTest(repr(end)),
+                ai_allowed(),
+                mock.patch.object(ai_program, "find", return_value="/bin/claude"),
+                mock.patch.object(ai_program, "finished", side_effect=[end]),
+                mock.patch.dict(choose_ai.tried, clear=True),
+            ):
+                why = choose_ai.try_out(files.read_toml(TEST_CONFIG) | {"ai_provider": "claude-code"})
+                self.assertEqual(choose_ai.answer(why), "was not tested")
+
+    def test_the_list_never_calls_an_ai_ready_that_has_just_failed(self) -> None:
+        row = ai.PROVIDERS["claude-code"]
+        for why, ready in (
+            (None, True),
+            (blocked_by_organisation(), False),
+            (llm.ClaudeError("", ai.Fault.SLOW), False),
+        ):
+            with self.subTest(why=why), mock.patch.dict(choose_ai.tried, {row.name: why}, clear=True):
+                self.assertEqual("Ready to use." in choose_ai.about(row, True), ready)
+                self.assertNotIn("Ready to use.", choose_ai.about(row, False))
 
     def test_without_a_key_the_ai_that_works_goes_on(self) -> None:
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": KEY}):
@@ -167,7 +311,7 @@ class Choosing(unittest.TestCase):
         self.enterContext(in_the_container())
         with mock.patch.object(ai_program, "find"):
             said = self.choose("1", have={"ai_provider": ""})[1]
-        self.assertIn("put the token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN, and run docker compose", said)
+        self.assertIn("Put the token in .env on the server as CLAUDE_CODE_OAUTH_TOKEN. Then run docker compose", said)
         for name, instead in (("claude-code", "Set CLAUDE_CODE=1 in .env, then run docker"), ("codex", "On a server")):
             stop = ai_program.missing(ai.PROVIDERS[name])
             with self.subTest(name):

@@ -26,6 +26,13 @@ class OwnServerRules(ServiceRules):
             failed.exception.detail, f"{self.row.label} does not answer at the address in ai_url. {self.row.start}"
         )
 
+    def test_another_program_at_its_address_is_said_to_be_there_and_not_to_be_down(self: Any) -> None:
+        failed, _ = self.fails(Reply(b"<html>A page to chat on</html>"))
+        self.assertTrue(
+            failed.detail.startswith("What answers at the address in ai_url is no AI server."), failed.detail
+        )
+        self.assertNotIn(self.row.start, failed.detail)
+
     def test_it_costs_nothing_and_needs_no_price(self: Any) -> None:
         with replaying(Reply(recording(self.recordings, "verdict"))) as replay:
             usage = self.ask(replay).usage

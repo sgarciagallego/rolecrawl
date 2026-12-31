@@ -16,7 +16,16 @@ from unittest import mock
 
 from rolecrawl import cards, draft, files, layout, listings, llm, research, roles, saved_files
 
-from .support import CFG, imported, made_up_ai, one_day, origin, own_state_folder
+from .support import (
+    CFG,
+    blocked_by_organisation,
+    imported,
+    made_up_ai,
+    one_day,
+    origin,
+    own_state_folder,
+    tells_of_the_block,
+)
 
 
 def answer(headings: tuple[str, ...] | list[str], text: str = "Something about it.") -> str:
@@ -221,6 +230,17 @@ class ResearchThatClaudeCannotDo(unittest.TestCase):
             said = str(stop.exception.code)
             self.assertTrue(said.startswith("The research stopped, and no note was changed: "), said)
             self.assertTrue(said.endswith(says), said)
+
+    def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
+        with (
+            mock.patch.object(research, "find_role", return_value=Path("Roles/Acme")),
+            mock.patch.object(research, "deep", side_effect=blocked_by_organisation()),
+            mock.patch("sys.argv", ["rolecrawl research", "Acme"]),
+            mock.patch("sys.stderr"),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            research.main()
+        tells_of_the_block(self, str(stop.exception.code))
 
 
 # Settings that describe you, each set to a value no advert or prompt would hold by chance.
@@ -596,7 +616,8 @@ class DeepResearchInTwoSteps(RoleFolder):
     def test_an_ai_that_does_no_research_on_the_web_prepares_the_role_from_the_advert_alone(self) -> None:
         self.cfg |= {"ai_provider": "robin", "research_model": "", "draft_model": ""}
         why = "Robin does no research on the web here. Name an AI that does in research_provider."
-        with made_up_ai(), self.claude() as (web_step, writing_step), self.assertLogs("rolecrawl.research") as logs:
+        logged = self.assertLogs("rolecrawl.research", "WARNING")
+        with made_up_ai(), self.claude() as (web_step, writing_step), logged as logs:
             research.deep("Acme")
             self.assertEqual(research.research_jobs([{"co": "Acme", "title": "Engineer"}], self.cfg), [])
         web_step.assert_not_called()

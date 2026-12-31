@@ -364,6 +364,20 @@ class StubCards(StubBoard):
         self.assertIn(f'why_failed: "{self.add.REVIEW_FAILED}"', head)
         self.assertNotIn("Ignore", head)
 
+    def test_a_failed_review_puts_the_cause_and_the_file_on_the_card(self) -> None:
+        for path in ("~/.local/state/rolecrawl/logs/ai-error.log", '~\\AppData\\Local\\"odd"\\ai-error.log'):
+            with self.subTest(path):
+                stub = self.stub()
+                problem = f"The AI's review of the advert failed. Claude took too long. Details: {path}"
+                self.add_advert(outcome=self.add.FAILED, problem=problem, read=self.Outcome.FOUND)
+                w = self.watcher()
+                self.settled(w)
+                self.done(w)
+                shown = path.replace("\\", "/").replace('"', "'")
+                head = stub.read_text(encoding="utf-8").split("\n---\n")[0]
+                self.assertIn('status: "Add failed"', head)
+                self.assertIn(f"Claude took too long. Details: {shown}", head)
+
     def test_every_fixed_problem_is_safe_to_write_as_a_property(self) -> None:
         for problem in [*self.add.READ_PROBLEMS.values(), self.add.REVIEW_FAILED, watch.NO_LINK, watch.UNEXPECTED]:
             for text in (problem, problem + watch.PASTE):

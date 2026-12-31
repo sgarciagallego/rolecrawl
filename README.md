@@ -129,7 +129,7 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
 
    For your CV, which it needs, drag the file onto the window. Then it asks where you live, how you want to work and [a few more things](docs/install.md#what-setup-asks).
 
-   Your last answer starts a search. That takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
+   If your AI works, a search follows. That takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
 
 5. **Open the board.** Install [Obsidian](https://obsidian.md), choose **Open folder as vault**, and pick `Notes` in your home folder, or the folder you chose. Then open `Tracker` in `Rolecrawl`, and scroll right to **Shortlisted**. For colour, turn on `job-tracker` in Settings, Appearance, CSS snippets.
 

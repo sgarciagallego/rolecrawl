@@ -684,12 +684,14 @@ def md_url(u: str) -> str:
 class ReviewFailure(NamedTuple):
     """Why a review failed, and what to do about it in a run in which every one did, "" for nothing in particular.
 
-    `its_own` says that the advert may be the cause, as another one can be reviewed all the same.
+    `its_own` says that the advert may be the cause, as another one can be reviewed all the same. `passes` says that it
+    ends by itself, so the next try is likely to work.
     """
 
     why: str
     fix: str = ""
     its_own: bool = False
+    passes: bool = False
 
 
 # What to do when an advert that fails for a reason of its own is one of many, and none was reviewed.
@@ -701,15 +703,15 @@ SENT_TOO = (
 # never shown: it comes from the AI's tool, and can quote what the AI was sent, a key or a path. A fault that would
 # repeat for every advert is not here, as the run stops at it and says why (llm.WORDS).
 REVIEW_FAILURES = {
-    ai.Fault.SLOW.name: ReviewFailure("the AI took too long to answer"),
-    ai.Fault.OVERLOADED.name: ReviewFailure("the AI was too busy to answer"),
-    ai.Fault.DROPPED.name: ReviewFailure("the connection to the AI was lost"),
+    ai.Fault.SLOW.name: ReviewFailure("the AI took too long to answer", passes=True),
+    ai.Fault.OVERLOADED.name: ReviewFailure("the AI was too busy to answer", passes=True),
+    ai.Fault.DROPPED.name: ReviewFailure("the connection to the AI was lost", passes=True),
     ai.Fault.UNREADABLE.name: ReviewFailure("the AI's answer could not be read"),
     ai.Fault.REFUSED.name: ReviewFailure("the AI declined to answer", SENT_TOO, True),
     ai.Fault.CUT_SHORT.name: ReviewFailure("the AI stopped before it finished", SENT_TOO, True),
     ai.Fault.USED_TOOLS.name: ReviewFailure("the AI tried to use a tool, which it may not", SENT_TOO, True),
 }
-REVIEW_ERROR = ReviewFailure("the AI reported an error")  # any other
+REVIEW_ERROR = ReviewFailure("the review ended in an error that rolecrawl does not know")  # any other
 LISTED = 25  # adverts named in one list of a run note: a longer list is not read
 SHOWN = 5  # of them before the rest is folded, so that a run's note is read in a minute
 
@@ -717,6 +719,11 @@ SHOWN = 5  # of them before the rest is folded, so that a run's note is read in 
 def review_failure(job: Job) -> ReviewFailure:
     """Why an advert's review failed, in fixed words."""
     return REVIEW_FAILURES.get(str((job.get("verdict") or {}).get("fault")), REVIEW_ERROR)
+
+
+def failure_told(job: Job) -> str:
+    """The same in full, as llm.py said it: which AI it was, and the file that has its words. "" when it said nothing."""
+    return str((job.get("verdict") or {}).get("told") or "")
 
 
 def adverts(n: int) -> str:
@@ -757,7 +764,8 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
         them = "it" if len(again) == 1 else "them"
         points.append(f"**{adverts(len(again))} could not be reviewed.**{because} The next run tries {them} again.")
     if points:
-        points[0] += f' "{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
+        lists = f'"{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
+        points[0] = ai.with_more(points[0], lists)
     if aside:  # all of them, as nothing names them again
         read = f"Read {'it' if len(aside) == 1 else 'them'} yourself: {reasons.both([advert_link(j) for j in aside])}."
         points.append(f"**{declined_twice(len(aside))}** {read}")
@@ -1078,8 +1086,8 @@ def unresearched(cfg: Config, stats: dict[str, Any], added: list[Path]) -> list[
         then = f"They are added without it. Moving one into {names.TO_DRAFT} researches its company first."
     else:
         return []
-    said = " ".join(layout.sentence(md_text(why)) for why in whys)
-    return [f"**Some new roles have no company research.** {said} {then}"]
+    said = ai.with_more(*(layout.sentence(md_text(why)) for why in whys), then)
+    return [f"**Some new roles have no company research.** {said}"]
 
 
 def turned_down(near: list[Job], borderline: list[Job] | tuple[Any, ...]) -> str:
