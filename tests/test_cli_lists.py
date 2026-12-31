@@ -838,7 +838,11 @@ class TheMemoryOfIt(Lists):
             with self.subTest(hours):
                 self.now = began + timedelta(hours=hours)
                 self.watcher_elsewhere(hosts="no gaps")
-                with mock.patch.object(saved_files, "STATE", self.root / "another"):
+                with (
+                    mock.patch.object(saved_files, "STATE", self.root / "another"),
+                    mock.patch.object(run, "datetime", wraps=datetime) as clock,
+                ):
+                    clock.now.return_value = self.now  # that computer's, or the run dates its line by the real one
                     self.start("run", hosts="no gaps")
                 self.now = began
                 self.save("hosts", (files.SHIPPED / "data" / "hosts.toml").read_text(encoding="utf-8"))
