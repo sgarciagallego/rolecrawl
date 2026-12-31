@@ -18,7 +18,8 @@ from typing import IO, Any, ClassVar, TextIO, cast
 from . import files, ui
 
 INDENT = "    "  # before each line of an entry but its first
-# The entries of a watcher that is started again after a stop, until it is known to be no repeat of it (logs.begin)
+# The entries of a watcher that is started again after a stop, until it is known to be no repeat of it (logs.begin).
+# One list for the whole program, as every log file and each stream that goes to one has to wait with it
 held: list[str] | None = None
 
 
@@ -267,6 +268,6 @@ def program_name(args: Any) -> str:
 def show_programs() -> None:
     """Show each program that is started from now on, under `--debug`.
 
-    In one place, as fourteen functions start one, and so do Python's own modules, such as webbrowser.
+    In one place, as many functions start one, and so do Python's own modules, such as webbrowser.
     """
     subprocess.Popen = _Shown  # type: ignore[misc]  # a class in place of a class, for this one process

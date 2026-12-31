@@ -870,10 +870,12 @@ def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
             f"the {LAST_ATTEMPT} line in Status.md."
         )
     what = f"{run} s{what[1:]}" if what.startswith("Stopped ") else f"{run} stopped. {what}"
-    log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
-    return Problem(
-        LAST_ATTEMPT, what, fix or f"{log} To try again, run {files.program()} run.", cause=cause or names.STOPPED
-    )
+    return Problem(LAST_ATTEMPT, what, fix or look_and_try_again(), cause=cause or names.STOPPED)
+
+
+def look_and_try_again() -> str:
+    """What to do about a run whose reason has no step of its own."""
+    return f"The log can say more: {ui.short(LOGS / 'pipeline.log')}. To try again, run {files.program()} run."
 
 
 # What `status` looks at by itself: while it finds nothing wrong there, a stop for one of these is put right
@@ -964,7 +966,7 @@ def programs_named(cfg: Config, words: str) -> list[ai.Provider]:
 
 def failed_here(past: Past, lines: dict[str, str], now: datetime) -> list[Problem]:
     """A run that you started and that stopped, and each AI in use that refused what waits for you."""
-    found, me, (cfg, failures) = [], files.program(), past[:2]
+    found, (cfg, failures) = [], past[:2]
     run = failures[last_failures.COMMANDS].get("run")
     # One that nobody watched has its own line in Status.md, written as it stopped
     told = when_was(lines.get(LAST_ATTEMPT, ""), now)
@@ -976,9 +978,8 @@ def failed_here(past: Past, lines: dict[str, str], now: datetime) -> list[Proble
         and not past.over(run.cause, run.words, run.at)
     ):
         what, fix = in_two(run.words.replace(" Nothing was changed.", ""))
-        log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
-        fix = fix or f"{log} To try again, run {me} run."
-        found.append(Problem(LAST_ATTEMPT, f"The run {on(run.at, now)} stopped. {what}", fix, cause=run.cause))
+        said = f"The run {on(run.at, now)} stopped. {what}"
+        found.append(Problem(LAST_ATTEMPT, said, fix or look_and_try_again(), cause=run.cause))
     refused = failures[last_failures.REFUSALS]
     # What failed since a refusal can need you too, such as a model that is not there
     since = [(n, f) for n, f in failures[last_failures.AIS].items() if n not in refused or refused[n].cause != f.cause]

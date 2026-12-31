@@ -570,7 +570,8 @@ class Typed(NamedTuple):
 
 
 # What the parser of this command has read, for logs.clean. Before that only the parser can quote what was typed, and
-# what it says of a mistake is in no log
+# what it says of a mistake is in no log. One list for the program: each command makes its own parser in its main(), and
+# what logs its end has only the words that it stopped with
 what_was_typed: list[Typed] = []
 
 

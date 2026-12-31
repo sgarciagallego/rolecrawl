@@ -45,7 +45,9 @@ PREVIEWS = (names.DRY_RUN, "--no-review")  # one that fails or works says nothin
 
 # ---------- what is old ----------
 
-_cut_on: dict[Path, date] = {}  # when this program last cut each log
+# When this program last cut each log. It lasts as long as the program, as the watcher goes on for days, and cuts the log
+# of each run that it starts
+_cut_on: dict[Path, date] = {}
 
 
 def today() -> date:
@@ -525,7 +527,8 @@ def pages_in(words: Iterable[object]) -> set[str]:
     return {link for each in words if isinstance(each, str) for link in LINK.findall(each)}
 
 
-# The pages that rolecrawl sends you to about an AI: those of the table here, and llm.py adds those of its own words
+# The pages that rolecrawl sends you to about an AI: those of the table here, and llm.py adds those of its own words.
+# A list to add to, as that module is above this one, and clean() works in a command that never loads it
 pages_of_ais = pages_in(value for row in ai.PROVIDERS.values() for value in vars(row).values())
 
 
