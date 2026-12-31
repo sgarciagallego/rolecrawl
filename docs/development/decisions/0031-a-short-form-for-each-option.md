@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-23. It changes part of [0003](0003-the-command-line-follows-clig-dev.md).
+Accepted, 2026-12-23. It changes part of [0003](0003-the-command-line-follows-clig-dev.md). Changed in part by [0093](0093-how-errors-are-said-and-logged.md), which gives every command `--debug`. Its letter is `-g`, a second one that is neither the first of the name nor its capital.
 
 ## Context
 

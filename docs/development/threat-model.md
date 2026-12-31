@@ -36,7 +36,7 @@ It describes the current code. Each mitigation names the function or file that d
 | An AI's key or token | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and the other names in `ai.all_keys()`, the `env` file | Spend on your account |
 | The vault | `vault` | Your notes, including names an advert gave |
 | Your home network | Where rolecrawl runs | Routers, servers and devices that trust anything inside |
-| The tool's own state | `~/.local/state/rolecrawl/`, `~/.local/share/rolecrawl/` | Adverts reviewed twice, job boards forgotten, spend miscounted, a card moved back that takes nothing away |
+| The tool's own state | `~/.local/state/rolecrawl/`, `~/.local/share/rolecrawl/` | Adverts reviewed twice, job boards forgotten, spend miscounted, a card moved back that takes nothing away. `logs/ai-error.log` can quote your CV, and keeps it for 30 days (`keep_logs_days`) |
 | The CSV export | Wherever `--output` or `tracker_csv_file` puts it | Every tracked role, your progress and what you typed in `motivation` and `dealbreaker`, or in an older note's `contact` and `referral`. `contact` is another person's name. The file holds no evidence, CV, draft, note text or setting |
 
 <a id="threats-and-mitigations"></a>

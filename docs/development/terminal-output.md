@@ -119,7 +119,7 @@ A new option every command needs goes in `GLOBAL_OPTIONS`, not in each parser, a
    - the one a well-known tool uses in the same way
    - the first letter of the name, or its capital where the small one is taken, as with `-D` and `-C`
 
-   A letter means one thing in the whole program, and no command has both a letter and its capital. So a slip between them stops with an error. Leave `-p` (port), `-u` (user) and `-v` (verbose or version) free, as they mean that in other tools. `-x` for `--off` is the one letter chosen another way: `-o` was taken, and `-O` is too like it.
+   A letter means one thing in the whole program, and no command has both a letter and its capital. So a slip between them stops with an error. Leave `-p` (port), `-u` (user) and `-v` (verbose or version) free, as they mean that in other tools. Two letters are chosen another way. `-x` is `--off`, as `-o` was taken and `-O` is too like it. `-g` is `--debug`, as `-d` is `--draft` and `-D` is `--discover`.
 3. **Enter it in `names.py`:**
 
    | Table | What goes there |
