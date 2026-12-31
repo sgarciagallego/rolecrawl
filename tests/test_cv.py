@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -295,11 +296,117 @@ def pdf(pages: list[list[str]]) -> bytes:
     return (out + end).encode("latin-1")
 
 
+def placed(words: list[tuple[int, int, str]]) -> bytes:
+    """A PDF of one page, with each text at its place and written in this order."""
+    stream = "".join(f"BT /F1 10 Tf {x} {y} Td ({text}) Tj ET\n" for x, y, text in words)
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}endstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]
+    out, at = "%PDF-1.4\n", []
+    for n, text in enumerate(objects, 1):
+        at.append(len(out))
+        out += f"{n} 0 obj\n{text}\nendobj\n"
+    table = "".join(f"{offset:010d} 00000 n \n" for offset in at)
+    size = len(objects) + 1
+    end = f"xref\n0 {size}\n0000000000 65535 f \n{table}trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{len(out)}\n%%EOF"
+    return (out + end).encode("latin-1")
+
+
+# Two columns of an invented CV, each to be read from top to bottom.
+LEFT = [
+    "Contact",
+    "Leeds and remote",
+    "Skills",
+    "Python and SQL",
+    "Weekly dashboards",
+    "Languages",
+    "English and German",
+]
+RIGHT = [
+    "Experience",
+    "Data Analyst at Nordwind",
+    "Built the reports that the sales",
+    "team reads every Monday morning",
+    "Intern at Blue Harbour",
+    "Cleaned the figures for the café",
+    "and kept the Zürich list current",
+]
+NAME = (50, 780, "Lena Hartmann")
+
+
+def columns(by_row: bool) -> list[tuple[int, int, str]]:
+    """The page's texts, written column after column, as a word processor does, or row after row."""
+    left = [(50, 740 - 16 * n, text) for n, text in enumerate(LEFT)]
+    right = [(300, 733 - 13 * n, text) for n, text in enumerate(RIGHT)]  # its lines sit between those of the left
+    rows = sorted(left + right, key=lambda word: -word[1])
+    return [NAME, *(rows if by_row else left + right)]
+
+
+@unittest.skipUnless(sys.platform == "darwin", "PDFKit is part of macOS")
+class PdfKit(Files):
+    """The trial that decision 0095 asks for: every word of a CV, in the right order."""
+
+    def lines(self, data: bytes) -> list[str]:
+        with mock.patch.object(cv, "_poppler", return_value=None):
+            return [line for line in cv.read(self.file("CV.pdf", data)) if line]
+
+    def test_a_page_in_two_columns_is_read_one_column_after_the_other(self) -> None:
+        for by_row in (False, True):
+            with self.subTest(by_row=by_row):
+                self.assertEqual(self.lines(placed(columns(by_row))), [NAME[2], *LEFT, *RIGHT])
+
+    def test_pages_follow_each_other_without_their_numbers(self) -> None:
+        data = pdf([["Lena Hartmann", *FILLER, "Page 1 of 2"], ["Education 2017", "- 2 -"]])
+        self.assertEqual(self.lines(data), ["Lena Hartmann", *FILLER, "Education 2017"])
+
+
+@unittest.skipUnless(cv._poppler(), "needs poppler")
+class TwoColumnsWithPoppler(Files):
+    """What PDFKit is held to: poppler reads the same sample in this order."""
+
+    def test_a_page_in_two_columns_is_read_one_column_after_the_other(self) -> None:
+        for by_row in (False, True):
+            with self.subTest(by_row=by_row), mock.patch.object(cv, "WORDS_LEAST", 0):
+                lines = [line for line in cv.read(self.file("CV.pdf", placed(columns(by_row)))) if line]
+                self.assertEqual(lines, [NAME[2], *LEFT, *RIGHT])
+
+
+class OnAMac(Files):
+    def read_with(self, done: mock.Mock) -> list[str]:
+        with (
+            mock.patch.object(cv, "_poppler", return_value=None),
+            mock.patch.object(cv, "OSASCRIPT", str(self.file("osascript", ""))),
+            mock.patch("rolecrawl.systems.system", return_value="darwin"),
+            mock.patch.object(subprocess, "run", return_value=done) as run,
+        ):
+            try:
+                return cv.read(self.file("CV.pdf", pdf([FILLER])))
+            finally:
+                command = run.call_args
+                self.assertEqual(command.args[0][-2], cv.PDFKIT)
+                self.assertLessEqual(set(command.kwargs["env"]), {"HOME", "TMPDIR"})
+
+    def test_a_mac_without_poppler_reads_a_pdf_itself(self) -> None:
+        said = "\n".join(FILLER) + "\f\n"
+        self.assertEqual(self.read_with(mock.Mock(returncode=0, stdout=said)), FILLER)
+
+    def test_a_locked_or_damaged_pdf_is_named(self) -> None:
+        for code, message in ((cv.LOCKED, cv.PASSWORD), (cv.UNOPENED, cv.DAMAGED), (1, cv.DAMAGED)):
+            with self.subTest(code), self.assertRaises(cv.UnreadableError) as stop:
+                self.read_with(mock.Mock(returncode=code, stdout=""))
+            self.assertEqual(str(stop.exception), message)
+
+
 class PdfFiles(Files):
     def test_without_poppler_it_says_so_and_offers_the_word_file(self) -> None:
         path = self.file("CV.pdf", pdf([FILLER]))
         with (
             mock.patch("rolecrawl.files.program_path", return_value=None),
+            mock.patch("rolecrawl.systems.system", return_value="linux"),
             self.assertRaises(cv.NoPopplerError) as stop,
         ):
             cv.read(path)

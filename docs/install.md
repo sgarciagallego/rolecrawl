@@ -179,7 +179,7 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 
 | It asks for | What to give |
 |---|---|
-| Your CV | Drag the file onto the window. Word reads best, and a PDF needs [poppler](#optional-extras) |
+| Your CV | Drag the file onto the window. Word reads best. PDFs need [poppler](#optional-extras), but not on Macs |
 | Your country | Where you live |
 | Job titles | Two or three: tick those from your CV, and type others |
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |
@@ -253,7 +253,7 @@ rolecrawl works without these.
 
 | Extra | What it adds |
 |---|---|
-| poppler | Setup can read a CV that is a PDF, and the checks can read [your drafts as a program would](checks.md#what-a-program-reads) |
+| poppler | Setup can read PDF CVs, and the checks can read [your drafts as a program would](checks.md#what-a-program-reads) |
 | [LibreOffice](commands.md#more-on-init---from) | Setup can read `.doc` and `.rtf` CVs |
 | `notify-send`, on Linux | A notification after a run. macOS has this built in |
 | [Node.js and a plugin](configuration.md#checks-on-your-cv-and-cover-letter) | One more check on the wording of your letters |

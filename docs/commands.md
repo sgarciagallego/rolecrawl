@@ -95,7 +95,7 @@ Setup asks this way without the option too: on Windows, with the variable [`ACCE
 
 ### init --from in detail
 
-It reads a Word (`.docx`), OpenDocument (`.odt`), PDF, HTML or text file, without the AI. Word reads best. A PDF needs `pdftotext`, and one in two columns can come out in an odd order.
+It reads a Word (`.docx`), OpenDocument (`.odt`), PDF, HTML or text file, without the AI. A PDF needs `pdftotext`, except on a Mac. One in two columns can come out in an odd order.
 
 It also reads `.doc` and `.rtf` files, where [LibreOffice](https://www.libreoffice.org/) is installed to convert them. A Flatpak or Snap install is not used. LibreOffice opens a copy, has one minute, and gets no AI keys.
 

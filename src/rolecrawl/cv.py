@@ -1,12 +1,14 @@
 """Reads the CV you already have, and starts Evidence.md from it word for word (decision 0050).
 
-A Word, OpenDocument, HTML, text or PDF file is read on this computer, with no AI. What kind of file it is comes from
+A Word, OpenDocument, HTML, text or PDF file is read on this computer, with no AI (a PDF by poppler, or by a Mac's own
+PDFKit). What kind of file it is comes from
 what it holds, never from its name. A file can come from anywhere, so each part is read up to a limit, and one that
 cannot be read ends in a sentence that says what to give instead (UnreadableError).
 """
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import unicodedata
@@ -331,21 +333,29 @@ def _poppler() -> str | None:
     return None
 
 
+# A Mac reads a PDF by itself, through PDFKit (decision 0095). The script is fixed, and the path reaches it only as an
+# argument. It gives the pages apart with form feeds, as pdftotext does.
+OSASCRIPT = "/usr/bin/osascript"
+LOCKED = 3  # its answers for a file it cannot read
+UNOPENED = 4
+PDFKIT = f"""ObjC.import("PDFKit");
+ObjC.import("stdlib");
+function run(argv) {{
+  const pdf = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0]));
+  if (pdf.isNil()) $.exit({UNOPENED});
+  if (pdf.isLocked) $.exit({LOCKED});
+  const pages = [];
+  for (let n = 0; n < pdf.pageCount && n <= {PAGES_MOST}; n++) {{
+    pages.push(ObjC.unwrap(pdf.pageAtIndex(n).string) || "");
+  }}
+  return pages.join("\\f") + "\\f";
+}}
+"""
+
+
 def _pdf(path: Path) -> list[str]:
-    """The lines of a PDF, from poppler's pdftotext, in the order it works out for columns."""
-    tool = _poppler()
-    if tool is None:
-        raise NoPopplerError("Reading a PDF needs poppler, which is not installed. Or give the Word file.")
-    try:
-        done = subprocess.run(
-            [tool, "-enc", "UTF-8", "-l", str(PAGES_MOST + 1), str(path), "-"],
-            capture_output=True, text=True, check=False, timeout=PDF_SECONDS, encoding="utf-8", errors="replace",
-        )  # fmt: skip
-    except (OSError, subprocess.TimeoutExpired) as e:
-        raise UnreadableError(DAMAGED) from e
-    if done.returncode:
-        raise UnreadableError(PASSWORD if "password" in done.stderr.lower() else DAMAGED)
-    pages = done.stdout.split("\f")
+    """The lines of a PDF, without the page numbers."""
+    pages = _pages(path)
     if len(pages) > PAGES_MOST + 1:
         raise UnreadableError(f"This PDF has more than {PAGES_MOST} pages. {TOO_MUCH}")
     if words(pages) < WORDS_LEAST:
@@ -356,6 +366,40 @@ def _pdf(path: Path) -> list[str]:
         numbered = {n for n in (0, len(lines) - 1) if PAGE_NUMBER.fullmatch(lines[n].strip())}
         out += ["", *(line for n, line in enumerate(lines) if n not in numbered)]
     return out
+
+
+def _pages(path: Path) -> list[str]:
+    """The text of each page, from poppler's pdftotext, or from PDFKit on a Mac without it, and "" after the last."""
+    tool = _poppler()
+    if tool is None:
+        if systems.system() == "darwin" and Path(OSASCRIPT).is_file():
+            return _pdfkit(path)
+        raise NoPopplerError("Reading a PDF needs poppler, which is not installed. Or give the Word file.")
+    try:
+        done = subprocess.run(
+            [tool, "-enc", "UTF-8", "-l", str(PAGES_MOST + 1), str(path), "-"],
+            capture_output=True, text=True, check=False, timeout=PDF_SECONDS, encoding="utf-8", errors="replace",
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise UnreadableError(DAMAGED) from e
+    if done.returncode:
+        raise UnreadableError(PASSWORD if "password" in done.stderr.lower() else DAMAGED)
+    return done.stdout.split("\f")
+
+
+def _pdfkit(path: Path) -> list[str]:
+    """The text of each page as PDFKit gives it, in the order it works out."""
+    kept = {name: os.environ[name] for name in ("HOME", "TMPDIR") if name in os.environ}  # no key or token of yours
+    try:
+        done = subprocess.run(
+            [OSASCRIPT, "-l", "JavaScript", "-e", PDFKIT, str(path.absolute())],
+            capture_output=True, text=True, check=False, timeout=PDF_SECONDS, encoding="utf-8", errors="replace", env=kept,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise UnreadableError(DAMAGED) from e
+    if done.returncode:
+        raise UnreadableError(PASSWORD if done.returncode == LOCKED else DAMAGED)
+    return done.stdout.removesuffix("\n").split("\f")
 
 
 # "3", "Page 1 of 2", "Seite 2 von 3" and "- 2 -", which stand at the top or the foot of a page.
