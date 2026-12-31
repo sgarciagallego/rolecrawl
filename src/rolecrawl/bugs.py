@@ -4,8 +4,8 @@
 the first kind alone, for a command that ends.
 
 A bug is told as one, and never as a fault of the AI, a site or a note. `report` keeps its traceback in a file of its own
-in the logs folder, and the message names that file. A traceback can quote an advert or a note, so nothing of it is said
-anywhere else.
+in the logs folder, and the message names that file. A traceback can quote an advert or a note, so a log has it only when
+that file could not be written, as it would be lost otherwise. So nothing else logs one (`log.exception`): a test checks.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import logging
 import os
 import sys
 import threading
+import time
 import traceback
 from collections.abc import Mapping
 from datetime import datetime
@@ -26,28 +27,39 @@ _log = logging.getLogger(__name__)
 
 REFUSED = (errno.EACCES, errno.EPERM, errno.EROFS)
 WRONG = "Something went wrong in rolecrawl itself, which is a bug."
-_kept: dict[tuple[object, ...], Path] = {}  # by the lines each came from, as one can come for every advert
-_logged: set[Path | None] = set()  # the reports that the log names already
+Lines = tuple[object, ...]  # the kind of an error and the lines it came from, as one can come for every advert
+_kept: dict[Lines, Path] = {}
+_refused: dict[Lines, float] = {}  # when no report of it could be written, by time.monotonic()
+RETRY_AFTER = 3600.0  # seconds, as the watcher can meet the same one every two seconds
+_logged: set[Path | Lines] = set()  # the reports that the log names already, and what it has the traceback of
 _keeping = threading.Lock()  # some reviews run side by side
 
 
 def said(e: BaseException, log: bool = True) -> names.Reason:
     """Why an error that nothing foresaw stopped something: what was refused, or that it is a bug, with its report.
 
-    The log gets the kind of a bug, its place and its report once, or its traceback when no report could be written.
-    Not without `log`, for a command that ends with it, as cli.perform logs that.
+    The log gets its details once (log_details). Not without `log`, for a command that ends with it, as cli.perform logs
+    that. A stop, which is for a command you run, says itself what to do.
     """
+    if isinstance(e, SystemExit):
+        stop = getattr(e, "summary", "") or e.code
+        return names.Reason(str(stop), names.short(stop, "It stopped, and the log says why."), cause=names.cause(e))
     if isinstance(e, (saved_files.StateBusyError, saved_files.DamagedError)):  # each says itself what to do
         busy = "Another part of rolecrawl was busy for too long."
         return names.Reason(str(e), str(getattr(e, "summary", busy)), cause=e.cause)
     if why := no_bug(e):
         return why
+    return a_bug(log_details(e) if log else report(e))
+
+
+def log_details(e: BaseException) -> Path | None:
+    """Log the kind of an error, its place and its report, or its traceback when no report could be written. Once for each."""
     kept = report(e)
-    if log and kept not in _logged:
-        _logged.add(kept)
+    if (which := kept or _lines(e)) not in _logged:
+        _logged.add(which)
         details = f" The details are in {kept.name}." if kept else ""
         _log.error("%s %s.%s", type(e).__name__, place(e), details, exc_info=None if kept else e)
-    return a_bug(kept)
+    return kept
 
 
 def a_bug(kept: Path | None) -> names.Reason:
@@ -65,16 +77,27 @@ def a_bug(kept: Path | None) -> names.Reason:
 
 
 def report(e: BaseException) -> Path | None:
-    """The file with the traceback of this error: a new one, or that of an earlier error from the same lines."""
+    """The file with the traceback of this error: a new one, or that of an earlier error from the same lines.
+
+    None when it cannot be written, which is tried again after RETRY_AFTER.
+    """
     here: dict[str, Path] = e.__dict__  # a run tells of an error before the command ends with it, some lines further up
-    lines = (type(e), *((f.filename, f.lineno) for f in traceback.extract_tb(e.__traceback__)))
+    lines = _lines(e)
     with _keeping:
         kept = here.get("kept_in") or _kept.get(lines)
         if not (kept and kept.exists()):
+            if time.monotonic() - _refused.get(lines, float("-inf")) < RETRY_AFTER:
+                return None
             kept = keep({"": e})
         if kept:
             here["kept_in"] = _kept[lines] = kept
+        else:
+            _refused[lines] = time.monotonic()
         return kept
+
+
+def _lines(e: BaseException) -> Lines:
+    return type(e), *((f.filename, f.lineno) for f in traceback.extract_tb(e.__traceback__))
 
 
 def keep(errors: Mapping[str, BaseException]) -> Path | None:

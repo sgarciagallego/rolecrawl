@@ -151,7 +151,7 @@ class ABug(unittest.TestCase):
     def setUp(self) -> None:
         self.logs = Path(self.enterContext(tempfile.TemporaryDirectory())) / "logs"
         self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
-        self.enterContext(mock.patch.object(bugs, "_kept", {}))
+        self.enterContext(mock.patch.multiple(bugs, _kept={}, _refused={}, _logged=set()))
 
     def reports(self) -> list[Path]:
         return sorted(self.logs.glob(logs.CRASHES))
@@ -229,6 +229,52 @@ class ABug(unittest.TestCase):
         self.assertIn("KeyError: 'types'", err.getvalue())  # the only place that has it
         self.assertIn("Please report it at", err.getvalue())
 
+    def test_each_bug_whose_report_cannot_be_kept_has_its_traceback_in_the_log_and_only_once(self) -> None:
+        full = OSError(errno.EROFS, "Read-only file system")
+        with (
+            mock.patch.object(files, "write_text", side_effect=full) as write,
+            self.assertLogs("rolecrawl.bugs") as logs,
+        ):
+            for _ in range(3):
+                for e in (KeyError("types"), ValueError("a")):
+                    self.assertNotIn("Details:", bugs.said(raised(e)))
+        errors = [line for line in logs.output if line.startswith("ERROR")]
+        self.assertEqual([line.count("Traceback (most recent call last)") for line in errors], [1, 1])
+        self.assertIn("KeyError: 'types'", errors[0])
+        self.assertIn("ValueError: a", errors[1])
+        self.assertEqual(write.call_count, 2)  # the watcher can meet the same one every two seconds
+
+    def test_a_report_that_could_not_be_kept_is_tried_again_an_hour_later_and_then_named(self) -> None:
+        with (
+            mock.patch("rolecrawl.bugs.time.monotonic", return_value=100.0) as clock,
+            self.assertLogs("rolecrawl.bugs") as logs,
+        ):
+            with mock.patch.object(files, "write_text", side_effect=OSError(errno.EROFS, "Read-only file system")):
+                self.assertIsNone(bugs.log_details(raised(KeyError("types"))))
+            clock.return_value += bugs.RETRY_AFTER - 1
+            self.assertIsNone(bugs.log_details(raised(KeyError("types"))))
+            clock.return_value += 2
+            kept = bugs.log_details(raised(KeyError("types")))
+        assert kept is not None
+        self.assertEqual(self.reports(), [kept])
+        self.assertRegex(
+            logs.output[-1], rf"KeyError at line \d+ .*|outside rolecrawl\. The details are in {kept.name}\."
+        )
+        self.assertNotIn("Traceback", logs.output[-1])
+
+    def test_a_stop_says_itself_what_to_do_and_is_no_bug(self) -> None:
+        why = names.Reason("hosts.toml has a mistake on line 1.", "Correct hosts.toml.", cause=names.YOUR_COPY)
+        note = files.NotTextError(Path("Notes") / "Acme" / "Ad.md")
+        for stop, said, short in (
+            (SystemExit(why), why, "Correct hosts.toml."),
+            (SystemExit("/home/marisol/x is shut."), "/home/marisol/x is shut.", "It stopped, and the log says why."),
+            (note, note.summary, names.short(note.summary)),
+        ):
+            with self.subTest(said):
+                told = bugs.said(raised(stop))
+                self.assertEqual((told, names.short(told), names.cause(told)), (said, short, names.cause(stop)))
+        self.assertEqual(self.reports(), [])
+
     def test_a_full_disk_is_no_bug_and_leaves_no_report(self) -> None:
         self.assertEqual(bugs.said(raised(OSError(errno.ENOSPC, "no room"))), files.DISK_FULL)
         self.assertEqual(self.reports(), [])
@@ -240,8 +286,7 @@ class WhereABugIsTold(unittest.TestCase):
     def setUp(self) -> None:
         self.logs = Path(self.enterContext(tempfile.TemporaryDirectory())) / "logs"
         self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
-        self.enterContext(mock.patch.object(bugs, "_kept", {}))
-        self.enterContext(mock.patch.object(bugs, "_logged", set()))
+        self.enterContext(mock.patch.multiple(bugs, _kept={}, _refused={}, _logged=set()))
         self.quiet = self.enterContext(self.assertLogs("rolecrawl", "ERROR"))
         logging.getLogger("rolecrawl").error("tried")  # as not every test here logs one
 

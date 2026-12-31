@@ -19,6 +19,7 @@ from unittest import mock
 
 from rolecrawl import (
     binned,
+    bugs,
     cards,
     draft,
     files,
@@ -185,17 +186,53 @@ class MovedCards(RoleBoard):
 
     def test_a_card_that_stops_at_a_bug_is_not_told_as_a_mistake_in_its_note(self) -> None:
         self.role("Acme", "To draft")
+        for e in (KeyError("a slip of ours"), ValueError("a slip of ours")):
+            with (
+                self.subTest(repr(e)),
+                mock.patch.object(notify, "send") as send,
+                mock.patch.object(cards, "met", side_effect=e),
+                mock.patch.object(saved_files, "LOGS", self.roles.parent / type(e).__name__),
+                self.assertLogs(level="ERROR") as said,
+            ):
+                self.assertFalse(self.watcher().look())
+                [kept] = saved_files.LOGS.glob("crash-*.log")
+                self.assertIn("a slip of ours", kept.read_text(encoding="utf-8"))
+                told = send.call_args.args[2]
+                self.assertIn("which is a bug", told)
+                self.assertIn(kept.name, told)
+                self.assertNotIn("Acme", told)  # its note is fine
+                self.assertIn(f"The details are in {kept.name}.", said.output[0])
+                self.assertIn("cannot act on Acme, and every other card is still handled. ", said.output[1])
+                self.assertNotIn("Traceback", "".join(said.output))
+                self.assertNotIn("a slip of ours", "".join(said.output))
+
+    def test_a_card_that_stops_at_a_damaged_file_is_told_which_file_and_what_to_do(self) -> None:
+        self.role("Acme", "To draft")
+        damaged = saved_files.DamagedError(Path("state") / "cards.json")
         with (
             mock.patch.object(notify, "send") as send,
-            mock.patch.object(cards, "met", side_effect=KeyError("a slip of ours")),
-            mock.patch.object(saved_files, "LOGS", self.roles.parent / "logs"),
-            self.assertLogs(level="ERROR"),
+            mock.patch.object(cards, "met", side_effect=damaged),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
         ):
-            self.assertFalse(self.watcher().look())
+            self.watcher().look()
+        self.assertEqual(send.call_args.args[2], damaged.summary)
+        self.assertIn("cards.json", damaged.summary)
+
+    def test_a_card_you_add_that_stops_at_a_bug_has_its_report_named_in_the_log(self) -> None:
+        (self.roles / "Bolt.md").write_text("---\nstatus: To add\n---\n", encoding="utf-8")
+        with (
+            mock.patch.object(watch.Watcher, "stub_card", side_effect=ValueError("a slip of ours")),
+            mock.patch.object(saved_files, "LOGS", self.roles.parent / "logs"),
+            self.assertLogs(level="ERROR") as said,
+        ):
+            w = self.watcher()
+            w.look()
+            w.look()
             [kept] = saved_files.LOGS.glob("crash-*.log")
-        self.assertIn("which is a bug", send.call_args.args[2])
-        self.assertIn(kept.name, send.call_args.args[2])
-        self.assertNotIn("Check the lines", send.call_args.args[2])
+        self.assertEqual(len(said.output), 2)  # once for the bug, and once for the card
+        self.assertIn("cannot act on Bolt.md, a card you added. ", said.output[1])
+        self.assertTrue(said.output[1].endswith(kept.name), said.output)
+        self.assertNotIn("a slip of ours", "".join(said.output))
 
     def test_a_role_archived_while_it_was_drafted_is_logged_without_an_alert(self) -> None:
         self.role("Acme", "To draft")
@@ -331,7 +368,7 @@ class TheLoop(Board):
 
         def answer(*args: Any, **more: Any) -> Any:
             if broken.is_set():
-                raise error
+                raise error.with_traceback(None)  # as a new one each time, and not one with all the lines so far
             return real(*args, **more)
 
         with mock.patch.object(where, name, side_effect=answer):
@@ -545,14 +582,16 @@ class TheLoop(Board):
             self.assertRaisesRegex(SystemExit, "The look at the board failed") as stop,
         ):
             watch.watch(self.cfg, runs=False, once=True)
-        self.assertEqual(stop.exception.code.log, "The look at the board failed: RuntimeError.")  # type: ignore[union-attr]
+        why = stop.exception.code.log  # type: ignore[union-attr]
+        self.assertTrue(why.startswith("The look at the board failed: Something went wrong in rolecrawl itself"), why)
+        self.assertEqual(names.cause(stop.exception), names.CRASHED)
 
     def test_the_log_and_status_say_what_stopped_a_single_look_and_name_no_file_of_yours(self) -> None:
         for e, said in (
             (PermissionError(13, "Permission denied", "/Zebra/Acme.md"), "Permission denied"),
             (saved_files.DamagedError(Path("cards.json")), "cards.json is damaged and cannot be read"),
             (SystemExit("models.toml has a mistake."), "models.toml has a mistake."),
-            (ValueError("Acme"), "ValueError."),
+            (ValueError("Acme"), "Something went wrong in rolecrawl itself, which is a bug."),
         ):
             with (
                 self.subTest(repr(e)),
@@ -564,6 +603,47 @@ class TheLoop(Board):
             log = stop.exception.code.log  # type: ignore[union-attr]
             self.assertIn(f"The look at the board failed: {said}", log)
             self.assertNotIn("Acme", log)
+
+    def reports(self) -> list[Path]:
+        return sorted(self.logs.glob(logs.CRASHES))
+
+    def test_a_bug_in_each_look_is_told_as_one_and_once_with_one_report_and_no_traceback_in_the_log(self) -> None:
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
+        with (
+            self.failing(roles, "index_notes", KeyError("Marisol")) as (goes, comes),
+            self.assertLogs("rolecrawl", "WARNING") as said,
+        ):
+            self.loop(goes, comes, goes)  # some thirty looks fail each time
+        [kept] = self.reports()
+        self.assertIn("KeyError: 'Marisol'", kept.read_text(encoding="utf-8"))
+        self.assertRegex(said.output[0], rf"KeyError at line \d+ of watch\.py\. The details are in {kept.name}\.$")
+        told = "ERROR:rolecrawl.watch:a look at the board failed; trying again. The look at the board failed: Something went"
+        self.assertEqual(
+            [line.startswith(told) for line in said.output[1:]], [True, True]
+        )  # once for each time it began
+        self.assertNotIn("Traceback", "".join(said.output))
+        self.assertNotIn("Marisol", "".join(said.output))
+
+    def test_a_bug_in_each_look_while_no_report_can_be_kept_is_logged_once_with_its_traceback(self) -> None:
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
+        with (
+            self.failing(roles, "index_notes", KeyError("Marisol")) as (goes, _),
+            mock.patch.object(bugs, "keep", return_value=None) as keep,
+            self.assertLogs("rolecrawl", "WARNING") as said,
+        ):
+            self.loop(goes)
+        keep.assert_called_once()
+        self.assertEqual([line.count("Traceback (most recent call last)") for line in said.output], [1, 0])
+
+    def test_an_error_of_a_drive_that_no_rule_knows_is_no_bug_and_its_details_are_kept(self) -> None:
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.logs))
+        gone = OSError(errno.ETIMEDOUT, "Connection timed out")
+        with self.failing(roles, "index_notes", gone) as (goes, _), self.assertLogs("rolecrawl", "WARNING") as said:
+            self.loop(goes)
+        [kept] = self.reports()
+        self.assertIn(f"The details are in {kept.name}.", said.output[0])
+        self.assertTrue(said.output[1].endswith("The look at the board failed: Connection timed out."), said.output)
+        self.assertEqual(len(said.output), 2)
 
     def test_a_vault_that_cannot_be_written_to_is_said_once_and_no_card_is_blamed(self) -> None:
         index = self.role("To draft", documents=False)

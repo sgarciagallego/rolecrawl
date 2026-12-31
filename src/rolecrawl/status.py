@@ -427,9 +427,9 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
         alerts.heartbeat(cfg, ok=False, detail=names.short(why))
         try:
             write_status(cfg, when, problem=why)
-        except (OSError, ValueError, saved_files.StateBusyError):
+        except (OSError, ValueError, saved_files.StateBusyError) as e:
             # publish.log, as this function was there: a line in the log keeps the name it had
-            publish.log.exception("could not write in the status note that a run goes on for too long")
+            publish.log.error("could not write in the status note that a run goes on for too long. %s", bugs.said(e))
     return bool(why)
 
 

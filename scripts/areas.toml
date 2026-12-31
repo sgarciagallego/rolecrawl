@@ -417,7 +417,6 @@ calls = [
     "*log.info",
     "*log.warning",
     "*log.error",
-    "*log.exception",
 ]
 defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.described", "systems.hint"]
 sentences = true

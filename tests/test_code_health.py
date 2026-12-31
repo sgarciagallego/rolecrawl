@@ -193,6 +193,29 @@ class HomeFolders(unittest.TestCase):
         self.assertEqual(unguarded_homes({"a.py": source}), ["a.py:1", "a.py:3", "a.py:5"])
 
 
+def tracebacks(sources: dict[str, str]) -> list[str]:
+    """Each line that puts a traceback in a log, which can quote an advert or a note."""
+    return [
+        f"{name}:{node.lineno}"
+        for name, source in sources.items()
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and (getattr(node.func, "attr", "") == "exception" or any(k.arg == "exc_info" for k in node.keywords))
+    ]
+
+
+class TracebacksInALog(unittest.TestCase):
+    """The end of a log is what people paste into a report of a fault, so it quotes nothing of theirs."""
+
+    def test_only_the_module_that_keeps_the_reports_can_log_one(self) -> None:
+        package = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py") if p.name != "bugs.py"}
+        self.assertEqual(tracebacks(package), [], "log bugs.said(e), which keeps a report and names it")
+
+    def test_the_check_catches_each_way_to_log_one(self) -> None:
+        source = 'log.exception("a")\nlog.error("b", exc_info=True)\nlog.error("c")\n'
+        self.assertEqual(tracebacks({"a.py": source}), ["a.py:1", "a.py:2"])
+
+
 class NamesInALog(unittest.TestCase):
     """The lines of one module have one name in every log."""
 

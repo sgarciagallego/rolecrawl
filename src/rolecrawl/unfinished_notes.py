@@ -10,7 +10,7 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import files, names, notify, roles, saved_files, settings, ui, vault_files
+from . import bugs, files, names, notify, roles, saved_files, settings, ui, vault_files
 
 _log = logging.getLogger(__name__)
 RETRY_AFTER = 60.0  # seconds before a note the disk refused is tried again: each try is a revision for a sync tool
@@ -65,7 +65,8 @@ def _finish_or_log(copy: Path, vault: Path) -> str:
     except Exception as e:  # noqa: BLE001 - one bad file must never stop a command
         if copy.name not in _refused:
             _tell(ui.warn, logging.WARNING, _waits(copy, e))
-            _log.debug("why", exc_info=e)
+            if not bugs.no_bug(e):
+                bugs.log_details(e)
         _refused[copy.name] = time.monotonic()
         return ""
     _refused.pop(copy.name, None)

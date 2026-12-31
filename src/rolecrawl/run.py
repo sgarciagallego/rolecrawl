@@ -557,8 +557,8 @@ def report_other_run(why: str) -> None:
             write_status(cfg, when, problem=names.first_line(why))
         if alerts.wanted(cfg, names.PROBLEMS):
             alerts.leave_word()  # another run is going, which is no failure of this one
-    except (Exception, SystemExit):
-        log.exception("could not write in the status note that the run stopped")
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - the stop itself is what matters
+        log.error("could not write in the status note that the run stopped. %s", bugs.said(e))
 
 
 def tell_of_stop(cfg: Config, why: str) -> None:
@@ -622,8 +622,8 @@ def each_way(ways: dict[str, Callable[[], object]]) -> None:
     for way, tell in ways.items():
         try:
             tell()
-        except (Exception, SystemExit):
-            log.exception("could not report the stop through %s", way)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - as above
+            log.error("could not report the stop through %s. %s", way, bugs.said(e))
 
 
 def cannot_start(mistakes: dict[str, str]) -> None:

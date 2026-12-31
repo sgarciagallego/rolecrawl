@@ -122,10 +122,9 @@ def alerts(roles: Path) -> list[list[str]]:
             w.finished()
             index = roles / "Bolt, Engineer" / "Index.md"
             index.parent.mkdir(parents=True)
-            index.write_text("---\nstatus: Shortlisted\n---\n", encoding="utf-8")
+            index.write_bytes(b"---\nstatus: Shortlisted\n---\nZ\xfcrich\n")  # which is not UTF-8
             os.utime(index, (time.time() - 60, time.time() - 60))
-            with mock.patch.object(watch, "frontmatter", side_effect=ValueError("broken")):
-                w.look()
+            w.look()
         finally:
             w.pool.shutdown()
             w.add_pool.shutdown()

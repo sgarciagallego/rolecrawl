@@ -923,6 +923,17 @@ class SettingsWithAMistake(unittest.TestCase):
                     self.assertNotIn("Narnia", logged + "".join(told.values()))
                     self.assertNotIn("is a bug", logged + "".join(told.values()))
 
+    def test_a_way_to_tell_you_that_meets_a_bug_is_logged_without_its_traceback(self) -> None:
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.home / "logs"))
+        with mock.patch.object(run, "write_status", side_effect=KeyError("Narnia")):
+            logged = self.run_with(self.settings(salary_floor='"x"'))
+        self.assertTrue(self.told()["alert"])
+        [kept] = (self.home / "logs").glob("crash-*.log")
+        self.assertIn("could not report the stop through Status.md. Something went wrong in rolecrawl itself", logged)
+        self.assertIn(kept.name, logged)
+        self.assertNotIn("Traceback", logged)
+        self.assertNotIn("Narnia", logged)
+
     def test_what_fails_while_the_right_settings_are_looked_for_never_hides_why_the_run_stopped(self) -> None:
         self.enterContext(mock.patch.object(saved_files, "LOGS", self.home / "logs"))
         for wrong, reports in ((SystemExit("Narnia"), 0), (RuntimeError("Narnia"), 1)):
@@ -1546,7 +1557,7 @@ class EveryAlert(unittest.TestCase):
             (not_added, why, card),
             (not_again, why, note),
             (self.research_waits, f"{YOURS}.md is open.", note),
-            (self.skipped, "the status line above all.", log),
+            (self.skipped, "or put back an earlier copy from your sync tool's history or a backup.", log),
             (self.columns, "which is none of the board's.", log),
             (self.held, "or the folder may be read-only.", log),
             (self.cut_notes, f"{ROLE}, Application ", log),
