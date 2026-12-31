@@ -186,11 +186,25 @@ def _put_back(log: Path) -> None:
 def fill(log: Path, lines: bytes) -> None:
     """Add these at the end of a log, and have them on the disk before what they were saved in is removed."""
     with log_lines.appending(log) as f:
-        if not whole_lines(log):  # a write that was stopped partway
-            lines = b"\n" + lines
+        lines = to_a_new_line(log) + lines
         while lines:
             lines = lines[f.write(lines) or 0 :]
         files.to_disk(f)
+
+
+LOOKS = 20  # at how a log ends, a hundredth of a second apart, so that a computer that is held up still looks again
+
+
+def to_a_new_line(log: Path) -> bytes:
+    """What an entry needs before it: a line end after a write that was stopped partway, and otherwise nothing.
+
+    Another program can be writing that line now, so it has a moment to end it.
+    """
+    for _ in range(LOOKS):
+        if whole_lines(log):
+            return b""
+        time.sleep(0.01)
+    return b"" if whole_lines(log) else b"\n"
 
 
 def whole_lines(log: Path) -> bool:
@@ -220,7 +234,7 @@ def add(log: Path, text: str, level: int = logging.INFO, at: datetime | None = N
         files.make_dir(log.parent)
         cut(log)
         with log_lines.appending(log) as f:
-            f.write(log_lines.entry(text, level, at).encode("utf-8", "backslashreplace"))
+            f.write(to_a_new_line(log) + log_lines.entry(text, level, at).encode("utf-8", "backslashreplace"))
     except (OSError, ValueError):
         return False
     return True
@@ -329,7 +343,7 @@ def goes_on() -> None:
     entries_held, log_lines.held = log_lines.held, None
     if entries_held and _now:
         with suppress(OSError), log_lines.appending(_now.log) as f:
-            f.write("".join(entries_held).encode("utf-8", "backslashreplace"))
+            f.write(to_a_new_line(_now.log) + "".join(entries_held).encode("utf-8", "backslashreplace"))
 
 
 def nothing_new(log: Path, said: list[str]) -> bool:
