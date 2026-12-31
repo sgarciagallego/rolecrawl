@@ -879,6 +879,10 @@ class ForABugReport(Fixture):
         super().setUp()
         self.home = self.root / "Marisol Quennell"
         self.home.mkdir()
+        # The account running the tests can be called rolecrawl, a word that every report has. This one has a name to find.
+        whose = dict.fromkeys(("HOME", "USERPROFILE"), str(self.home))
+        whose |= dict.fromkeys(("USER", "LOGNAME", "USERNAME"), "marisol")
+        self.enterContext(mock.patch.dict(os.environ, whose))
         vault = self.home / "Vault of Marisol"
         self.vault.rename(vault)
         self.vault, jobs = vault, vault / "Job search"
