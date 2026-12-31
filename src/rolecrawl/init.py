@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from contextlib import nullcontext, suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,7 @@ from . import (
     binned,
     calibrate,
     choose_ai,
+    convert,
     cv,
     doctor,
     draft,
@@ -672,7 +674,8 @@ def options() -> argparse.Namespace:
         "--from",
         dest="source",
         metavar="CV",
-        help="start Evidence.md from your CV, word for word: a Word, OpenDocument, PDF, HTML or text file",
+        help="start Evidence.md from your CV, word for word. Word, OpenDocument, PDF, HTML or text. "
+        ".doc and .rtf where they can be converted",
     )
     ap.add_argument(
         "--only",
@@ -792,7 +795,7 @@ def read_cv(source: str) -> questions.Given:
     """The CV in this file, or a stop that says what to give instead."""
     path = files.expanded(cv.place(source))
     try:
-        return questions.Given(path, cv.read(path))
+        return questions.Given(path, convert.read(path, partial(ui.say, questions.CONVERTING)))
     except cv.NoPopplerError:
         sys.exit(
             f"Reading a PDF needs poppler, which is not installed. {names.UNCHANGED} Install it "

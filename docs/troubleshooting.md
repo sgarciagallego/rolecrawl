@@ -76,6 +76,7 @@ In a clone, type `./rolecrawl` in its folder, or `python rolecrawl` on Windows. 
 It could not read all of your answer, and says why beside the question.
 
 - **A CV** is needed. It can be a text file with your jobs, skills and education.
+- **A `.doc` or `.rtf` CV** needs [a program that converts it](commands.md#more-on-init---from). Or save it as `.docx` without a password, and give that.
 - **A salary** is for a year, such as `60000`, `60k` or `3.5 LPA`. The lowest figure of a range counts.
 - **A folder** is a full path, or one that is already in your home folder, such as `Documents/Notes`.
 

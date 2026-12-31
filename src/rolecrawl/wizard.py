@@ -25,7 +25,7 @@ from .typing_box import Paths, Words
 TITLE, INTRO = "Set up rolecrawl", "Job hunting made simple"
 ROOM = (heron.WIDE, heron.HIGH + 9)  # columns and rows for the heron, with the title and the first question under it
 SEARCH = "Search for jobs"  # what Enter does on the last page
-CVS = (".docx", ".pdf", ".odt", ".md", ".txt", ".html", ".htm", ".xhtml")  # what cv.read can read
+CVS = (".docx", ".doc", ".pdf", ".odt", ".rtf", ".md", ".txt", ".html", ".htm", ".xhtml")  # what convert.read takes
 PICK_ONE = "Select at least one."
 ANOTHER = "another"  # a country that rolecrawl does not know
 

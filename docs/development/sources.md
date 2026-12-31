@@ -79,6 +79,9 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| OWASP, File Upload Cheat Sheet | <https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/File_Upload_Cheat_Sheet.md> | <https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html> | 2026-12-31 |
+| LibreOffice, security advisories | <https://www.libreoffice.org/about-us/security/advisories/> | <https://www.libreoffice.org/about-us/security/advisories/> | 2026-12-31 |
+| `textutil`, its manual page | <https://keith.github.io/xcode-man-pages/textutil.1.html> | <https://keith.github.io/xcode-man-pages/textutil.1.html> | 2026-12-31 |
 | GitHub Actions, secure use reference | <https://docs.github.com/api/article/body?pathname=/en/actions/reference/security/secure-use> | <https://docs.github.com/en/actions/reference/security/secure-use> | 2026-12-21 |
 | OWASP Top 10 for LLM applications, LLM01 prompt injection (its second scenario: a page's hidden instructions make the model send private text to an address) | <https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM01_PromptInjection.md> | <https://genai.owasp.org/llmrisk/llm01-prompt-injection/> | 2026-12-21 |
 | OWASP Top 10 for LLM applications, LLM02 sensitive information disclosure | <https://raw.githubusercontent.com/OWASP/www-project-top-10-for-large-language-model-applications/main/2_0_vulns/LLM02_SensitiveInformationDisclosure.md> | <https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/> | 2026-12-21 |

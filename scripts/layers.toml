@@ -118,6 +118,7 @@ modules = [
     "ai_responses",
     "bugs",
     "connections",
+    "convert",
     "evidence_file",
     "job_boards",
     "last_failures",

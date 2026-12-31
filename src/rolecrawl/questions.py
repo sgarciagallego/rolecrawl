@@ -24,6 +24,7 @@ from . import (
     answers,
     asking,
     choose_ai,
+    convert,
     cv,
     demo,
     draft,
@@ -42,6 +43,7 @@ from .verify_claims import TOOLS, tool_re
 COMMAS = "Separate several with commas."
 EXAMPLE_NAME = "Alex Example"  # the made-up person --defaults writes settings for
 STOPPED_FILE = "init_answers.json"
+CONVERTING = "Converting your CV, which can take up to a minute."
 CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and never its text
 # What only you can say, and no question asks for: each has a good default, or waits until you draft a letter.
 BY_HAND = (
@@ -214,13 +216,13 @@ class Step(NamedTuple):
 # ---------- the questions of a first setup ----------
 
 
-def the_cv(s: Setup, answer: str) -> Given:
+def the_cv(s: Setup, answer: str, converting: Callable[[], None] = lambda: None) -> Given:
     """The CV at this path. Nothing is rated without one, so setup needs it."""
     if not answers.optional(answer):
         raise ValueError("A CV is needed to rate jobs.")
     path = answers.on_disk(answers.path(cv.place(answer)))
     try:
-        return Given(path, cv.read(path))
+        return Given(path, convert.read(path, converting))
     except cv.NoPopplerError:
         raise ValueError(
             f"Reading a PDF needs poppler: {s.how_to_install('poppler')}. Or give the Word file."
@@ -250,7 +252,8 @@ def ask_cv(s: Setup) -> None:
         here, give = "on this server", "Put it in the profile folder beside compose.yaml, then type its name here."
     asking.explain(f"rolecrawl reads it {here}. {give}")
     now = ui.short(s.cv.path) if s.cv else ""
-    given = asking.ask(WHERE_CV, now, partial(the_cv, s), told=lambda *_: "")
+    read = partial(the_cv, s, converting=partial(ui.say, CONVERTING))
+    given = asking.ask(WHERE_CV, now, read, told=lambda *_: "")
     take_cv(s, given)
     text = "\n".join(given.lines)
     known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)

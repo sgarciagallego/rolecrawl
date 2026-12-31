@@ -1685,6 +1685,8 @@ class Encoding(unittest.TestCase):
             "rename.backup": "the backups folder",
             "tracker.back_up": "the backups folder",
             "restructure.apply": "the backups folder",
+            "convert.read": "a temporary folder",
+            "convert._office_command": "a temporary folder",
         }
         found: list[str] = []
         used: set[str] = set()

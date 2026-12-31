@@ -141,10 +141,11 @@ defines = ["files.NEEDED"] # what hosts.toml cannot do without, among other list
 name = "Personal data"
 checklist = "personal-data.md"
 touches = "Anything about the user, or people named in an advert"
-standards = "[OpenSSF's guide for AI code assistants](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions)"
+standards = "[OpenSSF's guide for AI code assistants](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), OWASP on [files from anywhere](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)"
 paths = [
     "src/rolecrawl/binned.py",
     "src/rolecrawl/bugs.py",
+    "src/rolecrawl/convert.py",
     "src/rolecrawl/cv.py",
     "src/rolecrawl/choose_ai.py",
     "src/rolecrawl/evidence_file.py",
