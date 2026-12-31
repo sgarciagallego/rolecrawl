@@ -824,7 +824,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
         sys.exit(f"There is no folder at {ui.short(target.parent)}. {where}")
     ui.say(f"Read {cv.words(lines):,} words in {name}.")
     if yours := not cv.untouched(target):
-        ui.note(f"{ui.short(target)} is filled in, so it stays as it is")
+        ui.warn(f"{ui.short(target)} is filled in, so it stays as it is.")
         beside, n = "Evidence from your CV", 2
         target = target.with_name(f"{beside}.md")
         while target.exists():

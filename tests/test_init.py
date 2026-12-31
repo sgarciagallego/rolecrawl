@@ -326,6 +326,12 @@ class FromYourCv(unittest.TestCase):
         beside = sorted(p.name for p in self.folder.glob("Evidence from*"))
         self.assertEqual(beside, ["Evidence from your CV 2.md", "Evidence from your CV.md"])
 
+    def test_quiet_still_warns_that_the_one_you_filled_in_stays_as_it_is(self) -> None:
+        self.evidence.write_text("# Evidence\n\nMine.\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}):
+            said, _ = self.run_init("--from", str(self.cv))
+        self.assertRegex(" ".join(said.split()), r"Warning: \S+ is filled in, so it stays as it is\.")
+
     def test_a_file_that_cannot_be_read_changes_nothing_and_says_what_to_give(self) -> None:
         self.evidence.write_text("Mine.", encoding="utf-8")
         for gone in (str(self.folder / "gone.docx"), "~nobody-here/gone.docx"):
@@ -1895,6 +1901,9 @@ class MovingRoleNotes(unittest.TestCase):
     """What migrate prints and writes, pinned when migrate.main was split."""
 
     maxDiff = None
+    MOVED = (
+        "Acme, Engineer moves to Roles/Acme, Engineer - UK/. Its documents folder is renamed to Acme, Engineer - UK."
+    )
 
     def vault(self) -> OldVault:
         tmp = tempfile.mkdtemp()
@@ -1925,10 +1934,9 @@ class MovingRoleNotes(unittest.TestCase):
         self.assertEqual(
             v.trace.events,
             [
-                "out Acme, Engineer moves to Roles/Acme, Engineer - UK/.",
-                "out Its documents folder is renamed to Acme, Engineer - UK.",
-                "out Warning: Bolt, Engineer is skipped: already there",
+                f"out {self.MOVED}",
                 "out ",
+                "out Warning: Bolt, Engineer is skipped: already there",
                 "out To have a skipped note moved, give it another name in Obsidian. Then run this again.",
                 "out ",
                 "out 1 role to move. Links to update in 1 note.",
@@ -1957,8 +1965,7 @@ class MovingRoleNotes(unittest.TestCase):
         self.assertEqual(
             v.trace.events,
             [
-                "out Acme, Engineer moves to Roles/Acme, Engineer - UK/.",
-                "out Its documents folder is renamed to Acme, Engineer - UK.",
+                f"out {self.MOVED}",
                 "out Bolt, Engineer moves to Roles/Bolt, Engineer - UK/.",
                 "out Core, Engineer moves to Roles/Core, Engineer - UK/.",
                 "out ",
