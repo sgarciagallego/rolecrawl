@@ -145,6 +145,7 @@ def a_full_run(cfg: dict[str, Any]) -> Path:
         "collected": 1480,
         "gated": 41,
         "reviewed": 12,
+        "included": 3,
         "dropped": {"title": 1210, "location": 214, "employment type": 8, "already seen": 7},
         "failed": [a_failed("Dyno", 1, ai.Fault.SLOW), a_failed("Echo", 2, ai.Fault.UNREADABLE)],
         "unwritten": [jobs[1]],
@@ -223,7 +224,7 @@ class TheFormat(Tracker):
 
     def test_so_do_the_notes_of_a_run_in_which_everything_happened_and_of_one_in_which_nothing_did(self) -> None:
         self.holds(layout.RUN, files.note_text(a_full_run(self.cfg)))
-        nothing = {"collected": 0, "gated": 0, "reviewed": 0, "dropped": {}}
+        nothing = {"collected": 0, "gated": 0, "reviewed": 0, "included": 0, "dropped": {}}
         self.holds(layout.RUN, files.note_text(publish.write_run_note(self.cfg, nothing, [], [], started=STARTED)))
 
     def test_every_heading_that_is_not_folded_or_yours_has_a_length(self) -> None:

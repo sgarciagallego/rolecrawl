@@ -7,7 +7,7 @@ import unittest
 from collections.abc import Mapping
 from typing import Any
 
-from .support import forget_sites, listing, one_day
+from .support import forget_sites, listing, on_a_screen, one_day
 
 
 class DirectPostings(unittest.TestCase):
@@ -748,6 +748,29 @@ class AFeedThatKeepsItsLink(unittest.TestCase):
         self.assertEqual((j["url"], j["src"], j["employer_page"]), (HIMALAYAS, "himalayas", ASHBY))
         self.assertEqual((j["text"], j["pay"]), ("The employer's whole advert.", "£70,000"))
         added.assert_called_once_with([{"ats": "ashby", "slug": "acme"}])  # its later roles still come direct
+
+    def test_the_job_boards_that_it_finds_are_said_in_a_sentence_and_each_advert_in_the_log_alone(self) -> None:
+        from unittest import mock
+
+        from rolecrawl import direct
+
+        with self.assertLogs("rolecrawl.direct", "INFO") as logs:
+            self.resolved("himalayas")
+        self.assertIn("direct posting for ", logs.output[0])
+        self.assertEqual(on_a_screen(logs.records), [])
+        for new, says in (
+            (1, "Found the job board of 1 more company. The next run reads it too."),
+            (3, "Found the job boards of 3 more companies. The next run reads them too."),
+        ):
+            boards = [{"ats": "ashby", "slug": f"acme{n}"} for n in range(new)]
+            with (
+                self.subTest(new),
+                mock.patch.object(direct, "add_companies", return_value=boards),
+                self.assertLogs("rolecrawl.direct", "INFO") as logs,
+            ):
+                direct.add_boards(boards)
+                self.assertEqual(on_a_screen(logs.records), [says])
+                self.assertIn("ashby:acme0", logs.output[0])
 
     def test_another_feeds_link_gives_way_to_the_employers(self) -> None:
         j, _ = self.resolved("remotive")

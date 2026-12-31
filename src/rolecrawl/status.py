@@ -439,7 +439,7 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
             write_status(cfg, when, problem=why)
         except (OSError, ValueError, saved_files.StateBusyError) as e:
             # publish.log, as this function was there: a line in the log keeps the name it had
-            publish.log.error("could not write in Status.md that a run goes on for too long. %s", bugs.said(e))
+            publish.log.error("it could not be written in Status.md that a run goes on for too long. %s", bugs.said(e))
     return bool(why)
 
 
@@ -789,14 +789,15 @@ def damaged_files() -> list[Problem]:
                 continue
             try:
                 saved_files.load_state(path.name, [] if path.name in (mine.name, "seen.json") else {})
-                if path == mine and (names_of := job_boards.never_read()):
-                    known = reasons.both(sorted(job_boards.SLUGS))
+                if path == mine and (those := job_boards.never_read()):
+                    known = f" This version knows {reasons.both(sorted(job_boards.SLUGS))}."
+                    of_boards = any(e["ats"] != "careers" for e in those)
                     found.append(
                         Problem(
                             path.name,
-                            f"{ui.short(path)} has {ui.counted(len(names_of), 'job board')} that no run can read: "
-                            f"{listed(names_of)}.",
-                            f"Correct the platform or the name there. This version knows {known}.",
+                            f"{ui.short(path)} has {ui.counted(len(those), 'job board')} that no run can read: "
+                            f"{listed(list(map(job_boards.shown, those)))}.",
+                            job_boards.correction(those) + (known if of_boards else ""),
                             cause=names.DAMAGED,
                         )
                     )

@@ -89,7 +89,7 @@ class OneSite(unittest.TestCase):
             careers_pages.careers_page("https://acme.example:443/careers")
         plain = [f"https://acme.example/jobs/{n}" for n in (1, 2, 3)]
         self.assertEqual([call.args[0] for call in allowed.call_args_list], plain)
-        self.assertEqual(str(down.exception), "https://acme.example/careers")  # whose host is the one to wait for
+        self.assertEqual(down.exception.url, "https://acme.example/careers")  # whose host is the one to wait for
 
 
 class APageThatHasMoved(unittest.TestCase):

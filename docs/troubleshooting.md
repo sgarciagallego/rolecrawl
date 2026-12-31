@@ -93,7 +93,8 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 | "…/env: rolecrawl skipped line …" | Write that line of [the key file](files.md#the-key-file) as `OPENAI_API_KEY=<your key>`, with no `export` before it |
 | "…/env could not be read as UTF-8 text" | Save the key file again as UTF-8, readable by you alone |
 | "… uses …, which is missing from [placeholders]", or "lists …, which rolecrawl never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
-| "Left out …: its Index note could not be read", or "left … out of the CSV copy" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
+| "Left out …: its Index note could not be read", or "… is not in the CSV copy" | Open that role's `Index` in Obsidian and save it again. The other roles were exported |
+| "No run can read … in your own list" | The line says what to correct in `companies.json`, or what to take out. `rolecrawl status` lists the platforms it knows |
 | "rolecrawl leaves … alone, as the name of its folder is not UTF-8 text" | Rename that folder in `Roles/`, and type the odd letter again. No note can link to such a name |
 | "… is not UTF-8 text, so links in it were left as they are" | Save that note again as UTF-8, then correct its links to renamed roles by hand |
 | "A note could not be finished", in an alert | You changed the note while rolecrawl was stopped. Copy what is missing from the file that the alert names |
@@ -227,16 +228,27 @@ rolecrawl carries on by itself after each of these:
 
 | The line | Why |
 |---|---|
+| "… gave no answer", "… refused to answer" or "… asked for fewer requests", with a number of job boards | They failed for the same reason, and the next run asks them again. The log names each |
 | "asked for fewer requests, so it is left alone for now" | A site was busy. It is asked again, in this run or the next, once its time is over |
-| "Refused to connect to …", "Refused a redirect from …" or "A redirect from … leads to …" | A site led to a place rolecrawl never goes, such as an address on your own network |
+| "Refused to connect to …", "Refused a redirect from …", "A redirect from … leads to …" or "… not asked, as …" | A site led to a place rolecrawl never goes, such as an address on your own network |
 | "Stopped reading …" | An answer was too large or too slow. If every site is slow, check your own connection |
 | "could not be deleted from the bin today", "stays in the bin until it is downloaded" or "the bin was not emptied today" | It is tried again the next day |
-| "cannot write watch.alive", "cannot write Status.md", "cannot fill in the day you applied" or "cannot mark the documents" | The end of the line says why. When it is a full disk, free some space |
+| "watch.alive could not be written", "Status.md could not be written", "the day you applied for … could not be written yet" or "the documents of … could not be marked as sent" | The end of the line says why. When it is a full disk, free some space |
 
 Two others are worth a look when they last for days:
 
 - **"… gave an answer that rolecrawl cannot read" or "left out … advert from …":** the site changed its answers, or rolecrawl has a fault. [Report it](#report-a-problem) with that line, and with the file that it names.
 - **A source that returns nothing,** under "Sources" in the run note: the company may have [moved to another job board](what-it-looks-for.md#a-company-or-a-careers-page).
+
+A log that version 5.21 or an earlier one wrote says some of these in other words:
+
+| In an older log | Now |
+|---|---|
+| "cannot write watch.alive" | "watch.alive could not be written" |
+| "cannot write Status.md" | "Status.md could not be written" |
+| "cannot fill in the day you applied for …" | "the day you applied for … could not be written yet" |
+| "cannot mark the documents of …" | "the documents of … could not be marked as sent" |
+| "left … out of the CSV copy" | "… is not in the CSV copy", under [Settings and files](#settings-and-files) |
 
 <a id="cards-and-the-board"></a>
 

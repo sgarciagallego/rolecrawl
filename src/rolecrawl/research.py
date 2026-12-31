@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from . import ai, binned, bugs, cards, files, layout, llm, names, places, roles, ui, website
+from . import ai, binned, bugs, cards, files, layout, llm, log_lines, names, places, roles, ui, website
 from .evidence_file import read_evidence
 from .files import DATA, as_data  # shared with review.py, so both mark adverts as data the same way
 from .index_note import Role
@@ -226,7 +226,8 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
     The note is then written once with the research in it: every write is a new revision
     for sync tools such as Obsidian LiveSync, and a second write seconds after the first
     can leave a conflict. A job whose research fails or runs out of time keeps no research,
-    and its note is written without it. Returns why, each reason once, in words that can go into a note.
+    and its note is written without it. Returns why, each reason once with the roles that it is about, in words that
+    can go into a note. The log has them, and the screen the number of roles where there are several.
     With an AI that does no research on the web, it asks nothing, and the log says so.
     """
     if not jobs:
@@ -234,16 +235,19 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
     if why := ai.no_web(cfg):
         log.warning("no company is researched: %s", why)
         return []
+    failed: dict[str, list[str]] = {}  # why, and the roles whose companies were not researched for that reason
 
     def one(job: dict[str, Any]) -> str | None:
         try:
             research_one(job, cfg)
+            return None
         except llm.UnavailableError as e:
             return f"Research stopped: {e}"  # the reviews are already paid for, so the roles are still written
         except llm.ClaudeError as e:
-            return f"{job['co']}, {job['title']}: research failed. {e}"
+            why = str(e)
         except Exception as e:  # noqa: BLE001 - its own words can hold anything, so they stay in the report
-            return f"{job['co']}, {job['title']}: research failed. {bugs.said(e)}"
+            why = bugs.said(e)
+        failed.setdefault(why, []).append(f"{job['co']}, {job['title']}")
         return None
 
     jobs = list(jobs)[: cfg.get("max_research_per_run", 10)]
@@ -255,9 +259,21 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
             if problem := f.result():
                 problems.append(problem)
     except TimeoutError:
-        problems.append("Research stopped at its time limit; the rest can be researched by hand")
+        problems.append("Research stopped at its time limit, so some companies were not researched.")
     ex.shutdown(wait=False, cancel_futures=True)
-    return list(dict.fromkeys(problems))
+    short = {}
+    asked = [f"{j['co']}, {j['title']}" for j in jobs]
+    for why, names_of in dict(failed).items():
+        those = sorted(names_of, key=asked.index)  # as the run has them, and not as each happened to end
+        if len(those) == 1:
+            problems.append(f"The company of {those[0]} was not researched. {why}")
+            continue
+        problems.append(f"The companies of these new roles were not researched: {'; '.join(those)}. {why}")
+        short[problems[-1]] = f"The companies of {len(those)} new roles were not researched. {why}"
+    problems = list(dict.fromkeys(problems))
+    for problem in problems:
+        log.warning("%s", problem, extra=log_lines.on_screen(short.get(problem, problem)))
+    return problems
 
 
 def closed_to_home(jobs: list[dict[str, Any]], country: str) -> list[dict[str, Any]]:

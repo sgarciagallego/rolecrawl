@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -196,7 +197,7 @@ class Entries(unittest.TestCase):
                 root.handlers[:] = before[1]
             kept = log.read_text(encoding="utf-8").splitlines()
         word = "\033[33;1mWarning:\033[0m"
-        self.assertEqual(screen.getvalue(), f"{word} Acme could not be reviewed\n{word} two sources down\n")
+        self.assertEqual(screen.getvalue(), f"{word} Acme could not be reviewed.\n{word} Two sources down.\n")
         self.assertRegex(kept[0], rf"^{self.AT} ERROR rolecrawl\.review: Acme could not be reviewed$")
         self.assertRegex(kept[1], rf"^{self.AT} WARNING rolecrawl\.collect: two sources down$")
 
@@ -216,6 +217,85 @@ class Entries(unittest.TestCase):
             with mock.patch.object(sys, "stderr", other), mock.patch.object(sys, "stdout", None):
                 log_lines.date_streams(log)
                 self.assertIs(sys.stderr, other)
+
+
+LABEL = "\033[1mWarning:\033[0m"  # bold, without colour
+
+
+class TwoTexts(unittest.TestCase):
+    """A person at a terminal reads a plain sentence, and the log keeps the fuller line with its counts and reasons."""
+
+    def both(self, write: Callable[[logging.Logger], None], *, terminal: bool = True) -> tuple[str, str]:
+        """What stderr and the log file get of the lines that `write` logs."""
+
+        class Stream(io.StringIO):
+            encoding = "utf-8"
+
+            def isatty(self) -> bool:
+                return terminal
+
+        root = logging.getLogger()
+        before = root.level, root.handlers[:]
+        env = {k: v for k, v in os.environ.items() if k not in ("FORCE_COLOR", "ROLECRAWL_QUIET")}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, env | {"NO_COLOR": "1", "TERM": "xterm", "COLUMNS": "300"}, clear=True),
+            mock.patch.object(sys, "stderr", Stream()) as screen,
+        ):
+            log = Path(tmp) / "pipeline.log"
+            try:
+                root.handlers.clear()
+                log_lines.setup_logging(log)
+                write(logging.getLogger("rolecrawl.run"))
+            finally:
+                for handler in root.handlers:
+                    handler.close()
+                root.setLevel(before[0])
+                root.handlers[:] = before[1]
+            return screen.getvalue(), log.read_text(encoding="utf-8")
+
+    @staticmethod
+    def write(log: logging.Logger) -> None:
+        says = log_lines.on_screen("Added 4 roles to your board, in 4 minutes.")
+        log.info("added %d roles in %.0fs", 4, 251, extra=says)
+        log.warning("acme was not read: %s", "HTTP 503", extra=log_lines.LOG_ALONE)
+        log.info("the vault is back")
+
+    def test_a_line_can_say_one_thing_on_the_screen_and_more_in_the_log(self) -> None:
+        screen, kept = self.both(self.write)
+        self.assertEqual(screen, "Added 4 roles to your board, in 4 minutes.\nThe vault is back.\n")
+        for line in ("added 4 roles in 251s", "acme was not read: HTTP 503", "the vault is back"):
+            self.assertRegex(kept, rf"(?m)^{Entries.AT} [A-Z]+ rolecrawl\.run: {line}$")
+        self.assertNotIn("4 minutes", kept)
+
+    def test_off_a_terminal_stderr_stays_a_log(self) -> None:
+        screen, kept = self.both(self.write, terminal=False)
+        self.assertEqual(screen, kept)
+        self.assertIn("added 4 roles in 251s", screen)
+
+    def test_a_line_that_begins_with_a_name_keeps_its_letters(self) -> None:
+        screen, _ = self.both(lambda log: log.info("%s is ready to apply", "eBay, Engineer"))
+        self.assertEqual(screen, "eBay, Engineer is ready to apply.\n")
+
+    def test_an_error_of_the_system_is_said_without_its_number_and_path(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device", "/home/robin/Notes/Status.md")
+        screen, kept = self.both(lambda log: log.warning("Status.md could not be written: %s", full))
+        self.assertEqual(screen, f"{LABEL} Status.md could not be written: No space left on device.\n")
+        self.assertIn("[Errno 28] No space left on device: '/home/robin/Notes/Status.md'", kept)
+
+    def test_a_site_is_named_on_the_screen_when_it_is_asked_alone_and_not_among_many(self) -> None:
+        def refused(log: logging.Logger) -> None:
+            log.warning("Refused to connect to %s", "acme.example", extra=log_lines.of_one_site())
+
+        def among_many(log: logging.Logger) -> None:
+            with log_lines.many_sites(), log_lines.many_sites():
+                refused(log)
+
+        self.assertEqual(self.both(refused)[0], f"{LABEL} Refused to connect to acme.example.\n")
+        screen, kept = self.both(among_many)
+        self.assertEqual(screen, "")
+        self.assertIn("WARNING rolecrawl.run: Refused to connect to acme.example", kept)
+        self.assertEqual(log_lines.of_one_site(), {})  # once the many are done
 
 
 class ProgramsShown(unittest.TestCase):
@@ -300,7 +380,8 @@ class ALogOnAFullDisk(unittest.TestCase):
                         record = logging.LogRecord("x", logging.ERROR, "x.py", 1, "not told", None, sys.exc_info())
                     said = formatter.format(record)
                     indent = "" if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
-                    self.assertIn(f"not told\n{indent}{says}", said)
+                    on_screen = isinstance(formatter, log_lines.TerminalFormatter)
+                    self.assertIn(f"{'Not told.' if on_screen else 'not told'}\n{indent}{says}", said)
                     self.assertEqual("Traceback" in said, says == "Traceback")
 
     def test_any_other_error_is_shown_as_python_shows_it(self) -> None:

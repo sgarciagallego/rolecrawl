@@ -8,6 +8,7 @@ import functools
 import importlib
 import io
 import itertools
+import logging
 import os
 import re
 import unittest
@@ -17,7 +18,7 @@ from types import FunctionType
 from typing import Any, NamedTuple
 from unittest import mock
 
-from rolecrawl import ai, cli, files, index_note, llm, names, roles, saved_files, settings, ui
+from rolecrawl import ai, cli, files, index_note, llm, log_lines, names, roles, saved_files, settings, ui
 
 from .support import AI_LOG
 from .test_documentation import SENTENCE_WORDS, sentences, words
@@ -479,8 +480,9 @@ UNSEEN = {
     "research.still_there: e": BY_ITS_KIND,
     "roles.stop_without_vault: e": BY_ITS_KIND,
     "run.finish: e": BY_ITS_KIND,
+    "run.end_dry_run: stop": PASSED_ON,
     "run.finish: stop": PASSED_ON,
-    "run.whole_run: e": BY_ITS_KIND,
+    "run.write_roles: e": BY_ITS_KIND,
     "saved_files.load_state: p": BY_ITS_KIND,
     "schedule.stop_for: problem": PASSED_ON,
     "sent._whose: names.short(roles.why_left_alone(odd.name))": PASSED_ON,
@@ -592,3 +594,125 @@ def f(x):
         }
         unread = {kind for kind in kinds if kind.split(".")[1] not in STOPS}
         self.assertEqual(sorted(unread), sorted(NO_STOPS), "add a new one to STOPS, or to NO_STOPS with the reason")
+
+
+# ---------- each line that a run, a search or the watcher logs, as a terminal shows it ----------
+
+LEVELS = ("info", "warning", "error", "critical")
+PLACE = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[a-z]")  # where a line of a log has something filled in
+
+
+def is_logged(call: ast.AST) -> bool:
+    """Whether this code writes a line to a log."""
+    if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute) or call.func.attr not in LEVELS:
+        return False
+    return bool(re.search(r"(?:^|[._])log(?:ger)?$|getLogger\(.*\)$", ast.unparse(call.func.value)))
+
+
+def shown_of(module: Module, call: ast.Call, top: ast.AST) -> list[str]:
+    """What a terminal shows of a line that this code logs, for each way that its words turn out. Nothing for LOG_ALONE."""
+    extra = next((each.value for each in call.keywords if each.arg == "extra"), None)
+    if extra is not None and ast.unparse(extra).endswith("LOG_ALONE"):
+        return []
+    of_its_own = [
+        each
+        for each in ast.walk(extra or ast.Constant(0))
+        if isinstance(each, ast.Call) and ast.unparse(each.func).endswith("on_screen")
+    ]
+    shown = []
+    for text in (way for each in of_its_own for way in module.said(each.args[0], top)):
+        record = logging.LogRecord("x", logging.INFO, "", 0, "", (), None)
+        vars(record).update(log_lines.on_screen(text))
+        shown.append(log_lines.for_a_person(record))
+    if of_its_own:
+        return [*dict.fromkeys(shown)]
+    for line in module.said(call.args[0], top):
+        for filled_in in itertools.islice(itertools.product(*(module.said(a, top) for a in call.args[1:])), 60):
+            record = logging.LogRecord("x", logging.INFO, "", 0, PLACE.sub("%s", line), filled_in, None)
+            shown.append(log_lines.for_a_person(record))
+    return [*dict.fromkeys(shown)]
+
+
+def every_line(name: str) -> list[Stop]:
+    """Every line that this module logs and a terminal shows, whose words the code shows in part at least."""
+    module = MODULES(name)
+    # Of a class, each method by itself, as a name in one says nothing of the same name in another
+    tops = [part for top in module.tree.body for part in (top.body if isinstance(top, ast.ClassDef) else [top])]
+    return [
+        Stop(f"{name}.{getattr(top, 'name', '')}", call.lineno, text)
+        for top in tops
+        for call in ast.walk(top)
+        if isinstance(call, ast.Call) and is_logged(call)
+        for text in shown_of(module, call, top)
+        if text.strip(f"{FILLED_IN}~ .")
+    ]
+
+
+NAME_ALONE = "it begins with a name and a colon, and does not say what of it"
+
+
+def ill_said(text: str) -> list[str]:
+    """What is wrong with a line of a log as a person at a terminal reads it, of all that can be counted."""
+    said = filled(names.split_details(text)[0])
+    found = faults(Text("", 0, text))
+    if ui.sentence(said)[:1] != said[:1]:
+        found.append("it begins with a small letter")
+    if small := re.search(r"[.?!] (?!(?:python |docker compose .*)?rolecrawl\b)[a-z]\w*(?![\w.])", said):
+        found.append(f'a sentence begins with a small letter: "{small[0][2:]}"')
+    if re.search(r"\S {2,}\S", said):
+        found.append("two parts of it are kept apart by spaces")
+    if ";" in said:
+        found.append("it has a semicolon, where two sentences are clearer")
+    if re.match(r"[A-Z][a-z]+(?: [a-z]+){0,2}: ", text):
+        found.append("it begins as one with a label does")
+    if re.match(rf"{FILLED_IN}(?:, {FILLED_IN})?: ", text):
+        found.append(NAME_ALONE)
+    if re.match(r"(?:Cannot|Could not|Not)\b", said):
+        found.append("it does not say what could not, or was not")
+    if re.search(r"\d[\d.]*s\b|%", said):
+        found.append("it has seconds or a sign as a log has them")
+    return found
+
+
+class Lines(unittest.TestCase):
+    """Each line that a log shows on the screen is a whole sentence, held to the rules for every message (decision 0094).
+
+    It reads what a run, `collect`, `discover` and `watch` can log, and so every module, as each of these reaches most of
+    them. Where a line passes on words from elsewhere, those are held to this where they are written.
+    """
+
+    def test_each_line_of_a_log_is_plain_sentences_on_the_screen(self) -> None:
+        for name in PACKAGE.keys() - {"__main__"}:
+            for line in every_line(name):
+                with self.subTest(f"{line.where}, line {line.line}"):
+                    found = ill_said(line.text)
+                    if name == "add":  # it takes several links, so each line begins with the one that you typed
+                        found = [fault for fault in found if fault != NAME_ALONE]
+                    self.assertEqual(found, [], line.text)
+
+    def test_it_finds_each_fault_of_a_line(self) -> None:
+        for code, fault in (
+            ('log.info("%s: at %s", a, b, extra=on_screen(f"added {a}."))', "small letter"),
+            ('log.info("the board is read; trying again")', "semicolon"),
+            ('log.info("include %-6s  %s", a, b)', "kept apart by spaces"),
+            ('log.info("%s was read. next is %s", a, b)', 'a sentence begins with a small letter: "next"'),
+            ('log.info("Good match: %s", a)', "as one with a label does"),
+            ('log.info("%s: %s", a, b)', "a name and a colon"),
+            ('log.info("cannot read it: %s", a)', "what could not"),
+            ('log.info("x", extra=on_screen("Read in 0s."))', "seconds"),
+            (f'log.warning("it was open, {"word " * 25}")', "words, and may have 25"),
+            ('log.warning("the roles_dir cannot be read")', "a name that only the code has"),
+        ):
+            with self.subTest(code):
+                module = Module("run")
+                module.tree = ast.parse(code)
+                call = next(each for each in ast.walk(module.tree) if is_logged(each))
+                assert isinstance(call, ast.Call)
+                found = [each for text in shown_of(module, call, module.tree) for each in ill_said(text)]
+                self.assertIn(fault, "\n".join(found))
+        module.tree = ast.parse('log.info("9 in 0s", extra=log_lines.LOG_ALONE)')
+        self.assertEqual(shown_of(module, next(filter(is_logged, ast.walk(module.tree))), module.tree), [])  # type: ignore[arg-type]
+
+    def test_it_reads_the_lines_and_not_a_few_of_them(self) -> None:
+        found = {(line.where, line.line) for name in PACKAGE.keys() - {"__main__"} for line in every_line(name)}
+        self.assertGreater(len(found), 120)

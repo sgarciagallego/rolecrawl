@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 
 from . import (
@@ -19,11 +20,15 @@ from . import (
     ats_workable,
     ats_workday,
     careers_pages,
+    log_lines,
 )
 from .job_boards import slug_ok
 from .listings import Job
+from .sites import name_in_log
 
 log = logging.getLogger(__name__)
+# An address where the name of a job board belongs. "bolt/../x" is a mistyped name, and is shown whole.
+ADDRESS = re.compile(r"//|[@?#\\]|^[^/]*\.[^/]*/")
 
 # The reader for each ATS a company board can be on; careers pages are read by careers_pages.py.
 READERS: dict[str, Callable[[str], list[Job]]] = {
@@ -56,8 +61,10 @@ def board(entry: dict[str, str]) -> list[Job]:
         why = (
             f"its name holds characters no {ats} address can" if ats in READERS else "rolecrawl reads no such platform"
         )
-        log.warning("skipped the %s job board %r: %s", ats, s, why)
-        raise ValueError(f"{ats} job board {s!r} cannot be read: {why}")
+        # You can type an address there, with https:// or without, and no log has the rest of one
+        named = (name_in_log(s if "//" in s else f"//{s}") or "a page") if ADDRESS.search(s) else s
+        log.warning("skipped the %s job board %r: %s", ats, named, why, extra=log_lines.of_one_site())
+        raise ValueError(f"{ats} job board {named!r} cannot be read: {why}")
     return READERS[ats](s)
 
 

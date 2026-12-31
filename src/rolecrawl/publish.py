@@ -27,6 +27,7 @@ from . import (
     index_note,
     layout,
     listings,
+    log_lines,
     names,
     pace,
     places,
@@ -48,6 +49,7 @@ from .notify import desktop
 from .saved_files import locked, note_lock, today
 from .settings import matcher, title_matcher
 from .settings_file import Config
+from .sources import BOARDS_DID
 from .yaml_text import frontmatter
 
 log = logging.getLogger(__name__)
@@ -656,7 +658,15 @@ def publish(job: Job, cfg: Config, status: str = names.SHORTLISTED, addresses: t
             return index
         else:
             why = "its folder's name"
-    log.info("not added: %s, %s: the tracker already has a role with %s", job["co"], job["title"], why)
+    log.info(
+        "not added: %s, %s: the tracker already has a role with %s",
+        job["co"],
+        job["title"],
+        why,
+        extra=log_lines.on_screen(
+            f"{job['co']}, {job['title']} was not added, as the tracker already has a role with {why}."
+        ),
+    )
     return None
 
 
@@ -769,13 +779,16 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
     """The adverts nobody has judged, for Worth knowing, so that they never pass for poor fits."""
     failed, left = stats.get("failed") or [], stats.get("left_for_next") or 0
     aside, again = [j for j in failed if set_aside(j)], [j for j in failed if not set_aside(j)]
+    later = stats.get("later", "the next run")  # a run of --from asks for the same file again
     points, whys = [], [review_failure(j).why for j in again]
     if stats.get("none_reviewed"):
         points.append(f"**No advert was reviewed.** {stats['none_reviewed']}")
     elif again:
         because = f" {layout.sentence(whys[0])}" if len(set(whys)) == 1 else ""
         them = "it" if len(again) == 1 else "them"
-        points.append(f"**{adverts(len(again))} could not be reviewed.**{because} The next run tries {them} again.")
+        points.append(
+            f"**{adverts(len(again))} could not be reviewed.**{because} {later.capitalize()} tries {them} again."
+        )
     if points:
         lists = f'"{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
         points[0] = ai.with_more(points[0], lists)
@@ -784,7 +797,7 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
         points.append(f"**{declined_twice(len(aside))}** {read}")
     if left:
         them, are = ("it", "is") if left == 1 else ("them", "are")
-        points.append(f"**{adverts(left)} {are} left for the next run,** as the AI went out of reach before {them}.")
+        points.append(f"**{adverts(left)} {are} left for {later},** as the AI went out of reach before {them}.")
     return points
 
 
@@ -802,8 +815,17 @@ def not_reviewed_list(stats: dict[str, Any]) -> str:
     return f"{listed(first_of([f'{advert_link(j)}: {review_failure(j).why}' for j in failed]))}\n\n{where}"
 
 
+def none_suits(stats: dict[str, Any]) -> bool:
+    """Whether every advert of a run was judged, and the AI took none of them, for its skills or where it hires.
+
+    One that it took can still be left out: research found it closed to where you live, the tracker has it, its fit is
+    under `tracker_min_fit`, or its note could not be written.
+    """
+    return bool(stats["reviewed"]) and stats["reviewed"] == stats["gated"] and not stats["included"]
+
+
 def no_new_roles(stats: dict[str, Any]) -> str:
-    """What a run that added nothing says. That nothing fits is said only when every advert was judged.
+    """What a run that added nothing says. That none suits you is said only when none_suits.
 
     Only "None." when no advert was: Worth knowing says so, and why.
     """
@@ -814,8 +836,8 @@ def no_new_roles(stats: dict[str, Any]) -> str:
         why = "No new advert passed your rules today, so there was nothing to review."
     elif not reviewed:
         why = "No advert was reviewed today. `max_reviews_per_run` in `config.toml` sets how many a run takes."
-    elif reviewed == stats["gated"] and not stats.get("unwritten"):
-        why = "No new roles fit your skills today."
+    elif none_suits(stats):
+        why = "No new advert suits you today."
     else:
         why = f"No role was added from the {adverts(reviewed)} that {'was' if reviewed == 1 else 'were'} reviewed."
     return f"{layout.NONE}. {why}"
@@ -968,15 +990,6 @@ NOT_READ = {
     str(web.Refusal.GONE): "the job board is not there. The company closed, moved or renamed it.",
     str(web.Refusal.ROBOTS): "its robots.txt lets no automated reader in, so rolecrawl leaves it alone.",
 }
-# The same for Worth knowing, of the reasons that pass: what those job boards did
-BOARDS_DID = {
-    str(web.Refusal.BUSY): "asked for fewer requests",
-    str(web.Refusal.NO_ANSWER): "gave no answer",
-    str(web.Refusal.REFUSED): "refused to answer",
-    str(web.Refusal.ODD): "gave an answer that rolecrawl cannot read",
-    str(web.Refusal.UNREACHED): "could not be reached",
-    str(web.Refusal.NO_RULES): "gave no robots.txt that could be read",
-}
 MISSED_FROM = 3  # this many job boards of one platform unread, and at least half of them, is a gap in the day's adverts
 
 
@@ -1061,8 +1074,8 @@ def worth_knowing(
     if unwritten := stats.get("unwritten") or []:
         n, them = ("1 role", "it") if len(unwritten) == 1 else (f"{len(unwritten)} roles", "them")
         points.append(
-            f"**{n} could not be written:** {in_line([advert_link(j) for j in unwritten])}. The log says why, and the "
-            f"next run tries {them} again."
+            f"**{n} could not be written:** {in_line([advert_link(j) for j in unwritten])}. The log says why, and "
+            f"{stats.get('later', 'the next run')} tries {them} again."
         )
     points += unresearched(cfg, stats, added)
     if changed := stats.get("changed"):

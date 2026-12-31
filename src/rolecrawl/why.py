@@ -42,6 +42,7 @@ from . import (
     saved_files,
     settings_file,
     sites,
+    sources,
     status,
     ui,
     yaml_text,
@@ -829,16 +830,16 @@ def said_of_boards(boards: list[dict[str, str]], saved: bool) -> str:
     """Which boards runs read, and for a single one what the last run found there."""
     can = [b for b in boards if job_boards.readable(b)]
     board = (can or boards)[0]
-    shown = board["slug"] if board["ats"] == "careers" else f"{board['ats']}/{board['slug']}"
+    shown = job_boards.shown(board).removeprefix("careers/")
     if not can:
         mine = ui.short(saved_files.saved("companies.json"))
-        return f"No run can read {shown} in {mine}. Correct the platform or the name there."
+        return f"No run can read {shown} in {mine}. {job_boards.correction([board])}"
     if len(can) > 1:
         return f"Runs read {len(can)} job boards with a name like it, such as {shown}."
     said = f"Every run reads the job board {shown}."
     last = saved_files.load_state("source_health.json", {}).get(f"{board['ats']}:{board['slug']}")
     if last and not last["ok"]:
-        return f"{said} In the last run, it {publish.BOARDS_DID.get(last.get('why', ''), 'did not answer')}."
+        return f"{said} In the last run, it {sources.BOARDS_DID.get(last.get('why', ''), 'did not answer')}."
     if last and (saved or not last["count"]):
         said += f" The last run took {ui.counted(last['count'], 'advert')} from it" + (
             ", and none fits." if last["count"] else "."

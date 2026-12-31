@@ -8,6 +8,7 @@ import io
 import os
 import shutil
 import tempfile
+import time
 import unittest
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,6 +22,7 @@ from .support import (
     blocked_by_organisation,
     imported,
     made_up_ai,
+    on_a_screen,
     one_day,
     origin,
     own_state_folder,
@@ -375,6 +377,39 @@ class CallsWithWebTools(unittest.TestCase):
             self.assertIn(f"Company: {sent_as}\n", sent)
             self.assertIn("Acme Labs makes widgets.", sent)
             self.assertNotIn("Plumtree", sent)
+
+    def test_many_companies_that_fail_for_one_reason_are_one_short_line_on_the_screen_and_named_in_the_log(
+        self,
+    ) -> None:
+        def fails(job: dict[str, Any], _cfg: Any) -> None:
+            if job["co"] == "Bolt":
+                time.sleep(0.1)  # so it ends after Crux, and is still named first
+            raise llm.ClaudeError("The AI took too long." if job["co"] == "Acme" else "The answer was cut short.")
+
+        jobs = [{"co": co, "title": "Engineer"} for co in ("Acme", "Bolt", "Crux")]
+        with (
+            mock.patch.object(research, "research_one", side_effect=fails),
+            self.assertLogs("rolecrawl.research", "INFO") as logs,
+        ):
+            said = research.research_jobs(jobs, CFG)
+        self.assertEqual(
+            sorted(said),
+            [
+                (
+                    "The companies of these new roles were not researched: Bolt, Engineer; Crux, Engineer. The answer was "
+                    "cut short."
+                ),
+                "The company of Acme, Engineer was not researched. The AI took too long.",
+            ],
+        )
+        self.assertEqual(sorted(record.getMessage() for record in logs.records), sorted(said))
+        self.assertEqual(
+            sorted(on_a_screen(logs.records)),
+            [
+                "Warning: The companies of 2 new roles were not researched. The answer was cut short.",
+                "Warning: The company of Acme, Engineer was not researched. The AI took too long.",
+            ],
+        )
 
     def test_text_you_pasted_is_not_sent_to_light_research(self) -> None:
         job = listings.job(

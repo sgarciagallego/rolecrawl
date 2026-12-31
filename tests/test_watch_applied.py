@@ -1005,7 +1005,10 @@ class TheDayYouApplied(Board):
                     mine = [c for c in write.call_args_list if c.args[0] == index]
                 self.assertIn(len(mine), (3, 4))  # about once a minute, never at each look
                 self.assertEqual(len(logs.output), 1)
-                self.assertIn(f"cannot fill in the day you applied for Acme, {error} yet; trying again", logs.output[0])
+                self.assertIn(
+                    f"the day you applied for Acme, {error} could not be written yet, and is tried again",
+                    logs.output[0],
+                )
                 self.at(11)
                 self.wait(MINUTE + 10)
                 self.assertEqual(self.applied(index), "2026-12-10")

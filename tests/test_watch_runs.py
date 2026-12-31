@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import notify, saved_files, watch, work_marks
+from rolecrawl import notify, saved_files, ui, watch, work_marks
 
-from .support import RoleBoard, own_state_folder
+from .support import RoleBoard, on_a_screen, own_state_folder
 
 
 class RunsThatNeverEnded(RoleBoard):
@@ -98,6 +98,24 @@ class RunsThatNeverEnded(RoleBoard):
                 self.assertTrue(w.run_ended())
                 self.watcher().daily_run()
                 self.popen.assert_called_once()
+
+    def test_how_a_run_goes_is_told_in_sentences(self) -> None:
+        for code, ended in (
+            (0, "The run finished."),
+            (
+                1,
+                f"Warning: The run stopped before its end. The end of {ui.short(Path(self.tmp.name) / 'pipeline.log')} says why.",
+            ),
+        ):
+            with self.subTest(code), self.assertLogs("rolecrawl.watch", "INFO") as logs:
+                saved_files.save_state("watch.json", {})
+                self.popen.return_value.poll.return_value = code
+                w = self.watcher()
+                w.daily_run()
+                w.run_ended()
+            self.assertEqual(on_a_screen(logs.records)[-2:], ["Starting the run that was due at 00:00.", ended])
+            self.assertIn(f"starting the run for {self.slot}", logs.output[-2])
+        self.assertIn("the run stopped with exit code 1", logs.output[-1])
 
     def test_a_run_cut_off_on_an_earlier_day_is_not_started_again(self) -> None:
         saved_files.save_state("watch.json", {"last_run": self.slot, "run_started": "2026-01-02 00:00"})

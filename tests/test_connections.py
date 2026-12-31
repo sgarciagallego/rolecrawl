@@ -17,9 +17,9 @@ import urllib.request
 from typing import Any
 from unittest import mock
 
-from rolecrawl import connections, files, pace, robots, web
+from rolecrawl import connections, files, log_lines, pace, robots, web
 
-from .support import PUBLIC, Clock, FakeNet, LocalServer, answer, forget_sites, own_state_folder, page
+from .support import PUBLIC, Clock, FakeNet, LocalServer, answer, forget_sites, on_a_screen, own_state_folder, page
 
 SMALL_LIMIT = 16 * 1024  # MAX_BODY in these tests, so none of them holds more than a few hundred kilobytes
 
@@ -538,6 +538,15 @@ class RefusalLog(unittest.TestCase):
             [r.getMessage() for r in logged.records],
             ["Refused to connect to jobs.example: its address is not public, or is on your own network"],
         )
+        # A command that asks this site alone, such as add with a link that you type, says so on the screen too
+        self.assertEqual(on_a_screen(logged.records), [f"Warning: {logged.records[0].getMessage()}."])
+        with (
+            log_lines.many_sites(),
+            FakeNet({"jobs.example": ["192.168.1.1"]}, {}),
+            self.assertLogs("rolecrawl.connections", "WARNING") as logged,
+        ):
+            self.assertIsNone(web.get(url))
+        self.assertEqual(on_a_screen(logged.records), [])
 
     def test_a_body_cut_off_is_logged_by_its_host_without_its_path(self) -> None:
         with (

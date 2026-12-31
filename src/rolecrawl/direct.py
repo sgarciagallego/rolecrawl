@@ -35,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
 
-from . import listings
+from . import listings, log_lines
 from .ats import board
 from .connections import NO_REDIRECT_OPENER
 from .cv import RANKS
@@ -255,13 +255,13 @@ def resolve(jobs: list[Job], workers: int = 8) -> list[Job]:
     def look_up(j: Job) -> tuple[Job | None, dict[str, Any] | None]:
         return find_direct(j, listed if j["co"].lower() in misses else None)
 
-    with ThreadPoolExecutor(workers) as ex:
+    with log_lines.many_sites(), ThreadPoolExecutor(workers) as ex:
         results = list(ex.map(all_asked(look_up), todo))
     in_doubt = {j["co"].lower() for j, ((match, entry), _) in zip(todo, results, strict=True) if entry and not match}
     for j, ((match, entry), asked) in zip(todo, results, strict=True):
         if match and entry:
             found_boards.append(entry)
-            log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"])
+            log.info("direct posting for %s, %s: %s", j["co"], j["title"], match["url"], extra=log_lines.LOG_ALONE)
             facts = {k: match[k] or j[k] for k in ("loc", "pay", "employment", "text", "date")}
             facts |= {k: match[k] for k in ("closes",) if match.get(k)}
             if match["text"]:  # the lines of the feed's text are not those of the employer's
@@ -308,7 +308,7 @@ def remember_board_only(jobs: list[Job], workers: int = 8) -> dict[str, Any]:
         if j["co"].lower() not in history
         or (not history[j["co"].lower()].get("platform") and history[j["co"].lower()].get("probed", "") < recheck)
     }
-    with ThreadPoolExecutor(workers) as ex:
+    with log_lines.many_sites(), ThreadPoolExecutor(workers) as ex:
         found = dict(zip(todo, ex.map(all_asked(unread_platform), [j["co"] for j in todo.values()]), strict=True))
     now = today.isoformat()
     for j in jobs:
@@ -344,5 +344,10 @@ def add_boards(entries: list[dict[str, Any]]) -> int:
             len(new),
             "job board" if len(new) == 1 else "job boards",
             ", ".join(f"{e['ats']}:{e['slug']}" for e in new),
+            extra=log_lines.on_screen(
+                "Found the job board of 1 more company. The next run reads it too."
+                if len(new) == 1
+                else f"Found the job boards of {len(new):,} more companies. The next run reads them too."
+            ),
         )
     return len(new)

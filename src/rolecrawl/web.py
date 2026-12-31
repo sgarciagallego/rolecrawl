@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import IO, Any
 
-from . import connections, files, pace, robots, saved_files, sites
+from . import connections, files, log_lines, pace, robots, saved_files, sites
 
 PROJECT_URL = "https://github.com/sgarciagallego/rolecrawl"
 ROBOTS_DAYS = 1  # RFC 9309: a cached robots.txt should not be used for more than 24 hours
@@ -79,12 +79,18 @@ class _WebRedirects(urllib.request.HTTPRedirectHandler):
     ) -> urllib.request.Request | None:
         newurl = sites.without_own_port(newurl)
         if not sites.is_web(newurl):
-            _log.warning("Refused a redirect from %s to an address that is not plain http or https", req.host)
+            _log.warning(
+                "Refused a redirect from %s to an address that is not plain http or https",
+                req.host,
+                extra=log_lines.of_one_site(),
+            )
             raise urllib.error.HTTPError(
                 req.full_url, code, "redirect to a scheme other than http or https", headers, fp
             )
         if sites.never_read(newurl):  # a short link or a closed advert can lead to a site whose terms ban bots
-            _log.warning("Refused a redirect from %s to a site rolecrawl never reads", req.host)
+            _log.warning(
+                "Refused a redirect from %s to a site rolecrawl never reads", req.host, extra=log_lines.of_one_site()
+            )
             raise urllib.error.HTTPError(req.full_url, code, "redirect to a site rolecrawl never reads", headers, fp)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new is not None:
@@ -98,12 +104,18 @@ class _WebRedirects(urllib.request.HTTPRedirectHandler):
                 raise urllib.error.URLError(connections.NotPublicError(new.host))
             if not allowed(new.full_url):
                 if (why := _why_not_allowed(new.full_url)) == Refusal.UNREACHED:  # nobody there to have a robots.txt
-                    _log.warning("A redirect from %s leads to %s, which could not be reached", req.host, new.host)
+                    _log.warning(
+                        "A redirect from %s leads to %s, which could not be reached",
+                        req.host,
+                        new.host,
+                        extra=log_lines.of_one_site(),
+                    )
                     raise urllib.error.URLError(connections.UnreachedError(new.host))
                 _log.warning(
                     "Refused a redirect from %s to %s: its robots.txt does not allow it, or could not be read",
                     req.host,
                     new.host,
+                    extra=log_lines.of_one_site(),
                 )
                 raise RobotsRefusedError(new.host, why)
             if not wait_turn(new.full_url):

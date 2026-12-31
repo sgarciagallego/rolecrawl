@@ -24,6 +24,7 @@ from rolecrawl import (
     draft,
     files,
     last_failures,
+    log_lines,
     logs,
     names,
     notify,
@@ -83,7 +84,9 @@ class MovedCards(RoleBoard):
         alert.assert_not_called()  # the note is fine: never "cannot read the properties"
         self.assertEqual(
             logs.output,
-            ["WARNING:rolecrawl.watch:cannot archive Acme yet: a file in it is open in another program; trying again"],
+            [
+                "WARNING:rolecrawl.watch:Acme could not be archived yet, as a file in it is open in another program. This is tried again"
+            ],
         )
         self.assertTrue(index.exists())  # still on the board, in Not applying
         w.look()  # let go: the next look archives it
@@ -466,7 +469,7 @@ class TheLoop(Board):
         self.assertFalse(index.exists())
         self.assertFalse(later.exists())  # archived while the disk was full
         self.assertEqual(len(logs.output), 1)
-        self.assertIn("cannot write watch.alive, so the watcher seems not to answer", logs.output[0])
+        self.assertIn("watch.alive could not be written, so the watcher seems not to answer", logs.output[0])
 
     def test_a_status_note_that_cannot_be_written_is_said_once_and_is_no_failed_look(self) -> None:
         beats: list[float] = []
@@ -489,7 +492,7 @@ class TheLoop(Board):
         self.assertLess(beats[0], 40)
         self.assertEqual(len(logs.output), 2)  # once each time the disk filled up
         for line in logs.output:
-            self.assertIn("cannot write Status.md; trying again within ten minutes: [Errno 28]", line)
+            self.assertIn("Status.md could not be written, and is tried again within ten minutes: [Errno 28]", line)
 
     def test_it_is_said_again_when_a_disk_fills_up_again(self) -> None:
         full = OSError(errno.ENOSPC, "No space left on device")
@@ -516,7 +519,7 @@ class TheLoop(Board):
                 f"ERROR:rolecrawl.watch:Your vault at {self.cfg['vault']} cannot be read ({os.strerror(errno.ENOTCONN)}), so no "
                 "card is acted on until it is back. Check its drive or its sync tool."
             ),
-            f"WARNING:rolecrawl.watch:{ROLE} was left in Drafting; queued again",
+            f"WARNING:rolecrawl.watch:the draft of {ROLE} was cut off, so it starts again",
         ])  # fmt: skip
 
     def test_a_look_that_fails_is_logged_once_until_one_works_and_writes_no_heartbeat(self) -> None:
@@ -533,9 +536,9 @@ class TheLoop(Board):
         """What `watch --once` logs after its first line."""
         with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             watch.watch(self.cfg, runs=False, once=True)
-        self.assertEqual(
-            logs.output[0], f"INFO:rolecrawl.watch:watching your board in {ui.short(self.cfg['tracker_dir'])}"
-        )
+        self.assertEqual(logs.output[0], "INFO:rolecrawl.watch:watching your board")  # no folder: it is a setting
+        said = log_lines.for_a_person(logs.records[0])
+        self.assertEqual(said, f"Watching your board in {ui.short(self.cfg['tracker_dir'])}.")
         return [line.removeprefix("INFO:rolecrawl.watch:") for line in logs.output[1:]]
 
     def test_a_single_look_names_the_cards_it_left_and_what_acts_on_them(self) -> None:
@@ -927,7 +930,7 @@ class TheLoop(Board):
                 self.loop(lambda: None)
                 self.assertLess(self.now - watch.last_look(), 40)
                 self.assertEqual(len(logs.output), 1)
-                self.assertIn("cannot write Status.md; trying again within ten minutes: ", logs.output[0])
+                self.assertIn("Status.md could not be written, and is tried again within ten minutes: ", logs.output[0])
                 self.assertNotIn(str(self.root), logs.output[0])
 
 
@@ -1070,7 +1073,9 @@ class TheBin(RoleBoard):
                 w.look()
                 self.assertEqual(mark.call_count, 2)
             self.assertEqual(len(logs.output), 1)  # said once, however often it is tried
-            self.assertIn("cannot mark the documents of Acme as sent, so it is not drafted again", logs.output[0])
+            self.assertIn(
+                "the documents of Acme could not be marked as sent, so it is not drafted again", logs.output[0]
+            )
             generate.assert_not_called()
             self.assertIn("To draft", index.read_text(encoding="utf-8"))
             now[0] *= 2
@@ -1136,7 +1141,7 @@ class EditedDrafts(MovedCards):
         failed = draft.Outcome(bad=['Cover letter: asks about location or logistics: "…could I work from Leeds?"'])
         with mock.patch.object(draft, "recheck", return_value=failed), self.assertLogs("rolecrawl.watch") as logs:
             self.watcher().look()
-        self.assertIn("Acme: edited draft fails: the draft did not pass its checks", "\n".join(logs.output))
+        self.assertIn("the draft of Acme that you edited did not pass its checks", "\n".join(logs.output))
         self.assertNotIn("Leeds", "\n".join(logs.output))
 
 

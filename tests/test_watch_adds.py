@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import cards, draft, files, names, roles, saved_files, status, ui, watch
 
-from .support import StubBoard, own_state_folder, second_writer_after, settings_that_say
+from .support import StubBoard, on_a_screen, own_state_folder, second_writer_after, settings_that_say
 
 
 class StubCards(StubBoard):
@@ -91,9 +91,11 @@ class StubCards(StubBoard):
         stub = self.stub("Acme", draft_when_added="true", body="Senior engineer\n\nWe build things.")
         adding = self.add_advert(index=index)
         w = self.watcher()
-        self.settled(w)
-        self.done(w)
-        w.look()
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
+            self.settled(w)
+            self.done(w)
+            w.look()
+        self.assertEqual(on_a_screen(logs.records), ["Adding Acme.", "Added Acme, Engineer - UK to your board."])
         adding.assert_called_once_with(
             self.cfg,
             "https://jobs.example.com/a/1",
@@ -114,6 +116,21 @@ class StubCards(StubBoard):
         self.assertIn('added: "[[Job Search/Roles/Acme, Engineer - UK/Index|Acme, Engineer - UK]]"', text)
         self.assertTrue(text.endswith("---\nSenior engineer\n\nWe build things."))  # your text stays where you typed it
         self.send.assert_not_called()
+
+    def test_how_an_add_ended_is_told_in_a_sentence(self) -> None:
+        moved = watch.AddEnded(
+            watch.MOVED, "moved or renamed while it was added, so it was left as it is (Added was due)"
+        )
+        for out, says in (
+            (
+                watch.AddEnded("Added", "tracked: Acme, Engineer"),
+                "Acme, Engineer was in the tracker already, so nothing",
+            ),
+            (moved, "Card was moved or renamed while it was added, so its card was left as it is."),
+            (watch.AddEnded(watch.AWAY, "Your vault is away."), "Card was not added: Your vault is away."),
+        ):
+            with self.subTest(out.why):
+                self.assertTrue(watch.how_added("Card", out).startswith(says), watch.how_added("Card", out))
 
     def test_an_advert_already_tracked_in_the_archive_is_added_with_a_link_there(self) -> None:
         index = self.role(archived=True)

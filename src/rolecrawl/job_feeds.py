@@ -184,7 +184,7 @@ def arbeitnow(_: object) -> list[Job]:
         try:
             d = sources.must_list(f"https://www.arbeitnow.com/api/job-board-api?page={page}", "data")
         except sources.SourceDownError as e:
-            raise sources.SourceDownError(str(e), out, e.why) from e
+            raise sources.SourceDownError(e.url, out, e.why) from e
         out += sources.read_each(d.get("data", []), one)
     return out
 
@@ -224,7 +224,7 @@ def hn_hiring(_: object) -> list[Job]:
                 "hits",
             )
         except sources.SourceDownError as e:
-            raise sources.SourceDownError(str(e), out, e.why) from e
+            raise sources.SourceDownError(e.url, out, e.why) from e
         out += sources.read_each(d.get("hits", []), one)
         if page + 1 >= d.get("nbPages", 0):
             break
@@ -260,7 +260,7 @@ def workable_search(q: str) -> list[Job]:
         try:
             d = sources.must_list(u, "jobs")
         except sources.SourceDownError as e:
-            raise sources.SourceDownError(str(e), out, e.why) from e
+            raise sources.SourceDownError(e.url, out, e.why) from e
         out += sources.read_each(d.get("jobs", []), one)
         tok = d.get("nextPageToken")
         if not tok:

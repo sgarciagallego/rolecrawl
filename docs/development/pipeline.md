@@ -81,10 +81,10 @@ A site can be busy, answer too late or refuse. None of that may cost a day of ad
 1. **It asks those first that the last run could not read.** `source_health.json` keeps the reason in `why`.
 2. **It asks a second time.** Once every other source is read, each company job board that failed for a passing reason gets one more try. So does one where an advert's text could not be read, as an advert is never reviewed on its title alone for that. The reasons are "too many requests", a refusal, no answer, no connection and a robots.txt that could not be read. An answer in a form that rolecrawl does not know is one too, such as a maintenance page. Taken for a job board with no adverts, it would have the roles you track there closed. It waits five minutes after "too many requests", or as long as the site asked, up to 15 minutes. Then it goes at a quarter of the pace, for up to 20 minutes. Each platform is asked side by side, so a slow one takes no time from the others.
 3. **It leaves alone what asks for fewer requests** (429, or a 503 with a time). After three companies in a row at one place do so, no more are asked there. A place is a platform's address, such as `recruitee.com`, or one data centre of Workday, such as `wd5.myworkdayjobs.com`. The watcher, an add and the next run leave it alone too, until the time it asked for is over (`rests.json`, [decision 0077](decisions/0077-a-rest-that-both-programs-keep.md)).
-4. **It names what it could not read.** An answer in an odd form can be the site's doing or a fault in rolecrawl, so the log says that it is either. There is one line for each platform, however many of its job boards gave one, and one file with a traceback for each (`sources.Unreadable`). A job board that can be read the second time is not in it.
-5. **It says so.** The run note gives every reason under Sources. It names the job boards whose site asked for a rest, and says when that is over. When most job boards of a platform went unread, the note opens with it, and `Status.md` and the alert say so too.
+4. **It names what it could not read.** An answer in an odd form can be the site's doing or a fault in rolecrawl, so rolecrawl says that it is either. The log has one line for each platform, however many of its job boards gave one, and one file with a traceback for each (`sources.Unreadable`). The screen has one line for them all. A job board that can be read the second time is not in it.
+5. **It says so.** The run note gives every reason under Sources. It names the job boards whose site asked for a rest, and says when that is over. The log has a line for each source that was not read, with its reason (`collect.Reader`). The screen has one line for each reason (`collect.tell_unread`). When most job boards of a platform went unread, the note opens with it, and `Status.md` and the alert say so too.
 
-A job board that is gone (404 or 410), or that robots.txt closes, is not asked twice. Nor is a job feed, which sets how often it may be read. With more than 80% of the sources unread, the network is the likely cause, and the run stops for that instead. When most of those did answer, in a form that rolecrawl cannot read, the message says that and never blames the connection. A site that asked for a rest, or that refused (401 or 403), does not count there, as it was reached.
+A job board that is gone (404 or 410), or that robots.txt closes, is not asked twice. The run note and the log have it, and the screen does not, as every run is without it. One in your own `companies.json` that no run can read is named on the screen, as only you can correct it (`collect.tell_never_read`). Nor is a job feed, which sets how often it may be read. With more than 80% of the sources unread, the network is the likely cause, and the run stops for that instead. When most of those did answer, in a form that rolecrawl cannot read, the message says that and never blames the connection. A site that asked for a rest, or that refused (401 or 403), does not count there, as it was reached.
 
 A refusal is never worked around: no other name, address or browser is tried. If a platform refuses your address for days, its adverts are missing until it stops. Reading it less often is the only thing that helps.
 
@@ -260,7 +260,7 @@ An advert that the AI declines is asked about once more, by the next run. If the
 
 A failed review among others is only counted there, as in "4 roles added, 1 review failed".
 
-"No new roles fit your skills today" appears only when every advert that passed the rules was judged.
+"No new advert suits you today" appears only when every advert that passed the rules was judged, and the AI took none. It left each out for its skills or for where it hires. One that it took can still be left out, such as a role that the tracker has already.
 
 
 <a id="4-pay"></a>
@@ -498,7 +498,7 @@ rolecrawl/                 a clone of the repository
     colours.py        which colours a page is drawn in, so that they can be read in any theme
     heron.py          the heron above the first question of a first setup, from the frames in data/heron.txt
     typing_box.py     the box to type in on a page, and what Tab completes in it
-    log_lines.py      how a log line is written, for a person at a terminal and in a log file, and what --debug shows of a program
+    log_lines.py      how a log line is written, as a sentence at a terminal and in full in a log file, and what --debug shows of a program
     logs.py           which command keeps which log, its start and end in there, and how old lines are taken out
     last_failures.py  the last failure of each command and AI, until it works again
     bugs.py           what is said of an error that nothing foresaw: a bug, with its crash report, or a file or a disk that refused something

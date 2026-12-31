@@ -42,6 +42,7 @@ from rolecrawl import (
     saved_files,
     sent,
     settings,
+    sources,
     ui,
     web,
     work_marks,
@@ -56,6 +57,7 @@ from .support import (
     failed_review,
     fixture_vault,
     listing,
+    on_a_screen,
     own_state_folder,
     refused_as,
     second_writer_after,
@@ -162,6 +164,15 @@ VERDICTS = {
 }
 
 
+PAY = {
+    "pay_min": 50000,
+    "pay_max": 60000,
+    "pay_basis": "Advertised",
+    "pay_advertised": "€50k to €60k",
+    "detail": "€50,000 to €60,000 a year.",
+}
+
+
 class Pipeline:
     """run.run with every step it takes stood in for, recording each step, print and log line in order."""
 
@@ -190,6 +201,7 @@ class Pipeline:
         self.reviews_end: BaseException = llm.LimitError("Your plan's usage limit is reached.")
         self.discards = ""
         self.stop: SystemExit | None = None
+        self.stops_at: tuple[str, Any] | None = None  # a step, by its name in `fakes`, and what stops the run there
 
     def collect(self, *_: Any) -> Any:
         self.while_collecting()
@@ -240,7 +252,7 @@ class Pipeline:
             "gate": t.fake("gate", effect=gate),
             "known_roles": t.fake("known_roles", set()),
             "review": t.fake("review", effect=self.review),
-            "pay": t.fake("pay", {"pay_min": 50000, "pay_max": 60000, "pay_basis": "advert"}),
+            "pay": t.fake("pay", PAY),
             "save_verdicts": t.fake("save_verdicts"),
             "folder_of": t.fake("folder_of", effect=lambda j, cfg: cfg["roles_dir"] / j["co"]),
             "publish": t.fake("publish", effect=write),
@@ -276,6 +288,9 @@ class Pipeline:
             "alerts.heartbeat": (notify, "heartbeat", t.fake("alerts.heartbeat")),
         }
         self.fakes = fakes | {name: fake for name, (_, _, fake) in modules.items()}
+        if self.stops_at:
+            step, stop = self.stops_at
+            self.fakes[step].side_effect = stop
         with contextlib.ExitStack() as stack:
             for name, fake in fakes.items():
                 stack.enter_context(mock.patch.object(run, name, fake))
@@ -307,11 +322,15 @@ START = ["call setup_logging", "call config", "call make_dir", "call make_dir", 
 GATE = ["call load_state", "call changes.load", "call changes.flag_edited", "call known_roles", "call gate"]
 REVIEW = ["call review", "call pay", "call pay", "call pay", "call save_verdicts"]
 INCLUDED = [
-    "info include High   Acme, Frontend Engineer: 50000 to 60000 (advert)",
-    "info include Medium Echo, Frontend Engineer: 50000 to 60000 (advert)",
+    "info include High   Acme, Frontend Engineer: 50000 to 60000 (Advertised)",
+    "info include Medium Echo, Frontend Engineer: 50000 to 60000 (Advertised)",
     "error Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know",
     "info the next run tries it again; the error for each is in <tmp>/reviews/2026-12-21_reviewed.json",
 ]
+UNREVIEWED = (
+    "warning Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know. "
+    "The next run tries it again."
+)
 FINISH = [
     "call write_run_note",
     "call refresh_documents",
@@ -322,8 +341,14 @@ FINISH = [
     "call notify",
     "call write_status",
     "call alerts.heartbeat",
+    UNREVIEWED,
     "info added 1 role in 0s: now in Shortlisted on your board",
 ]
+
+
+def with_the_file(events: list[str]) -> list[str]:
+    """The same steps in a run of --from, which promises nothing for a run that reads the job boards."""
+    return [re.sub("([Tt]he next run) tries", r"\1 with the same file tries", e) for e in events]
 
 
 def collected(passed: int, reviewing: str) -> str:
@@ -370,7 +395,6 @@ class PipelineSteps(unittest.TestCase):
                 "call folder_of",
                 "call folder_of",
                 "call research_jobs",
-                "warning no answer for Echo",
                 "call closed_to_home",
                 (
                     "info left out after research: Echo, Frontend Engineer: closed to where you live "
@@ -382,8 +406,8 @@ class PipelineSteps(unittest.TestCase):
                 "call changes.remember",
                 "call changes.mark_tracked",
                 "call changes.save",
-                "call source_health",
                 "call check_live",
+                "call source_health",
                 "call direct.coverage",
                 "call load_state",
                 *FINISH,
@@ -417,6 +441,7 @@ class PipelineSteps(unittest.TestCase):
                 "collected": 5,
                 "gated": 5,
                 "reviewed": 4,
+                "included": 3,
                 "failed": [p.passed[3]],
                 "unwritten": [],
                 "unresearched": ["no answer for Echo"],
@@ -430,6 +455,7 @@ class PipelineSteps(unittest.TestCase):
                 "board_only": [acme],
                 "coverage": {"own": 1},
                 "none_reviewed": "",
+                "later": "the next run",
                 "board_only_history": {"Acme": 1},
             },
         )
@@ -441,7 +467,7 @@ class PipelineSteps(unittest.TestCase):
             p.cfg, "2026-12-21 09:30", 1, failed=1, unresearched=["no answer for Echo"], rules=""
         )
         fakes["alerts.heartbeat"].assert_called_once_with(p.cfg, ok=True)
-        self.assertEqual(acme["pay_info"], {"pay_min": 50000, "pay_max": 60000, "pay_basis": "advert"})
+        self.assertEqual(acme["pay_info"], PAY)
         self.assertNotIn("pay_info", core)
 
     def test_a_dry_run_stops_after_the_verdicts_and_writes_no_notes(self) -> None:
@@ -458,6 +484,7 @@ class PipelineSteps(unittest.TestCase):
                 collected(5, "reviewing 5"),
                 *REVIEW,
                 *INCLUDED,
+                UNREVIEWED,
                 "info dry run: nothing written",
             ],
         )
@@ -527,7 +554,10 @@ class PipelineSteps(unittest.TestCase):
         p, _ = self.run_pipeline("--no-review", setup=lambda p: setattr(p, "passed", []))
         self.assertEqual(
             p.trace.events[-2:],
-            [collected(0, "would review 0"), "print No advert passed the rules today, so there is nothing to review."],
+            [
+                collected(0, "would review 0"),
+                "print No new one passes your rules today, so there is nothing to review.",
+            ],
         )
 
     def test_a_run_from_saved_listings_skips_the_network_discovery_and_board_checks(self) -> None:
@@ -544,11 +574,10 @@ class PipelineSteps(unittest.TestCase):
                 *GATE,
                 collected(5, "reviewing 5"),
                 *REVIEW,
-                *INCLUDED,
+                *with_the_file(INCLUDED),
                 "call folder_of",
                 "call folder_of",
                 "call research_jobs",
-                "warning no answer for Echo",
                 "call closed_to_home",
                 "call publish",
                 "call publish",
@@ -556,7 +585,7 @@ class PipelineSteps(unittest.TestCase):
                 "call changes.remember",
                 "call changes.save",
                 "call source_health",
-                *FINISH,
+                *with_the_file(FINISH),
             ],
         )
         fakes["collect_listings"].assert_called_once_with(p.cfg, "saved.json")
@@ -1094,7 +1123,13 @@ class PipelineSteps(unittest.TestCase):
 
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(why, "Stopped before any role was added: Your plan's usage limit is reached.")
-        self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
+        failed = (
+            "Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know"
+        )
+        self.assertEqual(
+            p.trace.events[-4:],
+            ["call review", "call attended", f"error {failed}", f"warning {failed}. The next run tries it again."],
+        )
 
     def test_a_dry_run_that_loses_claude_partway_says_so(self) -> None:
         def setup(p: Pipeline) -> None:
@@ -1239,7 +1274,7 @@ class ACompanyThatBlocksTheAI(unittest.TestCase):
         self.assertEqual(
             alert,
             "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin, or use an API key. "
-            "Once that is fixed, the next run catches up.",
+            "Once that is fixed, the next run with the same file catches up.",
         )
         self.assertIn(said[1:], re.sub(r"\\([_\\])", r"\1", self.note.read_text(encoding="utf-8")))
 
@@ -1467,6 +1502,348 @@ class WatchlistBoards(unittest.TestCase):
         )
 
 
+class WhatARunSays(unittest.TestCase):
+    """A run at a terminal, for someone who does not know how rolecrawl works (issue 645). The log has more of each line."""
+
+    maxDiff = None
+
+    def said(self, *options: str, setup: Any = None, **cfg: object) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_of = Pipeline(tmp, **cfg)
+            if setup:
+                setup(self.run_of)
+            self.run_of.run(*options)
+        return self.run_of.trace.screen
+
+    def test_it_says_in_sentences_what_it_read_rated_and_added(self) -> None:
+        self.assertEqual(
+            self.said("--no-discover"),
+            [
+                "Read 5 adverts. All of them are new and pass your rules, and the AI now reviews those.",
+                "Acme, Frontend Engineer is rated High. The pay is €50,000 to €60,000 a year.",
+                "Echo, Frontend Engineer is rated Medium. The pay is €50,000 to €60,000 a year.",
+                (
+                    "Warning: Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl "
+                    "does not know. The next run tries it again."
+                ),
+                "Added 1 role to Shortlisted on your board.",
+            ],
+        )
+
+    def test_the_log_has_the_counts_the_seconds_and_the_file_with_each_error(self) -> None:
+        self.said("--no-discover")
+        log = "\n".join(self.run_of.trace.events)
+        self.assertIn(collected(5, "reviewing 5"), log)
+        for line in INCLUDED:
+            self.assertIn(line, log)
+        self.assertIn("info added 1 role in 0s: now in Shortlisted on your board", log)
+
+    def test_many_reviews_that_fail_for_one_reason_are_one_line_with_their_number(self) -> None:
+        def setup(p: Pipeline) -> None:
+            p.passed = [ranked(f"Acme {n}") for n in range(14)]
+            p.verdicts = {j["co"]: VERDICTS["Dyno" if n < 12 else "Acme"] for n, j in enumerate(p.passed)}
+
+        said = self.said("--no-discover", setup=setup)
+        self.assertEqual(
+            [line for line in said if "could not be reviewed" in line],
+            [
+                (
+                    "Warning: 12 adverts could not be reviewed: the review ended in an error that rolecrawl does not know. "
+                    "The next run tries them again."
+                )
+            ],
+        )
+        self.assertEqual(said[-1], "No role was added to your board.")
+        each = [e for e in self.run_of.trace.events if e.startswith("error Acme ") and "could not be reviewed" in e]
+        self.assertEqual(len(each), 12)
+
+    def test_a_fault_of_its_own_is_told_once_with_the_file_of_its_details_at_the_end(self) -> None:
+        report = ui.short(saved_files.LOGS / "crash-2026-12-31-120000.log")
+        fault = (
+            "Something went wrong in rolecrawl itself, which is a bug. Please report it, with the file that has the "
+            f"details. Details: {report}"
+        )
+
+        def setup(p: Pipeline) -> None:
+            failed = {"decision": "error", "fault": names.CRASHED, "told": fault}
+            p.verdicts = {co: verdict if co == "Acme" else failed for co, verdict in VERDICTS.items()}
+
+        [failed] = [line for line in self.said("--no-discover", setup=setup) if "could not be reviewed" in line]
+        self.assertEqual(
+            failed,
+            "Warning: 4 adverts could not be reviewed. Something went wrong in rolecrawl itself, which is a bug. Please "
+            f"report it, with the file that has the details. The next run tries them again. Details: {report}",
+        )
+
+    def test_a_run_that_adds_nothing_says_so_last(self) -> None:
+        for passed, read, last in (
+            ([], "Read 5 adverts. No new one passes your rules today, so there is nothing to review.", ""),
+            (["Core"], "Read 5 adverts. 1 of them is new and passes your rules, and the AI now reviews it.", "none"),
+        ):
+            with self.subTest(passed):
+                said = self.said(
+                    "--no-discover", setup=lambda p, passed=passed: setattr(p, "passed", [ranked(co) for co in passed])
+                )
+                self.assertEqual(said[0], read)
+                none = "No new advert suits you today, so none was added to your board."
+                self.assertEqual(said[-1], none if last else "No role was added to your board.")
+                logged = "info added 0 roles in 0s" + (": none suits you" if last else "")
+                self.assertIn(logged, self.run_of.trace.events)
+
+    def test_a_role_that_the_ai_took_and_that_is_not_added_never_counts_as_one_that_does_not_fit(self) -> None:
+        def closed(p: Pipeline) -> None:
+            p.passed = p.closed = [ranked("Acme")]
+
+        for why, setup in {
+            "research found it closed to where you live": closed,
+            "the tracker has it": lambda p: setattr(p, "passed", [ranked("Echo")]),
+            "its fit is under tracker_min_fit": lambda p: setattr(p, "passed", [ranked("Bolt")]),
+        }.items():
+            with self.subTest(why):
+                self.assertEqual(self.said("--no-discover", setup=setup)[-1], "No role was added to your board.")
+                self.assertIn("info added 0 roles in 0s", self.run_of.trace.events)
+                stats = self.run_of.fakes["write_run_note"].call_args.args[1]
+                self.assertIn("No role was added from the 1 advert", publish.no_new_roles(stats))
+
+    def test_a_run_that_stops_after_the_reviews_says_once_which_of_them_failed(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        failed = "Warning: Dyno, Frontend Engineer could not be reviewed: "
+        for step, stop in (
+            ("pay", KeyboardInterrupt),
+            ("save_verdicts", full),
+            ("research.research_jobs", KeyboardInterrupt),
+            ("publish", full),
+            ("publish", away),
+            ("check_live", KeyboardInterrupt),
+            ("source_health", full),
+            ("direct.coverage", saved_files.StateBusyError("busy")),
+            ("write_run_note", full),
+            ("write_run_note", away),
+            ("write_status", KeyboardInterrupt),
+        ):
+            with self.subTest(step=step, stop=stop), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.stops_at = (step, stop)
+                with (
+                    contextlib.suppress(OSError, KeyboardInterrupt, saved_files.StateBusyError),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    p.run("--no-discover")
+                self.assertEqual(
+                    [line[: len(failed)] for line in p.trace.screen if "could not be reviewed" in line], [failed]
+                )
+                self.assertFalse([line for line in p.trace.screen if line.startswith("Added ")])
+                logged = [e for e in p.trace.events if e.startswith("error Dyno, Frontend Engineer could not be rev")]
+                self.assertEqual(len(logged), 1)
+
+    def test_a_run_that_stops_during_the_reviews_says_which_have_failed_by_then(self) -> None:
+        def stopped(co: list[str], reviews: int, end: BaseException) -> list[str]:
+            """What the screen has of a run of these companies that ends so, after this many reviews."""
+            with tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.passed, p.reviews, p.reviews_end = [ranked(c) for c in co], reviews, end
+                with (
+                    contextlib.suppress(KeyboardInterrupt),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    p.run("--no-discover")
+                self.assertEqual(sum(e.startswith("error Dyno, ") for e in p.trace.events), "Dyno" in co[:reviews])
+                self.stop = p.stop
+                return [line for line in p.trace.screen if "could not be reviewed" in line]
+
+        failed = [
+            (
+                "Warning: Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl "
+                "does not know. The next run tries it again."
+            )
+        ]
+        self.assertEqual(stopped(["Acme", "Dyno", "Echo"], 2, KeyboardInterrupt()), failed)
+        self.assertEqual(stopped(["Acme", "Dyno", "Echo"], 1, KeyboardInterrupt()), [])
+        limit = llm.LimitError("Your plan's usage limit is reached.")
+        self.assertEqual(stopped(["Dyno", "Echo"], 1, limit), failed)  # no other was reviewed, for a reason of its own
+        assert self.stop is not None
+        self.assertIn("Stopped before any role was added: Your plan's usage limit is reached.", str(self.stop.code))
+
+    def test_a_run_in_which_every_review_failed_says_so_once_however_it_ends(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        for stop, by_reason, in_all in ((None, 0, 0), (full, 1, 0), (away, 0, 1)):
+            with self.subTest(stop=stop), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.passed = [ranked(f"Dyno {n}") for n in range(12)]
+                p.verdicts = {j["co"]: {"decision": "error", "fault": "SLOW"} for j in p.passed}
+                p.stops_at = ("write_run_note", stop) if stop else None
+                with contextlib.suppress(OSError), contextlib.redirect_stderr(io.StringIO()):
+                    p.run("--no-discover")
+                self.assertEqual(sum("12 adverts could not be reviewed: " in x for x in p.trace.screen), by_reason)
+                self.assertEqual(sum("None of the 12 adverts could be " in x for x in p.trace.screen), in_all)
+                if stop is None:
+                    assert p.stop is not None
+                    self.assertIn("None of the 12 adverts could be reviewed", str(p.stop.code))
+
+    def test_a_run_that_stops_before_it_put_an_advert_aside_says_that_its_review_failed(self) -> None:
+        def setup(p: Pipeline) -> None:
+            p.verdicts["Dyno"] = {"decision": "error", "fault": "REFUSED"}
+            p.seen = [f"{run.DECLINED}https://example.com/dyno"]
+
+        for step, says in (
+            ("write_run_note", "Dyno, Frontend Engineer could not be reviewed: the AI declined to answer."),
+            ("write_status", "The AI declined 1 advert for the second time, so no later run asks about it."),
+        ):
+            with self.subTest(step), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                setup(p)
+                p.stops_at = (step, KeyboardInterrupt)
+                with self.assertRaises(KeyboardInterrupt):
+                    p.run("--no-discover")
+                [said] = [line for line in p.trace.screen if "declined" in line]
+                self.assertTrue(said.startswith(f"Warning: {says}"), said)
+
+    def test_a_run_from_a_file_promises_nothing_for_a_run_that_reads_the_job_boards(self) -> None:
+        said = self.said("--from", "saved.json", "--limit", "4")
+        self.assertIn("The AI now reviews the best 4, and the next run with the same file takes the rest.", said[0])
+        self.assertIn("The next run with the same file tries it again.", " ".join(said))
+        dry = self.said("--from", "saved.json", "--dry-run")
+        self.assertEqual(
+            dry[-1],
+            "No role was added to your board, as this was a dry run. The next run with the same file reviews these "
+            "adverts again.",
+        )
+        self.said("--from", "saved.json", setup=lambda p: setattr(p, "reviews", 4))
+        assert self.run_of.stop is not None
+        self.assertIn(" The next run with the same file reviews the rest.", str(self.run_of.stop.code))
+        stats = self.run_of.fakes["write_run_note"].call_args.args[1]
+        for point in publish.not_reviewed(stats):
+            self.assertIn("he next run with the same file", point)
+        said = self.said("--from", "-", "--limit", "4")  # what came on stdin is no file
+        self.assertIn("and the next run with the same input takes the rest.", said[0])
+        self.assertNotIn("file", " ".join(said))
+
+    def test_the_alert_of_a_run_from_a_file_promises_nothing_for_a_run_that_reads_the_job_boards(self) -> None:
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        limit, spent, signed_out = llm.LimitError("Limit."), llm.BudgetError("Spent."), llm.SignInError("Signed out.")
+        stops: list[BaseException] = [
+            OSError(errno.ENOSPC, "No space left on device"),
+            roles.VaultAwayStop(away),
+            saved_files.StateBusyError("busy"),
+            *(
+                run.AIStopped(names.Reason("It stopped.", f"It stopped. {e.next_run(partway=partway)}"))
+                for e in (limit, spent, signed_out)
+                for partway in (False, True)
+            ),
+        ]
+        for stop in stops:
+            for source, says in (("saved.json", " with the same file "), ("-", " with the same input "), ("", " ")):
+                with (
+                    self.subTest(stop=stop, source=source),
+                    mock.patch("sys.argv", ["rolecrawl run", "--no-discover", *(["--from", source] if source else [])]),
+                    mock.patch.object(run, "run", side_effect=stop),
+                    mock.patch.object(run, "attended", return_value=False),
+                    mock.patch.object(run, "config", return_value=CFG),
+                    mock.patch.object(run, "write_status") as status,
+                    mock.patch.object(notify, "send", return_value=False) as send,
+                    mock.patch.object(notify, "heartbeat"),
+                    self.assertRaises(type(stop)),
+                ):
+                    run.main()
+                told = send.call_args.args[2]
+                self.assertRegex(told, rf"[Tt]he (next run|first run after midnight){says}(tries|catches|does)")
+                self.assertNotIn("next run catches", status.call_args.kwargs["problem"] if source else "")
+
+    def test_a_ctrl_c_in_a_run_from_a_file_promises_the_ratings_to_another_run_of_that_file(self) -> None:
+        for unsaved, says in (
+            (0, "so the next run with the same file does not ask"),
+            (1, "The next run with the same file asks the AI"),
+        ):
+            kept = review.Kept(Path("kept.jsonl"))
+            kept.unsaved = unsaved
+            with (
+                contextlib.redirect_stderr(io.StringIO()) as err,
+                self.assertRaises(KeyboardInterrupt),
+                run.reviews_counted_if_stopped(
+                    [{"verdict": {"decision": "include"}}], kept, "the next run with the same file"
+                ),
+            ):
+                raise KeyboardInterrupt
+            self.assertIn(says, " ".join(err.getvalue().split()))
+
+    def test_a_run_that_stops_partway_says_what_it_added_before_why_it_stopped(self) -> None:
+        said = self.said("--no-discover", setup=lambda p: setattr(p, "reviews", 2))
+        self.assertEqual(said[-1], "Added 1 role to Shortlisted on your board.")
+        assert self.run_of.stop is not None
+        self.assertTrue(str(self.run_of.stop.code).startswith("Stopped partway: 2 of 5 adverts were reviewed, "))
+
+    def test_the_search_for_new_companies_says_that_the_run_is_over_and_how_to_stop(self) -> None:
+        with (
+            mock.patch("sys.argv", ["rolecrawl run", "--discover"]),
+            mock.patch.object(subprocess, "Popen", side_effect=OSError(errno.ENOENT, "No such file or directory")),
+            self.assertLogs("rolecrawl.run", "INFO") as logs,
+        ):
+            run.look_for_companies(run.options(), time.monotonic())
+        self.assertEqual(
+            on_a_screen(logs.records),
+            [
+                (
+                    "The run is over. rolecrawl now looks for new companies for the next one, for up to 40 minutes. To stop "
+                    "that, press Ctrl+C. It keeps the companies that it has found."
+                ),
+                "Warning: rolecrawl could not look for new companies: No such file or directory.",
+            ],
+        )
+        self.assertIn("discover.log", logs.output[0])
+
+    def test_a_preview_says_that_nothing_was_added_and_keeps_its_table(self) -> None:
+        self.assertEqual(
+            self.said("--dry-run")[-1],
+            "No role was added to your board, as this was a dry run. The next run reviews these adverts again.",
+        )
+        said = self.said("--no-review")
+        self.assertEqual(
+            said[:2],
+            [
+                "Read 5 adverts. All of them are new and pass your rules.",
+                "The AI would review 5 adverts, best match first:",
+            ],
+        )
+        self.assertRegex(said[2], r"^Match  Company  Role  +Days open  Skills you lack$")
+        self.assertEqual(
+            self.said("--no-review", setup=lambda p: setattr(p, "passed", [])),
+            ["Read 5 adverts.", "No new one passes your rules today, so there is nothing to review."],
+        )
+
+    def test_how_many_adverts_pass_is_said_for_every_count(self) -> None:
+        new, changed = listing(), listing() | {"edited": True}
+        for read, passed, reviewed, says in (
+            (1, [new], 1, "Read 1 advert. It is new and passes your rules, and the AI now reviews it."),
+            (1, [], 0, "Read 1 advert. No new one passes your rules today, so there is nothing to review."),
+            (24310, [new] * 41, 41, ("Read 24,310 adverts. 41 of them are new and pass your rules, and the AI now "
+             "reviews those.")),
+            (24310, [new, changed], 2, ("Read 24,310 adverts. 2 of them are new or changed and pass your rules, and the "
+             "AI now reviews those.")),
+            (24310, [new] * 1200, 100, ("Read 24,310 adverts. 1,200 of them are new and pass your rules. The AI now "
+             "reviews the best 100, and the next run takes the rest.")),
+            (9, [new] * 2, 1, ("Read 9 adverts. 2 of them are new and pass your rules. The AI now reviews the best one, "
+             "and the next run takes the rest.")),
+        ):  # fmt: skip
+            with self.subTest(says):
+                self.assertEqual(run.what_passed(read, passed, reviewed, preview=False), says)
+
+    def test_the_last_line_says_how_many_where_and_how_long(self) -> None:
+        for added, seconds, says in (
+            (1, 0.4, "Added 1 role to Shortlisted on your board."),
+            (4, 1, "Added 4 roles to Shortlisted on your board, in 1 second."),
+            (1200, 251, "Added 1,200 roles to Shortlisted on your board, in 4 minutes."),
+            (0, 251, "No role was added to your board. The run took 4 minutes."),
+        ):
+            with self.subTest(says):
+                self.assertEqual(run.what_was_added(added, seconds, none_suit=False), says)
+        self.assertEqual(
+            run.what_was_added(0, 60, none_suit=True),
+            "No new advert suits you today, so none was added to your board. The run took 1 minute.",
+        )
+
+
 class Output(unittest.TestCase):
     def run_main(self, *argv: str, stdin: str = "") -> tuple[str, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -1548,21 +1925,6 @@ class Output(unittest.TestCase):
             ):
                 self.assertEqual(run.collect_listings(CFG, "-"), ([], {}))
             self.assertEqual("Paste" in err.getvalue(), typed)
-
-    def test_it_says_it_is_reading_the_boards_before_it_does(self) -> None:
-        def collect(_boards: object) -> tuple[list[object], dict[str, object]]:
-            self.assertTrue(said.output)  # already said
-            return [], {}
-
-        with (
-            mock.patch.object(run, "collect", side_effect=collect),
-            mock.patch.object(run, "tracked_boards", return_value=[]),
-            mock.patch.object(run, "watchlist_boards", return_value=[]),
-            self.assertLogs("rolecrawl.run", "INFO") as said,
-            self.assertRaises(SystemExit),  # no listings: it stops, as it should with no network
-        ):
-            run.collect_listings(CFG, None)
-        self.assertIn("reading today's job boards", said.output[0])
 
     def test_a_stop_is_reported_every_way_that_still_works(self) -> None:
         full = OSError(errno.ENOSPC, "No space left on device")
@@ -1646,10 +2008,22 @@ class CsvCopyAfterARun(unittest.TestCase):
                 fake.assert_not_called()
 
     def test_a_refused_or_failed_write_logs_one_warning_and_the_run_finishes_as_usual(self) -> None:
-        for error in (
-            export.ExportError("refused for a reason"),
-            PermissionError(13, "Permission denied"),
-            RuntimeError("Symlink loop"),
+        for error, why, screen in (
+            (
+                export.ExportError("/out is no folder.", "its folder is missing"),
+                "its folder is missing",
+                "/out is no folder.",
+            ),
+            (
+                PermissionError(13, "Permission denied", "/out/r.csv"),
+                "Permission denied",
+                f"{ui.short(Path('/out/r.csv'))} could not be written: Permission denied.",
+            ),
+            (
+                RuntimeError("Symlink loop at /out"),
+                "RuntimeError",
+                f"{ui.short(Path('/out/r.csv'))} could not be written: Symlink loop at /out.",
+            ),
         ):
             with self.subTest(error=type(error).__name__):
                 p, _ = self.pipeline(
@@ -1659,9 +2033,25 @@ class CsvCopyAfterARun(unittest.TestCase):
                 steps = FINISH.copy()
                 steps[steps.index("call refresh_documents") + 1 : steps.index("call refresh_documents") + 1] = [
                     "call export",
-                    f"warning could not write the CSV copy to /out/r.csv: {error}",
+                    f"warning the CSV copy (tracker_csv_file) could not be written: {why}",
                 ]
                 self.assertEqual(self.finish(p), steps)
+                self.assertNotIn("/out", "\n".join(p.trace.events))  # the value of a setting
+                self.assertIn(f"Warning: There is no new CSV copy of your roles. {screen}", p.trace.screen)
+
+    def test_every_refusal_of_an_export_says_why_without_a_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp).resolve()
+            (here / "folder.csv").mkdir()
+            cfg = fixture_vault(here / "vault")
+            for path in ("no/such.csv", "roles.txt", "folder.csv", "a\0b.csv"):
+                with self.subTest(path), self.assertRaises(export.ExportError) as refused:
+                    export.export(cfg, here / path)
+                self.assertTrue(refused.exception.why)
+                self.assertNotIn(tmp, refused.exception.why)
+            with self.assertRaises(export.ExportError) as refused:
+                export.export(cfg | {"roles_dir": here / "gone"}, here / "roles.csv")
+            self.assertEqual(refused.exception.why, "there is no folder of roles")
 
     def test_a_note_left_out_is_logged_once_each(self) -> None:
         done = export.Written(Path("/out/r.csv"), 1, True, ["Broken Co, Engineer"])
@@ -1671,8 +2061,16 @@ class CsvCopyAfterARun(unittest.TestCase):
                 p.run("--no-discover")
         self.assertEqual(
             [e for e in p.trace.events if "CSV" in e],
-            ["warning left Broken Co, Engineer out of the CSV copy at /out/r.csv: its Index note could not be read"],
+            [
+                (
+                    "warning Broken Co, Engineer is not in the CSV copy (tracker_csv_file), as its Index note could not "
+                    "be read"
+                )
+            ],
         )
+        at = ui.short(Path("/out/r.csv"))
+        said = f"Warning: Broken Co, Engineer is not in the CSV copy at {at}, as its Index note could not be read."
+        self.assertIn(said, p.trace.screen)
 
     def test_a_run_whose_roles_did_not_change_leaves_the_file_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1889,9 +2287,10 @@ class SourceHealth(unittest.TestCase):
                 self.assertNotIn("not read.**", note)
 
     def test_every_reason_and_every_platform_has_its_words(self) -> None:
-        from rolecrawl import ats, names
+        from rolecrawl import ats, job_feeds
 
         never = {web.Refusal.NONE, web.Refusal.NOT_WEB, web.Refusal.NOT_PUBLIC, web.Refusal.TOO_LONG}
         self.assertEqual(set(publish.NOT_READ), set(web.Refusal) - never)
-        self.assertEqual(set(publish.BOARDS_DID), {str(why) for why in web.FOR_NOW})
+        self.assertEqual(set(sources.BOARDS_DID), {str(why) for why in web.FOR_NOW})
         self.assertEqual(set(names.PLATFORMS), {*ats.READERS, "careers"})
+        self.assertEqual(set(names.FEEDS), set(job_feeds.JOB_FEEDS))

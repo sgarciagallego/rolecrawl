@@ -34,7 +34,7 @@ import traceback
 import unittest
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, wait
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
@@ -55,6 +55,7 @@ from rolecrawl import (
     files,
     layout,
     llm,
+    log_lines,
     notify,
     one_advert,
     pace,
@@ -401,15 +402,23 @@ def vault_hashes(root: Path) -> dict[str, str]:
     }
 
 
+def on_a_screen(records: Iterable[logging.LogRecord]) -> list[str]:
+    """What a person at a terminal reads of these lines of a log, each with its label."""
+    said = ((record, log_lines.for_a_person(record)) for record in records)
+    return [f"{'Warning: ' if record.levelno >= logging.WARNING else ''}{text}" for record, text in said if text]
+
+
 class Trace:
     """What a command did, in order: each call to a stand-in, each line it printed and each line it logged.
 
     Tests that pin a command's behaviour compare `events` with the list the code gave before a refactor,
-    so a step that moves, goes missing or prints differently shows as one changed line.
+    so a step that moves, goes missing or prints differently shows as one changed line. `screen` is what a person at a
+    terminal reads of it, where a line of a log can have words of its own (log_lines.on_screen).
     """
 
     def __init__(self) -> None:
         self.events: list[str] = []
+        self.screen: list[str] = []
 
     def fake(self, name: str, result: Any = None, effect: Callable[..., Any] | None = None) -> mock.Mock:
         """A stand-in that records its call by `name`, then returns `result` or what `effect` returns."""
@@ -440,11 +449,13 @@ class Trace:
                 self.partial += text
                 *lines, self.partial = self.partial.split("\n")
                 trace.events.extend(f"{self.kind} {line}" for line in lines)
+                trace.screen.extend(lines)
                 return len(text)
 
         class Logged(logging.Handler):
             def emit(self, record: logging.LogRecord) -> None:
                 trace.events.append(f"{record.levelname.lower()} {record.getMessage()}")
+                trace.screen.extend(on_a_screen([record]))
 
         log, handler = logging.getLogger(logger), Logged()
         level = log.level

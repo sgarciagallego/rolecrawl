@@ -1,16 +1,21 @@
-"""How log lines are written: in full in a log file, and short and with a label for a person at a terminal.
+"""How log lines are written: in full in a log file, and as a plain sentence for a person at a terminal.
+
+A line whose two texts differ carries the one for the screen with it (`on_screen`), and one that only helps to find a
+fault goes to the log alone (LOG_ALONE). Any other is made a sentence, with a capital and a full stop.
 
 Also what `--debug` shows of the programs that rolecrawl starts.
 """
 
 from __future__ import annotations
 
+import contextlib
 import io
 import logging
 import os
 import subprocess
 import sys
 import threading
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import IO, Any, ClassVar, TextIO, cast
@@ -47,6 +52,56 @@ def set_in(text: str) -> str:
     return "\n".join([first, *(f"{INDENT}{line}".rstrip() for line in more)])
 
 
+# ---------- what a person at a terminal reads of it ----------
+
+
+def on_screen(text: str) -> dict[str, str]:
+    """For the `extra` of a line: what a person at a terminal reads in its place, in whole sentences.
+
+    The log keeps the line itself, with the counts, seconds and reasons that find a fault.
+    """
+    return {"screen": text}
+
+
+LOG_ALONE = on_screen("")  # for the `extra` of a line that only helps to find a fault
+_many = 0  # how many parts of this program ask many sites now. Not of a thread, as those that ask are of a pool
+
+
+@contextlib.contextmanager
+def many_sites() -> Iterator[None]:
+    """While many sites are asked at once, what goes wrong at one of them is for the log alone (`of_one_site`).
+
+    Whoever asks them says at the end how many failed for each reason, as collect.tell_unread does.
+    """
+    global _many  # noqa: PLW0603 - see where it is made
+    _many += 1
+    try:
+        yield
+    finally:
+        _many -= 1
+
+
+def of_one_site() -> dict[str, str]:
+    """For the `extra` of a line about one site: it is said when that site alone was asked, such as one you typed."""
+    return LOG_ALONE if _many else {}
+
+
+def for_a_person(record: logging.LogRecord) -> str:
+    """What a line says on the screen: "" when it is for the log alone (LOG_ALONE).
+
+    One that begins with what is filled in, such as the name of a company, keeps its first letter as it is.
+    """
+    screen: str | None = getattr(record, "screen", None)
+    if screen is not None:
+        return ui.ended(screen)
+    if isinstance(record.args, tuple):  # an error that the system gave, without its number and path, which the log has
+        of_its_own = [e.strerror or e if isinstance(e, OSError) else e for e in record.args]
+        said = str(record.msg) % tuple(of_its_own) if of_its_own else str(record.msg)
+    else:
+        said = record.getMessage()
+    return ui.ended(said) if str(record.msg).startswith("%") else ui.sentence(said)
+
+
 class TerminalFormatter(LogFormatter):
     """Log lines for a person at a terminal: no time or level, as clig.dev asks ("Don't treat stderr like a log file").
 
@@ -55,7 +110,7 @@ class TerminalFormatter(LogFormatter):
     """
 
     def format(self, record: logging.LogRecord) -> str:
-        text = record.getMessage()
+        text = for_a_person(record)
         if record.exc_info:
             text += "\n" + self.formatException(record.exc_info)
         lead = f"{ui.label(ui.WARNING, sys.stderr)} " if record.levelno >= logging.WARNING else ""
@@ -126,7 +181,7 @@ class LogFile(logging.FileHandler):
 def setup_logging(log: Path | None = None) -> None:
     """Log to stderr, and append to `log` when given: `run`, `watch` and `discover` each keep one (logs.LOG_OF).
 
-    On stderr in a terminal, short and in colour, with no time or level label; elsewhere in full
+    On stderr in a terminal, in plain sentences, with no time or level (TerminalFormatter); elsewhere in full
     (LOG_FORMAT), as is the file. Under --quiet, stderr shows only warnings and errors, while the file
     keeps every line. When stderr already goes to the file, as under the systemd unit, the cron line and a run the
     watcher starts, only the file is written, so no line is there twice. A file that cannot be opened stops nothing.
@@ -134,7 +189,11 @@ def setup_logging(log: Path | None = None) -> None:
     if logging.root.handlers:  # set up already, when basicConfig would do nothing: open no file for it
         return
     to_stderr = logging.StreamHandler()
-    to_stderr.setFormatter(TerminalFormatter() if ui.styled(sys.stderr) else LOG_FORMAT)
+    if ui.styled(sys.stderr):
+        to_stderr.setFormatter(TerminalFormatter())
+        to_stderr.addFilter(lambda record: getattr(record, "screen", None) != "")  # LOG_ALONE
+    else:
+        to_stderr.setFormatter(LOG_FORMAT)
     if ui.quiet():  # -q hides what only says how things are going (clig.dev, Output)
         to_stderr.setLevel(logging.WARNING)
     handlers: list[logging.Handler] = [to_stderr]

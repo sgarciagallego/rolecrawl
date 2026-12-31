@@ -12,12 +12,36 @@ clig.dev's basics: "The primary output for your command should go to `stdout`" a
 - **Every `ui` helper writes to stderr,** apart from a question at a terminal ([Questions](#questions)). Progress, headings, confirmations, hints, warnings and errors are messages.
 - **A command's result goes to stdout:** the report it was asked for, a list, a path, lines to copy. Write it inside `with ui.result():`, where the same helpers write to stdout, or one plain line at a time with `ui.out(text)`. [Commands](../commands.md#output-and-exit-codes) lists each command's result. A list puts one record on each line, so another program can read it. Where that record is a bare path or has tabs, use `ui.record(row, sentence)`. A person at a terminal gets the sentence, and a program the row, as [gh](https://github.com/cli/go-gh/blob/trunk/pkg/tableprinter/table.go) does.
 - **A command whose job is to change something has no result:** what it did is a message. `git` does the same: "Switched to branch" is on stderr.
-- **Logs** (`logging`) go to stderr. In a terminal a line is just the message. A warning and an error both begin with `Warning:` there, as the work goes on. A line has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the time, level and module, as it does in every log ([What an entry holds](shared-files.md#what-an-entry-of-a-log-holds)).
-- **No log line is written twice.** `run`, `watch` and `discover` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log. The error that a command stops with is then in the log's entry of its end alone (`cli.stop`).
+- **Logs** (`logging`) go to stderr. At a terminal a line is [a plain sentence](#a-line-of-a-log-on-the-screen), with no time or level ("Don't treat `stderr` like a log file"). A warning and an error both begin with `Warning:` there, as the work goes on. Off a terminal each line has the time, level and module, as it does in every log ([What an entry holds](shared-files.md#what-an-entry-of-a-log-holds)).
+- **No log line is written twice.** `run`, `watch`, `discover` and `collect` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log. The error that a command stops with is then in the log's entry of its end alone (`cli.stop`).
 - **A stream may be missing.** Under `pythonw.exe`, which runs the watcher on Windows, Python has no stdout or stderr. `cli.replace_missing` puts a stream that goes nowhere in its place, before anything is printed.
 - **Threads print no result.** Work done in parallel hands its results back to the main thread, which prints them. A thread may log a warning, as one whole line.
 - **`-g` or `--debug`** (`ROLECRAWL_DEBUG`) adds lines that start with `debug:` on stderr (`ui.debug`). They have the name of each program that is started, how it ended, and what the cause of a stop is called. Never add a program's arguments or what an AI said, as both can hold your details.
 - **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `note`, `items`, `step`, `pairs`, `say_each` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
+
+### A line of a log on the screen
+
+`run`, `collect`, `discover` and `watch` say what they do through the log. Someone at a terminal wants to know how things go, and someone with the file wants to find a fault. So one line can have two texts:
+
+```python
+why = f"The run stopped before its end. The end of {ui.short(LOGS / 'pipeline.log')} says why."
+log.error("the run stopped with exit code %d", code, extra=log_lines.on_screen(why))
+```
+
+| The line | Write |
+|---|---|
+| Both readers need the same | One text. `log_lines.for_a_person` gives it a capital and a full stop on the screen |
+| The log has counts, seconds, a path or an exit code that a person does not need | `extra=log_lines.on_screen("…")`, with the whole sentence for the screen |
+| It only helps to find a fault | `extra=log_lines.LOG_ALONE` |
+| It is about one site, and that site can be one of many | `extra=log_lines.of_one_site()`. The screen gets it when that site alone was asked, such as a link that you typed |
+
+- **Whoever asks many sites at once** does so inside `with log_lines.many_sites():`. It then says how many failed for each reason, in one line for each (`collect.tell_unread`). That line is a warning, as `--quiet` hides the rest. Threads share the count, as those that ask belong to a pool.
+- **One search departs from that.** A run looks for the employer's own copy of an advert (`direct.resolve`), and gives no number of those that failed. Most of the addresses that it tries are guesses, and nobody can do anything about them. The advert keeps the text it had.
+- **The log's text has every fact that the screen gets.** The text for the screen is seen at a terminal alone. Only the value of a setting is left out, and the log names the setting in its place.
+- **An error of the system** loses its number and its path on the screen, and keeps both in the log.
+- **Say a time with `ui.lasting`,** as in "40 seconds" and "4 minutes". Leave out a count of 0 and a time under a second.
+- **Say pay with `pay.said`,** which has the currency and "converted to" as the notes do.
+- **The last line of a run says how many roles it added.** The reviews that failed stand just before it, and also before the reason when the run stops early, from the first review on (`run.unreviewed_told_if_stopped`). The search for new companies comes after, on a day that has one.
 
 The scheduled run, the watcher's daily run and the container all capture both streams, so moving a line between them never loses it. A script would notice, though, so a move is a [breaking change](checklists/settings.md#a-breaking-change). Tests pin each command's streams: its result on stdout and nothing else.
 
@@ -131,7 +155,7 @@ Four more are our own:
 - **A count of one is singular.** `ui.counted(n, "card")` does that.
 - **A stop says what to do,** unless it is plain news, such as that a role is being drafted already.
 
-`tests/test_messages.py` reads the texts in the code, so it holds a new message to what can be counted. `Words` has the length of a sentence, contractions, control characters and names with `_`. `Stops` asks each stop for what to do, and for its parts in order. Each says in its docstring what it cannot see. `LET_OFF` and `NO_STEP` there name the exceptions, each with its reason. The [checklist](checklists/terminal-output.md#errors) has what only a person can judge.
+`tests/test_messages.py` reads the texts in the code, so it holds a new message to what can be counted. `Words` has the length of a sentence, contractions, control characters and names with `_`. `Lines` holds each line of a log to the same on the screen, and to being whole sentences. `Stops` asks each stop for what to do, and for its parts in order. Each says in its docstring what it cannot see. `LET_OFF` and `NO_STEP` there name the exceptions, each with its reason. The [checklist](checklists/terminal-output.md#errors) has what only a person can judge.
 
 Search the code and the tests for the words before you change them, as some are recognised. `status` knows a stop that passes by itself by its words, also in a `Status.md` that an earlier version wrote. `reformat` knows a line of a role's Log the same way.
 

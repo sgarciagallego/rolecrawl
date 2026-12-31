@@ -92,7 +92,11 @@ FORMATS: dict[str, Format] = {"csv": Csv()}
 
 
 class ExportError(Exception):
-    """An export that was refused or failed, with a message saying what to do."""
+    """An export that was refused or failed, with a message saying what to do, and `why` without a path, for a log."""
+
+    def __init__(self, said: str, why: str) -> None:
+        super().__init__(said)
+        self.why = why
 
 
 @dataclass(frozen=True)
@@ -108,29 +112,39 @@ class Written:
 CHECK = "Check the path, that you may write there, and that the disk has room."
 
 
+def why_of(e: Exception) -> str:
+    """Why an export failed without the path in the error's own text, as no log has the value of tracker_csv_file."""
+    return getattr(e, "why", "") or getattr(e, "strerror", "") or type(e).__name__
+
+
 def target_of(output: Path) -> Path:
     """The file an export may replace, resolved, or an ExportError saying why it may not."""
     try:  # a symbolic link loop (RuntimeError before Python 3.13), ~nobody, a null byte (ValueError)
+        if "\0" in str(output):  # which resolve() lets through on Windows since Python 3.15
+            raise ValueError("embedded null byte")
         path = output.expanduser().resolve()
     except (OSError, RuntimeError, ValueError) as e:
         circle = "a link in that path leads back to itself" if "Symlink loop" in str(e) else ""
         why = circle or getattr(e, "strerror", "") or str(e).rstrip(".")
-        raise ExportError(f"{ui.short(output)} could not be written: {why}. {CHECK}") from e
+        raise ExportError(f"{ui.short(output)} could not be written: {why}. {CHECK}", why_of(e)) from e
     shown = ui.short(path)
     if output.suffix.lower() != ".csv" or path.suffix.lower() != ".csv":
         raise ExportError(
-            f"{shown} is not a .csv file name. Give a name that ends in .csv, such as {files.roles_csv()}."
+            f"{shown} is not a .csv file name. Give a name that ends in .csv, such as {files.roles_csv()}.",
+            "its name does not end in .csv",
         )
     if files.own_folder(path):
         raise ExportError(
             f"{shown} is inside rolecrawl's own folder, which holds only its code. "
-            f"Give a path outside it, such as {files.roles_csv()}."
+            f"Give a path outside it, such as {files.roles_csv()}.",
+            "it is inside rolecrawl's own folder",
         )
     if path.is_dir():
-        raise ExportError(f"{shown} is a folder. Give a file name that ends in .csv.")
+        raise ExportError(f"{shown} is a folder. Give a file name that ends in .csv.", "it is a folder")
     if not path.parent.is_dir():
         raise ExportError(
-            f"The folder {ui.short(path.parent)} does not exist. Create it, or give a path in a folder that does."
+            f"The folder {ui.short(path.parent)} does not exist. Create it, or give a path in a folder that does.",
+            "its folder does not exist",
         )
     return path
 
@@ -158,13 +172,14 @@ def write(path: Path, data: bytes) -> bool:
                 if files.held_here():
                     raise ExportError(
                         f"{shown} is open in another program, such as a spreadsheet. "
-                        f"Close it and run {files.program()} export again."
+                        f"Close it and run {files.program()} export again.",
+                        "it is open in another program",
                     ) from e
                 raise
         finally:
             tmp.unlink(missing_ok=True)
     except OSError as e:
-        raise ExportError(f"{shown} could not be written: {e.strerror or e}. {CHECK}") from e
+        raise ExportError(f"{shown} could not be written: {e.strerror or e}. {CHECK}", why_of(e)) from e
     return True
 
 
@@ -176,7 +191,8 @@ def export(cfg: Config, output: Path | None) -> Written:
     target = target_of(output) if output is not None else None
     if not cfg["roles_dir"].is_dir():
         raise ExportError(
-            f"No roles folder at {ui.short(cfg['roles_dir'])}. Check vault and tracker_folder in config.toml."
+            f"No roles folder at {ui.short(cfg['roles_dir'])}. Check vault and tracker_folder in config.toml.",
+            "there is no folder of roles",
         )
     skipped: list[str] = []
     found = list(tracked_roles(cfg, on_error=lambda p, _e: skipped.append(p.parent.name)))

@@ -947,7 +947,9 @@ class SettingsWithAMistake(unittest.TestCase):
             logged = self.run_with(self.settings(salary_floor='"x"'))
         self.assertTrue(self.told()["alert"])
         [kept] = (self.home / "logs").glob("crash-*.log")
-        self.assertIn("could not report the stop through Status.md. Something went wrong in rolecrawl itself", logged)
+        self.assertIn(
+            "the stop could not be reported through Status.md. Something went wrong in rolecrawl itself", logged
+        )
         self.assertIn(kept.name, logged)
         self.assertNotIn("Traceback", logged)
         self.assertNotIn("Narnia", logged)

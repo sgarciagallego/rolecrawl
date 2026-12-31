@@ -29,6 +29,30 @@ def signed_in(url: str) -> bool:
     return bool(re.match(r"(?i)https?://[^/?#]*@", url.strip()))
 
 
+def without_sign_in(url: str) -> str:
+    """The address without the name and password before its host, for a message or a note. A log takes `name_in_log`.
+
+    A password can hold a / or a # that was not escaped. What follows the first colon is then no port,
+    unless the password begins with digits and a /. That one is shown whole, as nothing tells it from an address.
+    """
+    return re.sub(r"(?i)^(\s*https?://)(?:[^/?#]*@|[^/?#@]*:(?![0-9]*(?:[/?#]|$)).*@)", r"\1", url)
+
+
+def name_in_log(url: str) -> str:
+    """The host of an address that a person typed, for a log, or "" where it cannot be told from a sign-in.
+
+    An @ after the host can end a sign-in with a / or a # that was not escaped: https://alex:se/cret@acme.example. What
+    stands where a host does is then the name of a user, or a key.
+    """
+    try:
+        parts = urllib.parse.urlsplit(url.strip())
+        unsure = "@" in f"{parts.path}{parts.query}{parts.fragment}"
+        host = parts.hostname or ""
+    except ValueError:
+        return ""
+    return host if re.fullmatch(r"[\w.:%-]+", host) and not unsure else ""
+
+
 def host_of(url: str) -> str:
     """The host of an address, with its port, or "" for one that cannot be read, such as https://[acme.example."""
     try:

@@ -21,6 +21,7 @@ import contextlib
 import copy
 import json
 import logging
+import re
 import socket
 import subprocess
 import sys
@@ -43,6 +44,7 @@ from . import (
     files,
     layout,
     llm,
+    log_lines,
     logs,
     names,
     places,
@@ -66,13 +68,17 @@ from .liveness import check as check_live
 from .liveness import tracked_boards
 from .log_lines import setup_logging
 from .pay import pay
+from .pay import said as pay_said
 from .publish import (
+    ReviewFailure,
+    adverts,
     declined_twice,
     failure_cause,
     failure_told,
     folder_of,
     known_roles,
     missed_in_words,
+    none_suits,
     nothing_through,
     notify,
     publish,
@@ -225,7 +231,15 @@ def network_problem(patient: bool) -> str:
     if no_connection_to_wait_for():
         why = f"No network: {host} gave no answer, and this computer has no internet connection. {fix}"
         return names.Reason(why, told, cause=names.NO_NETWORK)
-    log.info("waiting up to %d minutes for the network: %s gives no answer yet", NETWORK_WAIT_SECONDS // 60, host)
+    minutes = NETWORK_WAIT_SECONDS // 60
+    log.info(
+        "waiting up to %d minutes for the network: %s gives no answer yet",
+        minutes,
+        host,
+        extra=log_lines.on_screen(
+            f"There is no internet connection yet. The run waits up to {minutes} minutes for it."
+        ),
+    )
     if wait_for_network():
         return ""
     why = f"No network after {NETWORK_WAIT_SECONDS // 60} minutes: {host} gave no answer. {fix}"
@@ -263,7 +277,14 @@ def discover() -> None:
     It runs as its own process because it stops itself abruptly at its time limit. A failed
     or slow discovery costs nothing but the companies it would have found.
     """
-    log.info("looking for new companies for the next run, for up to 40 minutes (%s)", LOGS / "discover.log")
+    log.info(
+        "looking for new companies for the next run, for up to 40 minutes (%s)",
+        LOGS / "discover.log",
+        extra=log_lines.on_screen(
+            "The run is over. rolecrawl now looks for new companies for the next one, for up to 40 minutes. "
+            "To stop that, press Ctrl+C. It keeps the companies that it has found."
+        ),
+    )
     discover_cmd, env = files.command("discover")
     env.pop("ROLECRAWL_QUIET", None)  # discover.log is a record: -q on this run never thins it
     with (
@@ -272,7 +293,10 @@ def discover() -> None:
     ):
         try:
             if code := search.wait(DISCOVER_TIMEOUT):  # a failed search is logged, and never fails the run
-                log.warning("the search for new companies stopped with exit code %d", code)
+                why = f"The search for new companies stopped. The end of {ui.short(LOGS / 'discover.log')} says why."
+                log.warning(
+                    "the search for new companies stopped with exit code %d", code, extra=log_lines.on_screen(why)
+                )
         except subprocess.TimeoutExpired:
             log.warning("the search for new companies ran past %d minutes and was stopped", DISCOVER_TIMEOUT // 60)
             search.kill()
@@ -298,14 +322,12 @@ def look_for_companies(args: argparse.Namespace, began: float) -> None:
         if time.monotonic() - began + DISCOVER_TIMEOUT > HUNG_AFTER:  # it would be stopped partway, as a run that hangs
             log.warning("the run took so long that the search for new companies waits for the next one")
             return
-        if attended():
-            ui.note("The run is over. Ctrl+C stops the search for new companies, and keeps what it has found.")
         discover()
     except KeyboardInterrupt:
         ui.say("Stopped looking for new companies.")
     except (OSError, ValueError, SystemExit) as e:  # a full disk, a damaged file, settings changed meanwhile
         why = e.strerror if isinstance(e, OSError) and e.strerror else e
-        log.warning("could not look for new companies: %s", why)
+        log.warning("rolecrawl could not look for new companies: %s", why)
 
 
 ADVERT_FIELDS = ("src", "co", "title", "loc", "date", "url", "pay", "employment", "text")  # what the gate reads
@@ -345,7 +367,6 @@ def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[s
     """Today's listings and per-source health, or the listings saved in `source`."""
     if source:
         return saved_adverts(source), {}
-    log.info("reading today's job boards and feeds")  # before the slow part, so the run never looks stuck
     jobs, health = collect(tracked_boards(cfg) + watchlist_boards(cfg))
     if why := network_fault(jobs, health):
         sys.exit(names.Reason(ui.and_said(why, names.UNCHANGED), names.short(why), cause=names.cause(why)))
@@ -368,7 +389,26 @@ def save_verdicts(batch: list[Job]) -> None:
         files.write_whole(out, json.dumps(kept + batch, ensure_ascii=False, indent=1))
 
 
-def publish_each(to_add: list[Job], unwritten: list[Job], cfg: Config) -> list[Path]:
+NEXT_RUN = "the next run"  # what a run promises for the adverts that it leaves
+_A_LATER_RUN = re.compile(r"\bthe (?:next run|first run after midnight)\b(?! with the same)", re.I)
+
+
+def the_same(source: str | None) -> str:
+    """What only another run of --from does, as any other reads the job boards and not that file."""
+    return "" if not source else " with the same input" if source == "-" else " with the same file"
+
+
+def of_this_run(why: str, source: str | None) -> str:
+    """Why a run stopped, for its alert and Status.md. One of --from promises nothing for a run that reads the job boards."""
+    if not source:
+        return why
+    said, short = (
+        _A_LATER_RUN.sub(rf"\g<0>{the_same(source)}", text) for text in (why, str(getattr(why, "short", "")))
+    )
+    return names.Reason(said, short, cause=names.cause(why), log=str(getattr(why, "log", "")))
+
+
+def publish_each(to_add: list[Job], unwritten: list[Job], cfg: Config, later: str = NEXT_RUN) -> list[Path]:
     """Write each role to the tracker, and the Index notes written. One that cannot be written goes in `unwritten`.
 
     On Windows its path can be too long while long paths are off (files.PathTooLong), and any system can refuse a
@@ -392,7 +432,11 @@ def publish_each(to_add: list[Job], unwritten: list[Job], cfg: Config) -> list[P
                 if disk_full(e) or isinstance(e, roles.VaultAwayError):
                     raise
                 log.error(
-                    "could not write the role %s, %s: %s. The next run tries it again.", j["co"], j["title"], e.strerror
+                    "the role %s, %s could not be written: %s. %s tries it again.",
+                    j["co"],
+                    j["title"],
+                    e.strerror,
+                    later.capitalize(),
                 )
                 leave_for_next(j, unwritten)
             waiting.pop(0)
@@ -405,7 +449,7 @@ def publish_each(to_add: list[Job], unwritten: list[Job], cfg: Config) -> list[P
 
 def leave_for_next(job: Job, unwritten: list[Job]) -> None:
     """Keep a role that could not be written out of the adverts remembered, so the next run reviews it again."""
-    job["verdict"]["decision"] = "error"
+    job["verdict"]["decision"], job["unwritten"] = "error", True
     unwritten.append(job)
 
 
@@ -418,12 +462,12 @@ def no_run_note(added: int) -> str:
     return f"the note of this run could not be written, {came}"
 
 
-def roles_kept_back(n: int) -> str:
+def roles_kept_back(n: int, later: str = NEXT_RUN) -> str:
     """What came of a vault that went away during a run which had `n` roles left to write."""
     if not n:
         return "this run could not write its note"
     was, them = ("role was", "it") if n == 1 else ("roles were", "them")
-    return f"{n} {was} not added, and the next run reviews {them} again"
+    return f"{n} {was} not added, and {later} reviews {them} again"
 
 
 def decision(job: Job) -> str | None:
@@ -432,24 +476,80 @@ def decision(job: Job) -> str | None:
     return None if found is None else str(found)
 
 
-def log_without_reasons(jobs: list[Job], closed: bool) -> None:
+def log_without_reasons(jobs: list[Job], closed: bool, later: str = NEXT_RUN) -> None:
     """Log reviews that failed, or roles research found closed to where you live: what happened and where to look.
 
     Never the reason itself. It can name the country you live in, or quote what the AI was sent. A failed review says
-    why in rolecrawl's own words, and its own error is in the day's file.
+    why in rolecrawl's own words, and its own error is in the day's file. A person at the terminal is told of those once
+    for each reason, at the end of the run (tell_unreviewed).
     """
     verdicts = ui.short(REVIEWS / f"{today()}_reviewed.json")
-    for j in jobs:
-        if closed:
-            log.info("left out after research: %s, %s: closed to where you live (%s)", j["co"], j["title"], verdicts)
-        else:
-            why = failure_told(j) or review_failure(j).why
-            log.error("%s, %s could not be reviewed: %s", j["co"], j["title"], why)
+    for j in jobs if closed else ():
+        left_out = f"{j['co']}, {j['title']} is left out, as the company does not hire where you live."
+        log.info(
+            "left out after research: %s, %s: closed to where you live (%s)",
+            j["co"],
+            j["title"],
+            verdicts,
+            extra=log_lines.on_screen(left_out),
+        )
     if closed or not jobs:
         return
+    log_each_unreviewed(jobs)
     if again := sum(not set_aside(j) for j in jobs):
         them = "it" if again == 1 else "them"
-        log.info("the next run tries %s again; the error for each is in %s", them, verdicts)
+        log.info("%s tries %s again; the error for each is in %s", later, them, verdicts, extra=log_lines.LOG_ALONE)
+
+
+def log_each_unreviewed(failed: list[Job]) -> None:
+    """Log each review that failed and why, in rolecrawl's own words. The screen gets their number (tell_unreviewed)."""
+    for j in failed:
+        why = failure_told(j) or review_failure(j).why
+        log.error("%s, %s could not be reviewed: %s", j["co"], j["title"], why, extra=log_lines.LOG_ALONE)
+        j["failure_logged"] = True
+
+
+def tell_unreviewed(failed: list[Job], later: str = NEXT_RUN) -> None:
+    """Say how many reviews failed for each reason, one line for each, just before the run says how it ended.
+
+    Each is told once, however the run ends. Those that remember_set_aside put aside are told by it, as no later run
+    tries them. A run that stops before that has put none aside, so it says them here with the rest.
+    """
+    again: dict[ReviewFailure, list[Job]] = {}
+    for j in failed:
+        if not j.get("failure_told"):
+            again.setdefault(review_failure(j), []).append(j)
+    now_told(failed)
+    for failure, those in again.items():
+        told = next(filter(None, map(failure_told, those)), "")
+        one = those[0]
+        which, them = (f"{one['co']}, {one['title']}", "it") if len(those) == 1 else (adverts(len(those)), "them")
+        # A fault that is none of the AI's has its own words for what to do, such as to report it
+        why = f". {told}" if failure_cause(one) in names.CAUSES else f": {failure.why}."
+        said = ai.with_more(f"{which} could not be reviewed{why}", f"{later.capitalize()} tries {them} again.")
+        log.warning("%s", ai.with_details(ai.without_details(said), told))
+
+
+def now_told(failed: list[Job]) -> None:
+    """Keep that whoever reads the screen knows of these failed reviews."""
+    for j in failed:
+        j["failure_told"] = True
+
+
+@contextmanager
+def unreviewed_told_if_stopped(batch: list[Job], later: str) -> Iterator[None]:
+    """Say which reviews of the batch failed when the run stops here, by a full disk, a vault that is away or Ctrl+C.
+
+    From the first review on, so the log gets each that it has not had, with its reason.
+    """
+    try:
+        yield
+    except BaseException:
+        # Not a role whose note could not be written, which leave_for_next marks as an error too
+        failed = [j for j in batch if j.get("verdict") and decision(j) == "error" and not j.get("unwritten")]
+        log_each_unreviewed([j for j in failed if not j.get("failure_logged")])
+        tell_unreviewed(failed, later)
+        raise
 
 
 def count_declined(failed: list[Job], seen: set[str]) -> None:
@@ -462,7 +562,7 @@ def count_declined(failed: list[Job], seen: set[str]) -> None:
             j["times_declined"] = 2 if f"{DECLINED}{j['url']}" in seen else 1
 
 
-def none_reviewed(failed: list[Job], cfg: Config) -> str:
+def none_reviewed(failed: list[Job], cfg: Config, later: str = NEXT_RUN) -> str:
     """What a run says when every one of its reviews failed: why, what happens to the adverts, and what to do.
 
     "" when that is no sign of a fault. One the AI declines, or cannot finish, can be the advert's own, and fails every
@@ -489,12 +589,12 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
     because = f", {times} of them because {why}" if times < len(failed) else "" if of_no_ai else f": {why}"
     one = len(failed) == 1
     none = f"{'The only advert could not' if one else f'None of the {len(failed)} adverts could'} be reviewed{because}."
-    then = f"No role was added, and the next run tries {'it' if one else 'them'} again."
+    then = f"No role was added, and {later} tries {'it' if one else 'them'} again."
     if of_no_ai:
         return names.Reason(ai.with_more(none, told, then), f"{none} {names.short(told, why)}", cause=cause)
     return names.Reason(
         ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), told),
-        f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
+        f"{none}{' Status.md says what to check.' if fix else ''} {later.capitalize()} tries again.",
         cause=cause,
     )
 
@@ -525,7 +625,8 @@ def main() -> None:
     except SystemExit as e:
         logs.stopped_now()  # the search for new companies can go on for an hour after it
         if isinstance(e.code, str) and not preview:
-            report_stop(getattr(e, "summary", e.code))  # a settings error's summary leaves out your values
+            # A settings error's summary leaves out your values
+            report_stop(of_this_run(getattr(e, "summary", e.code), args.source))
         if isinstance(e, AIStopped) and not attended():  # a person who waits is told of the stop at once instead
             look_for_companies(args, began)
         raise
@@ -536,13 +637,13 @@ def main() -> None:
     except StateBusyError as e:
         if not preview:
             told = "Another part of rolecrawl was busy for too long. The next run tries again."
-            report_stop(names.Reason(str(e), told, cause=e.cause))
+            report_stop(of_this_run(names.Reason(str(e), told, cause=e.cause), args.source))
         raise
     except ui.ReaderGoneError:  # no failure: nobody reads what this prints any more
         raise
     except Exception as e:
         if not preview:
-            report_stop(bugs.said(e, log=False))  # the command ends with it, and logs it then
+            report_stop(of_this_run(bugs.said(e, log=False), args.source))  # the command ends with it, and logs it then
         raise
     look_for_companies(args, began)
 
@@ -558,7 +659,7 @@ def report_other_run(why: str) -> None:
         if alerts.wanted(cfg, names.PROBLEMS):
             alerts.leave_word()  # another run is going, which is no failure of this one
     except (Exception, SystemExit) as e:  # noqa: BLE001 - the stop itself is what matters
-        log.error("could not write in Status.md that the run stopped. %s", bugs.said(e))
+        log.error("it could not be written in Status.md that the run stopped. %s", bugs.said(e))
 
 
 def tell_of_stop(cfg: Config, why: str) -> None:
@@ -623,7 +724,7 @@ def each_way(ways: dict[str, Callable[[], object]]) -> None:
         try:
             tell()
         except (Exception, SystemExit) as e:  # noqa: BLE001 - as above
-            log.error("could not report the stop through %s. %s", way, bugs.said(e))
+            log.error("the stop could not be reported through %s. %s", way, bugs.said(e))
 
 
 def cannot_start(mistakes: dict[str, str]) -> None:
@@ -683,7 +784,7 @@ def whole_run(args: argparse.Namespace) -> None:
     files.write_text(
         LISTINGS / f"{today()}_discards.jsonl", "\n".join(json.dumps(d, ensure_ascii=False) for d in discards)
     )
-    batch = passed[: args.limit or cfg["max_reviews_per_run"]]
+    batch, later = passed[: args.limit or cfg["max_reviews_per_run"]], f"{NEXT_RUN}{the_same(args.source)}"
     # Board listings: swap in the employer's own posting where there is one, or its text alone (job_feeds.KEEPS_LINK).
     board_only = direct.resolve(batch) if not (args.source or args.dry_run or args.no_review) else []
     log.info(
@@ -694,6 +795,7 @@ def whole_run(args: argparse.Namespace) -> None:
         "would review" if args.no_review else "reviewing",
         len(batch),
         time.time() - t0,
+        extra=log_lines.on_screen(what_passed(len(jobs), passed, len(batch), preview=args.no_review, later=later)),
     )
 
     if args.no_review:
@@ -702,61 +804,112 @@ def whole_run(args: argparse.Namespace) -> None:
 
     asked = len(batch)
     kept = Kept(None if args.dry_run else saved(KEPT))  # a preview remembers nothing
-    with reviews_counted_if_stopped(batch, kept):
-        batch, stopped = review_and_pay(batch, jobs, cfg, kept)
-    to_add, borderline, left_out, failed = sort_verdicts(batch, cfg)
-    none = none_reviewed(failed, cfg) if len(failed) == len(batch) else ""
-    # With none reviewed, what goes with every advert can be the cause, and not these. A preview remembers nothing.
-    if len(failed) < len(batch) and not args.dry_run:
-        count_declined(failed, seen)
-    log_without_reasons(failed, closed=False)
-    if args.dry_run:
-        log.info("dry run: nothing written")
-        if stopped or none:
-            raise AIStopped(none or stopped_partway(batch, asked, 0, stopped))
-        return
+    with unreviewed_told_if_stopped(batch, later):
+        with reviews_counted_if_stopped(batch, kept, later):
+            batch, stopped = review_and_pay(batch, jobs, cfg, kept)
+        to_add, borderline, left_out, failed = sort_verdicts(batch, cfg)
+        included = len(to_add) + len(borderline)  # before research, which can find that a company does not hire you
+        none = none_reviewed(failed, cfg, later) if len(failed) == len(batch) else ""
+        # With none reviewed, what goes with every advert can be the cause, and not these. A preview remembers nothing.
+        if len(failed) < len(batch) and not args.dry_run:
+            count_declined(failed, seen)
+        log_without_reasons(failed, closed=False, later=later)
+        if args.dry_run:
+            partway = stopped and stopped_partway(batch, asked, 0, stopped, later)
+            end_dry_run(batch, failed, none or partway, all_failed=bool(none), later=later)
+            return
 
-    with reviews_counted_if_stopped(batch, kept):
-        to_add, unresearched = research_new_roles(to_add, left_out, cfg)
-    unwritten: list[Job] = []
+        with reviews_counted_if_stopped(batch, kept, later):
+            to_add, unresearched = research_new_roles(to_add, left_out, cfg)
+        with remembered_if_stopped(batch, fingerprints, loaded):
+            added, unwritten = write_roles(to_add, cfg, later)
+        remember_reviewed(batch, fingerprints)
+        kept.end(unwritten=bool(unwritten))
+        changed = changes.mark_tracked(cfg, jobs, fingerprints) if not args.source else []
+        changes.save(fingerprints, loaded)
+        stats = {
+            "collected": len(jobs),
+            "gated": len(passed),
+            "reviewed": len(batch) - len(failed),
+            "included": included,
+            "failed": failed,
+            "unwritten": unwritten,
+            "unresearched": unresearched,
+            "dropped": dropped,
+            "live": check_live(cfg, jobs, health) if health else (0, []),  # before health, whose saved counts go last
+            "health": source_health(health),
+            "discards": discards,
+            "adverts": jobs,
+            "edited": [j for j in batch if j.get("edited") and decision(j) != "error"],
+            "changed": changed,
+            "board_only": [j for j in board_only if j in to_add],
+            # Only measured when direct.resolve ran (not on --from or --dry-run runs).
+            "coverage": direct.coverage(batch) if not args.source else None,
+            "none_reviewed": none,
+            "later": later,
+            "board_only_history": load_state("board_only.json", {}) if not args.source else {},
+        }
+        if stopped:
+            stats["left_for_next"] = asked - len(batch)
+        partway = stopped and stopped_partway(batch, asked, len(added), stopped, later)
+        finish(cfg, stats, added, left_out, borderline, t0, partway, later)
+
+
+@contextmanager
+def remembered_if_stopped(batch: list[Job], fingerprints: dict[str, Any], loaded: dict[str, Any]) -> Iterator[None]:
+    """Remember what is written, or needs no note, when a full disk or a vault that is away stops the run here.
+
+    So it is not paid for again.
+    """
     try:
-        added = publish_each(to_add, unwritten, cfg)
-    except OSError as e:  # the disk is full, or the vault has gone since the run began
+        yield
+    except (OSError, roles.VaultAwayStop):
         with suppress(OSError, StateBusyError):  # the state folder can be on that disk
-            # What is written, or needs no note, is remembered, so it is not paid for again.
             remember_reviewed(batch, fingerprints)
             changes.save(fingerprints, loaded)
-        if isinstance(e, roles.VaultAwayError):
-            then = names.ONCE_FIXED if unwritten else NO_NOTE
-            raise roles.VaultAwayStop(e, roles_kept_back(len(unwritten)), then) from e
         raise
-    remember_reviewed(batch, fingerprints)
-    kept.end(unwritten=bool(unwritten))
-    changed = changes.mark_tracked(cfg, jobs, fingerprints) if not args.source else []
-    changes.save(fingerprints, loaded)
-    stats = {
-        "collected": len(jobs),
-        "gated": len(passed),
-        "reviewed": len(batch) - len(failed),
-        "failed": failed,
-        "unwritten": unwritten,
-        "unresearched": unresearched,
-        "dropped": dropped,
-        "health": source_health(health),
-        "discards": discards,
-        "adverts": jobs,
-        "live": check_live(cfg, jobs, health) if health else (0, []),
-        "edited": [j for j in batch if j.get("edited") and decision(j) != "error"],
-        "changed": changed,
-        "board_only": [j for j in board_only if j in to_add],
-        # Only measured when direct.resolve ran (not on --from or --dry-run runs).
-        "coverage": direct.coverage(batch) if not args.source else None,
-        "none_reviewed": none,
-        "board_only_history": load_state("board_only.json", {}) if not args.source else {},
-    }
-    if stopped:
-        stats["left_for_next"] = asked - len(batch)
-    finish(cfg, stats, added, left_out, borderline, t0, stopped and stopped_partway(batch, asked, len(added), stopped))
+
+
+def write_roles(to_add: list[Job], cfg: Config, later: str) -> tuple[list[Path], list[Job]]:
+    """Write each new role to the tracker: the Index notes written, and the roles that could not be."""
+    unwritten: list[Job] = []
+    try:
+        return publish_each(to_add, unwritten, cfg, later), unwritten
+    except roles.VaultAwayError as e:  # it has gone since the run began
+        then = names.ONCE_FIXED if unwritten else NO_NOTE
+        raise roles.VaultAwayStop(e, roles_kept_back(len(unwritten), later), then) from e
+
+
+def end_dry_run(batch: list[Job], failed: list[Job], stop: str, *, all_failed: bool, later: str) -> None:
+    """Say how a preview ended, and stop with the reason when no advert could be reviewed, or only some."""
+    if all_failed:  # `stop` says it of them all
+        now_told(failed)
+    tell_unreviewed(failed, later)
+    said = "No role was added to your board, as this was a dry run."
+    then = f" {later.capitalize()} reviews these adverts again." if batch else ""
+    log.info("dry run: nothing written", extra=log_lines.on_screen(said + then))
+    if stop:
+        raise AIStopped(stop)
+
+
+def what_passed(read: int, passed: list[Job], reviewed: int, *, preview: bool, later: str = NEXT_RUN) -> str:
+    """What a run says once your rules have gone through the `read` adverts, and what the AI does with those that are left.
+
+    `preview` is for --no-review, whose table of them follows (show_would_review).
+    """
+    said = f"Read {ui.counted(read, 'advert')}."
+    if not passed:
+        return said if preview else f"{said} {NOTHING_PASSED}"
+    one = len(passed) == 1
+    which = "It" if read == 1 else "All of them" if read == len(passed) else f"{len(passed):,} of them"
+    new = "new or changed" if any(j.get("edited") for j in passed) else "new"
+    said += f" {which} {'is' if one else 'are'} {new} and {'passes' if one else 'pass'} your rules"
+    if preview:
+        return f"{said}."
+    if reviewed == len(passed):
+        return f"{said}, and the AI now reviews {'it' if one else 'those'}."
+    best = "the best one" if reviewed == 1 else f"the best {reviewed:,}"
+    return f"{said}. The AI now reviews {best}, and {later} takes the rest."
 
 
 def finish(
@@ -767,17 +920,36 @@ def finish(
     borderline: list[Job],
     t0: float,
     partway: str,
+    later: str = NEXT_RUN,
 ) -> None:
-    """Report the run, then stop with the reason when no advert could be reviewed, or only some (`partway`)."""
+    """Report the run and say what came of it. Stop when no advert could be reviewed, or only some (`partway`)."""
     none = stats.get("none_reviewed", "")
+    failed = stats.get("failed", [])
     try:
         report_run(cfg, stats, added, left_out, borderline, t0)
     except roles.VaultAwayError as e:
+        if none:  # it says it of them all
+            now_told(failed)
+        tell_unreviewed(failed, later)
         if none or partway:
             log.error("%s", none or partway)
         roles_are = "1 new role is" if len(added) == 1 else f"{len(added)} new roles are"
         then = f"{roles_are} in {names.SHORTLISTED}, and this run has no note." if added else NO_NOTE
         raise roles.VaultAwayStop(e, no_run_note(len(added)), then) from e
+    if none:
+        now_told(failed)
+    else:  # with `none` it ends as a stop, and nothing says that no role is new
+        tell_unreviewed(failed, later)
+        took, none_suit = time.time() - t0, none_suits(stats)
+        where = f": now in {names.SHORTLISTED} on your board" if added else ": none suits you" if none_suit else ""
+        log.info(
+            "added %d role%s in %.0fs%s",
+            len(added),
+            "" if len(added) == 1 else "s",
+            took,
+            where,
+            extra=log_lines.on_screen(what_was_added(len(added), took, none_suit)),
+        )
     if stop := none or partway:
         # Here, as report_stop says nothing of a run at a terminal, and Status.md would show this one as whole
         write_status(cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=names.first_line(stop))
@@ -848,10 +1020,13 @@ def stop_without_network(preview: bool) -> None:
         sys.exit(why)
 
 
+NOTHING_PASSED = "No new one passes your rules today, so there is nothing to review."
+
+
 def show_would_review(batch: list[Job]) -> None:
     """The listings the AI would review, best match first, for a run with --no-review."""
     if not batch:
-        ui.say("No advert passed the rules today, so there is nothing to review.")
+        ui.say(NOTHING_PASSED)
         return
     ui.say(f"The AI would review {ui.counted(len(batch), 'advert')}, best match first:")
     rows = [("Match", "Company", "Role", "Days open", "Skills you lack")]
@@ -870,17 +1045,18 @@ def show_would_review(batch: list[Job]) -> None:
 
 
 @contextmanager
-def reviews_counted_if_stopped(batch: list[Job], kept: Kept) -> Iterator[None]:
-    """On Ctrl+C, say how many reviews are finished, and whether they are `kept` for the next run."""
+def reviews_counted_if_stopped(batch: list[Job], kept: Kept, later: str = NEXT_RUN) -> Iterator[None]:
+    """On Ctrl+C, say how many reviews are finished, and whether they are `kept` for a later run."""
     try:
         yield
     except KeyboardInterrupt:
         if done := sum(bool(j.get("verdict")) and decision(j) != "error" for j in batch):
             were, them = ("review is", "that advert") if done == 1 else ("reviews are", "those adverts")
             if kept.unsaved:
-                ui.warn("Not every finished review could be saved. The next run asks the AI about those adverts again.")
+                asks = f"{later.capitalize()} asks the AI about those adverts again."
+                ui.warn(f"Not every finished review could be saved. {asks}")
             elif kept.path:
-                ui.say(f"{done} finished {were} kept, so the next run does not ask the AI about {them} again.")
+                ui.say(f"{done} finished {were} kept, so {later} does not ask the AI about {them} again.")
             else:
                 ui.warn(f"{done} finished {were} not kept, as a preview keeps nothing.")
         raise
@@ -906,20 +1082,26 @@ def review_and_pay(batch: list[Job], jobs: list[Job], cfg: Config, kept: Kept) -
             raise AIStopped(why) from None
         stopped = names.Reason(str(e), f"{names.short(e.why)} {e.next_run(partway=True)}".strip(), cause=e.cause)
     if kept.again:
-        log.info("%s of them rated already, by a run that was stopped, so the AI was not asked again", kept.again)
+        were = "1 of them was" if kept.again == 1 else f"{kept.again:,} of them were"
+        said = f"{were} reviewed already, by a run that was stopped, so the AI was not asked again."
+        log.info(
+            "%s of them rated already, by a run that was stopped, so the AI was not asked again",
+            kept.again,
+            extra=log_lines.on_screen(said),
+        )
     for j in batch:
         if decision(j) == "include":
             j["pay_info"] = pay(j, jobs, cfg)
     return batch, stopped
 
 
-def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
+def stopped_partway(batch: list[Job], asked: int, added: int, why: str, later: str = NEXT_RUN) -> str:
     """What a run says when the AI went out of reach after some of its adverts were reviewed."""
     done = sum(decision(j) != "error" for j in batch)
     reviewed = f"{done} of {asked} adverts {'was' if done == 1 else 'were'} reviewed"
     return names.Reason(
-        f"Stopped partway: {reviewed}, and {added} role{'s' if added != 1 else ''} added. The next run reviews the "
-        f"rest. {why}",
+        f"Stopped partway: {reviewed}, and {added} role{'s' if added != 1 else ''} added. "
+        f"{later.capitalize()} reviews the rest. {why}",
         f"{reviewed}. {names.short(why)}",
         cause=names.cause(why),
     )
@@ -934,8 +1116,10 @@ def sort_verdicts(batch: list[Job], cfg: Config) -> tuple[list[Job], list[Job], 
     left_out = [j for j in batch if decision(j) == "exclude"]
     failed = [j for j in batch if decision(j) == "error"]
     save_verdicts(batch)
+    code = places.currency(cfg)
     for j in to_add:
         p = j["pay_info"]
+        fit = f"{j['co']}, {j['title']} is rated {j['verdict']['skills_fit']}."
         log.info(
             "include %-6s %s, %s: %s (%s)",
             j["verdict"]["skills_fit"],
@@ -945,6 +1129,7 @@ def sort_verdicts(batch: list[Job], cfg: Config) -> tuple[list[Job], list[Job], 
             if p["pay_max"]
             else p["pay_advertised"] or "no pay given",
             p["pay_basis"],
+            extra=log_lines.on_screen(f"{fit} {pay_said(p, code)}"),
         )
     return to_add, borderline, left_out, failed
 
@@ -957,8 +1142,6 @@ def research_new_roles(to_add: list[Job], left_out: list[Job], cfg: Config) -> t
     # Light research first, so each new note is written once with its research in it.
     new = [j for j in to_add if not (folder_of(j, cfg) / f"{roles.INDEX}.md").exists()]
     problems = research.research_jobs(new, cfg)
-    for problem in problems:
-        log.warning("%s", problem)
     # Research can find what the advert left out: the employer doesn't hire where you live.
     if closed := research.closed_to_home(new, places.country(cfg)["name"]):
         log_without_reasons(closed, closed=True)
@@ -982,8 +1165,15 @@ def remember_set_aside(failed: list[Job]) -> None:
         fingerprints: dict[str, dict[str, str]] = {}
         changes.remember(aside, fingerprints)
         changes.save(fingerprints, {})
+        now_told(aside)
         verdicts = ui.short(REVIEWS / f"{today()}_reviewed.json")
-        log.info("%s The run note has the link, and %s the error", declined_twice(len(aside)), verdicts)
+        declined, them = declined_twice(len(aside)), "it" if len(aside) == 1 else "them"
+        log.warning(
+            "%s The run note has the link, and %s the error",
+            declined,
+            verdicts,
+            extra=log_lines.on_screen(f"{declined} To read {them} yourself, open the note of this run."),
+        )
 
 
 def see(jobs: list[Job], more: set[str]) -> None:
@@ -1006,10 +1196,21 @@ def keep_csv_copy(cfg: Config) -> None:
     try:
         done = export.export(cfg, path)
     except (export.ExportError, OSError, RuntimeError, ValueError) as e:  # a copy only: never stop the run
-        log.warning("could not write the CSV copy to %s: %s", path, e)
+        reason = getattr(e, "strerror", "") or str(e).rstrip(".") or export.why_of(e)
+        why = str(e) if isinstance(e, export.ExportError) else f"{ui.short(path)} could not be written: {reason}."
+        log.warning(
+            "the CSV copy (tracker_csv_file) could not be written: %s",
+            export.why_of(e),
+            extra=log_lines.on_screen(f"There is no new CSV copy of your roles. {why}"),
+        )
         return
     for folder in done.skipped:
-        log.warning("left %s out of the CSV copy at %s: its Index note could not be read", folder, path)
+        unread = f"{folder} is not in the CSV copy at {ui.short(path)}, as its Index note could not be read."
+        log.warning(
+            "%s is not in the CSV copy (tracker_csv_file), as its Index note could not be read",
+            folder,
+            extra=log_lines.on_screen(unread),
+        )
 
 
 def report_run(
@@ -1037,8 +1238,16 @@ def report_run(
     )
     if "left_for_next" not in stats:  # a run that stopped partway is reported as a stop, by report_stop
         alerts.heartbeat(cfg, ok=True)
-    where = f": now in {names.SHORTLISTED} on your board" if added else ""
-    log.info("added %d role%s in %.0fs%s", len(added), "" if len(added) == 1 else "s", time.time() - t0, where)
+
+
+def what_was_added(added: int, seconds: float, none_suit: bool) -> str:
+    """The last thing that a run says: how many roles it added, and where they are."""
+    took = ui.lasting(seconds) if seconds >= 1 else ""  # nobody waits for less, and "0 seconds" says nothing
+    if added:
+        in_time = f", in {took}" if took else ""
+        return f"Added {ui.counted(added, 'role')} to {names.SHORTLISTED} on your board{in_time}."
+    said = "No new advert suits you today, so none" if none_suit else "No role"
+    return f"{said} was added to your board." + (f" The run took {took}." if took else "")
 
 
 if __name__ == "__main__":
