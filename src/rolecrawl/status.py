@@ -1549,6 +1549,7 @@ def main() -> None:
         tracker = vault.tracker or status_file(cfg).parent
         if vault.lines:
             vault.lines.pop(SETTINGS, None)  # read just now, and right
+        keep_whole(cfg, vault.board.indexes if vault.board else ())
         system, look = ask_system(), in_time(signed)
         past = Past(cfg, failures, look[0] if look else None, looked=bool(look))
         s = standing(cfg, vault, system, ai_away=past.away, past=past)
@@ -1565,6 +1566,16 @@ def main() -> None:
     said_of = {p.cause for p in problems} - {names.STOPPED, names.CRASHED}
     with ui.result():
         show(tracker, s, problems, [stop for stop in stopped if stop.cause not in said_of])
+
+
+def keep_whole(cfg: Config, indexes: Iterable[Path]) -> None:
+    """Have ui.py know the folders and files of your setup and the folder of each role, whose Index notes are given.
+
+    It ends no line inside a path that ui.short gave. What another command saved can name one that nothing here did.
+    """
+    yours = [Path(cfg["vault"]), Path(cfg["evidence_file"]), *(path for path in cfg.values() if isinstance(path, Path))]
+    for path in (*yours, *(index.parent for index in indexes)):
+        ui.short(path)
 
 
 def stamp(at: datetime | None) -> str | None:

@@ -1446,6 +1446,19 @@ class WhatFailedLast(Fixture):
                 self.assertEqual(said.count(title), 2)
                 self.assertEqual(re.findall(r"(?m)^Details: .*$", said), [DETAILS.strip()] * terminal)
 
+    def test_a_path_that_another_command_saved_is_never_cut_at_a_space(self) -> None:
+        index = self.card("Acme Rail, Head of Product Design - UK", names.SHORTLISTED)
+        for n, path in enumerate((self.vault / "Job search" / "Runs", self.evidence, index)):
+            self.failed(
+                "commands", ("why", "draft", "restore")[n], f"{path} cannot be read. Try again.", "not-readable"
+            )
+        self.enterContext(mock.patch.object(ui, "_SPACED", set()))  # as in a program of its own
+        for columns in (40, 60, 80):
+            with self.subTest(columns=columns):
+                said = self.screen(columns=columns, terminal=True)
+                for path in (self.vault / "Job search" / "Runs", self.evidence, index):
+                    self.assertIn(str(path), said)
+
     def test_the_name_of_a_setting_keeps_its_letters_in_each_mistake(self) -> None:
         problem = status.Problem("Settings", "Your settings have a mistake.", "Correct it.", ("vault: missing",))
         with contextlib.redirect_stdout(io.StringIO()) as out, ui.result():
