@@ -4,6 +4,14 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.23.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.22.0...v5.23.0) (2026-12-31)
+
+
+### Added
+
+* **init:** look for your CV when you ask setup to ([#657](https://github.com/sgarciagallego/rolecrawl/issues/657)) ([9faa7c7](https://github.com/sgarciagallego/rolecrawl/commit/9faa7c740a7063b491f8fcc7650b5eb790a06df1))
+* **init:** read a .doc or .rtf CV, converted on your computer ([#652](https://github.com/sgarciagallego/rolecrawl/issues/652)) ([bf844fc](https://github.com/sgarciagallego/rolecrawl/commit/bf844fc91b6fd141387e0ff70e67fdd245749991))
+
 ## [5.22.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.21.0...v5.22.0) (2026-12-31)
 
 
