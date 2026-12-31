@@ -447,7 +447,7 @@ class SignedOut(unittest.TestCase):
             self.assertRaises(SystemExit) as stop,
         ):
             llm.stop_if_signed_out(CFG | {"ai_provider": "claude-code", "claude_backend": ""}, "review")
-        self.assertRegex(str(stop.exception), r"^Claude is signed out\. To fix it, .* Nothing was changed\.$")
+        self.assertRegex(str(stop.exception), r"^Claude is signed out\. Nothing was changed\. To fix it, .*\.$")
 
     def test_a_missing_key_is_the_same_stop_and_one_that_is_set_is_left_to_its_first_call(self) -> None:
         cfg = CFG | {"ai_provider": "gemini", "claude_backend": ""}

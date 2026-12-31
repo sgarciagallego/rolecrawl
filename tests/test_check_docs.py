@@ -16,7 +16,7 @@ from unittest import mock
 
 from rolecrawl import ai_program, files
 
-from .support import CFG, named_not_in_utf8
+from .support import CFG, named_not_in_utf8, stop_said
 
 
 class ApplicationRules(unittest.TestCase):
@@ -411,8 +411,8 @@ class ClaimsOption(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertEqual(
-            err.strip().splitlines()[-1],
-            "x There's no command 'claims'. Did you mean check --claims? rolecrawl --help lists them all.",
+            stop_said(err),
+            "There is no command 'claims'. Did you mean check --claims? To see them all, run rolecrawl --help.",
         )
 
     def test_check_help_offers_the_claim_check_alone(self) -> None:

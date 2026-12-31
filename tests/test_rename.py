@@ -343,9 +343,8 @@ class OtherCommandsWait(Vault):
         started.assert_not_called()
         self.assertEqual(
             stop.exception.code,
-            "Your vault still uses a status this version renamed.\n"
-            "Run rolecrawl init to rename the Generate column to To draft (it backs up first and asks). "
-            "Nothing was changed.",
+            "Your vault still uses a status this version renamed. Nothing was changed.\n"
+            "Run rolecrawl init to rename the Generate column to To draft (it backs up first and asks).",
         )
         self.assertEqual(self.vault(), hashes)
 

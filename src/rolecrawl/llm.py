@@ -1028,7 +1028,7 @@ def stop_if_signed_out(cfg: Config, *steps: str) -> None:
     """Stop a command that needs the AI before it fetches or changes anything, when the AI cannot be reached as you."""
     if stop := signed_out(cfg, steps):
         told = f"{names.short(stop.why)} {stop.next_run()}".strip()
-        sys.exit(names.Reason(ai.with_more(str(stop), "Nothing was changed."), told, cause=stop.cause))
+        sys.exit(names.Reason(ui.and_said(str(stop), names.UNCHANGED), told, cause=stop.cause))
 
 
 SHORT_QUESTION = ("Answer with the word OK, and nothing else.", "Do you answer?")

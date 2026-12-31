@@ -936,7 +936,7 @@ class SettingsWithAMistake(unittest.TestCase):
                     self.assertIn(key, told["heartbeat"])
                     self.assertEqual(bool(told["note"]), key != "vault")
                     self.assertIn(
-                        f"needs fixing before the pipeline can run, in: {key}", logged.replace("salary_floor, ", "")
+                        f"needs fixing before a run can start, in: {key}", logged.replace("salary_floor, ", "")
                     )
                     self.assertNotIn("Narnia", logged + "".join(told.values()))
                     self.assertNotIn("is a bug", logged + "".join(told.values()))

@@ -50,6 +50,7 @@ from .support import (
     on_system,
     own_state_folder,
     posix_only,
+    stop_said,
     windows_only,
 )
 
@@ -879,7 +880,7 @@ class YourOwnList(unittest.TestCase):
                     env=os.environ | {"ROLECRAWL_HOME": str(self.folder), "PYTHONPATH": str(files.SHIPPED.parent)},
                 )
                 self.assertEqual(done.returncode, 1)
-                self.assertIn(f"{mine} has {lacks}. Write", done.stderr)
+                self.assertTrue(stop_said(done.stderr).startswith(f"{mine} has {lacks}. Write"), done.stderr)
                 self.assertNotIn("a bug", done.stderr)
 
     def test_a_part_in_another_form_is_named_with_the_form_it_needs(self) -> None:

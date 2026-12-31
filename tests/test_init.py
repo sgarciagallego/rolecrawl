@@ -155,7 +155,9 @@ class AStopForAMistake(SettingsStep):
         said, wrong = io.StringIO(), ["salary_floor: must be a number, not 'zebra'"]
         with contextlib.redirect_stderr(said), self.assertRaises(names.SaidStop) as stop:
             init.stop_for_problems(wrong, self.path, {"salary_floor": "zebra"}, {}, whole=False)
-        self.assertIn("zebra", said.getvalue())
+        self.assertRegex(
+            said.getvalue(), r"^Error: .*config\.toml needs fixing.*:\n  - salary_floor: .*zebra.*\nCorrect it there\."
+        )
         self.assertEqual((stop.exception.code, names.cause(stop.exception)), (1, names.SETTINGS))
         self.assertIn("salary_floor", stop.exception.summary)
         self.assertNotIn("zebra", stop.exception.summary)
@@ -329,17 +331,19 @@ class FromYourCv(unittest.TestCase):
         (self.folder / "CV.pdf").write_bytes(b"%PDF-1.4")
         with mock.patch("rolecrawl.files.program_path", return_value=None):
             said, code = self.run_init("--from", str(self.folder / "CV.pdf"))
-        self.assertIn(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file.", str(code))
+        self.assertIn(f"{names.UNCHANGED} Install it ({systems.hint('poppler')}), or give the Word file.", str(code))
         self.assertEqual(said, "Set up rolecrawl")
         self.assertEqual(self.evidence.read_text(encoding="utf-8"), "Mine.")
 
     def test_a_place_that_cannot_hold_the_file_is_named(self) -> None:
         self.evidence.mkdir()
         said, code = self.run_init("--from", str(self.cv))
-        self.assertIn("Evidence.md is a folder, not Evidence.md itself. Correct evidence_file in", str(code))
+        self.assertIn(
+            f"Evidence.md is a folder, not Evidence.md itself. {names.UNCHANGED} Correct evidence_file in", str(code)
+        )
         self.evidence = self.folder / "gone/Evidence.md"
         said, code = self.run_init("--from", str(self.cv))
-        self.assertRegex(str(code), r"^There is no folder at .*gone\. Correct evidence_file in")
+        self.assertRegex(str(code), r"^There is no folder at .*gone\. Nothing was changed\. Correct evidence_file in")
         self.assertEqual(said, "Set up rolecrawl")
 
     def test_a_first_setup_reads_the_cv_before_it_asks_anything(self) -> None:

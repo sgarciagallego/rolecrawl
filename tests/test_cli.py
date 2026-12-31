@@ -367,7 +367,7 @@ class ReaderGone(unittest.TestCase):
                 check=False,
             )
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn(files.DISK_FULL.encode(), done.stderr)
+        self.assertIn(ui.parts(files.DISK_FULL).to_do.encode(), done.stderr)
         self.assertNotIn(b"Traceback", done.stderr)
 
     def test_nor_does_a_line_of_the_log_that_nobody_read_leave_a_report(self) -> None:
@@ -622,7 +622,7 @@ class GuessedCommand(unittest.TestCase):
                 with self.subTest(word=word):
                     code, out, err = self.typed(word)
                     self.assertEqual((code, out), (2, ""))
-                    self.assertIn(f"There's no command {word!r}.", err)
+                    self.assertIn(f"There is no command {word!r}.", err)
                     for part in parts:
                         self.assertIn(part, err)
                     self.assertNotIn("usage:", err)

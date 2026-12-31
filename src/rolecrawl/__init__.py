@@ -16,7 +16,8 @@ def old_python(version: str, program: str, typed: "list[str]") -> str:
     import shlex
     import shutil
 
-    said = f"rolecrawl needs Python 3.12 or later, and this is Python {version} at {program}.\n"
+    # "Error:" as ui.error says it, which such a Python cannot read
+    said = f"Error: rolecrawl needs Python 3.12 or later, and this is Python {version} at {program}.\n"
     for later in (f"python3.{minor}" for minor in range(29, 11, -1)):
         if shutil.which(later):
             command = ["-m", "rolecrawl", *typed[1:]] if typed[:1] == ["-m"] else typed

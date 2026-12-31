@@ -733,7 +733,7 @@ def no_evidence(cfg: Config) -> Problem | None:
         with suppress(OSError):
             evidence_file.stop_for_unfilled_evidence(cfg)
     except SystemExit as e:  # files.NotTextError too
-        what, fix = in_two(str(e.code).removesuffix(" Nothing was changed."))
+        what, fix = in_two(str(e.code).replace(f" {names.UNCHANGED}", ""))
         return Problem("Your evidence", what, fix, cause=names.EVIDENCE)
     return None
 
@@ -916,7 +916,7 @@ def goes_away(why: str, cause: str = "") -> bool:
 
 def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
     """The last run, when it stopped for something that you can put right."""
-    at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).replace(" Nothing was changed.", "")
+    at, why = when_was(lines.get(LAST_ATTEMPT, ""), now), stopped_why(lines).replace(f" {names.UNCHANGED}", "")
     # What the watcher waits for is said by its own line, and one repair is enough for both
     held, cause = ai.without_details(waits(lines)[1]), lines.get(cause_of(LAST_ATTEMPT), "")
     if not why or goes_away(why, cause) or (held and held in why) or corrected(lines):
@@ -1037,7 +1037,7 @@ def failed_here(past: Past, lines: dict[str, str], now: datetime) -> list[Proble
         and not (told and run.at - told < AS_IT_STOPPED)
         and not past.over(run.cause, run.words, run.at)
     ):
-        what, fix = in_two(run.words.replace(" Nothing was changed.", ""))
+        what, fix = in_two(run.words.replace(f" {names.UNCHANGED}", ""))
         said = f"The run {on(run.at, now)} stopped. {what}"
         found.append(Problem(LAST_ATTEMPT, said, fix or look_and_try_again(), cause=run.cause))
     refused = failures[last_failures.REFUSALS]

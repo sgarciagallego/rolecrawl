@@ -1109,6 +1109,16 @@ def resolve(c: dict[str, Any]) -> dict[str, Any]:
     return c
 
 
+def all_wrong(found: list[str], where: str = "config.toml") -> str:
+    """What `problems` found, one on a line, and what to do about it."""
+    return (
+        f"{where} needs fixing before a run can start:\n"
+        + "\n".join(f"  - {p}" for p in found)
+        + f"\nCorrect {'it' if len(found) == 1 else 'them'} there. Every setting is described in "
+        + f"{files.page('configuration.md')}."
+    )
+
+
 def summary(found: list[str], raw: dict[str, Any], where: str = "config.toml") -> names.Reason:
     """What `problems` found, for a log and an alert: the names of the settings alone, as each problem quotes a value."""
     named = sorted({k for k in [*SETTINGS, *raw, *OLD] if any(p.startswith(f"{k}:") for p in found)})
@@ -1116,7 +1126,7 @@ def summary(found: list[str], raw: dict[str, Any], where: str = "config.toml") -
         named.append("old setting names")
     more = f" and {len(named) - NAMED_IN_ALERT} more" if len(named) > NAMED_IN_ALERT else ""
     return names.Reason(
-        f"{where} needs fixing before the pipeline can run, in: {', '.join(named) or 'its settings'}. "
+        f"{where} needs fixing before a run can start, in: {', '.join(named) or 'its settings'}. "
         f"Run {files.program()} init at a terminal to see what is wrong with each.",
         f"Your last change to config.toml has a mistake, in: {', '.join(named[:NAMED_IN_ALERT]) or 'its settings'}{more}. "
         f"No run starts until it is right. {files.program()} init says what is wrong.",
@@ -1128,9 +1138,7 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
     """Check a config and return it with defaults and paths, or stop with every mistake listed."""
     if found := problems(raw, ref):
         raise ConfigError(
-            f"{where} needs fixing before the pipeline can run:\n"
-            + "\n".join(f"  - {p}" for p in found)
-            + f"\nEvery setting is described in {files.page('configuration.md')}.",
+            all_wrong(found, where),
             summary=summary(found, raw, where),
         )
     return _made_ready(raw)

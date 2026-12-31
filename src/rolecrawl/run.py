@@ -218,12 +218,12 @@ def network_problem(patient: bool) -> str:
     if reachable():
         return ""
     host = NETWORK_PROBE[0]
-    fix = "Check your network connection, then run again. Nothing was changed."
+    fix = f"{names.UNCHANGED} Check your internet connection, then run this again."
     told = "No internet connection. The next run catches up once it is back."
     if not patient:
         return names.Reason(f"No network: {host} gave no answer. {fix}", told, cause=names.NO_NETWORK)
     if no_connection_to_wait_for():
-        why = f"No network: {host} gave no answer, and this computer has no network connection to wait for. {fix}"
+        why = f"No network: {host} gave no answer, and this computer has no internet connection. {fix}"
         return names.Reason(why, told, cause=names.NO_NETWORK)
     log.info("waiting up to %d minutes for the network: %s gives no answer yet", NETWORK_WAIT_SECONDS // 60, host)
     if wait_for_network():
@@ -314,7 +314,7 @@ ADVERT_FIELDS = ("src", "co", "title", "loc", "date", "url", "pay", "employment"
 def saved_adverts(source: str) -> list[Job]:
     """The adverts in the file `source`, or on stdin for "-", or a stop that says what is wrong with them."""
     what = "What came on stdin" if source == "-" else source
-    fix = f"Give a file rolecrawl saved in {ui.short(LISTINGS)}. Nothing was changed."
+    fix = f"{names.UNCHANGED} Give a file that rolecrawl saved in {ui.short(LISTINGS)}."
     try:
         if source == "-":  # from stdin, as clig.dev asks of a file option
             ui.say_paste("the adverts, as JSON")
@@ -348,7 +348,7 @@ def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[s
     log.info("reading today's job boards and feeds")  # before the slow part, so the run never looks stuck
     jobs, health = collect(tracked_boards(cfg) + watchlist_boards(cfg))
     if why := network_fault(jobs, health):
-        sys.exit(names.Reason(f"{why} Nothing was changed.", names.short(why), cause=names.cause(why)))
+        sys.exit(names.Reason(ui.and_said(why, names.UNCHANGED), names.short(why), cause=names.cause(why)))
     if not jobs:
         sys.exit(none_came_in(health))
     files.write_text(LISTINGS / f"{today()}_listings.json", json.dumps(jobs, ensure_ascii=False))

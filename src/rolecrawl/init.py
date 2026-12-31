@@ -373,10 +373,7 @@ def stop_for_problems(
     problems: list[str], path: Path, raw: dict[str, Any], changes: dict[str, Any], whole: bool
 ) -> None:
     """List what is wrong with the settings and stop, once the answers so far are saved if you want them to be."""
-    ui.heading("Your settings need fixing")
-    for problem in problems:
-        ui.fail(problem)
-    ui.hint(f"Every setting is described in {files.page('configuration.md')}.")
+    ui.error(settings.all_wrong(problems, ui.short(path)))
     if (changes or whole) and yes("Save your answers so far anyway?", not ui.interactive(), default=True):
         write(path, raw, changes, whole)
     raise names.SaidStop(settings.summary(problems, raw, ui.short(path)))
@@ -781,11 +778,17 @@ def read_cv(source: str) -> questions.Given:
     try:
         return questions.Given(path, cv.read(path))
     except cv.NoPopplerError:
-        sys.exit(f"Reading a PDF needs poppler: {systems.hint('poppler')}. Or give the Word file. Nothing was changed.")
+        sys.exit(
+            f"Reading a PDF needs poppler, which is not installed. {names.UNCHANGED} Install it "
+            f"({systems.hint('poppler')}), or give the Word file."
+        )
     except cv.UnreadableError as e:
-        sys.exit(f"{e} Nothing was changed.")
+        sys.exit(ui.and_said(str(e), names.UNCHANGED))
     except OSError as e:
-        sys.exit(f"{ui.short(path)} cannot be read: {e.strerror}. Nothing was changed.")
+        sys.exit(
+            f"{ui.short(path)} cannot be read: {e.strerror}. {names.UNCHANGED} Check the path, and that you may read the "
+            "file."
+        )
 
 
 def take_cv(cfg: dict[str, Any], given: questions.Given) -> None:
@@ -798,7 +801,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
     """Start Evidence.md from the CV's lines, without how to reach you. One you have filled in stays: this goes beside it."""
     kept, left_out = cv.without_contact(lines)
     target = Path(cfg["evidence_file"])
-    where = f"Correct evidence_file in {ui.short(files.config_path())}, then run this again. Nothing was changed."
+    where = f"{names.UNCHANGED} Correct evidence_file in {ui.short(files.config_path())}, then run this again."
     if target.is_dir():
         sys.exit(f"{ui.short(target)} is a folder, not Evidence.md itself. {where}")
     if not target.parent.is_dir():

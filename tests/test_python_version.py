@@ -56,5 +56,5 @@ class OldPython(unittest.TestCase):
                     errors="replace",
                 )
                 self.assertEqual((ran.returncode, ran.stdout), (1, ""))
-                self.assertTrue(ran.stderr.startswith("rolecrawl needs Python 3.12 or later"), ran.stderr)
+                self.assertTrue(ran.stderr.startswith("Error: rolecrawl needs Python 3.12 or later"), ran.stderr)
                 self.assertNotIn("Traceback", ran.stderr)

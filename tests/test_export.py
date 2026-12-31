@@ -20,7 +20,7 @@ from rolecrawl import cli, export, files, names, relocate, restructure, ui
 from rolecrawl.export import safe_cell
 from rolecrawl.index_note import PROPERTIES, Role
 
-from .support import fixture_vault, held_files, index_note, own_state_folder, posix_only, vault_hashes
+from .support import fixture_vault, held_files, index_note, own_state_folder, posix_only, stop_said, vault_hashes
 
 # One export of the fixture vault (support.fixture_vault) to stdout, byte for byte. A file has the BOM first.
 FIXTURE_CSV = (
@@ -278,7 +278,7 @@ class RefusedOrFailed(ExportCase):
     def refused(self, path: str | Path, message: str) -> None:
         code, out, err = self.command("-o", str(path))
         self.assertEqual((code, out), (1, b""))
-        self.assertEqual(err, f"x {message}\n")
+        self.assertEqual((err[:7], stop_said(err)), ("Error: ", message))
         self.assert_no_temporary_file()
         self.assert_vault_untouched()
 

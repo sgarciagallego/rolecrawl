@@ -1607,7 +1607,8 @@ class WhatTheAISaid(unittest.TestCase):
             self.assertRaises(SystemExit) as stop,
         ):
             llm.stop_if_signed_out(CFG, "review")
-        tells_of_the_block(self, str(stop.exception), "Nothing was changed.")
+        tells_of_the_block(self, str(stop.exception).replace(f" {names.UNCHANGED}", "", 1))
+        self.assertIn(f"subscription. {names.UNCHANGED} Ask its admin", str(stop.exception))
         self.assertNotIn("Details", names.short(stop.exception.code))
 
     def test_the_file_keeps_every_failure_under_its_time_its_command_and_its_cause(self) -> None:
@@ -3364,7 +3365,7 @@ AI_IMPORTS = {
     *("sites.NEVER_READ", "sites.NEVER_READ_NAMES", "sites.never_read"),
 }
 AI_IMPORTS_OF = {  # and these, for the one module that needs it
-    "ai.py": {"importlib.import_module"},
+    "ai.py": {"importlib.import_module", "names"},  # names.py is only words
     "ai_anthropic.py": {"anthropic"},
     "ai_http.py": {
         *("base64", "contextlib.suppress", "datetime", "email.utils", "http.client", "logging", "math", "random"),

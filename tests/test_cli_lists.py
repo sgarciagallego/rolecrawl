@@ -34,7 +34,7 @@ from rolecrawl import (
     watch,
 )
 
-from .support import LocalServer
+from .support import LocalServer, stop_said
 from .test_status import Fixture
 
 STARTS = (("run",), ("run", "--dry-run"), ("run", "--no-review"), ("watch",), ("watch", "--once"))
@@ -254,11 +254,10 @@ class ToldOfAStop(Lists):
             with self.subTest(name):
                 self.sent.clear()
                 path = self.save(name, self.MISTAKES[name])
-                said = self.start("watch", "--runs").splitlines()[-1]
+                words = stop_said(self.start("watch", "--runs"))
                 note = self.said_now()
                 self.assertRegex(note, rf"\A\*\*Needs you:\*\* .*\n\n- \*\*Your copy of data/{name}\.toml:\*\* ")
-                words = said.removeprefix("✗ ").removeprefix("x ")
-                self.assertTrue(words.startswith(f"{ui.short(path)} has "), said)
+                self.assertTrue(words.startswith(f"{ui.short(path)} has "), words)
                 self.assertIn(words, status.as_said(note))
                 self.assertIn(self.lines[status.LAST_RUN], note)  # what a run said is kept
                 self.start("watch", "--runs")
@@ -277,7 +276,7 @@ class ToldOfAStop(Lists):
             with self.subTest(name):
                 self.sent.clear()
                 path = self.save(name, self.MISTAKES[name])
-                said = self.start("run").splitlines()[-1]
+                said = stop_said(self.start("run"))
                 note = self.said_now()
                 self.assertRegex(note, rf"\A\*\*Needs you:\*\* .*\n\n- \*\*Your copy of data/{name}\.toml:\*\* ")
                 (attempt,) = re.findall(
@@ -340,7 +339,7 @@ class ToldOfAStop(Lists):
         self.addCleanup(folder.chmod, 0o700)
         said = f"{ui.short(folder)} cannot be opened: Permission denied. Give your account access to that folder."
         for command in self.BY_SCHEDULE.values():
-            self.assertTrue(self.start(*command).endswith(f" {said}\n"))
+            self.assertEqual(stop_said(self.start(*command)), said)
         ((_, message),) = self.alerts()
         self.assertTrue(message.startswith("The data folder of your settings cannot be opened. "), message)
         note = status.as_said(self.said_now())
@@ -419,7 +418,7 @@ class ToldOfAStop(Lists):
                     self.sent.clear()
                     self.save_config(*self.addresses(), wrong)
                     for _ in range(3):  # a service starts it again each half minute
-                        self.assertIn(f"in: {name}. Run ", self.start(*command))
+                        self.assertIn(f"in: {name}. Run ", stop_said(self.start(*command)))
                     ((title, message),) = self.alerts()  # one for each mistake, also when it takes the place of another
                     self.assertEqual(title, self.SETTINGS)
                     self.assertTrue(message.startswith(said.format(name)), message)

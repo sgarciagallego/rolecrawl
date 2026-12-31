@@ -240,6 +240,8 @@ def short(why: object, otherwise: str = "") -> str:
     return str(getattr(why, "short", "") or otherwise or why)
 
 
+UNCHANGED = "Nothing was changed."  # in a stop, before what to do. status leaves it out of what it shows
+DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
 KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
 
 # ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------
