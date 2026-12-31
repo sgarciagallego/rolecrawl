@@ -425,6 +425,19 @@ class StubCards(StubBoard):
         self.assertNotIn("bug", card + alert)
         self.assertNotIn(ui.short(self.tracker), alert)
 
+    def test_no_character_of_a_file_s_name_breaks_the_properties_of_the_card(self) -> None:
+        stub = self.stub()
+        refused = OSError(errno.EIO, "Input/output error", '/srv/a "b"\\c\n---\nstatus: Applied\n')
+        self.enter(mock.patch.object(self.add, "add_advert", side_effect=refused))
+        w = self.watcher()
+        with self.assertLogs("rolecrawl.watch", "ERROR"):
+            self.settled(w)
+            self.done(w)
+        properties = stub.read_text(encoding="utf-8").split("\n---\n")[0]
+        self.assertIn('status: "Add failed"', properties)
+        self.assertNotIn("\nstatus: Applied", properties)
+        self.assertRegex(properties, r"why_failed: \"The disk gave an error at /srv/a 'b'[^\"\\\n]*\"(\n|$)")
+
     # Adding -> To add
 
     def test_claude_out_of_reach_puts_the_stub_back_and_pauses_adding_alone(self) -> None:

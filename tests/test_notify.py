@@ -1204,9 +1204,7 @@ class EveryAlert(unittest.TestCase):
         for why in self.of_a_run():
             run.report_stop(why)
         damaged = [saved_files.DamagedError(Path(YOURS) / name) for name in (*saved_files.LOST_WITHOUT, "feeds.json")]
-        files.write_text(shut := self.tmp / "seen.json", "[]")
-        refused = [PermissionError(13, YOURS, str(shut))] if self.shut(shut) else []
-        for error in (*damaged, saved_files.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS), *refused):
+        for error in (*damaged, saved_files.StateBusyError(YOURS), ValueError(YOURS), OSError(28, YOURS)):
             with (
                 mock.patch.object(run, "run", side_effect=error),
                 mock.patch("sys.argv", ["run"]),
@@ -1217,15 +1215,14 @@ class EveryAlert(unittest.TestCase):
         with settings_that_say(self.tmp, vault=self.cfg["vault"]):
             for code, path in ((5, note), (13, state), (2, note), (16, note), (13, note)):
                 run.report_stop(bugs.said(OSError(code, YOURS, str(path))))
+        files.write_text(shut := self.tmp / "seen.json", "[]")
+        with mock.patch.object(Path, "open", side_effect=PermissionError(13, "Permission denied")):  # as on any system
+            told = bugs.said(PermissionError(13, YOURS, str(shut)))
+        run.report_stop(told)
         with mock.patch.object(bugs, "keep", return_value=None):  # its report could not be written
             run.report_stop(bugs.said(ValueError(YOURS)))
         for job in self.reviews_that_failed_here():
             run.report_stop(run.none_reviewed([job] * 1200, self.cfg))
-
-    def shut(self, path: Path) -> bool:
-        """Take away the right to read a file, where that stops anybody: neither on Windows nor for root."""
-        path.chmod(0)
-        return not os.access(path, os.R_OK)
 
     def held(self) -> None:
         self.watcher.held[ROLE] = self.watcher.clock() - watch.HELD_LIMIT

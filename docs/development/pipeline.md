@@ -501,6 +501,7 @@ rolecrawl/                 a clone of the repository
     log_lines.py      how a log line is written, for a person at a terminal and in a log file, and what --debug shows of a program
     logs.py           which command keeps which log, its start and end in there, and how old lines are taken out
     last_failures.py  the last failure of each command and AI, until it works again
+    bugs.py           what is said of an error that nothing foresaw: a bug, with its crash report, or a file or a disk that refused something
     work_marks.py     which work is going on, or was cut off: a run, the watcher, each draft
     listings.py       one advert in the shape every stage passes on: each part cleaned and cut, its key, and the sites it links to
     saved_files.py    the files rolecrawl keeps for itself: their folders, how each is read and saved, and the lock on the shared ones
