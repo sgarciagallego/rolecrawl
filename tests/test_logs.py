@@ -8,12 +8,14 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from io import FileIO
 from pathlib import Path
+from typing import IO
 from unittest import mock
 
 from rolecrawl import files, last_failures, log_lines, logs, saved_files, settings_file
@@ -131,14 +133,26 @@ class WhatIsRemoved(ALog):
         )
         assert held.stdin and held.stdout
         try:
-            held.stdout.readline()
-            began = time.monotonic()
-            self.assertIn("goes", self.cut())
-            self.assertLess(time.monotonic() - began, 5)
+            next_line(held, held.stdout)
+            with mock.patch.object(time, "sleep", side_effect=AssertionError("it waits for the state")):
+                self.assertIn("goes", self.cut())
         finally:
             held.communicate(timeout=60)
         logs.cut(self.log)  # the same program again: it was not counted as done
         self.assertEqual(self.text(), entry(KEPT, "stays"))
+
+
+def next_line(program: subprocess.Popen[bytes], out: IO[bytes], within: float = 60) -> bytes:
+    """The next line that a program writes. One that ended, or that wrote none in time, fails the test and says so."""
+    over = threading.Timer(within, program.kill)
+    over.start()
+    try:
+        said = out.readline()
+    finally:
+        over.cancel()
+    if not said:
+        raise AssertionError(f"it wrote no line in {within} seconds, or ended before. Exit code {program.wait(within)}")
+    return said
 
 
 def child_env() -> dict[str, str]:
@@ -342,9 +356,17 @@ class AStopHalfway(ALog):
 
     def test_a_line_that_nobody_ends_does_not_hold_the_cut_up(self) -> None:
         self.write(entry(OLD, "goes"), *self.stays, "2026-12-30 18:00:03+00:00 INFO rolecrawl.run: the power went")
-        began = time.monotonic()
-        self.cut()
-        self.assertLess(time.monotonic() - began, 5)
+        read, reads, clock = logs.read_on, itertools.count(1), itertools.count(0, logs.HALF_A_LINE / 4)
+
+        def one_more(f: FileIO) -> bytes:
+            self.assertLess(next(reads), 50, "it waits for the rest of the line without an end")
+            return read(f)
+
+        with (
+            mock.patch.object(logs, "read_on", one_more),
+            mock.patch.object(time, "monotonic", side_effect=lambda: next(clock)),
+        ):
+            self.cut()
         self.assertTrue(self.text().endswith("the power went"))
         self.assertNotIn("goes", self.text())
 
@@ -392,10 +414,22 @@ class TheEndOfALog(ALog):
         self.assertEqual(found, ['log_lines.py: return log.open("ab", buffering=0)'])
 
 
+def end(program: subprocess.Popen[bytes]) -> None:
+    """Leave nothing of a program behind, whatever became of its test."""
+    program.kill()  # nothing, when it has ended
+    program.wait(60)
+    for pipe in (program.stdin, program.stdout, program.stderr):
+        with contextlib.suppress(OSError):
+            if pipe:
+                pipe.close()
+
+
 class TwoPrograms(ALog):
     def start(self, code: str, *args: str, **known: object) -> subprocess.Popen[bytes]:
         env = child_env() | {logs.CUT: "pipeline.log"}  # as the program that starts a run says it
-        return subprocess.Popen([sys.executable, "-c", code, *args], env=env, **known)  # type: ignore[call-overload,no-any-return]  # its many forms
+        program: subprocess.Popen[bytes] = subprocess.Popen([sys.executable, "-c", code, *args], env=env, **known)  # type: ignore[call-overload]  # its many forms
+        self.addCleanup(end, program)
+        return program
 
     def test_that_cut_one_log_at_once_lose_nothing(self) -> None:
         stays = [entry(KEPT, f"stays {n}") for n in range(2000)]
@@ -412,11 +446,10 @@ class TwoPrograms(ALog):
         self.write(*(entry(OLD, f"goes {n}") for n in range(3000)), *(entry(KEPT, f"stays {n}") for n in range(3000)))
         writer = self.start(WRITES, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         assert writer.stdin and writer.stdout
-        writer.stdout.readline()
+        next_line(writer, writer.stdout)
         self.assertNotIn("goes", self.cut())
         writer.stdin.close()
         self.assertEqual(writer.wait(60), 0)
-        writer.stdout.close()
         whole = self.log.read_bytes()
         self.assertNotIn(b"\0", whole)
         lines = [line.partition(" INFO rolecrawl.run: ") for line in whole.decode().splitlines()]
@@ -431,21 +464,22 @@ class TwoPrograms(ALog):
 
     def test_a_cut_while_the_run_that_the_watcher_started_has_the_file_open_leaves_no_gap(self) -> None:
         self.write(*(entry(OLD, f"goes {n}") for n in range(500)), entry(KEPT, "stays"))
-        with self.log.open("ab") as out:  # as watch.daily_run gives it
+        with log_lines.appending(self.log) as out:  # as watch.daily_run gives it
             run = self.start(WRITES_TO_STDOUT, stdin=subprocess.PIPE, stdout=out, stderr=subprocess.PIPE)
         assert run.stdin and run.stderr
-        run.stderr.readline()
+        next_line(run, run.stderr)
         run.stdin.write(b"before\n")
         run.stdin.flush()
         deadline = time.monotonic() + 30
-        while "a line of before" not in self.text() and time.monotonic() < deadline:
+        while "a line of before" not in self.text():
+            self.assertIsNone(run.poll(), "it ended before it wrote its first line in the log")
+            self.assertLess(time.monotonic(), deadline, "its first line is not in the log after 30 seconds")
             time.sleep(0.05)
         logs._cut_on.clear()
         logs.cut(self.log)
         run.stdin.write(b"after\n")
         run.stdin.close()
         self.assertEqual(run.wait(60), 0)
-        run.stderr.close()
         whole = self.log.read_bytes()
         self.assertNotIn(b"\0", whole)
         for said in (b"stays", b"a line of before", b"a line of after"):

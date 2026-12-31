@@ -36,7 +36,7 @@ from rolecrawl import (
     ui,
 )
 
-from .support import CFG, in_the_container, own_state_folder
+from .support import CFG, in_the_container, one_day, own_state_folder
 from .test_documentation import command_parsers
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -254,6 +254,14 @@ class EachEnding(Command):
 
 class AWatcherThatIsStartedAgain(Command):
     """The schedule starts a watcher that stopped again, twice a minute, so a row of equal stops is written once a day."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.enterContext(
+            one_day(logs)
+        )  # and each entry is of that day, so that midnight never falls between two starts
+        clock = self.enterContext(mock.patch.object(log_lines, "datetime", wraps=datetime))
+        clock.fromtimestamp.return_value = datetime.combine(logs.today(), datetime.min.time().replace(hour=12))
 
     def watch(self, *said: str, by: Any = None, log: bool = True) -> str:
         """One start, which logs and prints this first, and then stops for `by`. What it says on stderr."""

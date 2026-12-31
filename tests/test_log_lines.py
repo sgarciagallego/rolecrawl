@@ -102,16 +102,16 @@ class LogFiles(unittest.TestCase):
                 logs.assert_called_once_with(saved_files.LOGS / name)
 
     def test_a_log_that_cannot_be_opened_stops_nothing_and_is_said_once(self) -> None:
-        shown = io.StringIO()
         for refused in (PermissionError(errno.EACCES, "Permission denied"), OSError(errno.EROFS, "Read-only")):
             logging.root.handlers.clear()
             with self.subTest(refused), mock.patch.object(files, "make_dir", side_effect=refused):
-                with mock.patch.object(sys, "stderr", shown):
+                with mock.patch.object(sys, "stderr", io.StringIO()) as shown:
                     log_lines.setup_logging(self.log)
                     logging.getLogger("rolecrawl.test").info("one line")
                 said = shown.getvalue()
+                self.assertEqual(said.count("cannot be written"), 1, said)
                 self.assertIn(f"pipeline.log cannot be written: {refused.strerror}", said)
-                self.assertIn("one line", said)
+                self.assertEqual(said.count("one line"), 1, said)
 
 
 class Entries(unittest.TestCase):

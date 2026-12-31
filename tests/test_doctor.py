@@ -509,9 +509,10 @@ class LastRefused(Fixture):
     """An AI that refused a request fails until it answers one, although nothing is asked of it here."""
 
     WORDS = "Claude is signed out. Run `claude`, then /login."
+    AT = last_failures.in_full(NOW.replace(hour=15, minute=50, second=3))
 
     def refused(self, fault: ai.Fault = ai.Fault.SIGNED_OUT, name: str = "claude-code", words: str = WORDS) -> None:
-        with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:50:03+00:00"):
+        with mock.patch.object(last_failures, "now", return_value=self.AT):
             llm.keep_last(name, fault, words)
 
     def test_it_says_when_and_that_init_asks_it_again_and_exits_1(self) -> None:
@@ -620,7 +621,8 @@ class LastRefused(Fixture):
 
     def test_a_report_has_the_name_of_each_last_failure_and_none_of_its_words(self) -> None:
         self.refused(words="Marisol is signed out. See Halyard.")
-        with mock.patch.object(last_failures, "now", return_value="2026-12-24 15:40:00+00:00"):
+        added = last_failures.in_full(NOW.replace(hour=15, minute=40))
+        with mock.patch.object(last_failures, "now", return_value=added):
             last_failures.failed("commands", "add", "no-network", "Brightwater gave no answer.")
         self.refused(ai.Fault.UNREACHED)
         said, code = self.doctor("--report")
@@ -628,11 +630,13 @@ class LastRefused(Fixture):
         self.assertIn("Rate them: Claude Code last refused a request", said)
         lines = [line.strip() for line in said.splitlines()]
         begins = lines.index("Last failures, each until it works again:")
-        self.assertRegex(lines[begins + 1], r"^- add: no-network, 2026-12-24 \d\d:40:00[+-]\d\d:\d\d$")
-        self.assertRegex(lines[begins + 2], r"^- Claude Code: ai-unreached, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$")
-        self.assertRegex(
-            lines[begins + 3],
-            r"^- Claude Code, which refused a request: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$",
+        self.assertEqual(
+            lines[begins + 1 : begins + 4],
+            [
+                f"- add: no-network, {added}",
+                f"- Claude Code: ai-unreached, {self.AT}",
+                f"- Claude Code, which refused a request: ai-signed-out, {self.AT}",
+            ],
         )
         for private in PRIVATE:
             self.assertNotIn(private.lower(), said.lower())
