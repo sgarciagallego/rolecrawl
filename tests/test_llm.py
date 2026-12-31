@@ -3320,6 +3320,7 @@ AI_ALLOWED = {
     ("llm.py", "signed_in", "sdk"),  # only checks that a client can be made, and sends nothing
     ("run.py", "none_reviewed", "program"),  # names it, to say what to run
     ("ai_program.py", "check_version", "find"),  # only looks for it
+    ("ai_program.py", "came_since", "find"),  # and this at the time of its file, starting nothing
     ("ai_program.py", "version", "find"),
     ("ai_program.py", "version", "sender"),  # asks the program for its version, and no AI
     ("ai_codex.py", "signed_in", "find"),  # only looks for it, and for the file of its sign-in

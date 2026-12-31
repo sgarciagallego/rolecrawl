@@ -506,7 +506,7 @@ class RateThem(Fixture):
 
 
 class LastRefused(Fixture):
-    """An AI whose last answer refused your account fails, although nothing is asked of it here."""
+    """An AI that refused a request fails until it answers one, although nothing is asked of it here."""
 
     WORDS = "Claude is signed out. Run `claude`, then /login."
 
@@ -518,14 +518,12 @@ class LastRefused(Fixture):
         self.refused()
         at = last_failures.read()["refusals"]["claude-code"].at
         found = self.the_one(WRONG)
-        self.assertEqual(
-            found.said, f"Claude Code last refused your account, today at {at:%H:%M}. Claude is signed out"
-        )
+        self.assertEqual(found.said, f"Claude Code last refused a request, today at {at:%H:%M}. Claude is signed out")
         self.assertEqual(found.fix, "Run `claude`, then /login. rolecrawl init --only ai tests it again.")
         self.assertEqual(found.first, "")  # it stops no setup
         said, code = self.doctor()
         self.assertEqual(code, 1)
-        self.assertIn("Rate them: Claude Code last refused your account, today", " ".join(said.split()))
+        self.assertIn("Rate them: Claude Code last refused a request, today", " ".join(said.split()))
         self.assertNotIn("ai-signed-out", said)
 
     def test_the_file_with_the_details_stays_last(self) -> None:
@@ -568,7 +566,30 @@ class LastRefused(Fixture):
                 last_failures.worked(last_failures.AIS, "claude-code")
                 self.refused(ai.Fault.NOT_ALLOWED)
                 self.refused(fault)
-                self.assertIn("last refused your account", self.the_one(WRONG).text)
+                self.assertIn("last refused a request", self.the_one(WRONG).text)
+
+    def test_it_never_says_that_your_account_was_refused_as_a_proxy_or_a_firewall_can_be_the_cause(self) -> None:
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
+                self.refused(fault, words="Words.")
+                self.assertNotRegex(self.doctor()[0] + self.doctor("--report")[0], "refused you|your account:")
+
+    def test_what_a_first_setup_kept_names_the_command_once_it_has_ended(self) -> None:
+        row, asked, led = ai.PROVIDERS["claude-code"], ai.Ask(rules="", prompt="Hello", model="sonnet"), 0
+        for fault in ai.Fault:
+            last_failures.worked(last_failures.AIS, "claude-code")
+            with (
+                mock.patch("rolecrawl.settings_file.config_path", return_value=self.root / "none.toml"),
+                mock.patch.object(llm, "config", return_value=CFG),
+            ):
+                led += llm.IN_SETUP in str(llm.explained(row, ai.Failed(fault), asked))
+            with self.subTest(fault):
+                said = " ".join(self.doctor()[0].split())
+                self.assertNotIn(llm.IN_SETUP, said)
+                if llm.IN_SETUP in last_failures.read()["ais"]["claude-code"].words and fault in llm.REFUSES_YOU:
+                    self.assertRegex(said, r"init --only ai`, and choose (an AI|Claude) with a key\.")
+        self.assertGreater(led, 2)  # or this tests nothing
 
     def test_what_asks_it_again_depends_on_what_it_does_for_you(self) -> None:
         self.cfg |= {"research_provider": "openai", "draft_provider": "gemini"}
@@ -590,7 +611,7 @@ class LastRefused(Fixture):
         self.assertEqual({c.mark for c in self.checks()}, {FINE})
         self.cfg["draft_provider"] = "codex"
         with mock.patch.object(doctor, "the_ai", return_value=doctor.Check(FINE, "it is ready")):
-            self.assertEqual([c.text for c in self.checks() if c.mark == WRONG], ["Codex last refused your account"])
+            self.assertEqual([c.text for c in self.checks() if c.mark == WRONG], ["Codex last refused a request"])
 
     def test_what_is_wrong_with_it_now_is_said_alone(self) -> None:
         self.refused()
@@ -604,13 +625,14 @@ class LastRefused(Fixture):
         self.refused(ai.Fault.UNREACHED)
         said, code = self.doctor("--report")
         self.assertEqual(code, 1)
-        self.assertIn("Rate them: Claude Code last refused your account", said)
+        self.assertIn("Rate them: Claude Code last refused a request", said)
         lines = [line.strip() for line in said.splitlines()]
         begins = lines.index("Last failures, each until it works again:")
         self.assertRegex(lines[begins + 1], r"^- add: no-network, 2026-12-24 \d\d:40:00[+-]\d\d:\d\d$")
         self.assertRegex(lines[begins + 2], r"^- Claude Code: ai-unreached, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$")
         self.assertRegex(
-            lines[begins + 3], r"^- Claude Code, your account: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$"
+            lines[begins + 3],
+            r"^- Claude Code, which refused a request: ai-signed-out, 2026-12-24 \d\d:50:03[+-]\d\d:\d\d$",
         )
         for private in PRIVATE:
             self.assertNotIn(private.lower(), said.lower())

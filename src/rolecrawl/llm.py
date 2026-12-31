@@ -311,7 +311,18 @@ def another_ai(provider: ai.Provider, one: str = "an AI with a key", name: str =
 
 def once_set_up(words: str) -> str:
     """What a first setup said of its AI, for when it has ended: its question is a command from then on."""
-    return re.sub(rf"Choose (an AI|Claude) with a key {IN_SETUP}\.", lambda m: with_init(f"{m[1]} with a key"), words)
+    return re.sub(rf"Choose ([^.]+) {IN_SETUP}\.", lambda m: with_init(m[1]), words)
+
+
+def last_failed() -> dict[str, dict[str, last_failures.Failure]]:
+    """The last failures, in words that help now: some were kept by a first setup that has ended since."""
+    found = last_failures.read()
+    if not settings_file.config_path().exists():
+        return found
+    return {
+        kind: {name: failure._replace(words=once_set_up(failure.words)) for name, failure in failures.items()}
+        for kind, failures in found.items()
+    }
 
 
 def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> ClaudeError:
@@ -320,7 +331,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     when = RESETS.search(said)
     kept = keep(provider, failed)
     correct = correct_model(provider, question.model) if failed.fault is Fault.NO_MODEL else ""
-    of_a_model = failed.fault in (Fault.MODEL_NOT_ALLOWED, Fault.DATA_RETENTION)
+    of_a_model = failed.fault in OF_A_MODEL - {Fault.NO_MODEL}
     settings = " and ".join(named_in(question.model) or [to_fill_in(provider)]) if of_a_model else ""
     words = WORDS[failed.fault].format(
         ai=provider.label,
@@ -355,9 +366,12 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
 
 
-# An AI's account that it refused. That a program or a key is missing is seen without asking, a limit passes by itself,
-# and an organisation's settings often do not load because of the network
+# An AI, or something on the way to it, refused a request as yours. That a program or a key is missing is seen without
+# asking, a limit passes by itself, and an organisation's settings often do not load because of the network
 REFUSES_YOU = KINDS_OF_STOP.keys() - PASSES - {Fault.MISSING, Fault.NO_KEY, Fault.ORGANISATION_SETTINGS}
+
+# What an AI says of one model, and WORDS name it. An answer of another model says nothing of that one
+OF_A_MODEL = {Fault.NO_MODEL, Fault.MODEL_NOT_ALLOWED, Fault.DATA_RETENTION}
 
 # An AI that says one of these answered the question, though its answer is of no use
 ANSWERED = {Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS}
@@ -366,7 +380,7 @@ TAKES_YOU = {Fault.LIMIT, *ANSWERED}
 
 
 def keep_last(name: str, fault: ai.Fault, words: str) -> None:
-    """Keep this as the last failure of an AI. A refused account is kept beside it, until that AI takes it."""
+    """Keep this as the last failure of an AI. One of REFUSES_YOU is kept beside it, until that AI takes your account."""
     for kind in (last_failures.AIS, *((last_failures.REFUSALS,) if fault in REFUSES_YOU else ())):
         last_failures.failed(kind, name, names.of_ai(fault.name), words)
 

@@ -1548,13 +1548,27 @@ def first_look(cfg: dict[str, Any]) -> bool:
     return True
 
 
-def cannot_rate(cfg: dict[str, Any]) -> str:
-    """Why no advert can be rated yet, or ""."""
+def no_answer(cfg: dict[str, Any]) -> str:
+    """Why the AI that rates adverts gives no answer yet, or ""."""
     row = llm.chosen(cfg, "review").provider
     why = str(llm.signed_out(cfg, ("review",)) or "")
     if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
         test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
         why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
+    return why
+
+
+def the_ai_first(cfg: dict[str, Any]) -> list[str]:
+    """The step that comes before all others while the AI gives no answer, as nothing else goes on without it."""
+    if not no_answer(cfg):
+        return []
+    title = choose_ai.title(llm.chosen(cfg, "review").provider)
+    return [f"Run {files.program()} {choose_ai.AGAIN} to test {title} again, or to use another AI."]
+
+
+def cannot_rate(cfg: dict[str, Any]) -> str:
+    """Why no advert can be rated yet, or ""."""
+    why = no_answer(cfg)
     if not why and (copies := doctor.copies_to_mend()):
         why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
     return why
@@ -1614,13 +1628,14 @@ def what_to_widen() -> str:
 
 
 def first_steps(cfg: dict[str, Any], looked: bool) -> None:
-    """What is next after a first setup on pages: three things at most, as the rest can wait."""
+    """What is next after a first setup on pages: a few things at most, as the rest can wait."""
     program, vault = files.program(), Path(cfg["vault"])
-    steps = []
+    steps = the_ai_first(cfg)
+    run = f"Once the AI answers, run {program} run" if steps else f"Run {program} run"
     if not systems.in_image() and schedule.temporary_copy():
         steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
     if not looked:
-        steps.append(f"Run {program} run to search for jobs.")
+        steps.append(f"{run} to search for jobs.")
     board = tracker.base_path(cfg).stem
     if vault in questions.vaults():
         steps.append(f"Open {board} in Obsidian to see your jobs.")
@@ -1640,7 +1655,8 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     ui.heading("Next")
     master = cfg.get("master_cv_path")
     program = files.program()
-    steps = []
+    steps = the_ai_first(cfg)
+    try_it = "Once the AI answers, try it with" if steps else "Try it with"
     if not systems.in_image() and schedule.temporary_copy():
         steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
     evidence = Path(cfg["evidence_file"])
@@ -1648,7 +1664,7 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     steps += [fill if cv.untouched(evidence) else f"Read {ui.short(evidence)} once: every advert is rated against it."]
     if not looked:
         steps.append(
-            f"Try it with {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
+            f"{try_it} {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
         )
     board = tracker.base_path(cfg)
     make = "" if board.is_file() else f"Run {program} tracker to make the board. Then open"

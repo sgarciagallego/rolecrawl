@@ -7,17 +7,20 @@ import errno
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
 from rolecrawl import (
+    ai,
     binned,
     cards,
     changes,
@@ -35,6 +38,7 @@ from rolecrawl import (
     questions,
     roles,
     saved_files,
+    schedule,
     screen,
     settings,
     settings_file,
@@ -1681,6 +1685,39 @@ class AfterThePages(Steps):
         s = self.end(existed=True)
         self.assertNotIn(self.WANTED[1], s.trace.events)
         s.fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)  # type: ignore[attr-defined]
+
+
+class TheAIFirst(unittest.TestCase):
+    """What setup ends with when no advert can be rated, as the AI does not answer: nothing else goes on before that."""
+
+    def steps(self, end: Callable[..., None], *, signed_out: Any = None, tried: Any = None) -> list[str]:
+        with (
+            mock.patch.object(schedule, "temporary_copy", return_value=Path("/tmp/x")),  # noqa: S108 - a name, never made
+            mock.patch.object(llm, "signed_out", return_value=signed_out),
+            mock.patch.dict(choose_ai.tried, tried or {}, clear=True),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            end(CFG | {"master_cv_path": None}, False)
+        return [" ".join(step.split()) for step in re.split(r"\n +(?:-|\d\.) ", said.getvalue())]
+
+    def test_the_first_step_is_the_ai_and_the_run_comes_after_it(self) -> None:
+        for end in (init.first_steps, init.next_steps):
+            for state in (
+                {"tried": {"claude-code": blocked_by_organisation()}},
+                {"tried": {"claude-code": llm.ClaudeError("It took too long.", ai.Fault.SLOW)}},
+                {"signed_out": llm.SignInError("Claude is signed out.")},
+            ):
+                with self.subTest(end=end.__name__, **state):
+                    steps = [step for step in self.steps(end, **state) if step and not step.startswith("Next")]
+                    self.assertRegex(steps[0], r"Run \S*rolecrawl init --only ai\b.*Claude Code.* another AI\.$")
+                    [run] = [n for n, step in enumerate(steps) if re.search(r"rolecrawl run\b", step)]
+                    self.assertGreater(run, 0)
+                    self.assertIn("Once the AI answers, ", steps[run])
+
+    def test_with_an_ai_that_answers_nothing_is_said_of_it(self) -> None:
+        for end in (init.first_steps, init.next_steps):
+            with self.subTest(end.__name__):
+                self.assertNotIn("--only ai", " ".join(self.steps(end)))
 
 
 class NextSteps(unittest.TestCase):

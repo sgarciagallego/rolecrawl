@@ -158,11 +158,14 @@ def the_ai(by: llm.Chosen) -> Check:
 
 
 def last_refusal(cfg: Config, by: llm.Chosen, now: Check) -> Check:
-    """This check of an AI, or that it refused your account and has not answered since: only a call can say more."""
-    last = last_failures.read()[last_failures.REFUSALS].get(by.provider.name)
+    """This check of an AI, or that it refused a request and has not answered since: only a call can say more.
+
+    It never says that your account was refused, as something on the way to the AI can be the cause.
+    """
+    last = llm.last_failed()[last_failures.REFUSALS].get(by.provider.name)
     if now.mark == WRONG or not last:
         return now
-    text, (what, fix) = f"{choose_ai.title(by.provider)} last refused your account", in_two(last.words)
+    text, (what, fix) = f"{choose_ai.title(by.provider)} last refused a request", in_two(last.words)
     again = status.asks_again(cfg, by.provider.name)
     said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
     return Check(WRONG, text, ai.with_more(fix, again), said.rstrip("."))
@@ -550,8 +553,10 @@ def failures() -> list[str]:
         last_failures.read().values(),
         {k: choose_ai.title(v) for k, v in ai.PROVIDERS.items()},
     )
-    # A refused account is a line of its own when that AI has failed for something else since
-    refused = {f"{titles.get(k, k)}, your account": v for k, v in refusals.items() if ais.get(k, v).cause != v.cause}
+    # A refusal is a line of its own when that AI has failed for something else since
+    refused = {
+        f"{titles.get(k, k)}, which refused a request": v for k, v in refusals.items() if ais.get(k, v).cause != v.cause
+    }
     found = commands | {titles.get(k, k): v for k, v in ais.items()} | refused
     return [f"{name}: {last.cause}, {last_failures.in_full(last.at)}" for name, last in found.items()]
 

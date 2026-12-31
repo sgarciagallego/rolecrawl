@@ -75,7 +75,7 @@ Setup asks your AI one short question, which holds nothing of yours. It asks aga
 | "… could not be reached" | No answer came. Check your connection, or try again later |
 | "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
 
-If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again once setup has ended, run `rolecrawl init --only ai`.
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. Its last page starts with the command that tests the AI again, `rolecrawl init --only ai`.
 
 With no key for the AI you choose there, setup tests the one from before. If that does not work either, your choice is saved, and no job is rated until the AI has its key.
 
@@ -162,11 +162,20 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 ### What status says of a failure
 
-- **A run that stopped** needs you until the next one works.
-- **An AI that refused you** needs you until it answers, or says that a limit was reached. A failure of the network changes nothing.
-- **What a refusal stopped** is over once that AI answers.
-- **Any other command that failed** is named for a week, or until it works. It leaves `ok` true in the JSON.
-- **What passes by itself,** such as a limit of your plan, needs nobody.
+A failure is named until it is put right:
+
+| What failed | It is over once |
+|---|---|
+| A run | The next one works |
+| An AI that refused a request | It answers, or says that a limit was reached |
+| An AI whose key is missing | The key is in [the key file](files.md#the-key-file) |
+| An AI's program that is missing or too old | A newer one is installed |
+| A model that an AI refused | No setting names it |
+| Any other command | It works, or a week has passed. It leaves `ok` true in the JSON |
+
+What the AI stopped, such as a run, is over with it. Cards that wait for the AI then start again within 30 minutes.
+
+What passes by itself, such as a limit of your plan, needs nobody. A failure of the network does not end a refusal.
 
 <a id="more-on-doctor"></a>
 
@@ -176,7 +185,7 @@ On Linux it reads the timer's files, so it does not see a timer that is enabled 
 
 It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left.
 
-An AI that refused your account needs fixing until it accepts it again. To test the one that reviews adverts, run `rolecrawl init --only ai`. To test any other, draft or research a role.
+An AI that refused a request needs fixing until it answers one. To test the one that reviews adverts, run `rolecrawl init --only ai`. To test any other, draft or research a role.
 
 With `--report`, it also has the time and the cause's name of each last failure.
 

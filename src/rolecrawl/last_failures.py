@@ -1,7 +1,7 @@
 """The last failure of each command and of each AI, in last-failures.json, until that one works again (decision 0093).
 
-`status` shows them, and `doctor` an AI that refused your account. Each has its time, the name of its cause (names.cause)
-and rolecrawl's own words, so nothing here ever quotes an AI. An AI that refused your account has that kept beside its
+`status` shows them, and `doctor` an AI that refused a request. Each has its time, the name of its cause (names.cause)
+and rolecrawl's own words, so nothing here ever quotes an AI. An AI that refused a request as yours has that kept beside its
 last failure: a network that is down later says nothing of the account. A failure that cannot be saved is left out: what
 stopped a command matters more than a record of it, so nothing here raises.
 """
@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 from . import saved_files
 
 FILE = "last-failures.json"
-COMMANDS, AIS, REFUSALS = "commands", "ais", "refusals"  # the last are of an AI too: when it last refused your account
+COMMANDS, AIS, REFUSALS = "commands", "ais", "refusals"  # the last are of an AI too (llm.REFUSES_YOU)
 SINCE = "logs_kept_since"  # the day of the update from which logs are cut (logs.GRACE)
 WAIT = 5.0  # seconds for the lock on the shared files: a command never waits a minute for this
 

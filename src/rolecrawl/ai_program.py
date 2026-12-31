@@ -98,6 +98,14 @@ def find(provider: Provider) -> str:
     raise missing(provider)
 
 
+def came_since(provider: Provider, at: float) -> bool:
+    """Whether the AI's program was put here or updated after this time, by the file or by the link to it."""
+    with contextlib.suppress(Failed, OSError):
+        path = Path(find(provider))
+        return max(path.stat().st_ctime, path.lstat().st_ctime) > at
+    return False
+
+
 def missing(provider: Provider) -> Failed:
     """The stop for a program that is not here, with what to install. In the container, what the image lacks."""
     if systems.in_image():
