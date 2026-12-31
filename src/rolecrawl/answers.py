@@ -846,7 +846,7 @@ def master_cv(answer: str) -> str:
         raise ValueError(f"{text} is a folder. Give the file, such as {text.rstrip('/')}/Master CV.html.")
     if real.suffix.lower() not in HTML:
         raise ValueError(
-            f"{real.name} is not an HTML file, and drafting reads the CV as HTML. Give a name that ends in .html. "
+            f"{ui.shown(real)} is not an HTML file, and drafting reads the CV as HTML. Give a name that ends in .html. "
             "If no file is there, you get a template to copy your CV into."
         )
     return text

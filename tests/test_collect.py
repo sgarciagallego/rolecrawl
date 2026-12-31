@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import logging
+import tempfile
 import threading
 import time
 import unittest
@@ -23,6 +25,7 @@ from rolecrawl import (
     listings,
     names,
     pace,
+    run,
     saved_files,
     sources,
     wanted_jobs,
@@ -540,6 +543,16 @@ class OddAdverts(unittest.TestCase):
             with self.subTest(repr(char)):
                 self.assertEqual(listings.job("x", "", f"a{char}b", "", "", "")["title"], "a b")
         self.assertEqual(listings.job("x", "", "", "", "", "", text="a\r\nb\tc")["text"], "a\nb\tc")
+        # The same for each of the characters that a program can take for the end of a line, however many there are
+        for end in ("\n", "\r\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\u2028", "\u2029", " \n\n ", "\r\n\t\r\n"):
+            odd = f"{end}a{end}b{end}"
+            with self.subTest(repr(end)):
+                j = listings.job("x", odd, odd, odd, "", "", odd, odd, "", [odd])
+                self.assertEqual({j[k].strip() for k in ("co", "title", "loc", "pay", "employment", "based")}, {"a b"})
+                [taken] = self.from_a_file(
+                    j | {"co": odd, "title": odd, "loc": odd, "url": f"https://a.example/1{end}"}
+                )
+                self.assertEqual({taken[k].strip() for k in ("co", "title", "loc")}, {"a b"})
         for kept in (
             "Café, São Paulo",
             "日本語",
@@ -550,6 +563,12 @@ class OddAdverts(unittest.TestCase):
         ):
             with self.subTest(kept):
                 self.assertEqual(listings.job("x", "", kept, "", "", "")["title"], kept)
+
+    def from_a_file(self, *adverts: Job) -> list[Job]:
+        """These adverts as `run --from` takes them, from a file that an earlier version may have saved."""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "adverts.json").write_text(json.dumps(adverts), encoding="utf-8")
+            return run.saved_adverts(str(Path(tmp, "adverts.json")))
 
     def test_a_page_in_windows_1252_keeps_its_euro_signs_and_quotation_marks(self) -> None:
         j = listings.job(

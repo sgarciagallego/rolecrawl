@@ -235,7 +235,7 @@ def counted(n: int, thing: str) -> str:
 def listed(cards: list[str]) -> str:
     """The first cards by name, and how many more."""
     more = f" and {len(cards) - NAMED} more" if len(cards) > NAMED else ""
-    return "; ".join(cards[:NAMED]) + more
+    return "; ".join(map(ui.shown, cards[:NAMED])) + more
 
 
 def when_said(line: str) -> datetime | None:
@@ -1058,13 +1058,13 @@ def card_problems(cards: Board) -> list[Problem]:
         )
     slips = {name: status for name, status in cards.slips.items() if names.meant(status) or not status}
     if slips:
-        said = [f"{name} is on no column: {no_column_why(status)}" for name, status in sorted(slips.items())]
+        said = [f"{ui.shown(name)} is on no column: {no_column_why(status)}" for name, status in sorted(slips.items())]
         more = f" {len(slips) - 1} more cards are on none either." if len(slips) > 1 else ""
         what = said[0] + ("" if said[0].endswith("?") else ".") + more
         found.append(Problem("On no column", what, "Correct the status in the note."))
     if cards.unread:
         (_, why), *rest = cards.unread.items()
-        (what, fix), others = in_two(why), [f"{note.parent.name}/{note.name}" for note, _ in rest]
+        (what, fix), others = in_two(why), [f"{ui.shown(note.parent)}/{ui.shown(note)}" for note, _ in rest]
         more = f" {len(others)} more cannot be read either: {listed(others)}." if others else ""
         found.append(Problem("Cannot be read", what + more, fix, cause=names.cause(why)))
     found += [Problem("Left alone", *in_two(roles.why_left_alone(name))) for name in cards.left_alone]
@@ -1156,7 +1156,9 @@ def why_unread(note: Path, e: Exception) -> names.Reason | None:
         return files.NotTextError(note).summary
     if why := bugs.not_readable(note):
         return why
-    said = f"{note.parent.name}/{note.name} cannot be read: {getattr(e, 'strerror', '') or type(e).__name__}. "
+    said = (
+        f"{ui.shown(note.parent)}/{ui.shown(note)} cannot be read: {getattr(e, 'strerror', '') or type(e).__name__}. "
+    )
     return names.Reason(f"{said}Check the drive that it is on.", cause=names.DISK_ERROR) if note.exists() else None
 
 

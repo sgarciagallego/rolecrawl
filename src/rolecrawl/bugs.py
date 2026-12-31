@@ -158,7 +158,7 @@ def not_readable(path: Path) -> names.Reason | None:
         fix = f"Another program may have it open. Close it there, or give your account access to {it}, then try again."
     return names.Reason(
         f"{what}: {why}. {fix}",
-        f"{(shut or path).name} cannot be {'opened' if shut else 'read'}: {why}.",
+        f"{ui.shown(shut or path)} cannot be {'opened' if shut else 'read'}: {why}.",
         cause=names.NOT_READABLE,
     )
 

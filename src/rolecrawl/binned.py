@@ -385,11 +385,11 @@ def stop_if_it_cannot_say(note: Path) -> None:
             files.note_text(note)
             stop_if_held([note])
         if not os.access(note if there else note.parent, os.W_OK):
-            raise BinError(f"{note.name} cannot be written to, so it could not say where they are.")
+            raise BinError(f"{ui.shown(note)} cannot be written to, so it could not say where they are.")
     except files.NotTextError as e:
         raise BinError(e.summary) from e
     except OSError as e:
-        raise BinError(f"{note.name} could not be read: {e.strerror or e}.") from e
+        raise BinError(f"{ui.shown(note)} could not be read: {e.strerror or e}.") from e
 
 
 def stop_if_refused(cfg: Config, home: Path, to_bin: bool, to_keep: bool) -> None:

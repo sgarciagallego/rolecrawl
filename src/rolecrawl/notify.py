@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from contextlib import suppress
 from pathlib import Path
 
-from . import files, names
+from . import files, names, ui
 from .files import SHIPPED
 from .settings import address_fault
 from .settings_file import Config
@@ -69,6 +69,7 @@ def post(cfg: Config, title: str, message: str) -> bool:
     url = str(cfg.get("notify_url") or "").strip()
     if muted() or not url:
         return False
+    title, message = ui.shown(title), ui.shown(message)  # each is one line, whatever a role's folder is called
     body = json.dumps({"title": title, "message": message, "text": f"{title}: {message}"}).encode()
     # A malformed address was named when the settings were read (settings.corrections): here it is only not opened.
     why = address_fault(url)
@@ -164,6 +165,7 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
     """
     if muted():
         return False
+    title, message = ui.shown(title), ui.shown(message)
     if sys.platform == "win32":
         _say_once("Windows shows no desktop alerts from rolecrawl")
         return False

@@ -34,16 +34,22 @@ class LogFormatter(logging.Formatter):
         return datetime.fromtimestamp(record.created).astimezone().isoformat(sep=" ", timespec="seconds")
 
     def format(self, record: logging.LogRecord) -> str:
-        first, *more = super().format(record).splitlines() or [""]
-        return "\n".join([first, *(f"{INDENT}{line}".rstrip() for line in more)])
+        return set_in(super().format(record), INDENT)
 
     def formatException(self, ei: Any) -> str:  # noqa: N802 - the name logging calls it by
         return "The disk is full." if files.disk_full(ei[1]) else super().formatException(ei)
 
 
+def set_in(text: str, indent: str) -> str:
+    """`text` with each line after its first set in, and an escape for what would act on a terminal that shows it."""
+    first, *more = (ui.seen(line) for line in ui.plain(text).splitlines() or [""])
+    return "\n".join([first, *(f"{indent}{line}".rstrip() for line in more)])
+
+
 class TerminalFormatter(LogFormatter):
     """Log lines for a person at a terminal: no time or level label, as clig.dev asks ("Don't treat
-    stderr like a log file"), and warnings and errors marked as ui.py marks them, ! and ✗."""
+    stderr like a log file"), and warnings and errors marked as ui.py marks them, ! and ✗. Each line after the first is
+    set in under it."""
 
     MARKS: ClassVar[dict[int, tuple[str, str, str]]] = {
         logging.WARNING: ("!", "!", ui.YELLOW),
@@ -53,12 +59,13 @@ class TerminalFormatter(LogFormatter):
 
     def format(self, record: logging.LogRecord) -> str:
         text = record.getMessage()
+        if record.exc_info:
+            text += "\n" + self.formatException(record.exc_info)
+        text = set_in(text, "  ")
         if mark := self.MARKS.get(record.levelno):
             fancy, plain, colour = mark
             symbol = ui.paint(ui.symbol(fancy, plain, sys.stderr), colour, ui.BOLD, stream=sys.stderr)
             text = f"{symbol} {text}"
-        if record.exc_info:
-            text += "\n" + self.formatException(record.exc_info)
         return text
 
 

@@ -673,7 +673,7 @@ class Watcher:
                 self.too_new.add(name)
                 self.read_early(index, name, st, now)
             return
-        text = index.read_text(encoding="utf-8")
+        text = files.note_text(index)
         status = frontmatter(text, "status")
         self.mark_sent(name, status)  # during its draft too, as you can move the card on before that ends
         cards.met(name, text)

@@ -61,7 +61,7 @@ from .files import disk_full
 from .gate import gate
 from .job_boards import slug_ok
 from .job_feeds import JOB_FEEDS
-from .listings import Job, key
+from .listings import Job, in_a_line, key
 from .liveness import check as check_live
 from .liveness import tracked_boards
 from .log_lines import setup_logging
@@ -336,7 +336,9 @@ def saved_adverts(source: str) -> list[Job]:
                     f"{what} is not a list of adverts: number {n} has no {', '.join(missing)}. {fix}", cause=names.USAGE
                 )
             )
-    return adverts
+    # Read from a board they are so already (listings.job), but an earlier version or another program can have saved these
+    each = ("co", "title", "loc", "pay", "employment")
+    return [advert | {part: in_a_line(advert[part]) for part in each} for advert in adverts]
 
 
 def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[str, dict[str, Any]]]:

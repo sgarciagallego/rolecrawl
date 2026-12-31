@@ -666,8 +666,8 @@ class NotTextError(SystemExit, ValueError):
             "{} is not UTF-8 text, so it cannot be read. Save it again as UTF-8, or put back an earlier copy from "
             "your sync tool's history or a backup."
         )
-        super().__init__(says.format(path))
-        self.note, called = path.name, f"{path.parent.name}/{path.name}"
+        super().__init__(says.format(ui.shown(str(path))))
+        self.note, called = path.name, f"{ui.shown(path.parent)}/{ui.shown(path)}"
         self.summary = names.Reason(
             says.format(called),
             f"{called} is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy.",

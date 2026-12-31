@@ -102,7 +102,7 @@ def gone(cfg: Config, name: str, due: Spent) -> None:
 
 def cannot_take(cfg: Config, name: str, due: Spent, why: str) -> None:
     """Say in the role's Log that a card could not be moved yet. The watcher says it once, and keeps trying."""
-    line = f'your card "{Path(name).stem}" was for this role, and could not be moved to the bin yet. {why} rolecrawl keeps trying.'
+    line = f'your card "{ui.shown(Path(name).stem)}" was for this role, and could not be moved to the bin yet. {why} rolecrawl keeps trying.'
     try:
         if home := _home(cfg, due.role):
             _log(cfg, home, line)
@@ -170,7 +170,7 @@ def _any_drafted(cfg: Config) -> bool:
 
 def _say(cfg: Config, home: Path, name: str, item: binned.Item) -> None:
     where = binned.where(cfg, item.folder)
-    line = f'your card "{Path(name).stem}" was for this role. It and the text in it are in the bin, `{where}`. {item.until}.'
+    line = f'your card "{ui.shown(Path(name).stem)}" was for this role. It and the text in it are in the bin, `{where}`. {item.until}.'
     _log(cfg, home, line)
     log.info("the card %s went to the bin, as its role is there: %s", name, home.name)
 

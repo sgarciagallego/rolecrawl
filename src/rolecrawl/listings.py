@@ -253,15 +253,15 @@ def job(
     words, marked = map(printable, with_marks((text or "").translate(WINDOWS_1252)))
     listing = {
         "src": src,
-        "co": printable(co).strip()[:MAX_NAME].rstrip(),
-        "title": printable(title).strip()[:MAX_NAME].rstrip(),
-        "loc": printable(loc)[:MAX_FACT],
+        "co": in_a_line(co).strip()[:MAX_NAME].rstrip(),
+        "title": in_a_line(title).strip()[:MAX_NAME].rstrip(),
+        "loc": in_a_line(loc)[:MAX_FACT],
         "date": posted_on(date),
         "url": printable(url),
-        "pay": printable(pay)[:MAX_NAME],
-        "employment": printable(employment)[:MAX_NAME],
+        "pay": in_a_line(pay)[:MAX_NAME],
+        "employment": in_a_line(employment)[:MAX_NAME],
         "text": words,
-        "based": printable(based_in(based))[:MAX_FACT],
+        "based": in_a_line(based_in(based))[:MAX_FACT],
         **({"shape": found} if (found := shape(words, marked)) else {}),
     }
     return with_links(listing, text)
@@ -313,6 +313,16 @@ PRINTABLE: dict[int, str | None] = {
 def printable(value: Any) -> str:
     """`value` as text a note can hold. A character that separates words, such as a form feed, becomes a space."""
     return str(value or "").replace("\r\n", "\n").translate(PRINTABLE)
+
+
+# Each end of a line that str.splitlines knows, but for U+0085, which is an ellipsis in WINDOWS_1252
+_LINE_BREAK = re.compile(r"\s*[\n\r\v\f\x1c-\x1e\u2028\u2029]\s*")
+
+
+def in_a_line(value: Any) -> str:
+    """`value` as printable text on one line. A break in a title, a company or a place could start a line of its own in a
+    log, a note or a list, so a space takes its place."""
+    return printable(_LINE_BREAK.sub(" ", str(value or "")))
 
 
 LONGEST_HEADING = 80  # characters: a longer line that is all in bold is a paragraph that somebody stressed

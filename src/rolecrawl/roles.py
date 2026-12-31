@@ -510,7 +510,7 @@ def left_alone(cfg: Config) -> list[str]:
 
 def why_left_alone(name: str) -> names.Reason:
     """What to say of a role that is left alone, and what to do."""
-    shown = files.utf8_safe(name)
+    shown = ui.shown(name)
     return names.Reason(
         f"rolecrawl leaves {shown} alone, as the name of its folder is not UTF-8 text and no note can link to it. "
         "Rename the folder in Roles/, and rolecrawl goes on with that role.",
@@ -588,7 +588,7 @@ def move(folder: Path, target: Path) -> None:
         # rename onto a folder that exists is refused the same way: that is a name clash, never a busy folder.
         if not files.held_here() or target.exists():
             raise
-        raise BusyError(f"{folder.name}: a file in it is open in another program") from e
+        raise BusyError(f"{ui.shown(folder)}: a file in it is open in another program") from e
 
 
 def archive(cfg: Config, folder: Path) -> Path:

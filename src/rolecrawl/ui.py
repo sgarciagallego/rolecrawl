@@ -72,6 +72,13 @@ _COMMAND = re.compile(
 _HELD = "\0"  # stands for a space no line may end at, while text is wrapped
 _CODES = re.compile(r"\033\[[0-9;]*m")
 _SPACES = re.compile(r"[ \t]+")
+# What acts on a terminal, ends a line or turns the rest of it round, but for a line break and a tab: control characters,
+# the marks that open or close a direction of writing, and half of a surrogate pair, which UTF-8 cannot hold.
+_ACTS = "\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff"
+_IN_A_NAME = re.compile(f"[\t\n{_ACTS}]")
+_IN_A_TEXT = re.compile(f"({_CODES.pattern})|[{_ACTS}]")
+# The start of a line that could pass for an entry of a log (log_lines.LogFormatter)
+_AS_AN_ENTRY = re.compile(rf"(?m)^(?=(?:{_CODES.pattern})*\s?\d{{4}}-\d\d-\d\d[ T]\d\d:\d\d:\d\d)")
 
 
 class ReaderGoneError(BrokenPipeError):
@@ -152,13 +159,35 @@ def hushed() -> Iterator[None]:
             os.environ["ROLECRAWL_QUIET"] = before
 
 
+def shown(of: Path | str) -> str:
+    """The name of a file or a folder, to show in a line. What would end the line or act on the terminal is its escape.
+
+    Such a name is rare, as rolecrawl makes none and neither does Obsidian. Yet every system but Windows takes it.
+    """
+    return _IN_A_NAME.sub(_escape, of.name if isinstance(of, Path) else of)
+
+
+def _escape(found: re.Match[str]) -> str:
+    return found[0].encode("unicode_escape").decode("ascii")
+
+
+def seen(text: str) -> str:
+    """Text of one line or several with an escape for all that would act on a terminal, but for rolecrawl's colours."""
+    return _IN_A_TEXT.sub(lambda found: found[1] or _escape(found), text.replace("\r\n", "\n"))
+
+
+def _harmless(text: str) -> str:
+    """The same, in which no line can pass for an entry of a log. A title or a name can hold a line break."""
+    return _AS_AN_ENTRY.sub("    ", seen(text))
+
+
 def _emit(text: str = "", essential: bool = False) -> None:
     """One line, or several, to stdout or stderr as target() says; a message that isn't essential is
     dropped under --quiet."""
     if not _results and not essential and quiet():
         return
     with writing():
-        print(text, file=target())
+        print(_harmless(text), file=target())
 
 
 def out(text: str = "") -> None:
@@ -167,7 +196,7 @@ def out(text: str = "") -> None:
     Flushed at once, so a program reading a pipe gets each line as it is written.
     """
     with writing():
-        print(text, file=sys.stdout, flush=True)
+        print(_harmless(text), file=sys.stdout, flush=True)
 
 
 def no_colour() -> bool:
@@ -327,11 +356,11 @@ def watched(stream: TextIO) -> bool:
 def short(path: Path | str) -> str:
     """A path with your home folder as ~, as you'd type it."""
     home = str(Path.home())
-    p = str(path)
-    shown = "~" + p[len(home) :] if p == home or p.startswith(home + os.sep) else p
-    if " " in shown:
-        _SPACED.add(shown)
-    return shown
+    p = shown(str(path))
+    short_one = "~" + p[len(home) :] if p == home or p.startswith(home + os.sep) else p
+    if " " in short_one:
+        _SPACED.add(short_one)
+    return short_one
 
 
 def path(p: Path | str) -> str:
@@ -454,7 +483,7 @@ def error(text: str) -> None:
     with contextlib.suppress(OSError):  # a result that cannot be written, as on a full disk, never costs the message
         sys.stdout.flush()  # anything already printed as a result comes first, so this stays last
     with writing():
-        print("\n".join(lines), file=sys.stderr)
+        print(_harmless("\n".join(lines)), file=sys.stderr)
 
 
 DEBUG = "debug:"  # before each line that --debug adds
@@ -676,5 +705,5 @@ def no_match(name: str, hits: list[Path], where: Path, kind: str = "role") -> Sy
         return SystemExit(
             f'No {kind} matches "{name}" in {short(where)}. Check the spelling, or use part of a folder name there.'
         )
-    names = "\n".join(f"  {d.name}" for d in hits[:10])
+    names = "\n".join(f"  {shown(d)}" for d in hits[:10])
     return SystemExit(f'"{name}" matches {len(hits)} {kind}s. Use more of the name, to pick one of:\n{names}')

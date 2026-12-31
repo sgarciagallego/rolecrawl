@@ -827,7 +827,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
     """
     index = folder / f"{roles.INDEX}.md"
     if not index.exists():
-        raise SystemExit(f"{folder.name} was moved or archived while it was being drafted.")
+        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being drafted.")
     docs = roles.documents_folder(cfg, folder.name)
     drafts, others = earlier(cfg, folder, company)
     if drafts and binned.was_sent(cfg, folder.name, files.note_text(index)):
@@ -836,7 +836,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
         return
     if others:
         aside = binned.keep(cfg, docs, others)
-        listed = " and ".join(f"`{p.name}`" for p in others)
+        listed = " and ".join(f"`{ui.shown(p)}`" for p in others)
         log_aside(cfg, folder, f"{listed} had the place of the new draft, and may be yours. It is now in", aside)
     if drafts:
         aside = binned.put(cfg, docs, binned.DRAFT, "A new draft was ready to take their place.", drafts)
@@ -959,7 +959,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     if not wants:
         raise DraftError("the research came back incomplete, so nothing was drafted. The next try does it again.")
     if not (folder / f"{roles.INDEX}.md").exists():  # moved during the research: never make its folder again
-        raise SystemExit(f"{folder.name} was moved or archived while it was being researched.")
+        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being researched.")
     index = files.note_text(folder / f"{roles.INDEX}.md")  # again: you may have written in it during the research
     same, this = brief(cfg, folder, index)
     by = llm.chosen(cfg, "drafts")
@@ -1207,7 +1207,7 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
     if Path(folder / f"{roles.INDEX}.md").exists():
         return None
     return Outcome(
-        moved=f"{folder.name} was moved or archived while it was drafted, so its notes were left as they are."
+        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are."
     )
 
 
@@ -1280,7 +1280,7 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
         sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
-            out.away, f"the draft of {folder.name} stopped, and its card is still in {names.DRAFTING}"
+            out.away, f"the draft of {ui.shown(folder)} stopped, and its card is still in {names.DRAFTING}"
         )
     if out.moved:
         sys.exit(out.moved)
@@ -1336,12 +1336,12 @@ def main() -> None:
         sys.exit(names.Reason(why, cause=names.cause(e)))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
-            sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")
+            sys.exit(f"{ui.shown(folder)} is being researched again. Its card leaves {names.ADDING} when that ends.")
         sys.exit(
-            f"{folder.name} is already being drafted, by the watcher or another command. Its card leaves "
+            f"{ui.shown(folder)} is already being drafted, by the watcher or another command. Its card leaves "
             f"{names.DRAFTING} when that draft ends."
         )
-    ui.say(f"Drafting {folder.name}. This usually takes {names.DRAFT_TAKES}.")
+    ui.say(f"Drafting {ui.shown(folder)}. This usually takes {names.DRAFT_TAKES}.")
     before = in_place(cfg, folder)
     if before:
         ui.say(earlier_goes(cfg, folder, before))
@@ -1356,7 +1356,7 @@ def main() -> None:
         raise
     end_work(work, cut=bool(out and out.away))  # so the watcher drafts it again, once the vault is back
     if out is None:
-        sys.exit(f"{folder.name} changed while the draft was starting. Run the command again.")
+        sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run the command again.")
     report(cfg, folder, out, before)
 
 

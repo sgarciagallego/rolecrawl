@@ -57,6 +57,7 @@ from rolecrawl import (
     schedule,
     settings,
     status,
+    ui,
     undo,
     unfinished_notes,
     vault_files,
@@ -372,7 +373,7 @@ class DesktopAlerts(unittest.TestCase):
         for text in HOSTILE:
             with self.subTest(text=text):
                 args = self.shown("darwin", f"rolecrawl: {text}", text)
-                self.assertEqual(args, ["/usr/bin/osascript", *SCRIPT, f"rolecrawl: {text}", text])
+                self.assertEqual(args, ["/usr/bin/osascript", *SCRIPT, f"rolecrawl: {ui.shown(text)}", ui.shown(text)])
 
     def test_on_macos_urgency_changes_nothing_as_a_notification_there_has_none(self) -> None:
         self.assertEqual(self.shown("darwin", "t", "m", urgent=True), self.shown("darwin", "t", "m", urgent=False))

@@ -179,8 +179,9 @@ class MovedCards(RoleBoard):
             self.assertFalse(w.look())
         self.assertTrue((self.roles.parent / "Archive" / "Bolt").exists())
         send.assert_called_once()
-        self.assertEqual(
-            send.call_args.args[2], "rolecrawl cannot read Acme/Index.md. Check the lines between the --- at its top."
+        self.assertEqual(  # what is wrong with it, and not the lines at its top
+            send.call_args.args[2],
+            "Acme/Index.md is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy.",
         )
 
     def test_a_card_that_stops_at_a_bug_is_not_told_as_a_mistake_in_its_note(self) -> None:

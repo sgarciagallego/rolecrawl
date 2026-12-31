@@ -77,7 +77,7 @@ def _waits(copy: Path, e: Exception) -> str:
     saved = None
     with suppress(OSError):
         saved = next(iter(vault_files.Saved.read_together(copy)), None) or vault_files.Saved.read(copy)
-    name = f"{saved.note.parent.name}/{saved.note.name}" if saved else ui.short(copy)
+    name = f"{ui.shown(saved.note.parent)}/{ui.shown(saved.note)}" if saved else ui.short(copy)
     why = getattr(e, "strerror", None) or type(e).__name__
     return (
         f"{name} was being written when rolecrawl stopped, and cannot be finished yet ({why}). Its text is safe, and "
@@ -91,7 +91,7 @@ def _finish(copy: Path, vault: Path) -> str:
     if saved is None:  # cut off itself, and it is whole on the disk before its note is touched: so the note is well
         copy.unlink(missing_ok=True)
         return ""
-    note, name = saved.note, f"{saved.note.parent.name}/{saved.note.name}"
+    note, name = saved.note, f"{ui.shown(saved.note.parent)}/{ui.shown(saved.note)}"
     if files.in_cloud(note):  # reading it would download it: it waits
         return ""
     target = note.resolve()  # so a link that leads out of the vault is never written through
@@ -153,7 +153,7 @@ def _keep(copy: Path, saved: vault_files.Saved, now: str, so: str = "") -> names
         n -= 1
     files.write_private(kept, saved.new.decode("utf-8"))
     copy.unlink(missing_ok=True)
-    called = f"{note.parent.name}/{note.name}"
+    called = f"{ui.shown(note.parent)}/{ui.shown(note)}"
     return names.Reason(
         f"{called} was being written when rolecrawl stopped, and {now}{so}. The full text is in {ui.short(kept)}",
         f"{called} was cut short, and {now}. Its full text is in {ui.short(kept.parent)}/",

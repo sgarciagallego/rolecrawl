@@ -204,7 +204,7 @@ def main() -> None:
     except ExportError as e:
         sys.exit(str(e))
     for folder in done.skipped:
-        ui.warn(f"Left out {folder}: its Index note could not be read")
+        ui.warn(f"Left out {ui.shown(folder)}: its Index note could not be read")
     if done.path is None:
         return
     ui.out(str(done.path))  # with --output, the file's path is the result (decision 0003, decision 0014)

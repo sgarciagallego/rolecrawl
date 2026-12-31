@@ -18,7 +18,7 @@ def restore(cfg: Config, name: str) -> Path:
     folder = (exact or hits)[0]
     if not roles.is_utf8(folder):
         raise SystemExit(
-            f"{files.utf8_safe(folder.name)} cannot be restored, as the name of its folder is not UTF-8 text and no note "
+            f"{ui.shown(folder)} cannot be restored, as the name of its folder is not UTF-8 text and no note "
             f"can link to it. Rename the folder in Archive/, then run {files.program()} restore again."
         )
     target = Path(cfg["roles_dir"]) / folder.name
@@ -42,14 +42,14 @@ def restore(cfg: Config, name: str) -> Path:
         _put_back(index, text, target)
         raise
     if not ours:
-        raise SystemExit(f"{folder.name} changed while it was being restored. Run the command again.")
+        raise SystemExit(f"{ui.shown(folder)} changed while it was being restored. Run the command again.")
     return target
 
 
 def _taken(target: Path) -> SystemExit:
     """The stop for a role whose name another one has on the board."""
     return SystemExit(
-        f"Your tracker's Roles folder already has {target.name}, so the archived one cannot be restored over it. "
+        f"Your tracker's Roles folder already has {ui.shown(target)}, so the archived one cannot be restored over it. "
         "Rename or remove one of the two folders, then restore again."
     )
 
@@ -65,7 +65,7 @@ def _move_back(folder: Path, target: Path) -> None:
         roles.move(folder, target)
     except roles.BusyError:
         raise SystemExit(
-            f"{folder.name} could not be moved back: a file in it is open in another program. "
+            f"{ui.shown(folder)} could not be moved back: a file in it is open in another program. "
             f"Close it and run {files.program()} restore again."
         ) from None
     except OSError as e:
@@ -76,9 +76,9 @@ def _move_back(folder: Path, target: Path) -> None:
         if files.disk_full(e) or e.errno in (errno.EIO, errno.EBUSY):  # cli.py says what to do about these
             raise
         raise SystemExit(
-            f"{folder.name} could not be moved from {ui.short(folder.parent)} to {ui.short(target.parent)}: "
+            f"{ui.shown(folder)} could not be moved from {ui.short(folder.parent)} to {ui.short(target.parent)}: "
             f"{e.strerror or e}. Check that both folders are there and on the same drive, and that you can write to "
-            f"them and to {folder.name}. Then run {files.program()} restore again."
+            f"them and to {ui.shown(folder)}. Then run {files.program()} restore again."
         ) from e
 
 
@@ -104,7 +104,7 @@ def _put_back(index: Path, before: str, target: Path) -> None:
                 f"Its note was cut short, so run {files.program()} restore again before you edit it. That makes the "
                 f"note whole first. If the role is still in Archive after that, set its status {by_hand}"
             )
-        ui.warn(f"The status that {index.parent.name} had in Archive could not be put back{why}. {todo}")
+        ui.warn(f"The status that {ui.shown(index.parent)} had in Archive could not be put back{why}. {todo}")
 
 
 def main() -> None:
@@ -118,4 +118,4 @@ def main() -> None:
     cfg = config()
     roles.stop_without_vault(cfg)
     target = restore(cfg, args.role)
-    ui.ok(f"Restored {target.name}", f"it's back on the board under {names.SHORTLISTED}")
+    ui.ok(f"Restored {ui.shown(target)}", f"it's back on the board under {names.SHORTLISTED}")
