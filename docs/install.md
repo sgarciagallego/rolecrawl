@@ -179,7 +179,7 @@ With pipx, it is `pipx ensurepath`. If it cannot find `uv`, `git` or `claude` ju
 
 | It asks for | What to give |
 |---|---|
-| Your CV | Drag the file onto the window. Word reads best, and a PDF needs [poppler](#optional-extras) |
+| Your CV | Drag it in, or let setup look for it. A PDF needs [poppler](#optional-extras) |
 | Your country | Where you live |
 | Job titles | Two or three: tick those from your CV, and type others |
 | How you want to work | Remote, hybrid or on-site, and the towns you can get to |

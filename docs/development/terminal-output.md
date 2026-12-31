@@ -275,15 +275,16 @@ Such as: Full right to work in the country, no sponsorship needed. Leave your na
 
 ### A page of setup
 
-A page is one question that is drawn again in its place at each key ([decision 0090](decisions/0090-setup-in-pages.md)). `pages.py` has the three kinds, and `wizard.py` has the page of each question:
+A page is one question that is drawn again in its place at each key ([decision 0090](decisions/0090-setup-in-pages.md)). `pages.py` has the kinds, and `wizard.py` has the page of each question:
 
 | Kind | Takes |
 |---|---|
 | `Line` | One typed answer. A secret one shows a star for each letter |
+| `FindLine` | A `Line` with a row under it that looks for the answer, and a `Pick` of what it finds |
 | `Pick` | One of a list, which can end in a box for a folder that is not listed |
 | `Tick` | Check boxes, which can end in a box. What is typed there becomes a check box |
 
-All three type into the same `Box`, in `typing_box.py`. It holds the text, and what Tab completes: words from a list, or paths.
+All of them type into the same `Box`, in `typing_box.py`. It holds the text, and what Tab completes: words from a list, or paths.
 
 - **Every question on a page can also be asked with `asking.ask`.** A screen reader gets that one, so a page is never the only way to answer. `screen.usable()` says whether pages can be used. They cannot on Windows, with `ACCESSIBLE` or `TERM=dumb`, or where the terminal cannot show their signs. `--plain` turns them off as well. `BothWays` in `tests/test_wizard.py` gives the same answers both ways, and compares the settings.
 - **Its words follow Microsoft's guidance** on [wizards](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards) and [interface text](https://learn.microsoft.com/en-us/windows/win32/uxguide/text-ui). The label is one question, or one instruction such as "Add the towns to search". A hint stays only where nobody could answer without it. An option has a note only when its name says too little. `faults` in `tests/test_wizard.py` checks what a script can.
@@ -307,7 +308,7 @@ It strikes at a fish, swallows it, and then stands as the mark does. `heron.py` 
 - **Nobody waits for it.** The question is there from the start. The first key or paste shows the last picture at once, and still counts.
 - **A new size of the window stops it where it is.** tmux can then move a row out of a window that still had room for it. So nothing above the question is drawn again.
 - **It takes less than 3 seconds, once.** [Microsoft](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations) asks for a way to skip a longer one. A test adds up the frames.
-- **It is for a first setup with no answer yet,** in a window of at least 64 columns and 27 rows (`wizard.ROOM`). A lower one has no room for the first question under it.
+- **It is for a first setup with no answer yet,** in a window of at least 64 columns and 29 rows (`wizard.ROOM`). A lower one has no room for the first question under it.
 - **Whoever is asked line by line never gets it.** That is also what a screen reader gets.
 - **A terminal that draws `▀` two columns wide gets none.** Some people who read Chinese, Japanese or Korean set theirs so. `Screen.columns_of` asks the terminal.
 - **Its colours follow the rule for a page,** with one more: a shade halfway between the text and the background (`SHADE` in `colours.py`). It is too faint for words. Where it cannot be worked out, the terminal's own grey takes its place. With `NO_COLOR` everything has the colour of the text.

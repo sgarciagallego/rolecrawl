@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import ai, choose_ai, cv, files, heron, init, llm, questions, saved_files, screen, settings, wizard
+from rolecrawl import ai, choose_ai, cv, files, heron, init, llm, questions, saved_files, screen, settings, ui, wizard
 from rolecrawl.colours import Look
 from rolecrawl.pages import INDENT, LONGEST_TAG, Line, Option, Page, Pick
 from rolecrawl.screen import STOP, Pasted
@@ -252,9 +252,9 @@ class TheHeron(OnPages):
 
     def test_it_needs_room_for_the_whole_first_page(self) -> None:
         self.assertIn(HERON[1], self.type(size=wizard.ROOM))
-        self.assertEqual(wizard.ROOM, (64, 27))
+        self.assertEqual(wizard.ROOM, (64, 29))
         self.assertEqual(self.window.grid.top, 0)
-        for size in ((63, 60), (80, 26), (80, 24)):
+        for size in ((63, 60), (80, 28), (80, 24)):
             with self.subTest(size):
                 shown = self.type(size=size)
                 self.assertTrue(shown.startswith("  Set up rolecrawl"), shown)
@@ -1114,6 +1114,15 @@ class Hostile(OnPages):
                 self.press(self.typed(dice, 200))
                 self.assertEqual(settings.problems(self.set()), [])
                 saved_files.saved(questions.STOPPED_FILE).unlink(missing_ok=True)
+
+    def test_the_row_lists_your_files_and_the_one_picked_is_read(self) -> None:
+        page = self.page("{down}", "\n")
+        self.assertIn(f"CV.txt in {ui.short(self.docs)}", page)
+        self.assertIn("Which job titles", self.page("{down}", "\n", "\n", "\n"))  # read, and past it
+
+    def test_a_search_that_finds_nothing_says_where_it_looked_on_the_page(self) -> None:
+        self.file.unlink()
+        self.assertIn("No CV was found.", self.page("{down}", "\n"))
 
     def test_a_cv_that_is_none_is_refused_and_the_question_stays(self) -> None:
         (self.docs / "Empty.txt").write_text("", encoding="utf-8")

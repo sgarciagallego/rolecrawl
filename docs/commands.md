@@ -87,9 +87,22 @@ Each question is a line of its own. Nothing on the screen is drawn again, and th
 
 Enter takes the answer in brackets, and `back` goes to the question before. For several from a list, type their numbers, as in `1, 4`.
 
+At the question on your CV, type `find` and then the number of a file, as [Finding your CV](#finding-your-cv) says.
+
 Then you see every answer, where typing a line's number changes it. Your settings are written once you accept them, and it asks before it searches.
 
 Setup asks this way without the option too: on Windows, with the variable [`ACCESSIBLE`](#what-a-command-prints-and-asks), and in a terminal that cannot show the pages.
+
+<a id="finding-your-cv"></a>
+
+### Finding your CV
+
+Setup looks for your CV only when you choose **Find it for me**, under the box, or type `find` in the plain mode.
+
+- It looks in Documents, Downloads and Desktop, and the folders directly in them. In the container, it looks in `profile`.
+- It reads names and dates, and opens no file until you pick it.
+- It lists at most 10 files. Those named like a CV, or with your name, come first, and the newest first.
+- On a Mac, the system may first ask whether your terminal may read each folder.
 
 <a id="more-on-init---from"></a>
 

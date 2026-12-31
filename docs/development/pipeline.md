@@ -424,6 +424,7 @@ rolecrawl/                 a clone of the repository
     pages.py          the kinds of page that a question can have: a line, a list and check boxes
     answers.py        reads and checks each answer to init
     cv.py             reads the CV you have, for init --from
+    find_cv.py        looks for your CV by the names of your files, when you ask
     convert.py        converts a .doc or .rtf CV with another program, then has cv.py read it
     evidence_file.py  reads your evidence file, or stops and says what it lacks
     relocate.py, rename.py   init's moves of files and statuses from older versions

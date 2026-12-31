@@ -15,17 +15,17 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import ai, answers, choose_ai, colours, files, heron, llm, places, questions, systems, ui
+from . import ai, answers, choose_ai, colours, files, find_cv, heron, llm, places, questions, systems, ui
 from .asking import BackError
-from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick, indented
+from .pages import INDENT, DoubtError, FindLine, Line, Option, Page, Pick, Tick, indented
 from .questions import Setup, Step
 from .screen import Screen
 from .typing_box import Paths, Words
 
 TITLE, INTRO = "Set up rolecrawl", "Job hunting made simple"
-ROOM = (heron.WIDE, heron.HIGH + 9)  # columns and rows for the heron, with the title and the first question under it
+ROOM = (heron.WIDE, heron.HIGH + 11)  # columns and rows for the heron, with the title and the first question under it
 SEARCH = "Search for jobs"  # what Enter does on the last page
-CVS = (".docx", ".doc", ".pdf", ".odt", ".rtf", ".md", ".txt", ".html", ".htm", ".xhtml")  # what convert.read takes
+CVS = tuple(kind for kind in find_cv.KINDS if kind not in (".pages", ".gdoc"))  # what convert.read takes
 PICK_ONE = "Select at least one."
 ANOTHER = "another"  # a country that rolecrawl does not know
 
@@ -64,7 +64,28 @@ def cv_page(q: Question, s: Setup, was: Any) -> Page:
     example = "CV.docx" if systems.in_image() else str(Path.home() / "Documents" / "CV.docx")
     start = was if was is not None else str(s.cv.path) if s.cv else ""
     wait = "Reading your CV..."
-    return Line(q.tag, q.label, read, ends=Paths(CVS), start=start, example=example, wait=lambda a: wait if a else "")
+    return FindLine(
+        q.tag,
+        q.label,
+        read,
+        ends=Paths(CVS),
+        start=start,
+        example=example,
+        wait=lambda a: wait if a else "",
+        row="Find it for me",
+        note=questions.MAY_ASK if systems.system() == "darwin" else "",
+        looking="Looking for your CV...",
+        find=found_files,
+    )
+
+
+def found_files() -> tuple[list[Option], str]:
+    found = find_cv.find(questions.account_name())
+    if not found.files:
+        raise ValueError(find_cv.nothing(found))
+    return [Option(str(path), f"{ui.shown(path)} in {ui.short(path.parent)}") for path in found.files], find_cv.missed(
+        found
+    )
 
 
 def name_page(q: Question, s: Setup, was: Any) -> Page:

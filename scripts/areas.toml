@@ -150,6 +150,7 @@ paths = [
     "src/rolecrawl/choose_ai.py",
     "src/rolecrawl/evidence_file.py",
     "src/rolecrawl/export.py",
+    "src/rolecrawl/find_cv.py",
     "src/rolecrawl/last_failures.py",
     "src/rolecrawl/logs.py",
     "src/rolecrawl/notify.py",

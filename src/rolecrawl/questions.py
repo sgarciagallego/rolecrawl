@@ -29,6 +29,7 @@ from . import (
     demo,
     draft,
     files,
+    find_cv,
     llm,
     names,
     places,
@@ -45,6 +46,8 @@ EXAMPLE_NAME = "Alex Example"  # the made-up person --defaults writes settings f
 STOPPED_FILE = "init_answers.json"
 CONVERTING = "Converting your CV, which can take up to a minute."
 CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and never its text
+FIND = "find"
+MAY_ASK = "macOS may first ask whether your terminal may read each folder."
 # What only you can say, and no question asks for: each has a good default, or waits until you draft a letter.
 BY_HAND = (
     *("home", "elevator_pitch", "personal_values", "personal_interests", "right_to_work", "doc_bans", "locale"),
@@ -250,15 +253,45 @@ def ask_cv(s: Setup) -> None:
     here, give = "on this computer", "You can drag the file onto this window."
     if systems.in_image():
         here, give = "on this server", "Put it in the profile folder beside compose.yaml, then type its name here."
-    asking.explain(f"rolecrawl reads it {here}. {give}")
+    asking.explain(f"rolecrawl reads it {here}. {give}", f"Or type {FIND}, and rolecrawl looks for it.")
     now = ui.short(s.cv.path) if s.cv else ""
-    read = partial(the_cv, s, converting=partial(ui.say, CONVERTING))
-    given = asking.ask(WHERE_CV, now, read, told=lambda *_: "")
+
+    def read(typed: str) -> Given | None:
+        """The CV at this path, or None to look for it."""
+        if typed.casefold() == FIND:
+            return None
+        return the_cv(s, typed, partial(ui.say, CONVERTING))
+
+    while not (given := asking.ask(WHERE_CV, now, read, told=lambda *_: "")):
+        with contextlib.suppress(asking.BackError):  # "back" at the list returns to this question
+            if given := pick_cv(s):
+                break
     take_cv(s, given)
     text = "\n".join(given.lines)
     known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
     tools = f", with {ui.counted(known, 'tool')} that rolecrawl knows" if known else ""
     ui.say(f"Read {cv.words(given.lines):,} words in {ui.shown(given.path)}{tools}.")
+
+
+def pick_cv(s: Setup) -> Given | None:
+    """The CV picked from those that a search lists, or None when it lists none."""
+    if systems.system() == "darwin":
+        ui.say(MAY_ASK)
+    ui.say("Looking for your CV...")
+    found = find_cv.find(account_name())
+    if not found.files:
+        ui.warn(find_cv.nothing(found))
+        return None
+    if said := find_cv.missed(found):
+        ui.warn(said)
+    asking.explain("These may be it, the likeliest first.", rows=tuple(ui.short(path) for path in found.files))
+
+    def read(typed: str) -> Given:
+        if not typed.isdecimal() or not 0 < int(typed) <= len(found.files):
+            raise ValueError(f"Type a number from 1 to {len(found.files)}, or back.")
+        return the_cv(s, str(found.files[int(typed) - 1]), partial(ui.say, CONVERTING))
+
+    return asking.ask("Which file is your CV?", "", read, told=lambda *_: "")
 
 
 def cv_is_enough(s: Setup) -> None:
