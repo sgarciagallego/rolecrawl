@@ -350,9 +350,13 @@ def columns(by_row: bool) -> list[tuple[int, int, str]]:
 class PdfKit(Files):
     """The trial that decision 0095 asks for: every word of a CV, in the right order."""
 
-    def lines(self, data: bytes) -> list[str]:
+    def lines(self, data: bytes, name: str = "CV.pdf") -> list[str]:
         with mock.patch.object(cv, "_poppler", return_value=None):
-            return [line for line in cv.read(self.file("CV.pdf", data)) if line]
+            return [line for line in cv.read(self.file(name, data)) if line]
+
+    def test_a_name_with_accents_or_chinese_reaches_it(self) -> None:
+        said = self.lines(pdf([FILLER]), "Lebenslauf Müller 简历.pdf")
+        self.assertEqual(said, FILLER)
 
     def test_a_page_in_two_columns_is_read_one_column_after_the_other(self) -> None:
         for by_row in (False, True):
@@ -433,7 +437,11 @@ class PdfFiles(Files):
         path = self.file("CV.pdf", pdf([FILLER]))
         gits = subprocess.CompletedProcess([], 0, "", "pdftotext version 4.00\nCopyright 1996-2017 Glyph & Cog, LLC\n")
         hangs = subprocess.TimeoutExpired("pdftotext", 60)
-        with mock.patch("rolecrawl.files.program_path", return_value=r"C:\Program Files\Git\mingw64\bin\pdftotext.exe"):
+        gits_own = r"C:\Program Files\Git\mingw64\bin\pdftotext.exe"
+        with (
+            mock.patch("rolecrawl.files.program_path", return_value=gits_own),
+            mock.patch("rolecrawl.systems.system", return_value="win32"),
+        ):
             for said in ([gits], hangs):
                 with (
                     self.subTest(said=said),

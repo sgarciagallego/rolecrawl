@@ -79,6 +79,8 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| Apple, `PDFDocument` in PDFKit | <https://developer.apple.com/tutorials/data/documentation/pdfkit/pdfdocument.json> | <https://developer.apple.com/documentation/pdfkit/pdfdocument> | 2026-12-31 |
+| Apple, JavaScript for Automation and its Objective-C bridge | <https://developer.apple.com/library/archive/releasenotes/InterapplicationCommunication/RN-JavaScriptForAutomation/Articles/OSX10-10.html> | <https://developer.apple.com/library/archive/releasenotes/InterapplicationCommunication/RN-JavaScriptForAutomation/Articles/OSX10-10.html> | 2026-12-31 |
 | OWASP, File Upload Cheat Sheet | <https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/File_Upload_Cheat_Sheet.md> | <https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html> | 2026-12-31 |
 | LibreOffice, security advisories | <https://www.libreoffice.org/about-us/security/advisories/> | <https://www.libreoffice.org/about-us/security/advisories/> | 2026-12-31 |
 | GitHub Actions, secure use reference | <https://docs.github.com/api/article/body?pathname=/en/actions/reference/security/secure-use> | <https://docs.github.com/en/actions/reference/security/secure-use> | 2026-12-21 |

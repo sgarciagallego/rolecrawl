@@ -253,7 +253,7 @@ rolecrawl works without these.
 
 | Extra | What it adds |
 |---|---|
-| poppler | Setup can read PDF CVs, and the checks can read [your drafts as a program would](checks.md#what-a-program-reads) |
+| poppler | Off a Mac, setup can read PDF CVs. The checks can read [your drafts as a program would](checks.md#what-a-program-reads) |
 | [LibreOffice](commands.md#more-on-init---from) | Setup can read `.doc` and `.rtf` CVs |
 | `notify-send`, on Linux | A notification after a run. macOS has this built in |
 | [Node.js and a plugin](configuration.md#checks-on-your-cv-and-cover-letter) | One more check on the wording of your letters |

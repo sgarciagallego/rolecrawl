@@ -338,7 +338,10 @@ class FromYourCv(unittest.TestCase):
             said, code = self.run_init("--from", gone)
             self.assertIn("There is no file at", str(code))
         (self.folder / "CV.pdf").write_bytes(b"%PDF-1.4")
-        with mock.patch("rolecrawl.files.program_path", return_value=None):
+        with (
+            mock.patch("rolecrawl.files.program_path", return_value=None),
+            mock.patch("rolecrawl.systems.system", return_value="linux"),
+        ):
             said, code = self.run_init("--from", str(self.folder / "CV.pdf"))
         self.assertIn(f"{names.UNCHANGED} Install it ({systems.hint('poppler')}), or give the Word file.", str(code))
         self.assertEqual(said, "Set up rolecrawl")
