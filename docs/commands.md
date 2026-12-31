@@ -301,7 +301,9 @@ It leaves whatever must wait a while first. That is a card you add, a card you m
 
 ### collect in detail
 
-It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read. It does so too when no advert came in.
+It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read.
+
+When no advert came in, one such job board is enough, unless another turned rolecrawl away. When none came in for any other reason, it counts 0 and ends with exit code 0.
 
 <a id="options-for-every-command"></a>
 

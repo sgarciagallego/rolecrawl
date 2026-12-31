@@ -274,8 +274,11 @@ def odd_answers(health: dict[str, dict[str, Any]]) -> int:
     return sum(not answered.get(source, True) for source in odd)
 
 
-def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]]) -> str:
-    """What to say when so few sources answered that this computer's network is the likely cause, or ""."""
+def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]], more: str = " The log says more.") -> str:
+    """What to say when so few sources answered that this computer's network is the likely cause, or "".
+
+    `more` is where the line about the answers that could not be read is, with the report of each (sources.Unreadable).
+    """
     down, asked = sources_down(health, network=True)
     reached = jobs or any(h.get("why") in REACHED and h.get("asked", True) for h in health.values())
     if not down or (reached and down <= MAX_SOURCES_DOWN * asked):
@@ -289,7 +292,7 @@ def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]]) -> str:
         none = f"{odd:,} of {asked:,} {boards} gave {NOT_READ}"
         return names.Reason(
             f"{came}: {none}. If your network has a sign-in page, sign in there. Then run this again. If it goes on, "
-            "either the sites changed their answers, or rolecrawl has a fault. The log names the file that has the details.",
+            f"either the sites changed their answers, or rolecrawl has a fault.{more}",
             f"{none}. The next run tries again.",
             cause=names.NO_ADVERTS,
         )
@@ -343,7 +346,9 @@ def main() -> None:
     ui.say("Reading every job board. This takes a few minutes.")
     ui.say("The job feeds are not read: a feed allows only a few readings a day, and they are kept for the runs.")
     jobs, health = collect(feeds=False)
-    if why := network_fault(jobs, health):
+    if why := network_fault(jobs, health, more=""):
+        if names.cause(why) == names.NO_ADVERTS:  # this command has no log of its own, so the lines are on the screen
+            why = names.Reason(f"{why} The lines above say more.", cause=names.NO_ADVERTS, log=why)
         sys.exit(why)
     down, _ = sources_down(health)
     with ui.result():  # the count is what was asked for: stdout

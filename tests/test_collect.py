@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import logging
+import os
 import tempfile
 import threading
 import time
@@ -46,8 +47,6 @@ from .support import (
 
 class SettingsFirst(unittest.TestCase):
     def test_collect_stops_on_a_settings_mistake_before_printing_anything(self) -> None:
-        import io
-
         out = io.StringIO()
         with (
             mock.patch.object(wanted_jobs, "load", side_effect=SystemExit("config.toml: a mistake")),
@@ -607,9 +606,6 @@ class OddAdverts(unittest.TestCase):
 
 class Command(unittest.TestCase):
     def test_the_count_is_on_stdout_and_the_progress_on_stderr(self) -> None:
-        import io
-        import os
-
         out, err = io.StringIO(), io.StringIO()
         health = {"ashby:acme": {"count": 2, "ok": True}, "lever:gone": {"count": 0, "ok": False}}
         with (
@@ -645,6 +641,43 @@ class Command(unittest.TestCase):
                 collect.main()
             self.assertEqual(stop.exception.code, f"{said}Check your internet connection, then run this again.")
             self.assertEqual(out.getvalue(), "")
+
+    def ended(self, jobs: list[Any], health: dict[str, Any]) -> tuple[object, str]:
+        """What the command ends with for these, None being exit code 0, and what it prints on stdout."""
+        out, code = io.StringIO(), None
+        with (
+            mock.patch.object(collect, "collect", return_value=(jobs, health)),
+            mock.patch.object(collect, "setup_logging"),
+            mock.patch("sys.argv", ["collect"]),
+            mock.patch.dict(os.environ, {"NO_COLOR": "1"}),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            try:
+                collect.main()
+            except SystemExit as e:
+                code = e.code
+        return code, out.getvalue()
+
+    def test_no_advert_is_a_count_unless_a_board_was_silent_and_none_turned_rolecrawl_away(self) -> None:
+        quiet, silent = {"count": 0, "ok": True}, {"count": 0, "ok": False, "why": web.Refusal.UNREACHED}
+        rests, no = (silent | {"why": why} for why in (web.Refusal.BUSY, web.Refusal.REFUSED))
+        for each, down in (([quiet] * 3, ""), ([rests] * 3, "3 sources down"), ([no, silent, quiet], "2 sources down")):
+            with self.subTest(each):
+                code, out = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})
+                self.assertIsNone(code)
+                self.assertEqual(out, f"  ok 0 adverts  {down or 'every source answered'}\n")
+        for each in ([silent, quiet], [silent | {"why": web.Refusal.ODD}, quiet, quiet]):
+            with self.subTest(each):
+                code, _ = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})
+                self.assertTrue(str(code).startswith("No advert came in: 1 of "), code)
+
+    def test_where_the_details_are_is_said_as_the_command_that_stops_has_them(self) -> None:
+        health = {f"ashby:{n}": {"count": 0, "ok": False, "why": web.Refusal.ODD} for n in range(9)}
+        code, _ = self.ended([], health)  # it has no log of its own, so the lines are on the screen
+        self.assertTrue(str(code).endswith("or rolecrawl has a fault. The lines above say more."), code)
+        self.assertNotIn("log", str(code))
+        self.assertTrue(collect.network_fault([], health).endswith(" The log says more."))  # a run's
 
     def test_answers_that_cannot_be_read_are_not_blamed_on_the_internet_connection(self) -> None:
         odd: dict[str, Any] = {"count": 0, "ok": False, "why": web.Refusal.ODD}
