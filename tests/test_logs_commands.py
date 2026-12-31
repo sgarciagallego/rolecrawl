@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import errno
 import functools
@@ -232,6 +233,22 @@ class EachEnding(Command):
         _, said, end = self.ending(SystemExit(why), "add")
         self.assertIn("above", said)
         self.assertTrue(end.endswith("(vault-away), exit code 1: Your vault is not there."), end)
+
+    def test_every_message_that_sends_you_to_the_screen_has_words_for_the_log_or_is_only_shown_there(self) -> None:
+        sent, bare = re.compile(r"(?:warnings?|lines?|messages?) above\b(?! all)"), []
+        for path in (SRC / "rolecrawl").glob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            fine: set[ast.AST] = set()
+            for node in ast.walk(tree):
+                called = getattr(node.func, "attr", getattr(node.func, "id", "")) if isinstance(node, ast.Call) else ""
+                has_log = called == "Reason" and "log" in [each.arg for each in getattr(node, "keywords", ())]
+                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):  # a docstring
+                    fine.add(node.value)
+                elif has_log or called in {"warn", "fail"}:  # of ui.py, which writes no log
+                    fine |= set(ast.walk(node))
+            texts = [node for node in ast.walk(tree) if isinstance(node, ast.Constant) and node not in fine]
+            bare += [f"{path.name}:{node.lineno}" for node in texts if sent.search(str(node.value))]
+        self.assertEqual(bare, [])
 
 
 class AWatcherThatIsStartedAgain(Command):
