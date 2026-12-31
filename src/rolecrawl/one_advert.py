@@ -40,6 +40,7 @@ class Outcome(StrEnum):
     UNREACHED = "not reached"  # no connection to the site: this computer is offline, or no such host is there
     NO_ANSWER = "no answer"  # an error status, no answer in time, or one over MAX_BODY
     NO_POSTING = "no posting"  # the page was read, and no posting on it matched the address
+    ODD = "odd"  # the job board or the page answered in a form that rolecrawl cannot read
     EMPTY_TEXT = "empty text"  # the pasted text holds no words once cleaned
 
 
@@ -345,9 +346,18 @@ def pick(url: str, jobs: list[Job], slug: str = "", unnamed: list[Job] | None = 
     return in_every_place(same[0], its)
 
 
+def _odd(source: str, e: Exception | None) -> Advert:
+    """What came of an answer that could not be read, with a line in the log that names the file with its traceback."""
+    odd = sources.Unreadable()
+    odd.met(source, e)
+    odd.tell([source])
+    return Advert(Outcome.ODD)
+
+
 def _from_board(entry: dict[str, str], url: str) -> Advert | None:
     """The advert at `url` read through its board's own reader, or None to try the page itself next.
 
+    ODD, with no job, also means to try the page, and that the board is the one to name when that has no advert either.
     A slug read from the address is checked first (`job_boards.slug_ok`), so an odd one never becomes a board's address.
     """
     if not slug_ok(entry):
@@ -359,8 +369,9 @@ def _from_board(entry: dict[str, str], url: str) -> Advert | None:
         else:
             others = ats.board(entry)
             found = pick(url, others, entry["slug"])
-    except Exception:  # noqa: BLE001 - a board's answer is untrusted, and a bad one only means trying the page
-        return None
+    except Exception as e:  # noqa: BLE001 - a board's answer is untrusted, and a bad one only means trying the page
+        known = isinstance(e, sources.SourceDownError) and e.why != web.Refusal.ODD  # it is gone, busy or away
+        return None if known else _odd(f"{entry['ats']}:{entry['slug']}", e)
     if not found or not found["title"] or not is_web(found["url"]):
         return None
     return Advert(Outcome.FOUND, found, Route.BOARD, others, entry)
@@ -421,10 +432,10 @@ def _from_page(url: str, company: str) -> Advert:
         return Advert(REFUSED[page.refused])
     short = WORKABLE_SHORT.match(url)
     entry = board_of(normalised(page.url if short else url))
-    if short and entry and (found := _from_board(entry, url)):
+    if short and entry and (found := _from_board(entry, url)) and found.job:
         return found
     token = GREENHOUSE_EMBED.search(page.body) if "gh_jid" in up.urlsplit(url).query else None
-    if token and (found := _from_board({"ats": "greenhouse", "slug": token.group(1)}, url)):
+    if token and (found := _from_board({"ats": "greenhouse", "slug": token.group(1)}, url)) and found.job:
         return found
     code = WORKABLE_CODE.match(url)
     in_full = set()  # the addresses that the markup itself gives in full
@@ -440,11 +451,13 @@ def _from_page(url: str, company: str) -> Advert:
             unnamed.append(job)
         return job
 
+    sources.forget_unread()
     jobs = sources.read_each(careers_pages.job_postings(page.body), one)
     alone = len(jobs) == 1 and not (_page(jobs[0]["url"]) == _page(url) and _names_another(url, jobs[0]["url"]))
     chosen = jobs[0] if alone else pick(url, jobs, unnamed=unnamed)
     if not chosen or not chosen["title"]:
-        return Advert(Outcome.NO_POSTING)
+        lost, why = sources.unread()  # the one you gave may be among them
+        return _odd(f"careers:{url}", why) if lost else Advert(Outcome.NO_POSTING)
     entries = entries_of(chosen, jobs)
     # The markup's own url is untrusted. One that is not in full gives way to yours, as some sites give every job that of
     # the page that lists them. Where it told which of several postings is at your link, it is the one a run finds
@@ -493,6 +506,8 @@ def advert(url: str, text: str = "", company: str = "") -> Advert:
     if text.strip():
         return _pasted(url, text, company)
     # Normalised first, so a host typed in capitals names the same board as a run's lower-case one
-    if (entry := board_of(normalised(url))) and (found := _from_board(entry, url.strip())):
-        return found
-    return _from_page(url.strip(), company)
+    board = _from_board(entry, url.strip()) if (entry := board_of(normalised(url))) else None
+    if board and board.job:
+        return board
+    page = _from_page(url.strip(), company)
+    return board if board and page.job is None and page.outcome != Outcome.UNREACHED else page

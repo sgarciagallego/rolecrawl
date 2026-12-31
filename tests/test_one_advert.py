@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import ats as platforms
 from rolecrawl import (
+    add,
     ats_workday,
     changes,
     gate,
@@ -17,6 +18,7 @@ from rolecrawl import (
     wanted_jobs,
     web,
 )
+from rolecrawl import ats as platforms
 
 from .support import (
     CFG,
@@ -159,8 +161,13 @@ def read_advert(
         if isinstance(page, web.Fetched)
         else web.Fetched(page, web.Refusal.NONE if page else web.Refusal.NO_ANSWER)
     )
+
+    def why() -> web.Refusal:  # as web.get tells it: a page that is not in `pages` is gone, and any other was read
+        return web.Refusal.ODD if asked and asked[-1][0] in pages else web.Refusal.GONE
+
     with (
         mock.patch.object(web, "get", side_effect=get),
+        mock.patch.object(web, "why_no_answer", side_effect=why),
         mock.patch("rolecrawl.web.fetch", return_value=fetched) as fetch,
     ):
         found = one_advert.advert(url, **kw)
@@ -659,6 +666,39 @@ class OneAdvertFromItsPage(unittest.TestCase):
         self.assertEqual(found.route, one_advert.Route.CAREERS)
         assert found.job is not None
         self.assertEqual(found.job["url"], given)
+
+    def test_an_answer_that_cannot_be_read_is_said_to_be_that_and_either_side_may_be_at_fault(self) -> None:
+        board, page = "https://boards.greenhouse.io/acme/jobs/4012345", "https://careers.acme.example/jobs/1"
+        no_posting = web.Fetched("<p>Join us</p>", url=board)
+        cannot = {"greenhouse:acme": (board, no_posting), f"careers:{page}": (page, web.Fetched(ld_json({"title": 7})))}
+        for source, (given, answer) in cannot.items():
+            with self.subTest(source), self.assertLogs("rolecrawl", "WARNING") as logged:
+                with (
+                    mock.patch.dict(platforms.ONE_POSTING, {"greenhouse": mock.Mock(side_effect=KeyError("jobs"))}),
+                    mock.patch.object(web, "fetch", return_value=answer),
+                ):
+                    found = one_advert.advert(given)
+                self.assertEqual((found.outcome, found.job), (one_advert.Outcome.ODD, None))
+                [said] = [r.getMessage() for r in logged.records]
+                self.assertIn(source, said)
+                self.assertIn("Either the site changed its answers, or rolecrawl has a fault.", said)
+                kept = Path(said.partition("Details: ")[2]).expanduser().read_text(encoding="utf-8")
+                self.assertIn("Traceback", kept)
+        said = add.READ_PROBLEMS[one_advert.Outcome.ODD]
+        self.assertIn("Either the site changed its answers, or rolecrawl has a fault.", said)
+        self.assertTrue(one_advert.text_helps(one_advert.Outcome.ODD))
+
+    def test_the_page_is_read_after_a_board_whose_answer_cannot_be(self) -> None:
+        given = "https://boards.greenhouse.io/acme/jobs/4012345"
+        with (
+            mock.patch.dict(platforms.ONE_POSTING, {"greenhouse": mock.Mock(side_effect=KeyError("jobs"))}),
+            mock.patch.object(
+                web, "fetch", return_value=web.Fetched(ld_json({"title": "Web Developer", "url": given}), url=given)
+            ),
+            self.assertLogs("rolecrawl", "WARNING"),
+        ):
+            found = one_advert.advert(given)
+        self.assertEqual((found.outcome, found.route), (one_advert.Outcome.FOUND, one_advert.Route.CAREERS))
 
     def test_each_refusal_and_failure_of_the_page_has_its_own_outcome(self) -> None:
         from rolecrawl import web

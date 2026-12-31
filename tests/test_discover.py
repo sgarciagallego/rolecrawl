@@ -199,6 +199,31 @@ class Sweeps(unittest.TestCase):
         saved = saved_files.load_state("registry_status.json", {})
         return {name: s["s"] for name, s in saved.items()}, asked
 
+    def test_answers_that_cannot_be_read_have_one_line_for_each_platform_that_blames_neither_side(self) -> None:
+        def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            web._count_request()
+            if r["ats"] == "lever":
+                raise SourceDownError("https://x.example", why=Refusal.ODD)
+            raise KeyError("jobs")
+
+        rows = [{"ats": ats, "slug": f"acme{n}"} for ats in ("ashby", "lever") for n in range(discover.SILENT_IN_A_ROW)]
+        with (
+            mock.patch.object(discover, "light", light),
+            self.assertLogs("rolecrawl", "WARNING") as logged,
+        ):
+            discover.Sweep(CFG, {}, math.inf).run(rows)
+        ends, ashby, lever = (r.getMessage() for r in logged.records)
+        self.assertEqual(ends, "lever gave an answer that rolecrawl cannot read 25 times in a row, so the rest wait")
+        self.assertTrue(ashby.startswith("25 job boards on Ashby (such as ashby:acme24) gave an answer that "), ashby)
+        self.assertTrue(lever.startswith("25 job boards on Lever (such as lever:acme24) gave an answer that "), lever)
+        for said in (ashby, lever):
+            self.assertIn("Either the site changed its answers, or rolecrawl has a fault.", said)
+        kept = Path(ashby.partition("Details: ")[2]).expanduser().read_text(encoding="utf-8")
+        self.assertIn("KeyError: 'jobs'", kept)
+        self.assertEqual(kept.count("Traceback"), 2)
+        saved = saved_files.load_state("registry_status.json", {})
+        self.assertEqual({s["s"] for n, s in saved.items() if n.startswith("ashby")}, {"down"})  # as before
+
     def test_a_platform_that_refuses_is_left_after_three_and_the_rest_are_never_called_down(self) -> None:
         busy, ok = [Refusal.BUSY] * 9, [["Frontend Engineer"], [], []]
         said, asked = self.sweep({"workable": [[], *busy], "ashby": ok})

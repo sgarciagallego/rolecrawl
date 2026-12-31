@@ -1707,6 +1707,13 @@ class LostNetwork(unittest.TestCase):
                 ),
             ),
             (
+                [refused] * 2 + [{"ok": False, "why": web.Refusal.ODD}] * 3 + [away],
+                (
+                    "2 of 6 job boards and feeds refused to answer, 1 gave no answer and 3 gave an answer that rolecrawl "
+                    "cannot read. Nothing was changed. Run this again later."
+                ),
+            ),
+            (
                 [refused, away, busy, {"ok": True}],
                 (
                     "1 of 4 job boards and feeds refused to answer, 1 gave no answer and 1 asked rolecrawl to wait, the "

@@ -71,16 +71,7 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
     with_feeds = feeds and job_feeds.feeds_due()
     if with_feeds:
         # Job feeds publish how often they may be read (data/hosts.toml), so a second run the same day leaves them out.
-        tasks += [(lambda a: job_feeds.himalayas(*a), (q, p)) for q in wanted_jobs.QUERIES for p in (1, 2, 3)]
-        tasks += [(job_feeds.jobicy, t) for t in ("", *wanted_jobs.QUERIES[:5])]
-        tasks += [
-            (job_feeds.remotive, None),
-            (job_feeds.remoteok, None),
-            (job_feeds.arbeitnow, None),
-            (job_feeds.hn_hiring, None),
-        ]
-        tasks += [(job_feeds.wwr, feed) for feed in job_feeds.WWR_FEEDS]
-        tasks += [(job_feeds.workable_search, q) for q in wanted_jobs.QUERIES[:7]]
+        tasks += feed_tasks()
 
     def name(t: Task) -> str:
         a = t[1]
@@ -90,6 +81,7 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
 
     unreached: set[str] = set()  # each source whose site no connection was made to
     refused_by: dict[str, set[str]] = {}  # the hosts that could have refused, for each source that failed
+    odd = sources.Unreadable()
 
     def run(t: Task) -> Read:
         sent, ok, why = begin_source(), True, ""
@@ -98,26 +90,23 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
         except sources.SourceDownError as e:
             out, ok, why = e.jobs, False, str(e.why)  # the pages read before it stopped are kept
             if e.why == Refusal.ODD:
-                log.warning("could not read %s: its answer was in a form rolecrawl does not know", name(t))
+                odd.met(name(t), e)
             refused_by[name(t)] = pace.refused_by() | {sites.host_of(str(e))}
             if not got_through(str(e)):
                 unreached.add(name(t))
-        except Exception:  # noqa: BLE001 - one bad source never stops the run
-            if not isinstance(t[1], dict) or readable(t[1]):  # ats.board has said why another was not asked
-                log.warning("could not read %s: its answer was in a form rolecrawl does not know", name(t))
+        except Exception as e:  # noqa: BLE001 - one bad source never stops the run
             out, ok = [], False
+            if not isinstance(t[1], dict) or readable(t[1]):  # ats.board has said why another was not asked
+                why = str(Refusal.ODD)
+                odd.met(name(t), e)
         whole = [j for j in out if sites.host_of(j["url"]) and j["title"]]
         unasked = why == Refusal.BUSY and web.requests_sent() == sent  # as its site rests since before
         found = {"count": len(out), "ok": ok} | ({"why": why} if why else {}) | ({"asked": False} if unasked else {})
         if pace.had_no_turn():
             found["cut"] = True  # by the end of the second try (ask_again)
-        if left_out := sources.unread.count + len(out) - len(whole):
-            log.warning(
-                "left out %d advert%s from %s: the title, the link or another part was missing or in an odd form",
-                left_out,
-                "s" if left_out != 1 else "",
-                name(t),
-            )
+        unread, last = sources.unread()
+        if left_out := unread + len(out) - len(whole):
+            odd.met(name(t), last)
             # With nothing readable, the source is as good as down. liveness.check never closes a role for one left out.
             found |= {"ok": ok and bool(whole), "left_out": left_out, "usable": len(whole)}
         return (
@@ -134,14 +123,32 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
     if again := to_ask_again(boards, {n: found for n, (_, _, found) in results.items()}, name):
         results |= ask_again(again, results, run, set().union(*(refused_by[name(t)] for t in again)))
     health = {n: found for n, _, found in results.values()}
+    odd.tell(
+        [n for n, found in health.items() if found.get("why") == Refusal.ODD],
+        {n: found["left_out"] for n, found in health.items() if found.get("left_out")},
+    )
     if with_feeds and unreached.issuperset(n for n in health if n.split(":")[0] in job_feeds.JOB_FEEDS):
         save_state("feeds.json", last_read)  # no feed was asked, so the run after this one reads them
     return job_feeds.each_once([j for _, out, _ in results.values() for j in out]), health
 
 
+def feed_tasks() -> list[Task]:
+    """Each reading of a job feed: some are asked for each of your search terms."""
+    return [
+        *((lambda a: job_feeds.himalayas(*a), (q, p)) for q in wanted_jobs.QUERIES for p in (1, 2, 3)),
+        *((job_feeds.jobicy, t) for t in ("", *wanted_jobs.QUERIES[:5])),
+        (job_feeds.remotive, None),
+        (job_feeds.remoteok, None),
+        (job_feeds.arbeitnow, None),
+        (job_feeds.hn_hiring, None),
+        *((job_feeds.wwr, feed) for feed in job_feeds.WWR_FEEDS),
+        *((job_feeds.workable_search, q) for q in wanted_jobs.QUERIES[:7]),
+    ]
+
+
 def begin_source() -> int:
     """Forget what an earlier source left on this thread. How many requests it has sent, to tell whether this one asks."""
-    sources.unread.count = 0
+    sources.forget_unread()
     pace.refused_by()
     pace.had_no_turn()
     return web.requests_sent()
@@ -223,6 +230,7 @@ def ask_again(
 
 
 REACHED = {Refusal.BUSY, Refusal.REFUSED}  # the site itself said so: this computer's network is not at fault
+NOT_READ = "an answer that rolecrawl cannot read"
 MAX_SOURCES_DOWN = 0.8  # above this share, assume our network failed rather than the boards
 
 
@@ -241,6 +249,12 @@ def sources_down(health: dict[str, dict[str, Any]], network: bool = False) -> tu
     A job feed is one source however many searches it was asked: with a short company list, one feed's
     searches outnumber the rest, and that feed being down would look like a lost network.
     """
+    answered = answers(health, network)
+    return sum(not ok for ok in answered.values()), len(answered)
+
+
+def answers(health: dict[str, dict[str, Any]], network: bool = False) -> dict[str, bool]:
+    """Whether each source answered, for sources_down."""
     answered: dict[str, bool] = {}
     for name, h in health.items():
         source = source_of(name)
@@ -248,7 +262,16 @@ def sources_down(health: dict[str, dict[str, Any]], network: bool = False) -> tu
         if reached and not h.get("asked", True):
             continue
         answered[source] = answered.get(source, False) or bool(h.get("ok")) or reached
-    return sum(not ok for ok in answered.values()), len(answered)
+    return answered
+
+
+def odd_answers(health: dict[str, dict[str, Any]]) -> int:
+    """How many of the sources that are down did answer, in a form that rolecrawl cannot read."""
+    odd = {
+        source_of(n) for n, h in health.items() if h.get("why") == Refusal.ODD or (h.get("left_out") and not h["ok"])
+    }
+    answered = answers(health, network=True)
+    return sum(not answered.get(source, True) for source in odd)
 
 
 def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]]) -> str:
@@ -261,7 +284,17 @@ def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]]) -> str:
     boards = (
         "job boards and feeds" if any(name.split(":")[0] in job_feeds.JOB_FEEDS for name in health) else "job boards"
     )
-    none = f"{down:,} of {asked:,} {boards} gave no answer. Check your internet connection"
+    odd = odd_answers(health)
+    if 2 * odd > down:  # they were reached, though it can be the network that answered in their place
+        none = f"{odd:,} of {asked:,} {boards} gave {NOT_READ}"
+        return names.Reason(
+            f"{came}: {none}. If your network has a sign-in page, sign in there. Then run this again. If it goes on, "
+            "either the sites changed their answers, or rolecrawl has a fault. The log names the file that has the details.",
+            f"{none}. The next run tries again.",
+            cause=names.NO_ADVERTS,
+        )
+    none = f"{down - odd:,} of {asked:,} {boards} gave no answer{f' and {odd:,} gave {NOT_READ}' if odd else ''}. "
+    none += "Check your internet connection"
     return names.Reason(
         f"{came}: {none}, then run this again.", f"{none}. The next run tries again.", cause=names.NO_NETWORK
     )
@@ -274,13 +307,19 @@ def none_came_in(health: dict[str, dict[str, Any]]) -> names.Reason:
         for why in (Refusal.REFUSED, Refusal.BUSY)
     )
     silent, _ = sources_down(health, network=True)
+    odd = odd_answers(health)
     if not (refused or resting or silent):
         return names.Reason(
             "No advert came in, though the job boards and feeds were reached. Nothing was changed. Try again later.",
             "No job board gave an advert, which is unusual. The next run tries again.",
             cause=names.NO_ADVERTS,
         )
-    did = {"refused to answer": len(refused), "gave no answer": silent, "asked rolecrawl to wait": len(resting)}
+    did = {
+        "refused to answer": len(refused),
+        "gave no answer": silent - odd,
+        f"gave {NOT_READ}": odd,
+        "asked rolecrawl to wait": len(resting),
+    }
     (what, n), *more = [(what, n) for what, n in did.items() if n]
     of = f"{n:,} of {len(set(map(source_of, health))):,} job boards and feeds {what}"
     asked = ui.joined([of, *(f"{n:,} {what}" for what, n in more)])

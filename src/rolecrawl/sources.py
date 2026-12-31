@@ -2,19 +2,31 @@
 
 from __future__ import annotations
 
+import logging
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from typing import Any
 
 # Feeds are untrusted XML: the expat bundled with Python 3.12+ refuses entity-expansion bombs, and
 # ElementTree never fetches external entities, so the S314 warnings on its parse calls are waived.
 from xml.etree import ElementTree
 
-from . import web
+from . import ai, bugs, names, ui, web
 from .listings import Job
 from .web import Refusal
 
-unread = threading.local()  # `count`: adverts this thread's source gave that could not be read
+_log = logging.getLogger(__name__)
+_unread = threading.local()  # `count`: adverts this thread's source gave that could not be read, and the last `error`
+
+
+def forget_unread() -> None:
+    """Begin with another source on this thread."""
+    _unread.count, _unread.error = 0, None
+
+
+def unread() -> tuple[int, Exception | None]:
+    """How many adverts this thread's source gave that could not be read, and why the last of them could not."""
+    return getattr(_unread, "count", 0), getattr(_unread, "error", None)
 
 
 def read_each(adverts: Iterable[Any], read: Callable[[Any], Job | None]) -> list[Job]:
@@ -26,12 +38,73 @@ def read_each(adverts: Iterable[Any], read: Callable[[Any], Job | None]) -> list
     for advert in adverts:
         try:
             listing = read(advert)
-        except Exception:  # noqa: BLE001 - a board's answer is untrusted: any part can be missing or odd
-            unread.count = getattr(unread, "count", 0) + 1
+        except Exception as e:  # noqa: BLE001 - a board's answer is untrusted: any part can be missing or odd
+            _unread.count, _unread.error = unread()[0] + 1, e
             continue
         if listing:
             out.append(listing)
     return out
+
+
+EITHER = "Either the site changed its answers, or rolecrawl has a fault."
+REPORT = "If it goes on, please report it"
+
+
+class Unreadable:
+    """What job boards and feeds gave that rolecrawl could not read, told once for each platform, however many there are.
+
+    One error of each platform is kept, and no more: an error holds on to the whole answer that it met. It is the last
+    one, as a job board that is asked twice is told of only when the second answer is no better.
+    """
+
+    def __init__(self) -> None:
+        self.errors: dict[str, tuple[str, Exception]] = {}  # by platform: the source, and why
+
+    def met(self, source: str, e: Exception | None) -> None:
+        """Remember why this source could not be read. None is for an advert that lacks a title or a link."""
+        if e:
+            self.errors[source.partition(":")[0]] = (source, e)
+
+    def tell(self, odd: Collection[str], left_out: Mapping[str, int] | None = None) -> None:
+        """Log a line for each platform, with the file that has a traceback of each.
+
+        `odd` are the sources whose whole answer could not be read, and `left_out` how many adverts of the others.
+        """
+        some = left_out or {}
+        platforms = dict.fromkeys(source.partition(":")[0] for source in (*odd, *some))
+        errors = {platform: e for platform, e in self.errors.items() if platform in platforms}
+        kept = bugs.keep(dict(errors.values())) if errors else None
+        for platform in platforms:
+            whole = [source for source in odd if source.partition(":")[0] == platform]
+            part = {source: n for source, n in some.items() if source.partition(":")[0] == platform}
+            known = errors.get(platform)
+            said = []
+            if whole:
+                said.append(f"{_group(platform, whole, known)} gave an answer that rolecrawl cannot read.")
+            if part:
+                n = sum(part.values())
+                said.append(
+                    f"left out {n:,} advert{'s' if n != 1 else ''} from {_group(platform, list(part), known)}: the "
+                    "title, the link or another part was missing or in an odd form."
+                )
+            said.append(EITHER)
+            if known:
+                said.append(f"{REPORT} with the file that has the details." if kept else f"{REPORT}.")
+            _log.warning("%s", " ".join(said) + (f"{ai.DETAILS}{ui.short(kept)}" if known and kept else ""))
+
+
+def _group(platform: str, those: list[str], known: tuple[str, Exception] | None) -> str:
+    """Some sources of one platform: "greenhouse:acme", or "3 job boards on Greenhouse (such as greenhouse:acme)".
+
+    The one it names is the one whose traceback is kept, where that is among them.
+    """
+    if platform not in names.PLATFORMS:
+        return f"the job feed {platform}"
+    example = known[0] if known and known[0] in those else those[0]
+    if len(those) == 1:
+        return example
+    what = "careers pages" if platform == "careers" else f"job boards on {names.PLATFORMS[platform]}"
+    return f"{len(those):,} {what} (such as {example})"
 
 
 class SourceDownError(Exception):

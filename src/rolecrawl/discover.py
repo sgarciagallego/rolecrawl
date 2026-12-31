@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import files, logs, names, pace, systems, ui, web, work_marks
+from . import files, logs, names, pace, sources, systems, ui, web, work_marks
 from .ats import board
 from .ats_personio import personio_feed
 from .ats_workday import workday_search
@@ -214,6 +214,7 @@ class Sweep:
         self.asked: Counter[str] = Counter()  # by what they said
         self.cut = False  # whether a run that started ended it
         self.lock = threading.Lock()
+        self.unreadable, self.odd = sources.Unreadable(), set[str]()  # the boards whose answer could not be read
 
     def run(self, rows: list[Row]) -> None:
         """Ask every board in `rows`, in their order on each platform, until the deadline."""
@@ -240,6 +241,7 @@ class Sweep:
         finally:  # Ctrl+C too
             self.deadline = 0  # so no thread asks another board
             self.save()
+            self.unreadable.tell(sorted(self.odd.copy()))
 
     def lane(self, rows: list[Row]) -> None:
         """Ask one platform's boards, one after the other. It ends early when the platform refuses or goes silent."""
@@ -257,7 +259,9 @@ class Sweep:
                 silent.append(r)
                 if len(silent) < SILENT_IN_A_ROW:
                     continue
-                log.warning("%s gave no answer %d times in a row, so the rest wait", place(r), len(silent))
+                odd = all(name_of(each) in self.odd for each in silent)
+                gave = "an answer that rolecrawl cannot read" if odd else "no answer"
+                log.warning("%s gave %s %d times in a row, so the rest wait", place(r), gave, len(silent))
                 break
             self.note(silent, "down")
             silent = []
@@ -276,10 +280,18 @@ class Sweep:
         try:
             jobs = light(r, self.cfg)
         except SourceDownError as e:
+            if e.why == Refusal.ODD:
+                self.met_odd(r, e)
             return e.why, []
-        except Exception:  # noqa: BLE001 - an odd answer costs one board, which is tried again in a week
+        except Exception as e:  # noqa: BLE001 - an odd answer costs one board, which is tried again in a week
+            self.met_odd(r, e)
             return Refusal.GONE, []
         return Refusal.NONE, [j for j in jobs if title_ok(j["title"]) and self.loc_ok.search(j.get("loc") or "")]
+
+    def met_odd(self, r: Row, e: Exception) -> None:
+        """Keep that this board's answer could not be read, for the line about its platform when the search ends."""
+        self.odd.add(name_of(r))
+        self.unreadable.met(name_of(r), e)
 
     def note(self, rows: list[Row], said: str, hits: list[dict[str, Any]] | None = None) -> None:
         """Write down what these boards said, and the one with `hits` as a company to add."""

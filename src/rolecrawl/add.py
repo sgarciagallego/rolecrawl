@@ -102,6 +102,11 @@ READ_PROBLEMS = {
         "The page was read, and no advert on it matched the link.",
         f"no advert on the page matched the link. {PASTE_IT}",
     ),
+    Outcome.ODD: Reason(
+        "The site gave an answer that rolecrawl cannot read. Either the site changed its answers, or rolecrawl has a "
+        "fault.",
+        f"rolecrawl cannot read what the site gave for this advert. {PASTE_IT}",
+    ),
     Outcome.EMPTY_TEXT: Reason(
         "The text given holds no words. Give the advert's text, with its title on the first line.",
         f"the text you gave has no words. Paste the advert's text, with its title first, then {BACK}.",

@@ -1044,6 +1044,7 @@ class EveryAlert(unittest.TestCase):
                     yield run.network_problem(patient=True)
         with mock.patch.object(collect, "sources_down", return_value=(1201, 1201)):
             yield collect.network_fault([], {"remotive": {}})
+        yield collect.network_fault([], {f"ashby:{n}": {"ok": False, "why": web.Refusal.ODD} for n in range(1201)})
         resting = {f"ashby:{n}": {"why": web.Refusal.BUSY, "until": time.time() + 3600} for n in range(1201)}
         for health in ({}, resting):
             with (
