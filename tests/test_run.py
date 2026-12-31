@@ -201,6 +201,7 @@ class Pipeline:
         self.reviews_end: BaseException = llm.LimitError("Your plan's usage limit is reached.")
         self.discards = ""
         self.stop: SystemExit | None = None
+        self.stops_at: tuple[str, Any] | None = None  # a step, by its name in `fakes`, and what stops the run there
 
     def collect(self, *_: Any) -> Any:
         self.while_collecting()
@@ -287,6 +288,9 @@ class Pipeline:
             "alerts.heartbeat": (notify, "heartbeat", t.fake("alerts.heartbeat")),
         }
         self.fakes = fakes | {name: fake for name, (_, _, fake) in modules.items()}
+        if self.stops_at:
+            step, stop = self.stops_at
+            self.fakes[step].side_effect = stop
         with contextlib.ExitStack() as stack:
             for name, fake in fakes.items():
                 stack.enter_context(mock.patch.object(run, name, fake))
@@ -342,6 +346,11 @@ FINISH = [
 ]
 
 
+def with_the_file(events: list[str]) -> list[str]:
+    """The same steps in a run of --from, which promises nothing for a run that reads the job boards."""
+    return [re.sub("([Tt]he next run) tries", r"\1 with the same file tries", e) for e in events]
+
+
 def collected(passed: int, reviewing: str) -> str:
     return f"info collected 5 adverts, {passed} passed the rules (1 edited since they were reviewed), {reviewing} (0s)"
 
@@ -386,7 +395,6 @@ class PipelineSteps(unittest.TestCase):
                 "call folder_of",
                 "call folder_of",
                 "call research_jobs",
-                "warning no answer for Echo",
                 "call closed_to_home",
                 (
                     "info left out after research: Echo, Frontend Engineer: closed to where you live "
@@ -398,8 +406,8 @@ class PipelineSteps(unittest.TestCase):
                 "call changes.remember",
                 "call changes.mark_tracked",
                 "call changes.save",
-                "call source_health",
                 "call check_live",
+                "call source_health",
                 "call direct.coverage",
                 "call load_state",
                 *FINISH,
@@ -433,6 +441,7 @@ class PipelineSteps(unittest.TestCase):
                 "collected": 5,
                 "gated": 5,
                 "reviewed": 4,
+                "included": 3,
                 "failed": [p.passed[3]],
                 "unwritten": [],
                 "unresearched": ["no answer for Echo"],
@@ -446,6 +455,7 @@ class PipelineSteps(unittest.TestCase):
                 "board_only": [acme],
                 "coverage": {"own": 1},
                 "none_reviewed": "",
+                "later": "the next run",
                 "board_only_history": {"Acme": 1},
             },
         )
@@ -564,11 +574,10 @@ class PipelineSteps(unittest.TestCase):
                 *GATE,
                 collected(5, "reviewing 5"),
                 *REVIEW,
-                *INCLUDED,
+                *with_the_file(INCLUDED),
                 "call folder_of",
                 "call folder_of",
                 "call research_jobs",
-                "warning no answer for Echo",
                 "call closed_to_home",
                 "call publish",
                 "call publish",
@@ -576,7 +585,7 @@ class PipelineSteps(unittest.TestCase):
                 "call changes.remember",
                 "call changes.save",
                 "call source_health",
-                *FINISH,
+                *with_the_file(FINISH),
             ],
         )
         fakes["collect_listings"].assert_called_once_with(p.cfg, "saved.json")
@@ -1507,7 +1516,6 @@ class WhatARunSays(unittest.TestCase):
                 "Read 5 adverts. All of them are new and pass your rules, and the AI now reviews those.",
                 "Acme, Frontend Engineer is rated High. The pay is €50,000 to €60,000 a year.",
                 "Echo, Frontend Engineer is rated Medium. The pay is €50,000 to €60,000 a year.",
-                "Warning: no answer for Echo.",
                 (
                     "Warning: Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl "
                     "does not know. The next run tries it again."
@@ -1575,6 +1583,79 @@ class WhatARunSays(unittest.TestCase):
                 self.assertEqual(said[-1], none if last else "No role was added to your board.")
                 logged = "info added 0 roles in 0s" + (": none fits your skills" if last else "")
                 self.assertIn(logged, self.run_of.trace.events)
+
+    def test_a_role_that_the_ai_took_and_that_is_not_added_never_counts_as_one_that_does_not_fit(self) -> None:
+        def closed(p: Pipeline) -> None:
+            p.passed = p.closed = [ranked("Acme")]
+
+        for why, setup in {
+            "research found it closed to where you live": closed,
+            "the tracker has it": lambda p: setattr(p, "passed", [ranked("Echo")]),
+            "its fit is under tracker_min_fit": lambda p: setattr(p, "passed", [ranked("Bolt")]),
+        }.items():
+            with self.subTest(why):
+                self.assertEqual(self.said("--no-discover", setup=setup)[-1], "No role was added to your board.")
+                self.assertIn("info added 0 roles in 0s", self.run_of.trace.events)
+                stats = self.run_of.fakes["write_run_note"].call_args.args[1]
+                self.assertIn("No role was added from the 1 advert", publish.no_new_roles(stats))
+
+    def test_a_run_that_stops_after_the_reviews_says_once_which_of_them_failed(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
+        failed = "Warning: Dyno, Frontend Engineer could not be reviewed: "
+        for step, stop in (
+            ("research.research_jobs", KeyboardInterrupt),
+            ("publish", full),
+            ("publish", away),
+            ("check_live", KeyboardInterrupt),
+            ("write_run_note", full),
+            ("write_run_note", away),
+            ("write_status", KeyboardInterrupt),
+        ):
+            with self.subTest(step=step, stop=stop), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                p.stops_at = (step, stop)
+                with contextlib.suppress(OSError, KeyboardInterrupt), contextlib.redirect_stderr(io.StringIO()):
+                    p.run("--no-discover")
+                self.assertEqual(
+                    [line[: len(failed)] for line in p.trace.screen if "could not be reviewed" in line], [failed]
+                )
+                self.assertFalse([line for line in p.trace.screen if line.startswith("Added ")])
+
+    def test_a_run_that_stops_before_it_put_an_advert_aside_says_that_its_review_failed(self) -> None:
+        def setup(p: Pipeline) -> None:
+            p.verdicts["Dyno"] = {"decision": "error", "fault": "REFUSED"}
+            p.seen = [f"{run.DECLINED}https://example.com/dyno"]
+
+        for step, says in (
+            ("write_run_note", "Dyno, Frontend Engineer could not be reviewed: the AI declined to answer."),
+            ("write_status", "The AI declined 1 advert for the second time, so no later run asks about it."),
+        ):
+            with self.subTest(step), tempfile.TemporaryDirectory() as tmp:
+                p = Pipeline(tmp)
+                setup(p)
+                p.stops_at = (step, KeyboardInterrupt)
+                with self.assertRaises(KeyboardInterrupt):
+                    p.run("--no-discover")
+                [said] = [line for line in p.trace.screen if "declined" in line]
+                self.assertTrue(said.startswith(f"Warning: {says}"), said)
+
+    def test_a_run_from_a_file_promises_nothing_for_a_run_that_reads_the_job_boards(self) -> None:
+        said = self.said("--from", "saved.json", "--limit", "4")
+        self.assertIn("The AI now reviews the best 4, and the next run with the same file takes the rest.", said[0])
+        self.assertIn("The next run with the same file tries it again.", " ".join(said))
+        dry = self.said("--from", "saved.json", "--dry-run")
+        self.assertEqual(
+            dry[-1],
+            "No role was added to your board, as this was a dry run. The next run with the same file reviews these "
+            "adverts again.",
+        )
+        self.said("--from", "saved.json", setup=lambda p: setattr(p, "reviews", 4))
+        assert self.run_of.stop is not None
+        self.assertIn(" The next run with the same file reviews the rest.", str(self.run_of.stop.code))
+        stats = self.run_of.fakes["write_run_note"].call_args.args[1]
+        for point in publish.not_reviewed(stats):
+            self.assertIn("he next run with the same file", point)
 
     def test_a_run_that_stops_partway_says_what_it_added_before_why_it_stopped(self) -> None:
         said = self.said("--no-discover", setup=lambda p: setattr(p, "reviews", 2))

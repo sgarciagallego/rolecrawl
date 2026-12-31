@@ -22,6 +22,7 @@ from typing import Any
 
 from . import (
     ats,
+    bugs,
     files,
     job_feeds,
     logs,
@@ -35,10 +36,10 @@ from . import (
     work_marks,
 )
 from .connections import got_through
-from .job_boards import load_companies, readable
+from .job_boards import load_companies, never_read, readable
 from .listings import Job
 from .log_lines import LOG_ALONE, many_sites, on_screen, setup_logging
-from .saved_files import LOGS, load_state, save_state
+from .saved_files import LOGS, load_state, save_state, saved
 from .web import Refusal
 
 log = logging.getLogger(__name__)
@@ -75,59 +76,84 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
         # Job feeds publish how often they may be read (data/hosts.toml), so a second run the same day leaves them out.
         tasks += feed_tasks()
 
-    unreached: set[str] = set()  # each source whose site no connection was made to
-    refused_by: dict[str, set[str]] = {}  # the hosts that could have refused, for each source that failed
-    odd = sources.Unreadable()
-
-    def run(t: Task) -> Read:
-        sent, ok, why = begin_source(), True, ""
-        try:
-            out = t[0](t[1])
-        except sources.SourceDownError as e:
-            out, ok, why = e.jobs, False, str(e.why)  # the pages read before it stopped are kept
-            if e.why == Refusal.ODD:
-                odd.met(name(t), e)
-            log_unread(name(t), e.why)
-            refused_by[name(t)] = pace.refused_by() | {sites.host_of(str(e))}
-            if not got_through(str(e)):
-                unreached.add(name(t))
-        except Exception as e:  # noqa: BLE001 - one bad source never stops the run
-            out, ok = [], False
-            if not isinstance(t[1], dict) or readable(t[1]):  # ats.board has said why another was not asked
-                why = str(Refusal.ODD)
-                odd.met(name(t), e)
-        whole = [j for j in out if sites.host_of(j["url"]) and j["title"]]
-        unasked = why == Refusal.BUSY and web.requests_sent() == sent  # as its site rests since before
-        found = {"count": len(out), "ok": ok} | ({"why": why} if why else {}) | ({"asked": False} if unasked else {})
-        if pace.had_no_turn():
-            found["cut"] = True  # by the end of the second try (ask_again)
-        unread, last = sources.unread()
-        if left_out := unread + len(out) - len(whole):
-            odd.met(name(t), last)
-            # With nothing readable, the source is as good as down. liveness.check never closes a role for one left out.
-            found |= {"ok": ok and bool(whole), "left_out": left_out, "usable": len(whole)}
-        return (
-            name(t),
-            whole,
-            found | ({"until": rest} if (rest := pace.rests_until(refused_by.get(name(t), ()))) else {}),
-        )
-
+    reader = Reader()
     tasks = unread_first(tasks)
     of, what = say_reading([name(t) for t in tasks])
-    results = {n: (n, out, found) for n, out, found in read_all([tasks], run, of, what)}
+    results = {n: (n, out, found) for n, out, found in read_all([tasks], reader.read, of, what)}
     boards = [t for t in tasks if isinstance(t[1], dict)]
     if again := to_ask_again(boards, {n: found for n, (_, _, found) in results.items()}):
-        results |= ask_again(again, results, run, set().union(*(refused_by[name(t)] for t in again)))
+        # Not each of them was refused: the fault can be a reader's own, or the answer had an odd form
+        refused_by = set().union(*(reader.refused_by.get(name(t), ()) for t in again))
+        results |= ask_again(again, results, reader.read, refused_by)
     health = {n: found for n, _, found in results.values()}
-    odd.tell(
+    reader.odd.tell(
         [n for n, found in health.items() if found.get("why") == Refusal.ODD],
         {n: found["left_out"] for n, found in health.items() if found.get("left_out")},
     )
     jobs = job_feeds.each_once([j for _, out, _ in results.values() for j in out])
     tell_unread(health, whole=not network_fault(jobs, health))
-    if with_feeds and unreached.issuperset(n for n in health if n.split(":")[0] in job_feeds.JOB_FEEDS):
+    tell_never_read()
+    if with_feeds and reader.unreached.issuperset(n for n in health if n.split(":")[0] in job_feeds.JOB_FEEDS):
         save_state("feeds.json", last_read)  # no feed was asked, so the run after this one reads them
     return jobs, health
+
+
+NO_RUN_CAN = "no run can read it, whatever it answers"
+
+
+class Reader:
+    """Reads one source after another, on many threads at once, and keeps what is said of those that failed."""
+
+    def __init__(self) -> None:
+        self.unreached: set[str] = set()  # each source whose site no connection was made to
+        self.refused_by: dict[str, set[str]] = {}  # the hosts that could have refused, for each source that failed
+        self.odd = sources.Unreadable()
+
+    def read(self, t: Task) -> Read:
+        """What one source gives, and its health. The log gets why it could not be read, and tell_unread the number."""
+        source, sent = name(t), begin_source()
+        out, why, failed = self.ask(t)
+        whole = [j for j in out if sites.host_of(j["url"]) and j["title"]]
+        unasked = why == Refusal.BUSY and web.requests_sent() == sent  # as its site rests since before
+        found: dict[str, Any] = {"count": len(out), "ok": not failed} | ({"why": why} if why else {})
+        if unasked:
+            found["asked"] = False
+        if pace.had_no_turn():
+            found["cut"] = True  # by the end of the second try (ask_again)
+        unread, last = sources.unread()
+        if left_out := unread + len(out) - len(whole):
+            self.odd.met(source, last)
+            # With nothing readable, the source is as good as down. liveness.check never closes a role for one left out.
+            found |= {"ok": not failed and bool(whole), "left_out": left_out, "usable": len(whole)}
+        if not found["ok"]:
+            because = failed or "no advert that it gave could be read"
+            log.info("%s was not read: %s", sources.in_log(source), because, extra=LOG_ALONE)
+        if rest := pace.rests_until(self.refused_by.get(source, ())):
+            found["until"] = rest
+        return source, whole, found
+
+    def ask(self, t: Task) -> tuple[list[Job], str, str]:
+        """The adverts that a source gives, the reason in its health when it failed, and why it did, for the log."""
+        source, sent = name(t), web.requests_sent()
+        try:
+            return t[0](t[1]), "", ""
+        except sources.SourceDownError as e:
+            if e.why == Refusal.ODD:
+                self.odd.met(source, e)
+            self.refused_by[source] = pace.refused_by() | {sites.host_of(str(e))}
+            if not got_through(str(e)):
+                self.unreached.add(source)
+            failed = str(e.why)
+            if isinstance(t[1], dict) and not readable(t[1]):
+                failed = NO_RUN_CAN
+            elif web.requests_sent() > sent and web.why_no_answer() == e.why:
+                failed = web.why_it_failed()  # with its HTTP status, if it has one
+            return e.jobs, str(e.why), failed  # the pages read before it stopped are kept
+        except Exception as e:  # noqa: BLE001 - one bad source never stops the run
+            if isinstance(t[1], dict) and not readable(t[1]):  # ats.board has said why it was not asked
+                return [], "", NO_RUN_CAN
+            self.odd.met(source, e)
+            return [], str(Refusal.ODD), f"{Refusal.ODD} ({type(e).__name__} {bugs.place(e)})"
 
 
 def name(t: Task) -> str:
@@ -153,13 +179,6 @@ def say_reading(asked: list[str]) -> tuple[int, str]:
     return len(those), what
 
 
-def log_unread(source: str, why: Refusal) -> None:
-    """Log why one source was not read, with its HTTP status where there is one. The screen has their number (tell_unread)."""
-    if why in TOLD:
-        said = web.why_it_failed() if web.why_no_answer() == why else why
-        log.info("%s was not read: %s", source, said, extra=LOG_ALONE)
-
-
 NOT_PUBLIC = str(Refusal.NOT_PUBLIC)
 TOLD = web.FOR_NOW - {Refusal.ODD} | {Refusal.NOT_PUBLIC}  # sources.Unreadable tells of the odd ones
 
@@ -169,7 +188,9 @@ def tell_unread(health: dict[str, dict[str, Any]], whole: bool) -> None:
 
     One alone is named, as it can be a careers page that you typed. Not `whole` is for when so few answered that what
     follows says it (network_fault), but for the one reason that it does not know. One that is gone, or that robots.txt
-    closes, is in the run note alone, as every run is without it.
+    closes, is in the run note and the log alone, as every run is without it.
+
+    Each is a warning, as today's adverts there are missing, and `--quiet` leaves a warning on the screen.
     """
     answered = answers(health)
     unread: dict[str, set[str]] = {}
@@ -185,7 +206,21 @@ def tell_unread(health: dict[str, dict[str, Any]], whole: bool) -> None:
             its = "its address is not public, or is" if one else "their addresses are not public, or are"
             log.warning("%s %s not asked, as %s on your own network", who, "was" if one else "were", its)
         else:
-            log.info("%s %s", who, DID[why])
+            log.warning("%s %s", who, DID[why].format(them="it" if one else "them"))
+
+
+def tell_never_read() -> None:
+    """Name the job boards in your own list that no run can read. Only you can correct them, so each run says it."""
+    if those := never_read():
+        path = ui.short(saved("companies.json"))
+        log.warning(
+            "%s in companies.json cannot be read by any run",
+            ui.counted(len(those), "job board"),
+            extra=on_screen(
+                f"No run can read {ui.counted(len(those), 'job board')} in your own list: {ui.joined(those)}. "
+                f"Correct the platform or the name in {path}, or take {'it' if len(those) == 1 else 'them'} out."
+            ),
+        )
 
 
 def feed_tasks() -> list[Task]:
@@ -288,29 +323,29 @@ def ask_again(
                 if cut:  # by our own limit, so the first reason is the site's
                     found["why"] = first[n][2]["why"]
             second[n] = n, out, found
-    answered = sum(found.get("why") not in web.FOR_NOW for _, _, found in second.values())
+    read_now = sum(found["ok"] for _, _, found in second.values())
     log.info(
         "read %s of those %s on the second try",
-        f"{answered:,}",
+        f"{read_now:,}",
         f"{len(again):,}",
-        extra=on_screen(second_time(answered, len(again))),
+        extra=on_screen(second_time(read_now, len(again))),
     )
     return second
 
 
-def second_time(answered: int, of: int) -> str:
+def second_time(read: int, of: int) -> str:
     """What came of asking so many job boards once more."""
     if of == 1:
-        return "It answered this time." if answered else "It gave no answer this time either."
-    if not answered:
-        return "None of them answered this time either."
-    return f"{'All' if answered == of else f'{answered:,}'} of them answered this time."
+        return "It could be read this time." if read else "It could not be read this time either."
+    if not read:
+        return "None of them could be read this time either."
+    return f"{'All' if read == of else f'{read:,}'} of them could be read this time."
 
 
 REACHED = {Refusal.BUSY, Refusal.REFUSED}  # the site itself said so: this computer's network is not at fault
 NOT_READ = "an answer that rolecrawl cannot read"
 # On the screen, robots.txt has no name: few people who look for a job know it
-DID = sources.BOARDS_DID | {str(Refusal.NO_RULES): "could not say whether a program may read them"}
+DID = sources.BOARDS_DID | {str(Refusal.NO_RULES): "could not say whether a program may read {them}"}
 MAX_SOURCES_DOWN = 0.8  # above this share, assume our network failed rather than the boards
 
 

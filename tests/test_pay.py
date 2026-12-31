@@ -383,8 +383,13 @@ class PayOnTheScreen(unittest.TestCase):
         market = {"pay_min": 65000, "pay_max": 65000, "pay_basis": "Market rate", "pay_advertised": ""}
         self.assertEqual(
             pay_said(market | {"detail": "Not given. Similar"}, "GBP"),
-            "The advert gives no pay. An estimate from similar adverts is up to £65,000 a year.",
+            "The advert gives no pay. An estimate from similar adverts is about £65,000 a year.",
         )
+        for one in ("from €70,000", "up to €70,000"):  # one figure, and the estimate holds for neither end
+            self.assertEqual(
+                self.told(theirs | {"pay": one}, pay=""),
+                "The advert gives no pay. An estimate from the company's other adverts is about €70,000 a year.",
+            )
 
     def test_no_pay_and_pay_that_cannot_be_read_are_told_apart(self) -> None:
         self.assertEqual(self.told(pay="", text="No figure."), "The advert gives no pay.")

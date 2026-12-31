@@ -670,7 +670,8 @@ class OneAdvertFromItsPage(unittest.TestCase):
     def test_an_answer_that_cannot_be_read_is_said_to_be_that_and_either_side_may_be_at_fault(self) -> None:
         board, page = "https://boards.greenhouse.io/acme/jobs/4012345", "https://careers.acme.example/jobs/1"
         no_posting = web.Fetched("<p>Join us</p>", url=board)
-        cannot = {"greenhouse:acme": (board, no_posting), f"careers:{page}": (page, web.Fetched(ld_json({"title": 7})))}
+        odd = web.Fetched(ld_json({"title": 7}))
+        cannot = {"greenhouse:acme": (board, no_posting), "careers:careers.acme.example": (page, odd)}
         for source, (given, answer) in cannot.items():
             with self.subTest(source), self.assertLogs("rolecrawl", "WARNING") as logged:
                 with (

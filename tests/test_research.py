@@ -377,7 +377,9 @@ class CallsWithWebTools(unittest.TestCase):
             self.assertIn("Acme Labs makes widgets.", sent)
             self.assertNotIn("Plumtree", sent)
 
-    def test_many_companies_that_fail_for_one_reason_are_one_line_and_the_log_has_each(self) -> None:
+    def test_many_companies_that_fail_for_one_reason_are_one_short_line_on_the_screen_and_named_in_the_log(
+        self,
+    ) -> None:
         def fails(job: dict[str, Any], _cfg: Any) -> None:
             raise llm.ClaudeError("The AI took too long." if job["co"] == "Acme" else "The answer was cut short.")
 
@@ -390,15 +392,21 @@ class CallsWithWebTools(unittest.TestCase):
         self.assertEqual(
             sorted(said),
             [
-                "The companies of 2 new roles were not researched. The answer was cut short.",
+                (
+                    "The companies of these new roles were not researched: Bolt, Engineer; Crux, Engineer. The answer was "
+                    "cut short."
+                ),
                 "The company of Acme, Engineer was not researched. The AI took too long.",
             ],
         )
-        for name in ("Bolt", "Crux"):
-            self.assertIn(
-                f"the company of {name}, Engineer was not researched: The answer was cut", "".join(logs.output)
-            )
-        self.assertEqual(on_a_screen(logs.records), [])
+        self.assertEqual(sorted(record.getMessage() for record in logs.records), sorted(said))
+        self.assertEqual(
+            sorted(on_a_screen(logs.records)),
+            [
+                "Warning: The companies of 2 new roles were not researched. The answer was cut short.",
+                "Warning: The company of Acme, Engineer was not researched. The AI took too long.",
+            ],
+        )
 
     def test_text_you_pasted_is_not_sent_to_light_research(self) -> None:
         job = listings.job(

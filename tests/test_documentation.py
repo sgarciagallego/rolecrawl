@@ -469,6 +469,40 @@ def shipped_messages() -> list[tuple[str, int, str]]:
     return out
 
 
+class LinesOfALog(unittest.TestCase):
+    """The page for problems quotes lines of a log, for someone who searches for what they see."""
+
+    def test_each_quoted_line_is_one_that_rolecrawl_writes_and_the_words_of_older_logs_have_a_list_of_their_own(
+        self,
+    ) -> None:
+        said = "\n".join(re.sub(r"%[-\d.]*[sdr]", "…", text) for text in every_string()).lower()
+        page = (DOCS / "troubleshooting.md").read_text(encoding="utf-8")
+        part = page.partition('<a id="lines-in-the-log-that-need-nothing"></a>')[2].partition("<a id=")[0]
+        now, older = part.split("| In an older log | Now |")
+        rows = [row.split("|")[1:3] for row in older.splitlines() if row.startswith('| "')]
+        self.assertGreater(len(rows), 3)
+        lines = [row.split("|")[1] for row in now.splitlines() if row.startswith('| "')] + [new for _, new in rows]
+        lines += [item.split("**")[1] for item in now.splitlines() if item.startswith('- **"')]
+        for quoted in re.findall(r'"([^"]+)"', " ".join(lines)):
+            for piece in filter(None, (piece.strip(" .") for piece in quoted.split("…"))):
+                with self.subTest(piece):
+                    self.assertIn(piece.lower(), said)
+        for old, _ in rows:
+            [quoted] = re.findall(r'"([^"]+)"', old)
+            with self.subTest(old=quoted):
+                self.assertFalse(all(piece.strip().lower() in said for piece in quoted.split("…")))
+
+
+def every_string() -> Iterator[str]:
+    """Each piece of text in the code, with what is filled in as "…"."""
+    for path in (ROOT / "src" / "rolecrawl").glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.JoinedStr):
+                yield "".join(str(v.value) if isinstance(v, ast.Constant) else "…" for v in node.values)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                yield node.value
+
+
 class Kinds(unittest.TestCase):
     """Each page in docs/ says which Diátaxis kind it is, on its first line."""
 

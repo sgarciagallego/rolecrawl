@@ -131,7 +131,9 @@ Added 2 roles to Shortlisted on your board, in 4 minutes.
 
 Each role is named with its rating and its pay, and the last line says how many went onto your board. If a search for new companies follows, `Ctrl+C` stops only that search.
 
-Anything that went wrong on the way, such as a review that failed, stands just before that last line. Job boards that failed for the same reason share one line with their number. `pipeline.log` names each of them ([Read the end of a log](troubleshooting.md#read-the-end-of-a-log)).
+The reviews that failed are said just before that last line. Job boards that failed for the same reason share one line with their number. `pipeline.log` names each ([Read the end of a log](troubleshooting.md#read-the-end-of-a-log)).
+
+The adverts that a run with `--from` leaves wait for the next run with the same file.
 
 <a id="more-on-schedule"></a>
 
@@ -317,7 +319,7 @@ It leaves whatever must wait a while first. That is a card you add, a card you m
 
 ### discover in detail
 
-Every five minutes it says how far it is, and at the end how many job boards it added to your list. `discover.log` has the name of each.
+Every five minutes it says how far it is, and at the end how many job boards it added to your list. `discover.log` has the name and the platform of each, as in `ashby:larkfield`.
 
 <a id="more-on-collect"></a>
 
@@ -325,7 +327,7 @@ Every five minutes it says how far it is, and at the end how many job boards it 
 
 It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read.
 
-Every 15 seconds it says how many job boards it has read, and at the end how many failed for each reason. `commands.log` names each one that failed.
+Every 15 seconds it says how many job boards it has read, and at the end how many failed for each reason. `commands.log` names each one that failed, with the reason. For a careers page it has the site alone, and not the whole address.
 
 When no advert came in, one such job board is enough, unless another turned rolecrawl away. When none came in for any other reason, it counts 0 and ends with exit code 0.
 

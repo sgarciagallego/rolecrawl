@@ -796,7 +796,7 @@ def damaged_files() -> list[Problem]:
                             path.name,
                             f"{ui.short(path)} has {ui.counted(len(names_of), 'job board')} that no run can read: "
                             f"{listed(names_of)}.",
-                            f"Correct the platform or the name there. This version knows {known}.",
+                            f"Correct the platform or the name there, or take it out. This version knows {known}.",
                             cause=names.DAMAGED,
                         )
                     )

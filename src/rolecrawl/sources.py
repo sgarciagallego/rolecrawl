@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
+import urllib.parse
 from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -83,7 +85,7 @@ class Unreadable:
         some = left_out or {}
         platforms = list(dict.fromkeys(source.partition(":")[0] for source in (*odd, *some)))
         errors = {platform: e for platform, e in self.errors.items() if platform in platforms}
-        kept = bugs.keep(dict(errors.values())) if errors else None
+        kept = bugs.keep({in_log(source): e for source, e in errors.values()}) if errors else None
         for platform in platforms:
             whole = [source for source in odd if source.partition(":")[0] == platform]
             part = {source: n for source, n in some.items() if source.partition(":")[0] == platform}
@@ -129,11 +131,25 @@ class Unreadable:
         return " ".join(said) + (f"{ai.DETAILS}{ui.short(kept)}" if kept else "")
 
 
+def in_log(source: str) -> str:
+    """A source as a log or a message names it: "greenhouse:acme", "careers:acme.example", or "himalayas" for a feed.
+
+    No log has the value of a setting, and the rest of the name can be one: the address of a careers page in
+    `watchlist`, or what a feed is asked for in `search_terms`.
+    """
+    platform, _, page = source.partition(":")
+    if platform != "careers":
+        return source if platform in names.PLATFORMS else platform
+    with contextlib.suppress(ValueError):  # an address that cannot be read
+        return f"careers:{urllib.parse.urlsplit(page).hostname or 'a page'}"  # without a sign-in that is in it
+    return "careers:a page"
+
+
 def called(source: str) -> str:
     """One source to begin a sentence with, by its name in a run's health: "The job board acme on Greenhouse"."""
-    platform, _, slug = source.partition(":")
+    platform, _, slug = in_log(source).partition(":")
     if platform == "careers":
-        return f"The careers page {slug}"
+        return f"The careers page on {slug}"
     on = names.PLATFORMS.get(platform)
     return f"The job board {slug} on {on}" if on else f"The job feed {names.FEEDS.get(platform, platform)}"
 
@@ -158,9 +174,9 @@ def _group(platform: str, those: list[str], known: tuple[str, Exception] | None)
         return f"the job feed {platform}"
     example = known[0] if known and known[0] in those else those[0]
     if len(those) == 1:
-        return example
+        return in_log(example)
     what = "careers pages" if platform == "careers" else f"job boards on {names.PLATFORMS[platform]}"
-    return f"{len(those):,} {what} (such as {example})"
+    return f"{len(those):,} {what} (such as {in_log(example)})"
 
 
 class SourceDownError(Exception):

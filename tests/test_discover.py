@@ -233,7 +233,7 @@ class Sweeps(unittest.TestCase):
             self.assertLogs("rolecrawl", "WARNING") as logged,
         ):
             discover.Sweep(CFG, {}, math.inf).run(rows)
-        ends, ashby, lever = (r.getMessage() for r in logged.records)
+        ends, ashby, lever, _ = (r.getMessage() for r in logged.records)
         self.assertEqual(ends, "lever gave an answer that rolecrawl cannot read 25 times in a row, so the rest wait")
         self.assertTrue(ashby.startswith("25 job boards on Ashby (such as ashby:acme24) gave an answer that "), ashby)
         self.assertTrue(lever.startswith("25 job boards on Lever (such as lever:acme24) gave an answer that "), lever)
@@ -479,10 +479,11 @@ class Sweeps(unittest.TestCase):
         rows = [{"ats": "ashby", "slug": str(n)} for n in range(3)]
         saves: list[Any] = []
 
-        def interrupted(entries: list[Any]) -> None:
+        def interrupted(entries: list[Any]) -> list[Any]:
             saves.append([e["slug"] for e in entries])
             if len(saves) == 1:
                 raise KeyboardInterrupt
+            return entries
 
         with (
             mock.patch.object(discover, "light", light),
@@ -550,6 +551,7 @@ class WhatASearchSays(unittest.TestCase):
             ],
         )
         self.assertIn("3 registry job boards not in companies.json; checking 3 (skipping 0 that gave no answer", log)
+        self.assertIn("added to companies.json: ashby:0, ashby:2", log)
         self.assertRegex(log, r"checked 3 of 3: 0 with no answer, 2 with a matching role \(\d+s\)")
 
     def test_platforms_that_end_for_one_reason_are_one_line_with_their_names(self) -> None:
@@ -558,7 +560,10 @@ class WhatASearchSays(unittest.TestCase):
         self.assertEqual(
             screen[2:],
             [
-                "Lever and Workable asked for fewer requests, so the rest of the job boards there wait for the next search.",
+                (
+                    "Warning: Lever and Workable asked for fewer requests, so the rest of the job boards there wait for "
+                    "the next search."
+                ),
                 (
                     "Checked 7 job boards. None of them has a role for you, and 6 gave no answer. The other 12 wait for the "
                     "next search."

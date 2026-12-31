@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -21,6 +22,7 @@ from rolecrawl import (
     careers_pages,
     collect,
     discover,
+    files,
     gate,
     job_feeds,
     listings,
@@ -29,6 +31,7 @@ from rolecrawl import (
     run,
     saved_files,
     sources,
+    ui,
     wanted_jobs,
     web,
 )
@@ -131,12 +134,12 @@ class SecondTry(unittest.TestCase):
             [
                 "Reading 1,942 job boards. This takes a few minutes.",
                 "12 job boards could not be read. rolecrawl asks them once more now.",
-                "None of them answered this time either.",
+                "None of them could be read this time either.",
                 (
                     "Warning: 30 job boards were not asked, as their addresses are not public, or are on your own "
                     "network."
                 ),
-                "12 job boards gave no answer.",
+                "Warning: 12 job boards gave no answer.",
             ],
         )
         for name in within:
@@ -146,24 +149,98 @@ class SecondTry(unittest.TestCase):
 
     def test_one_job_board_that_fails_is_named(self) -> None:
         for name, why, says in (
-            ("lever:acme", web.Refusal.BUSY, "The job board acme on Lever asked for fewer requests."),
+            ("lever:acme", web.Refusal.BUSY, "Warning: The job board acme on Lever asked for fewer requests."),
             (
                 "careers:https://acme.example/jobs",
                 web.Refusal.NOT_PUBLIC,
                 (
-                    "Warning: The careers page https://acme.example/jobs was not asked, as its address is not public, "
-                    "or is on your own network."
+                    "Warning: The careers page on acme.example was not asked, as its address is not public, or is on "
+                    "your own network."
                 ),
             ),
         ):
             with self.subTest(name):
                 self.assertEqual(self.told({name: [why, why]})[0][-1], says)
 
-    def test_a_job_board_that_is_gone_or_closed_to_every_reader_is_for_the_run_note_alone(self) -> None:
+    def test_a_job_board_that_is_gone_or_closed_to_every_reader_is_for_the_run_note_and_the_log(self) -> None:
         for why in (web.Refusal.GONE, web.Refusal.ROBOTS):
             with self.subTest(why):
-                screen, _ = self.told({"lever:acme": [why]})
+                screen, log = self.told({"lever:acme": [why]})
                 self.assertEqual(screen, ["Reading 10 job boards. This takes a few minutes."])
+                self.assertIn(f"lever:acme was not read: {why}", log)
+
+    def test_the_log_has_every_source_that_failed_with_its_reason(self) -> None:
+        odd = web.Refusal.ODD
+        with mock.patch.object(platforms, "board", side_effect=KeyError("Marisol")):
+            _, _, failed = collect.Reader().ask((platforms.board, {"ats": "lever", "slug": "acme"}))
+        self.assertRegex(failed, rf"^{odd} \(KeyError at line \d+ of \w+\.py\)$")
+        for why in set(web.Refusal) - {web.Refusal.NONE}:
+            with self.subTest(why):
+                _, log = self.told({"lever:acme": [why, why]})
+                self.assertIn(f"lever:acme was not read: {why}", log)
+
+    def test_the_log_has_a_status_that_says_more_than_the_reason(self) -> None:
+        gone = web.Refusal.GONE
+
+        def ask(asks: bool) -> str:
+            def board(_: Any) -> list[Any]:
+                if asks:
+                    web._count_request()
+                raise sources.SourceDownError("https://x.example", why=gone)
+
+            return collect.Reader().ask((board, {"ats": "lever", "slug": "acme"}))[2]
+
+        with mock.patch.object(web, "_last_fetch", threading.local()):
+            web._last_fetch.refused, web._last_fetch.detail = gone, "HTTP 404"
+            self.assertEqual(ask(asks=True), f"{gone} (HTTP 404)")
+            self.assertEqual(ask(asks=False), gone)  # what an earlier source on this thread was told is not its own
+
+    def test_no_log_and_no_report_has_an_address_or_a_search_that_you_typed(self) -> None:
+        page = "https://careers.acme.example/jobs?team=marisol"
+        for why in set(web.Refusal) - {web.Refusal.NONE}:
+            with self.subTest(why):
+                screen, log = self.told({f"careers:{page}": [why, why]})
+                self.assertNotIn("marisol", "\n".join([*screen, *log]))
+                self.assertIn(f"careers:careers.acme.example was not read: {why}", log)
+        self.assertEqual(sources.in_log("himalayas:('marisol', 1)"), "himalayas")
+        self.assertEqual(sources.in_log("careers:https://[acme.example"), "careers:a page")
+        self.assertEqual(sources.in_log("careers:https://alex:secret@acme.example/jobs"), "careers:acme.example")
+
+    def test_a_second_try_whose_answer_cannot_be_read_never_counts_as_read(self) -> None:
+        busy, odd = web.Refusal.BUSY, web.Refusal.ODD
+        screen, log = self.told({"lever:acme": [busy, odd]})
+        self.assertEqual(screen[2], "It could not be read this time either.")
+        self.assertRegex(
+            screen[3], r"^Warning: The job board acme on Lever gave an answer that rolecrawl cannot read\. "
+        )
+        self.assertIn("read 0 of those 1 on the second try", log)
+
+    def test_job_boards_of_yours_that_no_run_can_read_are_named_on_the_screen(self) -> None:
+        path = saved_files.saved("companies.json")
+        rows = [("ashby", "acme"), ("ashbyy", "bolt"), ("careers", "https://www.linkedin.com/company/acme/jobs")]
+        for those, says in (
+            (rows, "No run can read 2 job boards in your own list: ashbyy/bolt and careers/https://www.linkedin.com/"),
+            (rows[:2], "No run can read 1 job board in your own list: ashbyy/bolt. "),
+        ):
+            files.write_text(path, json.dumps([{"ats": ats, "slug": slug} for ats, slug in those]))
+            screen, log = self.told({}, more=1)
+            [said] = [line for line in screen if "No run can read" in line]
+            self.assertTrue(said.startswith(f"Warning: {says}"), said)
+            self.assertIn(f"Correct the platform or the name in {ui.short(path)}, or take ", said)
+            self.assertNotIn("linkedin.com/company", "\n".join(log))
+        private = {"ats": "careers", "slug": rows[2][1]}  # careers_pages raises this for it, as it is never read
+        with mock.patch.object(
+            platforms, "board", side_effect=sources.SourceDownError(rows[2][1], why=web.Refusal.ROBOTS)
+        ):
+            self.assertEqual(collect.Reader().ask((platforms.board, private))[2], collect.NO_RUN_CAN)
+        files.write_text(path, json.dumps([{"ats": "ashby", "slug": "acme"}]))
+        self.assertEqual(self.told({}, more=1)[0], ["Reading 1 job board."])
+
+    def test_one_job_board_whose_rules_cannot_be_read_is_said_in_the_singular(self) -> None:
+        why = web.Refusal.NO_RULES
+        for boards, says in ((1, "a program may read it."), (2, "a program may read them.")):
+            screen, _ = self.told({f"lever:b{n}": [why, why] for n in range(boards)})
+            self.assertTrue(screen[-1].endswith(says), screen[-1])
 
     def test_with_no_network_the_job_boards_are_told_by_what_ends_the_command_alone(self) -> None:
         away = web.Refusal.UNREACHED
@@ -174,7 +251,12 @@ class SecondTry(unittest.TestCase):
     def test_the_second_try_is_said_for_every_count(self) -> None:
         busy = web.Refusal.BUSY
         for boards, answers, rest, says in (
-            (1, 1, 0, ["1 job board could not be read. rolecrawl asks it once more now.", "It answered this time."]),
+            (
+                1,
+                1,
+                0,
+                ["1 job board could not be read. rolecrawl asks it once more now.", "It could be read this time."],
+            ),
             (
                 3,
                 3,
@@ -184,7 +266,7 @@ class SecondTry(unittest.TestCase):
                         "3 job boards could not be read. rolecrawl asks them once more in 3 minutes, as some sites "
                         "asked for fewer requests."
                     ),
-                    "All of them answered this time.",
+                    "All of them could be read this time.",
                 ],
             ),
             (
@@ -193,15 +275,15 @@ class SecondTry(unittest.TestCase):
                 0,
                 [
                     "3 job boards could not be read. rolecrawl asks them once more now.",
-                    "2 of them answered this time.",
-                    "The job board b2 on Lever asked for fewer requests.",
+                    "2 of them could be read this time.",
+                    "Warning: The job board b2 on Lever asked for fewer requests.",
                 ],
             ),
         ):
             with self.subTest(says):
                 each = {f"lever:b{n}": [busy, 1 if n < answers else busy] for n in range(boards)}
                 self.assertEqual(self.told(each, rest=rest)[0][1:], says)
-        self.assertEqual(collect.second_time(0, 1), "It gave no answer this time either.")
+        self.assertEqual(collect.second_time(0, 1), "It could not be read this time either.")
 
     def test_how_far_a_reading_is_counts_job_boards_and_no_searches(self) -> None:
         def read(task: Any) -> collect.Read:
@@ -618,6 +700,28 @@ class OddAdverts(unittest.TestCase):
             collect.collect()
         self.assertEqual(asked.count("bolt"), 2)
 
+    def test_one_board_that_a_reader_has_a_fault_with_is_asked_twice_and_never_stops_the_run(self) -> None:
+        asked: list[str] = []
+
+        def answer(company: dict[str, str]) -> list[Any]:
+            asked.append(company["slug"])
+            if company["slug"] == "bolt":
+                raise KeyError("jobs")
+            return [listings.job("ashby", "Acme", "Dev", "", "", f"https://a.example/{company['slug']}")]
+
+        boards = [{"ats": "ashby", "slug": s} for s in ("a", "b", "c", "d", "bolt")]
+        with (
+            mock.patch.object(platforms, "board", side_effect=answer),
+            mock.patch.object(collect, "load_companies", return_value=boards),
+            mock.patch.object(job_feeds, "feeds_due", return_value=False),
+            self.assertLogs("rolecrawl", "INFO") as logged,
+        ):
+            jobs, health = collect.collect()
+        self.assertEqual((len(jobs), asked.count("bolt")), (4, 2))
+        self.assertEqual(health["ashby:bolt"], {"count": 0, "ok": False, "why": web.Refusal.ODD})
+        failed = rf"^ashby:bolt was not read: {web.Refusal.ODD} \(KeyError at line \d+ of \w+\.py\)$"
+        self.assertTrue([r for r in logged.records if re.match(failed, r.getMessage())], logged.output)
+
     def test_a_board_that_no_run_can_read_is_said_to_be_that_alone(self) -> None:
         for ats, slug in (("ashbyy", "bolt"), ("ashby", "bolt/../x")):
             with self.subTest(ats):
@@ -634,7 +738,7 @@ class OddAdverts(unittest.TestCase):
         )
         jobs, _, said = self.collected("careers", {page: html}, slug=page)
         self.assertEqual([j["title"] for j in jobs], ["A"])
-        self.assertIn(f"left out 2 adverts from careers:{page}: ", said[0])
+        self.assertIn("left out 2 adverts from careers:careers.acme.example: ", said[0])
 
     def test_no_control_character_reaches_a_listing_and_every_language_does(self) -> None:
         for char in ("\x00", "\x07", "\x1b", "\x7f", "\x81", "\x9d", "\ufffe", "\uffff", "\ud83d", "\udc00"):

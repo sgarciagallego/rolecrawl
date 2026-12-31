@@ -833,7 +833,7 @@ def said_of_boards(boards: list[dict[str, str]], saved: bool) -> str:
     shown = board["slug"] if board["ats"] == "careers" else f"{board['ats']}/{board['slug']}"
     if not can:
         mine = ui.short(saved_files.saved("companies.json"))
-        return f"No run can read {shown} in {mine}. Correct the platform or the name there."
+        return f"No run can read {shown} in {mine}. Correct the platform or the name there, or take it out."
     if len(can) > 1:
         return f"Runs read {len(can)} job boards with a name like it, such as {shown}."
     said = f"Every run reads the job board {shown}."

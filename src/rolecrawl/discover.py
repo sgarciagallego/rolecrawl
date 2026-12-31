@@ -261,7 +261,7 @@ class Sweep:
         with self.lock:
             ended = {did: sorted(where) for did, where in self.ended.items()}
         for did, where in ended.items():
-            log.info("%s %s, so the rest of the job boards there wait for the next search", platforms(where), did)
+            log.warning("%s %s, so the rest of the job boards there wait for the next search", platforms(where), did)
 
     def left(self, where: str, did: str) -> None:
         """Keep that a place is asked no more in this search, and why."""
@@ -347,7 +347,8 @@ class Sweep:
         with self.lock:
             status, new = dict(self.status), self.found[self.added :]
         if new:  # first, or a stop between the two would leave a found company marked as checked
-            add_companies(new)
+            added = ", ".join(f"{e['ats']}:{e['slug']}" for e in add_companies(new))
+            log.info("added to companies.json: %s", added or "none, as all of them are there", extra=LOG_ALONE)
             self.added += len(new)
         save_state("registry_status.json", status)
 

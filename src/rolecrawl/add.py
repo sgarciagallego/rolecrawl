@@ -365,8 +365,7 @@ def research_it(j: Job, cfg: Config) -> None:
     max_research_per_run caps a run, not an add. research.closed_to_home is never called: it would
     replace the AI's reason, which the note shows as the skills reason. The finding goes in would_drop.
     """
-    for problem in research.research_jobs([j], cfg | {"max_research_per_run": 1}):
-        log.warning("%s", problem)
+    research.research_jobs([j], cfg | {"max_research_per_run": 1})  # the log says why, if it is not researched
     found = j.get("research") or {}
     if found.get("open_to_home") == "No":
         country = places.country(cfg)["name"]  # country itself is not named, as no change to it would open the role

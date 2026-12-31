@@ -391,7 +391,7 @@ class NothingActiveInTheNotes(unittest.TestCase):
     def test_the_run_note_shows_an_advert_image_or_claudes_html_as_text(self) -> None:
         job = reviewed(title="Engineer ![](https://t.example/t.png)")
         job["verdict"] |= {"reason": "Fits <img src=https://t.example/r.png>\n## Sources"}
-        stats = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}}
+        stats = {"collected": 1, "gated": 1, "reviewed": 1, "included": 1, "dropped": {}}
         with tempfile.TemporaryDirectory() as tmp:
             note = publish.write_run_note(
                 CFG | {"runs_dir": Path(tmp)}, stats, [], [job], [job], started=STARTED
@@ -506,7 +506,7 @@ class Publishing(unittest.TestCase):
         self.assertEqual(len(list(self.cfg["roles_dir"].iterdir())), 1)
 
     def test_a_role_has_one_name_everywhere_and_it_is_the_review_s_only_when_the_advert_has_it(self) -> None:
-        stats = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}}
+        stats = {"collected": 1, "gated": 1, "reviewed": 1, "included": 1, "dropped": {}}
         for co, claimed, text, name in [
             ("acme", "Acme Labs", "Acme Labs makes widgets.", "Acme Labs"),
             ("zenith", "Plumtree 37%", "We make widgets.", "zenith"),
@@ -840,7 +840,14 @@ class Publishing(unittest.TestCase):
         publish.publish(reviewed(url="https://feed.example/9"), self.cfg)
         lost = reviewed(co="Nowhere", url="https://feed.example/lost", title="Tester")
         lost["verdict"]["company_name"] = ""
-        stats = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}, "board_only": [reviewed(co="acmehq"), lost]}
+        stats = {
+            "collected": 1,
+            "gated": 1,
+            "reviewed": 1,
+            "included": 1,
+            "dropped": {},
+            "board_only": [reviewed(co="acmehq"), lost],
+        }
         note = publish.write_run_note(
             self.cfg | {"runs_dir": self.cfg["tracker_dir"]}, stats, [], [], started=STARTED
         ).read_text(encoding="utf-8")
@@ -867,7 +874,7 @@ class Publishing(unittest.TestCase):
                 "|Zenith]] (ashby) and [[Job Search/Roles/Acme Labs, Frontend Engineer - UK/Index|Acme Labs]]",
             ),
         ):
-            stats = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}, "board_only": board_only}
+            stats = {"collected": 1, "gated": 1, "reviewed": 1, "included": 1, "dropped": {}, "board_only": board_only}
             with self.subTest(reads=reads), mock.patch.object(files, "read_note", wraps=files.read_note) as read:
                 note = publish.write_run_note(cfg, stats, [added], [], started=STARTED)
                 self.assertEqual(read.call_count, reads)
@@ -888,7 +895,7 @@ class Publishing(unittest.TestCase):
         cfg |= {"watchlist": [{"name": "Edge", "careers_url": "https://www.linkedin.com/company/edge"}]}
         health = {"by_kind": {"ashby": [1, 3, 0]}, "went_empty": [], "down": [], "feeds_down": [], "boards": 1}
         for found in (health, {}):
-            stats = {"collected": 1, "gated": 1, "reviewed": 0, "dropped": {}, "health": found}
+            stats = {"collected": 1, "gated": 1, "reviewed": 0, "included": 0, "dropped": {}, "health": found}
             note = publish.write_run_note(cfg, stats, [], [], started=STARTED).read_text(encoding="utf-8")
             self.assertRegex(note, r"\*\*To correct in `config\.toml`:\*\* .*entry 1.*Edge")
 
@@ -1517,7 +1524,7 @@ class CheckTheRules(unittest.TestCase):
 class RunNoteOfItsOwn(unittest.TestCase):
     """Each run writes a note named by when it started, and never touches one that is there."""
 
-    STATS: ClassVar[dict[str, Any]] = {"collected": 1, "gated": 1, "reviewed": 1, "dropped": {}}
+    STATS: ClassVar[dict[str, Any]] = {"collected": 1, "gated": 1, "reviewed": 1, "included": 1, "dropped": {}}
 
     def setUp(self) -> None:
         self.runs = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -1560,7 +1567,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
     """A run note opens with what went wrong and what is new, and says that nothing fits only when that is known."""
 
     def note(self, added: int = 0, borderline: int = 0, **stats: Any) -> str:
-        counts = {"collected": 9, "gated": 4, "reviewed": 4, "dropped": {"title": 5}} | stats
+        counts = {"collected": 9, "gated": 4, "reviewed": 4, "included": 0, "dropped": {"title": 5}} | stats
         runs = Path(self.enterContext(tempfile.TemporaryDirectory()))
         paths = [runs / "Roles" / f"Acme {n}" / "Index.md" for n in range(added)]
         cfg = CFG | {"runs_dir": runs, "manual_check": [{"name": "Beta", "url": "https://beta.example"}]}
@@ -1665,7 +1672,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
                 "No role was added from the 3 adverts that were reviewed.",
             ),
             ({"reviewed": 1, "left_for_next": 3}, "No role was added from the 1 advert that was reviewed."),
-            ({"unwritten": [reviewed()]}, "No role was added from the 4 adverts that were reviewed."),
+            ({"included": 1}, "No role was added from the 4 adverts that were reviewed."),
             ({"gated": 0, "reviewed": 0}, "No new advert passed your rules today, so there was nothing to review."),
             (
                 {"gated": 9, "reviewed": 0},
@@ -1855,6 +1862,7 @@ class WhyAReviewFailed(unittest.TestCase):
                 "collected": 1,
                 "gated": 1,
                 "reviewed": 0,
+                "included": 0,
                 "dropped": {},
                 "failed": [not_reviewed(ai.Fault.SLOW, told)],
             }

@@ -154,9 +154,10 @@ def said(found: dict[str, Any], code: str) -> str:
         return "The advert gives no pay." if ungiven else ui.ended(found["detail"])
     none = "The advert gives no pay." if ungiven else "The pay in the advert could not be read."
     low, high = found["pay_min"], found["pay_max"]
-    estimate = in_words(None if low == high else low, high, code)
+    # One figure can be the lowest or the highest that another advert names, and an estimate holds for neither
+    estimate = f"about {places.money(high, code)} a year" if low == high else in_words(low, high, code)
     of = "the company's other adverts" if basis == COMPANY else "similar adverts"
-    return f"{none} An estimate from {of} is {estimate[:1].lower()}{estimate[1:]}. {check}".rstrip()
+    return f"{none} An estimate from {of} is {estimate}. {check}".rstrip()
 
 
 def market_rate(title: str, low: int, high: int) -> str:

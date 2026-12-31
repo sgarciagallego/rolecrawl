@@ -7,7 +7,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from . import files, saved_files
+from . import files, saved_files, sites
 
 # The company job boards each run reads in full: a shared starting list that ships with the code,
 # plus the boards your own runs found, because they follow your job titles (companies.json in saved_files.DATA).
@@ -58,12 +58,18 @@ def load_companies() -> list[dict[str, str]]:
 
 
 def readable(entry: dict[str, str]) -> bool:
-    """Whether ats.board can read this board at all, by its platform and its slug."""
-    return entry["ats"] == "careers" or slug_ok(entry)
+    """Whether ats.board can read this board at all, by its platform and its slug: for a careers page, its address."""
+    if entry["ats"] == "careers":
+        return sites.is_web(entry["slug"]) and not sites.never_read(entry["slug"])
+    return slug_ok(entry)
 
 
 def never_read() -> list[str]:
-    """The boards in your own list that no run can read: on a platform it does not know, or with a slug none has there."""
+    """The boards in your own list that no run can read.
+
+    Such a one is on a platform that rolecrawl does not know, has a slug that none has there, or is a careers page with
+    no web address or on a site that it never reads.
+    """
     mine = whole(saved_files.load_state("companies.json", []))
     return [f"{e['ats']}/{e['slug']}" for e in mine if not readable(e)]
 

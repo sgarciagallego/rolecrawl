@@ -482,7 +482,7 @@ UNSEEN = {
     "run.finish: e": BY_ITS_KIND,
     "run.end_dry_run: stop": PASSED_ON,
     "run.finish: stop": PASSED_ON,
-    "run.whole_run: e": BY_ITS_KIND,
+    "run.write_roles: e": BY_ITS_KIND,
     "saved_files.load_state: p": BY_ITS_KIND,
     "schedule.stop_for: problem": PASSED_ON,
     "sent._whose: names.short(roles.why_left_alone(odd.name))": PASSED_ON,

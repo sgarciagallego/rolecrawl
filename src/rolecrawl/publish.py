@@ -779,13 +779,16 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
     """The adverts nobody has judged, for Worth knowing, so that they never pass for poor fits."""
     failed, left = stats.get("failed") or [], stats.get("left_for_next") or 0
     aside, again = [j for j in failed if set_aside(j)], [j for j in failed if not set_aside(j)]
+    later = stats.get("later", "the next run")  # a run of --from asks for the same file again
     points, whys = [], [review_failure(j).why for j in again]
     if stats.get("none_reviewed"):
         points.append(f"**No advert was reviewed.** {stats['none_reviewed']}")
     elif again:
         because = f" {layout.sentence(whys[0])}" if len(set(whys)) == 1 else ""
         them = "it" if len(again) == 1 else "them"
-        points.append(f"**{adverts(len(again))} could not be reviewed.**{because} The next run tries {them} again.")
+        points.append(
+            f"**{adverts(len(again))} could not be reviewed.**{because} {later.capitalize()} tries {them} again."
+        )
     if points:
         lists = f'"{NOT_REVIEWED}", at the end, lists {"it" if len(again) == 1 else "them"}.'
         points[0] = ai.with_more(points[0], lists)
@@ -794,7 +797,7 @@ def not_reviewed(stats: dict[str, Any]) -> list[str]:
         points.append(f"**{declined_twice(len(aside))}** {read}")
     if left:
         them, are = ("it", "is") if left == 1 else ("them", "are")
-        points.append(f"**{adverts(left)} {are} left for the next run,** as the AI went out of reach before {them}.")
+        points.append(f"**{adverts(left)} {are} left for {later},** as the AI went out of reach before {them}.")
     return points
 
 
@@ -813,12 +816,16 @@ def not_reviewed_list(stats: dict[str, Any]) -> str:
 
 
 def none_fits(stats: dict[str, Any]) -> bool:
-    """Whether every advert of a run was judged, and none of them fits."""
-    return bool(stats["reviewed"]) and stats["reviewed"] == stats["gated"] and not stats.get("unwritten")
+    """Whether every advert of a run was judged, and the AI took none of them.
+
+    One that it took can still be left out: research found it closed to where you live, the tracker has it, its fit is
+    under `tracker_min_fit`, or its note could not be written.
+    """
+    return bool(stats["reviewed"]) and stats["reviewed"] == stats["gated"] and not stats["included"]
 
 
 def no_new_roles(stats: dict[str, Any]) -> str:
-    """What a run that added nothing says. That nothing fits is said only when every advert was judged.
+    """What a run that added nothing says. That nothing fits is said only when none_fits.
 
     Only "None." when no advert was: Worth knowing says so, and why.
     """
@@ -1067,8 +1074,8 @@ def worth_knowing(
     if unwritten := stats.get("unwritten") or []:
         n, them = ("1 role", "it") if len(unwritten) == 1 else (f"{len(unwritten)} roles", "them")
         points.append(
-            f"**{n} could not be written:** {in_line([advert_link(j) for j in unwritten])}. The log says why, and the "
-            f"next run tries {them} again."
+            f"**{n} could not be written:** {in_line([advert_link(j) for j in unwritten])}. The log says why, and "
+            f"{stats.get('later', 'the next run')} tries {them} again."
         )
     points += unresearched(cfg, stats, added)
     if changed := stats.get("changed"):
