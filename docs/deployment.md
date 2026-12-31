@@ -44,7 +44,7 @@ If you use rolecrawl on your own computer already, follow [Move from your own co
    ```
 
    To download an image in place of building one, set `ROLECRAWL_IMAGE` in `.env`, and run `docker compose pull`.
-   Your last answer starts a search, and the AI rates ten adverts. With a key, that costs a little money.
+   If your AI works, your last answer starts a search, and the AI rates ten adverts. With a key, that costs a little money.
 
 5. [Correct your evidence and fill in your master CV](evidence-and-master-cv.md). They are in `Rolecrawl` in your vault, so any of your devices can open them.
 

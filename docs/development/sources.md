@@ -47,6 +47,8 @@ For a source not listed here, look for a readable form before falling back to HT
 | Claude Code, permissions (`WebFetch(domain:…)`, `dontAsk`, workspace trust in print mode) | <https://code.claude.com/docs/en/permissions.md> | <https://code.claude.com/docs/en/permissions> | 2026-12-21 |
 | Claude Code, data usage (metrics, error reports, the web fetch check) | <https://code.claude.com/docs/en/data-usage.md> | <https://code.claude.com/docs/en/data-usage> | 2026-12-22 |
 | Claude Code, headless mode and bare mode (print mode loads what is in the working directory and `~/.claude`, as an interactive session does) | <https://code.claude.com/docs/en/headless.md> | <https://code.claude.com/docs/en/headless> | 2026-12-21 |
+| Claude Code, error reference (what each message means and what to do about it) | <https://code.claude.com/docs/en/errors.md> | <https://code.claude.com/docs/en/errors> | 2026-12-31 |
+| Claude Code, deploying the apps gateway (a 403 on the way is told as "may not be enabled for your organization") | <https://code.claude.com/docs/en/claude-apps-gateway-deploy.md> | <https://code.claude.com/docs/en/claude-apps-gateway-deploy> | 2026-12-31 |
 | Claude Code, LLM gateways | <https://code.claude.com/docs/en/llm-gateway.md> | <https://code.claude.com/docs/en/llm-gateway> | 2026-12-22 |
 | Claude Code, environment variables | <https://code.claude.com/docs/en/env-vars.md> | <https://code.claude.com/docs/en/env-vars> | 2026-12-21 |
 | Claude Code, settings and their precedence | <https://code.claude.com/docs/en/settings.md> | <https://code.claude.com/docs/en/settings> | 2026-12-21 |
@@ -56,6 +58,7 @@ For a source not listed here, look for a readable form before falling back to HT
 | Claude Code, debug your configuration (`--safe-mode`) | <https://code.claude.com/docs/en/debug-your-config.md> | <https://code.claude.com/docs/en/debug-your-config> | 2026-12-21 |
 | Claude Code, the `.claude` directory | <https://code.claude.com/docs/en/claude-directory.md> | <https://code.claude.com/docs/en/claude-directory> | 2026-12-21 |
 | Claude Agent SDK, Claude Code features and setting sources | <https://code.claude.com/docs/en/agent-sdk/claude-code-features.md> | <https://code.claude.com/docs/en/agent-sdk/claude-code-features> | 2026-12-21 |
+| Claude Agent SDK, TypeScript reference (`SDKAssistantMessageError` has Anthropic's names for a failure) | <https://code.claude.com/docs/en/agent-sdk/typescript.md> | <https://code.claude.com/docs/en/agent-sdk/typescript> | 2026-12-31 |
 | Claude Agent SDK, modifying system prompts | <https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts.md> | <https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts> | 2026-12-21 |
 | Claude Agent SDK, secure deployment | <https://code.claude.com/docs/en/agent-sdk/secure-deployment.md> | <https://code.claude.com/docs/en/agent-sdk/secure-deployment> | 2026-12-21 |
 | Anthropic API, web fetch tool | <https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool.md> | <https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool> | 2026-12-21 |

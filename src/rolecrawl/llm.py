@@ -73,12 +73,12 @@ class ClaudeError(RuntimeError):
 
     `fault` is what went wrong. `said` is what the AI said of it, which can quote what it was sent, a key or a path:
     only the day's file in reviews/ and the file `keep` writes have it. `why` is the text with its short form for an
-    alert, which str() of an error drops.
+    alert, which str() of an error drops. `reached` is as in ai.Failed.
     """
 
-    def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "") -> None:
+    def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "", reached: bool = True) -> None:
         super().__init__(words)
-        self.fault, self.said = fault, said
+        self.fault, self.said, self.reached = fault, said, reached
         self.cause = getattr(words, "cause", "") or names.of_ai(fault.name)
         self.why = names.Reason(words, names.short(words, COULD_NOT), cause=self.cause)
 
@@ -363,7 +363,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         keep_last(provider.name, failed.fault, words)
     short = in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct), settings)
     why = names.Reason(words, short)
-    return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
+    return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said, failed.reached)
 
 
 # An AI, or something on the way to it, refused a request as yours. That a program or a key is missing is seen without

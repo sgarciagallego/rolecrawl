@@ -66,7 +66,7 @@ No window opens, though a program that a run starts, such as Claude Code, may sh
 
 `rolecrawl status` says what needs you, when the last and the next run are, and whether the watcher is at work. To find out whether the next run can work, use `rolecrawl doctor`.
 
-When a scheduled run stops early, Linux and macOS show a notification. Your phone does too, once you have set up [alerts](alerts.md). A run that you start yourself says so in the terminal alone.
+When a scheduled run stops early, Linux and macOS show a notification. Your phone does too, once you have set up [alerts](alerts.md). A run that you start yourself says so in the terminal, and sends no alert.
 
 A run that was killed, or could not start, sends nothing to your phone. A [heartbeat](alerts.md#if-the-computer-itself-is-off) covers those.
 

@@ -214,7 +214,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
         words = f"{provider.label} does not answer at {address(provider)}. {provider.start}"
         if e.status:
             words = f"What answers at {address(provider)} is no AI server. {OTHER_ADDRESS}"
-        raise Failed(Fault.BLOCKED, words, said=e.detail, status=e.status) from None
+        raise Failed(Fault.BLOCKED, words, said=e.detail, status=e.status, reached=False) from None
 
 
 def address(provider: Provider) -> str:
