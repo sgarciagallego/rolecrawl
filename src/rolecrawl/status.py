@@ -28,6 +28,7 @@ from typing import Any, NamedTuple
 from . import (
     after_update,
     ai,
+    bugs,
     evidence_file,
     files,
     job_boards,
@@ -113,6 +114,7 @@ class Board:
     cloud: int = 0  # notes only in the cloud, which are left there
     left_alone: list[str] = field(default_factory=list)  # roles in a folder whose name no note can hold
     drafting_since: datetime | None = None
+    unread: dict[Path, names.Reason] = field(default_factory=dict)  # why each note that cannot be read is not
 
     def waiting(self, label: str = "") -> int:
         """How many cards wait for the watcher and the AI: those that this line of WAITS is for, or all of them."""
@@ -1060,6 +1062,11 @@ def card_problems(cards: Board) -> list[Problem]:
         more = f" {len(slips) - 1} more cards are on none either." if len(slips) > 1 else ""
         what = said[0] + ("" if said[0].endswith("?") else ".") + more
         found.append(Problem("On no column", what, "Correct the status in the note."))
+    if cards.unread:
+        (_, why), *rest = cards.unread.items()
+        (what, fix), others = in_two(why), [f"{note.parent.name}/{note.name}" for note, _ in rest]
+        more = f" {len(others)} more cannot be read either: {listed(others)}." if others else ""
+        found.append(Problem("Cannot be read", what + more, fix, cause=names.cause(why)))
     found += [Problem("Left alone", *in_two(roles.why_left_alone(name))) for name in cards.left_alone]
     if cards.cloud:
         found.append(Problem("Only in the cloud", *cloud(cards.cloud)))
@@ -1096,16 +1103,19 @@ def cloud(n: int) -> tuple[str, str]:
 
 
 def board(cfg: Config) -> Board:
-    """Every card, by its status now. A note that cannot be read is left out, as `watch.log` names it."""
+    """Every card, by its status now. A note that cannot be read has none, and is in `unread` with the reason."""
     found = Board(left_alone=roles.left_alone(cfg))
     at: dict[str, list[str]] = {}
-    for index in roles.index_notes(cfg):
+    unread: dict[Path, Exception] = {}
+    indexes = roles.index_notes(cfg)
+    for index in indexes:
         if files.in_cloud(index):
             found.cloud += 1
             continue
         try:
             changed, text = index.stat().st_mtime, index.read_text(encoding="utf-8")
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            unread[index] = e
             continue
         name = roles.name_of(index)
         status = names.current(frontmatter(text, "status"))
@@ -1119,7 +1129,7 @@ def board(cfg: Config) -> Board:
             found.drafting_since = min(began, found.drafting_since or began)
     only_there: list[Path] = []
     slips: list[Path] = []
-    for stub in roles.stubs(cfg, only_there, slips):
+    for stub in roles.stubs(cfg, only_there, slips, unread):
         with suppress(OSError, ValueError):
             status = frontmatter(stub.read_text(encoding="utf-8"), "status")
             if status != names.ADDED:  # its role has a card of its own
@@ -1130,10 +1140,24 @@ def board(cfg: Config) -> Board:
             if time.time() - changed >= SETTLED:
                 found.slips[note.name] = status
     found.cloud += len(only_there)
+    found.unread = {note: why for note, e in unread.items() if (why := why_unread(note, e))}
+    for folder in sorted(set(cfg["roles_dir"].glob("*/")) - {index.parent for index in indexes}):
+        if why := bugs.not_readable(index := folder / f"{roles.INDEX}.md"):  # a folder shut to you hides its note
+            found.unread[index] = why
     order = [*names.STATUSES, *sorted(set(at) - set(names.STATUSES))]
     found.named = {status: at[status] for status in order if status in at}
     found.counts = {status: len(cards) for status, cards in found.named.items()}
     return found
+
+
+def why_unread(note: Path, e: Exception) -> names.Reason | None:
+    """Why a note cannot be read, and what to do. None for one that has gone, as you or a sync tool moved it."""
+    if isinstance(e, ValueError):
+        return files.NotTextError(note).summary
+    if why := bugs.not_readable(note):
+        return why
+    said = f"{note.parent.name}/{note.name} cannot be read: {getattr(e, 'strerror', '') or type(e).__name__}. "
+    return names.Reason(f"{said}Check the drive that it is on.", cause=names.DISK_ERROR) if note.exists() else None
 
 
 def last_beat(now: datetime) -> datetime | None:
@@ -1492,6 +1516,8 @@ def card_words(s: Standing) -> str:
     for status, n in s.board.counts.items():
         since = s.board.drafting_since if status == names.DRAFTING else None
         said.append(f"{n:,} {status or 'with no status'}" + (f" since {since:%H:%M}" if since else ""))
+    if s.board.unread:
+        said.append(f"{len(s.board.unread):,} that cannot be read")
     return ", ".join(said) or "no card yet"
 
 

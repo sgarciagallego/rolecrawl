@@ -669,7 +669,9 @@ class NotTextError(SystemExit, ValueError):
         super().__init__(says.format(path))
         self.note, called = path.name, f"{path.parent.name}/{path.name}"
         self.summary = names.Reason(
-            says.format(called), f"{called} is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy."
+            says.format(called),
+            f"{called} is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy.",
+            cause=names.NOT_READABLE,
         )
 
 

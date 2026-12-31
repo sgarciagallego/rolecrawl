@@ -647,11 +647,17 @@ def is_slip(text: str) -> bool:
     return bool(text.startswith("---\n") and status and not known and yaml_text.frontmatter(text, names.ADVERT.key))
 
 
-def stubs(cfg: Config, cloud: list[Path] | None = None, slips: list[Path] | None = None) -> list[Path]:
+def stubs(
+    cfg: Config,
+    cloud: list[Path] | None = None,
+    slips: list[Path] | None = None,
+    unread: dict[Path, Exception] | None = None,
+) -> list[Path]:
     """Every card you add: a note directly in Roles/, beside the role folders, at one of STUB_STATUSES.
 
     A note only in the cloud is left unread, as reading it may download it, and added to `cloud` when given. A card
-    whose status is none of the board's is added to `slips` when given.
+    whose status is none of the board's is added to `slips` when given, and a note that cannot be read to `unread`, with
+    the reason.
     """
     if not cfg["roles_dir"].is_dir():
         return []
@@ -667,8 +673,9 @@ def stubs(cfg: Config, cloud: list[Path] | None = None, slips: list[Path] | None
                 out.append(p)
             elif slips is not None and is_slip(text):
                 slips.append(p)
-        except (OSError, ValueError):  # gone since the folder was listed, or not text: no stub of yours
-            continue
+        except (OSError, ValueError) as e:  # gone since the folder was listed, or not text: no stub of yours
+            if unread is not None and p.exists():
+                unread[p] = e
     return out
 
 
