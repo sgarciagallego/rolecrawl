@@ -477,7 +477,7 @@ def tell_once(
         if due := [name for name, n in starts.items() if n and (by_run or n in TRIES or n % THEN_EACH == 0)]:
             log.error("%s", " ".join(mistakes[name] for name in due))
             said = alert(due)
-            ways: list[Callable[[], bool]] = [lambda: alerts.post(cfg, *said), lambda: alerts.desktop(*said)]
+            ways: list[Callable[[], bool]] = [lambda: alerts.post(cfg, *said), lambda: alerts.desktop(cfg, *said)]
             for arrived in ways if alerts.wanted(cfg, names.PROBLEMS) else ():
                 if arrived():  # kept at once, as the next one can take ten seconds
                     starts |= dict.fromkeys(due, 0)

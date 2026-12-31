@@ -192,7 +192,7 @@ class Alerts(unittest.TestCase):
         with mock.patch.object(notify, "get", return_value="ok") as post, mock.patch.object(notify, "desktop") as shown:
             tell(cfg)
         return [json.loads(c.kwargs["data"])["text"] for c in post.call_args_list], [
-            c.args[:2] for c in shown.call_args_list
+            c.args[1:3] for c in shown.call_args_list
         ]
 
     def test_notify_about_says_which_alerts_you_want_and_an_empty_list_means_none(self) -> None:
@@ -353,7 +353,7 @@ class DesktopAlerts(unittest.TestCase):
 
     def shown(self, platform: str, title: str, message: str, urgent: bool = True) -> list[str]:
         with mock.patch("sys.platform", platform):
-            notify.desktop(title, message, urgent)
+            notify.desktop({}, title, message, urgent)
         self.started.assert_called_once()
         self.assertEqual(
             self.started.call_args.kwargs, {"check": False, "capture_output": True, "timeout": notify.DESKTOP_WAIT}
@@ -393,8 +393,8 @@ class DesktopAlerts(unittest.TestCase):
             mock.patch.object(notify, "_said", set()),
             self.assertLogs("rolecrawl.notify", "WARNING") as logs,  # which --quiet shows too
         ):
-            notify.desktop("rolecrawl: a draft failed", "Acme")
-            notify.desktop("rolecrawl", "No new roles today", urgent=False)
+            notify.desktop({}, "rolecrawl: a draft failed", "Acme")
+            notify.desktop({}, "rolecrawl", "No new roles today", urgent=False)
         self.started.assert_not_called()
         self.assertEqual(len(logs.output), 1)
         self.assertIn("notify_url", logs.output[0])
@@ -408,13 +408,30 @@ class DesktopAlerts(unittest.TestCase):
                 mock.patch.object(notify, "_said", set()),
                 self.assertLogs("rolecrawl.notify", "INFO") as logs,
             ):
-                shown = [notify.desktop("rolecrawl: a draft failed", "Acme, a secret line") for _ in range(3)]
+                shown = [notify.desktop({}, "rolecrawl: a draft failed", "Acme, a secret line") for _ in range(3)]
                 self.assertEqual(shown, [False] * 3)
                 [said] = logs.records
                 self.assertEqual(said.levelname, "WARNING")
                 self.assertIn(f"This desktop shows no alerts: {program} ended with exit code 1.", said.getMessage())
                 self.assertIn("notify_url", said.getMessage())
                 self.assertNotIn("secret", said.getMessage())
+
+    def test_who_has_an_address_for_alerts_is_not_told_to_set_one(self) -> None:
+        self.started.return_value = mock.Mock(returncode=1)
+        for platform in ("win32", "linux", "darwin"):
+            for url, told in (("https://ntfy.sh/a-topic", 0), ("  ", 1), ("", 1)):
+                with (
+                    self.subTest(platform, url=url),
+                    mock.patch("sys.platform", platform),
+                    mock.patch.object(notify, "_said", set()),
+                    mock.patch.object(notify, "get", return_value="ok") as sent,
+                    self.assertLogs("rolecrawl.notify", "DEBUG") as logs,
+                ):
+                    notify.log.debug("tried")
+                    self.assertFalse(notify.send({"notify_url": url}, "rolecrawl: a draft failed", "Acme"))
+                    self.assertEqual(sent.call_count, 1 - told)
+                    self.assertEqual("\n".join(logs.output).count("Set notify_url"), told)
+                    self.assertEqual(len(logs.output), 1 + told)
 
     def test_a_system_without_the_program_shows_nothing(self) -> None:
         for platform in ("linux", "darwin"):
@@ -423,7 +440,7 @@ class DesktopAlerts(unittest.TestCase):
                 mock.patch("shutil.which", return_value=None),
                 mock.patch("sys.platform", platform),
             ):
-                notify.desktop("t", "m")
+                notify.desktop({}, "t", "m")
         self.started.assert_not_called()
 
     def test_a_desktop_alert_that_fails_is_logged_by_its_title_and_forgotten(self) -> None:
@@ -438,7 +455,7 @@ class DesktopAlerts(unittest.TestCase):
                 self.started.side_effect = error
                 with self.subTest(platform, error=error), self.assertLogs("rolecrawl.notify") as logs:
                     with mock.patch("sys.platform", platform):
-                        notify.desktop("rolecrawl: a draft failed", "Acme, a secret line")
+                        notify.desktop({}, "rolecrawl: a draft failed", "Acme, a secret line")
                     said = f'the desktop alert "rolecrawl: a draft failed" could not be shown: {why}'
                     self.assertEqual(logs.output, [f"WARNING:rolecrawl.notify:{said}"])
 
@@ -448,7 +465,7 @@ class DesktopAlerts(unittest.TestCase):
         os.environ["ROLECRAWL_NO_ALERTS"] = "1"
         for platform in ("linux", "darwin", "win32"):
             with self.subTest(platform), mock.patch("sys.platform", platform):
-                notify.desktop("t", "m")
+                notify.desktop({}, "t", "m")
                 publish.notify(CFG, [])
         self.started.assert_not_called()
 

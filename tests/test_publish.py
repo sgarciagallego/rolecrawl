@@ -1713,7 +1713,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         for stats, said in cases:
             with self.subTest(said), mock.patch.object(publish, "desktop") as told:
                 publish.notify(CFG, [], stats)
-                self.assertEqual(told.call_args.args, ("rolecrawl: No new roles today", said))
+                self.assertEqual(told.call_args.args, (CFG, "rolecrawl: No new roles today", said))
 
     def told_of(self, *skills: str, watched: bool = False, **settings: Any) -> tuple[list[str], list[str]]:
         """What reaches notify_url and the desktop when a run ends that added roles with these skills ratings."""
@@ -1730,7 +1730,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
             os.environ.pop("ROLECRAWL_NO_ALERTS", None)
             publish.notify(CFG | {"notify_url": "https://example.org/hook", **settings}, added, watched=watched)
         return [json.loads(c.kwargs["data"])["text"] for c in post.call_args_list], [
-            ": ".join(c.args) for c in shown.call_args_list
+            ": ".join(c.args[1:]) for c in shown.call_args_list
         ]
 
     def test_a_run_that_added_roles_tells_your_address_how_many_and_how_many_are_high(self) -> None:

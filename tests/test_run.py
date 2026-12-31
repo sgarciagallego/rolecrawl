@@ -1776,7 +1776,7 @@ class SourceHealth(unittest.TestCase):
         with mock.patch.object(publish, "desktop") as told:
             publish.notify(CFG, [], {"health": found})
         self.assertEqual(
-            told.call_args.args[1], "The run finished. Some sources gave no adverts: the run note says more."
+            told.call_args.args[2], "The run finished. Some sources gave no adverts: the run note says more."
         )
 
     def note(self, rests: dict[str, float] | None = None, **boards: tuple[int, str]) -> tuple[dict[str, Any], str]:
@@ -1853,7 +1853,7 @@ class SourceHealth(unittest.TestCase):
         )
         with mock.patch.object(publish, "desktop") as told:
             publish.notify(CFG, [], {"health": found})
-        self.assertIn("Some job boards could not be read: the run note says more.", told.call_args.args[1])
+        self.assertIn("Some job boards could not be read: the run note says more.", told.call_args.args[2])
 
     def test_boards_that_are_gone_or_closed_to_every_reader_are_no_gap_of_a_run(self) -> None:
         for why in ("robots.txt says no", "not there", ""):

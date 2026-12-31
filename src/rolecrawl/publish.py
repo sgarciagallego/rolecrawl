@@ -1346,4 +1346,4 @@ def notify(cfg: Config, added: list[Path], stats: dict[str, Any] | None = None, 
     ]
     if any(wrong):
         message += f" {'. '.join(filter(None, wrong))}: the run note says more."
-    desktop(title, message, urgent=False)
+    desktop(cfg, title, message, urgent=False)

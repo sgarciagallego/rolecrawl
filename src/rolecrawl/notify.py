@@ -61,12 +61,16 @@ def send(cfg: Config, title: str, message: str, urgent: bool = True, about: str 
     if not wanted(cfg, about):
         return False
     post(cfg, title, message)
-    return desktop(title, message, urgent)
+    return desktop(cfg, title, message, urgent)
+
+
+def _address(cfg: Config) -> str:
+    return str(cfg.get("notify_url") or "").strip()
 
 
 def post(cfg: Config, title: str, message: str) -> bool:
     """Send one message to notify_url, where that is set. Whether it arrived there."""
-    url = str(cfg.get("notify_url") or "").strip()
+    url = _address(cfg)
     if muted() or not url:
         return False
     title, message = ui.shown(title), ui.shown(message)  # each is one line, whatever a role's folder is called
@@ -156,18 +160,18 @@ def leave_word() -> None:
             Path(word).touch()
 
 
-def desktop(title: str, message: str, urgent: bool = True) -> bool:
+def desktop(cfg: Config, title: str, message: str, urgent: bool = True) -> bool:
     """Show one desktop notification: notify-send on Linux, osascript on macOS, nothing on Windows. Whether it did.
 
     The title and message are passed as separate arguments, never through a shell. Every title starts with
     "rolecrawl", never with "-", so neither program can take it for an option. A notification that fails is forgotten.
-    On Windows, and where the program shows none, the log says once that notify_url is the way to be told.
+    On Windows, and where the program shows none, the log says once to set notify_url, unless that is set already.
     """
     if muted():
         return False
     title, message = ui.shown(title), ui.shown(message)
     if sys.platform == "win32":
-        _say_once("Windows shows no desktop alerts from rolecrawl")
+        _say_once(cfg, "Windows shows no desktop alerts from rolecrawl")
         return False
     if sys.platform == "darwin":
         program = shutil.which("osascript")
@@ -187,12 +191,12 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
         log.warning('the desktop alert "%s" could not be shown: %s', title, why)
         return False
     if code:
-        _say_once(f"This desktop shows no alerts: {Path(program).name} ended with exit code {code}")
+        _say_once(cfg, f"This desktop shows no alerts: {Path(program).name} ended with exit code {code}")
     return not code
 
 
-def _say_once(what: str) -> None:
-    if what not in _said:
+def _say_once(cfg: Config, what: str) -> None:
+    if what not in _said and not _address(cfg):  # an address that takes no alert has its own line in the log (post)
         _said.add(what)
         log.warning("%s. Set notify_url to be told in another way (%s)", what, files.page("alerts.md"))
 
