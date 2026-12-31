@@ -60,12 +60,12 @@ class ClaudeError(RuntimeError):
 
     `fault` is what went wrong. `said` is what the AI said of it, which can quote what it was sent, a key or a path:
     only the day's file in reviews/ and the file `keep` writes have it. `why` is the text with its short form for an
-    alert, which str() of an error drops.
+    alert, which str() of an error drops. `reached` is as in ai.Failed.
     """
 
-    def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "") -> None:
+    def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "", reached: bool = True) -> None:
         super().__init__(words)
-        self.fault, self.said = fault, said
+        self.fault, self.said, self.reached = fault, said, reached
         self.why = names.Reason(words, names.short(words, COULD_NOT))
 
     def next_run(self, partway: bool = False) -> str:
@@ -333,7 +333,7 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
     short = in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct), settings)
     why = names.Reason(words, short)
-    return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said)
+    return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said, failed.reached)
 
 
 def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, settings: str) -> str:

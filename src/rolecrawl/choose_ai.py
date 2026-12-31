@@ -36,6 +36,7 @@ Fault = ai.Fault
 NOT_REACHED = (Fault.UNREACHED, Fault.BLOCKED_BY_NETWORK, Fault.SLOW, Fault.BUSY, Fault.OVERLOADED, Fault.DROPPED)
 # Nothing was asked, or what came back says nothing of the account. rolecrawl's own limits are BROKEN too
 NOT_TESTED = (Fault.OFF, Fault.MISSING, Fault.NO_KEY, Fault.BLOCKED, Fault.NO_SEARCH, Fault.BROKEN)
+NOT_ASKED = "was not tested"
 # What was wrong with each AI that this setup has tried, None for nothing. For the whole process, as the questions fill it
 # and what init does after them reads it, with no object that both have
 tried: dict[str, llm.ClaudeError | None] = {}
@@ -63,10 +64,10 @@ def answer(why: llm.ClaudeError | None) -> str:
     """What the short question showed of an AI. Setup says one of these four, and no more than was tested."""
     if why is None:
         return "works"
-    if why.fault in NOT_REACHED:
+    if why.fault in NOT_REACHED or not why.reached:
         return "could not be reached"
     asked = why.fault is Fault.BLOCKED and why.said  # the AI's own words, and rolecrawl knows what to do about them
-    return "was not tested" if why.fault in NOT_TESTED and not asked else "refused"
+    return NOT_ASKED if why.fault in NOT_TESTED and not asked else "refused"
 
 
 def result(row: ai.Provider, why: llm.ClaudeError | None) -> str:
@@ -183,7 +184,8 @@ def ai_line(have: dict[str, Any]) -> str:
     text += "".join(f". {name} does the {step}" for name, step in others.items())
     lacks = not_ready(row)[0]
     if not lacks and (why := tried.get(row.name)):
-        lacks = f"It {answer(why)}{'' if why.fault in NOT_TESTED else ' when it was tested'}"
+        ended = answer(why)
+        lacks = f"It {ended}{'' if ended == NOT_ASKED else ' when it was tested'}"
     return f"{text}. {lacks}" if lacks else text
 
 

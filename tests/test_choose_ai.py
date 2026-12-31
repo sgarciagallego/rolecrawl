@@ -25,6 +25,7 @@ from .support import (
     Reply,
     ai_allowed,
     blocked_by_organisation,
+    closed_port,
     in_the_container,
     nested,
     posix_only,
@@ -207,6 +208,23 @@ class Choosing(unittest.TestCase):
                     raw = {key: value for key, value in raw.items() if not key.endswith("_model")}
                     said = choose_ai.result(row, choose_ai.try_out(raw))
                     self.assertIn("could not be reached.", said)
+
+    def test_a_server_of_your_own_that_does_not_run_could_not_be_reached_and_never_refused(self) -> None:
+        for row in ai.PROVIDERS.values():
+            if not row.own_server:
+                continue
+            for replies in ((), (Reply(b"<html>A page to chat on</html>"),)):
+                with (
+                    self.subTest(row.name, replies=replies),
+                    replaying(*replies) as replay,
+                    mock.patch.dict(choose_ai.tried, clear=True),
+                ):
+                    url = replay.url if replies else f"http://127.0.0.1:{closed_port()}/v1"
+                    have = files.read_toml(TEST_CONFIG) | {"ai_provider": row.name, "ai_url": url}
+                    have |= dict.fromkeys(("review_model", "research_model", "draft_model"), "a-model")
+                    said = choose_ai.result(row, choose_ai.try_out(have))
+                    self.assertTrue(said.startswith(f"{row.label} could not be reached."), said)
+                    self.assertIn("could not be reached when it was tested", choose_ai.ai_line(have))
 
     def test_a_program_that_gives_no_answer_of_an_ai_is_never_said_to_work_and_stops_no_setup(self) -> None:
         blocked = "This program is not allowed on this computer."
