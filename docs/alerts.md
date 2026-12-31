@@ -99,7 +99,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 
 | Alert | What it means | What to do |
 |---|---|---|
-| "The run stopped" | It says why, such as no network, a mistake in `config.toml`, or your AI assistant out of reach | Put that right. The next run reads what this one left |
+| "The run stopped" | No network or vault, a mistake in `config.toml`, your AI assistant out of reach, or over 150 minutes gone | Put that right. The next run reads what this one left |
 | "The run could not start" | On Linux, on the desktop alone: rolecrawl or its Python is not where the schedule looks for it | Run `rolecrawl schedule` again |
 | "Your settings need fixing" | `config.toml` or a list of yours has a mistake. No run starts, and the board keeps your earlier settings | Correct the settings or the file that it names |
 | "Your lists need fixing" | [Your own copy](customising.md#lists) of a list has a mistake, and a run or the watcher cannot start without it | Correct the file it names, as `Status.md` says. Then, with cron run `rolecrawl watch`, and on Windows `rolecrawl schedule` |
