@@ -1219,7 +1219,8 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
     if Path(folder / f"{roles.INDEX}.md").exists():
         return None
     return Outcome(
-        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are."
+        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are. "
+        "If you still want the draft, start it again."
     )
 
 

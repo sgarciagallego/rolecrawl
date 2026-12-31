@@ -722,6 +722,7 @@ class WholeDraft(DraftCase):
         with mock.patch.object(draft, "draft", side_effect=archived):
             out = draft.generate(self.cfg, self.folder)
         self.assertIn("was moved or archived", out.moved)
+        self.assertEqual(ui.parts(out.moved).to_do, "If you still want the draft, start it again.")
         self.assertFalse(self.folder.exists())
         self.assertNotIn("every check passed", (archive / "Application.md").read_text(encoding="utf-8"))
 

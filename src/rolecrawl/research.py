@@ -344,7 +344,7 @@ def own_sections(md: str, wanted: tuple[str, ...], step: str, also: tuple[str, .
     if len(missing) > len(mine):
         lost = ui.joined([f'"{h}"' for h in missing[:3]])
         raise llm.ClaudeError(
-            f"the AI's {step} came back without most of its sections, such as {lost}. Try again.", ai.Fault.UNREADABLE
+            f"the AI's {step} came back without most of its sections, such as {lost}.", ai.Fault.UNREADABLE
         )
     return mine
 

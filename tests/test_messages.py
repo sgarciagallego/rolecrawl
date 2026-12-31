@@ -12,11 +12,12 @@ import os
 import re
 import unittest
 from collections.abc import Iterator
+from pathlib import Path
 from types import FunctionType
 from typing import Any, NamedTuple
 from unittest import mock
 
-from rolecrawl import ai, cli, files, index_note, names, settings, ui
+from rolecrawl import ai, cli, files, index_note, llm, names, roles, saved_files, settings, ui
 
 from .test_documentation import SENTENCE_WORDS, sentences, words
 
@@ -296,17 +297,17 @@ NO_STOPS = {
     "asking.BackError": CAUGHT,
     "connections.NotPublicError": CAUGHT,
     "connections.UnreachedError": CAUGHT,
-    "draft.UnsafeTextError": A_PART,
+    "draft.UnsafeTextError": "It is a bug when it happens, and is told as one.",
     "headings.DiskError": "It holds the files, and init.disk_stop has the words.",
-    "llm.Misfit": "It goes to ai-error.log alone.",
+    "llm.Misfit": "It goes to ai-error.log, and to the AI when it is asked once more.",
     "pages.DoubtError": "It asks for the same answer again, and stops nothing.",
     "reformat.FaultError": A_PART,
     "reformat.LeftError": A_PART,
     "reformat.RefusedError": A_PART,
-    "roles.BusyError": A_PART,
+    "roles.BusyError": CAUGHT,
     "roles.VaultAwayError": "It has its parts apart, and roles.VaultAwayStop puts them in order.",
     "sources.SourceDownError": CAUGHT,
-    "ui.ReaderGoneError": CAUGHT,
+    "ui.ReaderGoneError": "It ends the command, and nobody is there to read why.",
     "vault_files.NoteChangedError": CAUGHT,
     "web.RobotsRefusedError": CAUGHT,
 }
@@ -425,7 +426,47 @@ NO_STEP = {
     "The messages above say why, and what to do.": "What to do is there.",
     "Its card leaves Drafting when that draft ends.": "That work is going on already, and it says when it ends.",
     "Its card leaves Adding when that ends.": "That work is going on already, and it says when it ends.",
+    f"came back without most of its sections, such as {FILLED_IN}.": "Each command that catches it says what to do.",
     "it is only in the cloud": "It is caught, and what lists the role says what to do.",
+}
+
+
+PASSED_ON = "It passes on words that were written, and are held to this, somewhere else."
+BY_ITS_KIND = "This kind of error writes its own words, and test_an_error_that_writes_its_own_words tries them."
+# Each stop whose words the code does not show at that place, by where it is and what it is given, and why that is well.
+UNSEEN = {
+    "add.main: e": BY_ITS_KIND,
+    "binned.stop_if_it_cannot_say: e.summary": PASSED_ON,
+    "cli.run: names.Reason('\\n'.join(mistakes.values()), cause=names.YOUR_COPY)": PASSED_ON,
+    "cv._reader: said": PASSED_ON,
+    "draft.look_first: stop": PASSED_ON,
+    "draft.look_first: str(e)": PASSED_ON,
+    "draft.preflight: str(e)": PASSED_ON,
+    "draft.report: out.away": BY_ITS_KIND,
+    "draft.report: out.moved": "test_draft.py holds its words to a next step.",
+    "export.main: str(e)": PASSED_ON,
+    "files.note_text: path": BY_ITS_KIND,
+    "files.stop_if_too_long: stop": PASSED_ON,
+    "init.stop_for_vault_away: e.says('the setup stopped here', f', then run {init} again')": BY_ITS_KIND,
+    "job_boards.whole: saved_files.saved('companies.json')": BY_ITS_KIND,
+    "llm.busy_call: limit": BY_ITS_KIND,
+    "llm.count_call: limit": BY_ITS_KIND,
+    "llm.stop_without_prices: names.Reason(f'{e}', short, cause=names.YOUR_COPY)": PASSED_ON,
+    "preview.show: ' '.join(faults)": PASSED_ON,
+    "research.main: str(e)": PASSED_ON,
+    "research.still_there: e": BY_ITS_KIND,
+    "roles.stop_without_vault: e": BY_ITS_KIND,
+    "run.finish: e": BY_ITS_KIND,
+    "run.finish: stop": PASSED_ON,
+    "run.whole_run: e": BY_ITS_KIND,
+    "saved_files.load_state: p": BY_ITS_KIND,
+    "schedule.stop_for: problem": PASSED_ON,
+    "sent._whose: names.short(roles.why_left_alone(odd.name))": PASSED_ON,
+    "status.why_unread: note": BY_ITS_KIND,
+    "watch.day_limit_reached: llm.calls_limit()": BY_ITS_KIND,
+    "watch.watch: e": BY_ITS_KIND,
+    "watch.watch: watcher.for_init": PASSED_ON,
+    "why.main: listings.printable(never_seen(cfg, asked, days))": "test_why.py holds its words to a next step.",
 }
 
 
@@ -474,6 +515,40 @@ def f(x):
         without = [stop.text for stop in every_stop() if not ui.parts(filled(stop.text)).to_do]
         unused = [end for end in NO_STEP if not any(text.endswith(end) for text in without)]
         self.assertEqual(unused, [], "take it out of NO_STEP")
+
+    def test_a_stop_whose_words_cannot_be_seen_is_known(self) -> None:
+        unseen = set()
+        for name in PACKAGE.keys() - {"__main__"}:
+            module = MODULES(name)
+            for top in module.tree.body:
+                for call in ast.walk(top):
+                    if (
+                        not (isinstance(call, ast.Call) and call.args)
+                        or ast.unparse(call.func).split(".")[-1] not in STOPS
+                    ):
+                        continue
+                    given = call.args[0]
+                    code = [at.value for at in ast.walk(given) if isinstance(at, ast.Constant)]
+                    if (code and not any(isinstance(value, str) for value in code)) or ast.unparse(given) == "code":
+                        continue  # an exit code, where the words have been said already
+                    if not any(way.strip(f"{FILLED_IN}~ ") for way in module.said(given, top)):
+                        unseen.add(f"{name}.{getattr(top, 'name', '')}: {ast.unparse(given)}")
+        self.assertEqual(sorted(unseen), sorted(UNSEEN), "read where its words come from, then add it to UNSEEN")
+
+    def test_an_error_that_writes_its_own_words_says_what_to_do(self) -> None:
+        note = Path("Roles", "Acme", "Index.md")
+        away = roles.VaultAwayError("Your vault is not at ~/Vault", "Your vault is away", "Connect its drive")
+        for error in (
+            files.NotTextError(note),
+            saved_files.DamagedError(note),
+            saved_files.DamagedError(note, " on line 3"),
+            llm.CallLimitError(1),
+            roles.VaultAwayStop(away),
+            SystemExit(away.says("the setup stopped here", ", then run init again")),
+        ):
+            with self.subTest(type(error).__name__):
+                parts = ui.parts(str(error))
+                self.assertTrue(parts.happened and parts.to_do, parts)
 
     def test_every_kind_of_error_is_read_or_has_a_reason_not_to_be(self) -> None:
         kinds = {

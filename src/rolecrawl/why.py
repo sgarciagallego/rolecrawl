@@ -795,8 +795,8 @@ def never_seen(cfg: Config, asked: Asked, days: Days) -> str:
             f"{me} add <link>"
         )
     if sites.is_web(asked.link):
-        return f"{said}To add this one: {me} add {typed(asked.link)}"
-    add_one = f"To add one advert: {me} add <link>"
+        return f"{said}To add this one, run {me} add {typed(asked.link)}"
+    add_one = f"To add one advert, run {me} add <link>"
     if boards := boards_read(cfg, asked):
         return f"{said}{said_of_boards(boards, bool(first))} {add_one}"
     return (
