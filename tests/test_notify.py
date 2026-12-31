@@ -1147,7 +1147,7 @@ class EveryAlert(unittest.TestCase):
             "notify.sent_binned": self.what_you_sent,
             "publish.notify": self.ends_of_a_run,
             "status.tell_hung_run": self.hung,
-            "status.tell_mistaken_lists": self.lists_wrong,
+            "status.tell_once": self.no_start,
             "run.tell_of_stop": self.stops,
             "watch.archive": self.held,
             "watch.check_column": self.columns,
@@ -1361,6 +1361,23 @@ class EveryAlert(unittest.TestCase):
             self.watcher.tell_settings_wrong(stop_of(partial(settings.load, raw)))
         self.watcher.settings.wrong = ""
         self.watcher.tell_settings_wrong(f"{YOURS}.toml has a mistake in its TOML.")
+
+    def no_start(self) -> None:
+        self.lists_wrong()
+        self.settings_wrong_at_a_start()
+
+    def settings_wrong_at_a_start(self) -> None:
+        """A watcher that starts with each kind of mistake, with a note to say it in and without."""
+        several = ("vault", "salary_floor", "draft_workers", "max_reviews_per_run", "cv_pages")
+        for raw in ({key: [YOURS] for key in several}, {"max_reviews_per_run": YOURS}, None):
+            why = stop_of(partial(settings.load, raw)) if raw else f"{YOURS}.toml has a mistake in its TOML."
+            for noted in (True, False):
+                own_state_folder(self)
+                with (
+                    mock.patch.object(run, "settings_to_tell_by", return_value=(self.cfg, noted)),
+                    mock.patch.object(watch, "write_no_start"),
+                ):
+                    watch.cannot_start_with(why)
 
     def lists_wrong(self) -> None:
         """One list with a mistake, and all of them at once, as a run and as each watcher say it."""

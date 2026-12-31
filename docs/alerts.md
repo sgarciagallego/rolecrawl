@@ -101,9 +101,15 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 |---|---|---|
 | "The run stopped" | No network or vault, a mistake in `config.toml`, your AI assistant out of reach, or over 150 minutes gone | Put that right. The next run reads what this one left |
 | "The run could not start" | On Linux, on the desktop alone: rolecrawl or its Python is not where the schedule looks for it | Run `rolecrawl schedule` again |
-| "Your settings need fixing" | `config.toml` or a list of yours has a mistake. No run starts, and the board keeps your earlier settings | Correct the settings or the file that it names |
-| "Your lists need fixing" | [Your own copy](customising.md#lists) of a list has a mistake, and a run or the watcher cannot start without it | Correct the file it names, as `Status.md` says. Then, with cron run `rolecrawl watch`, and on Windows `rolecrawl schedule` |
+| "Your settings need fixing" | `config.toml` or a list of yours has a mistake. No run starts, and [the watcher may have stopped](#a-watcher-that-stopped) | Correct the settings or the file that it names |
+| "Your lists need fixing" | [Your own copy](customising.md#lists) of a list has a mistake, and a run or the watcher cannot start without it | Correct the file it names, as `Status.md` says. [The watcher](#a-watcher-that-stopped) may have to be started again |
 | "4 new roles, 2 rated High" | A run added them. A desktop hears of every run, also with "No new roles today" and what closed | Look in Shortlisted |
+
+<a id="a-watcher-that-stopped"></a>
+
+A watcher at work keeps your earlier settings until you have corrected the mistake. One that starts with it, such as after a restart, stops at once, and nothing acts on your cards. You are told once of each mistake.
+
+Once it is corrected, systemd, macOS and the container start the watcher again by themselves. With cron run `rolecrawl watch`, and on Windows `rolecrawl schedule`.
 
 ### About a draft
 

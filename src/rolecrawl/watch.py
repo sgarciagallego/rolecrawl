@@ -111,6 +111,7 @@ from .status import (
     no_column_why,
     tell_hung_run,
     tell_mistaken_lists,
+    tell_once,
     trouble,
     write_no_start,
     write_status,
@@ -612,10 +613,7 @@ class Watcher:
         if saved or self.settings.wrong != said:
             log.warning("%s", self.settings.wrong)
         if first:
-            folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
-            file = next((f"{name}.toml" for name in LISTS if f"{name}.toml" in why), folder)
-            other = f"Your last change to {file} cannot be used. No run starts until it is right. Status.md says why."
-            notify.send(self.cfg, names.ALERT + names.SETTINGS_WRONG, short(why, other))
+            notify.send(self.cfg, *settings_alert(why))
 
     def show(self) -> None:
         """Keep Status.md saying what is being drafted, and that the watcher is alive.
@@ -2251,16 +2249,58 @@ def options() -> argparse.Namespace:
     return ap.parse_args()
 
 
+def settings_alert(why: str, says: str = "Status.md says why.") -> tuple[str, str]:
+    """The alert that your settings cannot be used, by the short form of the reason or else by the file's name."""
+    folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
+    file = next((f"{name}.toml" for name in LISTS if f"{name}.toml" in why), folder)
+    other = f"Your last change to {file} cannot be used. No run starts until it is right. {says}"
+    return names.ALERT + names.SETTINGS_WRONG, short(why, other)
+
+
 def cannot_start(mistakes: dict[str, str]) -> None:
     """Say that nothing watches the board until these lists of your own are right. cli.run ends the command."""
     args = options()  # first, as in run.cannot_start
     if run.attended():
         return
     setup_logging(LOGS / "watch.log")
-    if cfg := trouble()[0]:
+    cfg, noted, wrong = trouble()[0], True, ""
+    if not cfg:  # your settings have a mistake too, which is told once these are right
+        (cfg, noted), wrong = run.settings_to_tell_by(), settings_mistake()
+    if cfg:
         until = f"Nothing acts on your cards{', and no run starts,' if args.runs else ''} until then."
-        alert = partial(tell_mistaken_lists, cfg, mistakes, until)
-        run.each_way({"an alert": alert, "Status.md": partial(write_no_start, cfg, mistakes)})
+        tell_no_start(cfg, partial(tell_mistaken_lists, cfg, mistakes, until), mistakes if noted else {}, wrong)
+
+
+def cannot_start_with(why: str) -> None:
+    """Say, as a stop of a run is said, that nothing watches the board until your settings are right.
+
+    A service or the container starts the watcher again and again, so each mistake is told once (tell_once).
+    """
+    cfg, noted = run.settings_to_tell_by()
+    if cfg and why:
+        alert = settings_alert(why, *(() if noted else ("The end of watch.log says why.",)))
+        mistake = {"config": str(why)}
+        tell_no_start(cfg, partial(tell_once, cfg, "settings", mistake, lambda _: alert), mistake if noted else {}, why)
+
+
+def tell_no_start(cfg: Config, alert: Callable[[], None], in_note: dict[str, str], settings_wrong: str) -> None:
+    """Send this alert, and say in Status.md for which files the watcher cannot start, when there are any to say there."""
+    ways: dict[str, Callable[[], object]] = {"an alert": alert}
+    if in_note:
+        wrong = settings_wrong and (
+            f"The watcher cannot start with them, so nothing acts on your cards, and no run starts. {settings_wrong}"
+        )
+        ways["Status.md"] = partial(write_no_start, cfg, in_note, wrong)
+    run.each_way(ways)
+
+
+def settings_mistake() -> str:
+    """Why config.toml cannot be used, in words that quote none of it, or "" when it can."""
+    try:
+        read_config()
+    except SystemExit as e:
+        return getattr(e, "summary", str(e))
+    return ""
 
 
 def main() -> None:
@@ -2268,7 +2308,12 @@ def main() -> None:
     setup_logging(LOGS / "watch.log")
     read = SettingsFiles()
     read.read = []  # your LISTS were read while the modules loaded, so the first look reads all of them again
-    cfg = config()
+    try:
+        cfg = config()
+    except SystemExit:
+        if not run.attended():
+            cannot_start_with(settings_mistake())
+        raise
     if (work := start_work_soon("watcher")) is None:
         sys.exit(
             Reason(

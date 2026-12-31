@@ -60,7 +60,7 @@ log = logging.getLogger(__name__)
 # ---------- the lines of Status.md ----------
 
 LAST_RUN, LAST_ATTEMPT, NEXT_RUN, WATCHER = "Last run", "Last attempt", "Next run", "Watcher"
-NO_START = "A watcher cannot start"  # for a list of its computer's own
+NO_START = "A watcher cannot start"  # for its computer's own settings or lists
 RULES, SETTINGS, DRAFTING, AI = "Your rules", "Settings", "Drafting now", "AI"
 # Which work waits for the AI: the line of each alert's words
 WAITS = {what: what[0].upper() + what[1:] for what in (names.WAITING, names.DRAFT_WAITING, names.ADD_WAITING)}
@@ -338,7 +338,7 @@ def save_status(
     if not path.exists() or files.note_text(path) != text:  # every write is a revision for a sync tool
         path.parent.mkdir(parents=True, exist_ok=True)
         vault_files.write_note(path, text)
-    forget_right_lists()
+    forget_what_is_right()
     return path
 
 
@@ -385,9 +385,7 @@ def write_status(
     have stopped. `failed` is how many reviews failed, `unresearched` why companies were not researched, and `rules`
     what to say when your rules let nothing through.
     """
-    system, settings_right = ask_system(), False
-    with suppress(OSError, ValueError, SystemExit):
-        settings_right = bool(settings_file.read_config())
+    system, settings_right = ask_system(), settings_are_right()
     with locked():  # from reading its lines to writing them, so the watcher's lines are never lost
         lines = status_lines(status_file(cfg))
         if settings_right:  # what the watcher said of them is over
@@ -410,6 +408,13 @@ def write_status(
         return save_status(cfg, lines, system)
 
 
+def settings_are_right() -> bool:
+    """Whether config.toml as it is now has no mistake."""
+    with suppress(OSError, ValueError, SystemExit):
+        return bool(settings_file.read_config())
+    return False
+
+
 def tell_hung_run(cfg: Config, when: str) -> bool:
     """Say in Status.md, and once in an alert, that a run has gone on for too long. Whether one has."""
     why, first = work_marks.hung_run()
@@ -424,15 +429,27 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
     return bool(why)
 
 
-# The starts at which the watcher sends the alert about a mistaken list, until it reaches you, and then each time that many
-# more: a computer can wake with no network, and a service is started again every half minute. A run sends it at each start.
+# The starts at which the watcher sends the alert about what it cannot start for, until it reaches you, and then each time
+# that many more: a computer can wake with no network, and a service is started again every half minute. A run sends it at each start.
 TRIES, THEN_EACH = (1, 2, 5, 20), 60
 
 
 def tell_mistaken_lists(cfg: Config, mistakes: dict[str, str], until: str, by_run: bool = False) -> None:
-    """Say in one alert, and in the log, which lists of your own to correct. `until` is what does not happen till then.
+    """Say in one alert, and in the log, which lists of your own to correct. `until` is what does not happen till then."""
+    tell_once(cfg, "lists", mistakes, lambda due: (names.ALERT + names.LISTS_WRONG, correct_lists(due, until)), by_run)
 
-    Each mistake is told once, until its list is right. notices.json counts the starts for which nobody was reached.
+
+def tell_once(
+    cfg: Config,
+    kind: str,
+    mistakes: dict[str, str],
+    alert: Callable[[list[str]], tuple[str, str]],
+    by_run: bool = False,
+) -> None:
+    """Say mistakes in files of your own in the log and in one `alert`, which is given the names of those that are due.
+
+    Each is told once, until its file is right (forget_what_is_right), as a service starts the watcher again and again.
+    notices.json has them under `kind`, and counts the starts for which nobody was reached.
     """
     if (telling := work_marks.start_work("lists")) is None:  # a run and the watcher can start in the same seconds
         alerts.leave_word()  # as the other one is telling you now
@@ -440,11 +457,11 @@ def tell_mistaken_lists(cfg: Config, mistakes: dict[str, str], until: str, by_ru
     starts: dict[str, int] = {}
 
     def keep(notices: dict[str, Any]) -> dict[str, Any]:
-        told = notices.get("lists", {})
+        told = notices.get(kind, {})
         for name, why in mistakes.items():
             before, count = told.get(name, ("", 0))
             starts.setdefault(name, 1 if before != why else count and count + 1)
-        return notices | {"lists": told | {name: [why, starts[name]] for name, why in mistakes.items()}}
+        return notices | {kind: told | {name: [why, starts[name]] for name, why in mistakes.items()}}
 
     try:  # to remember it first, as an alert that nothing remembers would come back for ever
         try:
@@ -455,8 +472,8 @@ def tell_mistaken_lists(cfg: Config, mistakes: dict[str, str], until: str, by_ru
                 saved_files.update_state("notices.json", keep, {})
         if due := [name for name, n in starts.items() if n and (by_run or n in TRIES or n % THEN_EACH == 0)]:
             log.error("%s", " ".join(mistakes[name] for name in due))
-            alert = names.ALERT + names.LISTS_WRONG, correct_lists(due, until)
-            ways: list[Callable[[], bool]] = [lambda: alerts.post(cfg, *alert), lambda: alerts.desktop(*alert)]
+            said = alert(due)
+            ways: list[Callable[[], bool]] = [lambda: alerts.post(cfg, *said), lambda: alerts.desktop(*said)]
             for arrived in ways if alerts.wanted(cfg, names.PROBLEMS) else ():
                 if arrived():  # kept at once, as the next one can take ten seconds
                     starts |= dict.fromkeys(due, 0)
@@ -475,20 +492,32 @@ def correct_lists(wrong: Iterable[str], until: str) -> str:
     return f"Correct {ui.joined(which)}. {until} Status.md says what is wrong in {'it' if len(which) == 1 else 'them'}."
 
 
-def forget_right_lists() -> None:
-    """Forget what was told of each list that is right by now, so that a mistake which comes back is told again."""
+def forget_what_is_right() -> None:
+    """Forget what was told of your settings and of each list, once it is right: a mistake that comes back is told again."""
     with suppress(
         OSError, ValueError, TypeError, AttributeError, saved_files.StateBusyError
     ):  # at the next write, then
-        if told := saved_files.load_state("notices.json", {}).get("lists"):
-            wrong = {name for name in told if files.list_problems(name)}
-            if wrong != told.keys():
-                saved_files.update_state("notices.json", lambda n: n | {"lists": {w: n["lists"][w] for w in wrong}}, {})
+        notices = saved_files.load_state("notices.json", {})
+        right = {kind: [n for n in notices.get(kind, {}) if is_right(kind, n)] for kind in ("lists", "settings")}
+        if any(right.values()):
+            saved_files.update_state(
+                "notices.json",
+                lambda now: (
+                    now | {k: {n: told for n, told in now[k].items() if n not in right[k]} for k in right if right[k]}
+                ),
+                {},
+            )
 
 
-def write_no_start(cfg: Config, mistakes: dict[str, str]) -> None:
-    """Say in Status.md that the watcher here cannot start for these lists, once your settings were found right.
+def is_right(kind: str, name: str) -> bool:
+    """Whether this file of your own, as tell_once was told of it, has no mistake now."""
+    return not files.list_problems(name) if kind == "lists" else settings_are_right()
 
+
+def write_no_start(cfg: Config, mistakes: dict[str, str], settings_wrong: str = "") -> None:
+    """Say in Status.md that the watcher here cannot start for these files of your own, by their names without .toml.
+
+    `settings_wrong` is what to say of your settings, when they have a mistake.
     For the same mistakes, it looks at the note once an hour. For a day, it leaves a line of another computer there, or
     a note that another one's watcher keeps: the two would write over each other.
     """
@@ -508,7 +537,7 @@ def write_no_start(cfg: Config, mistakes: dict[str, str]) -> None:
             return
         if not stays:
             lines |= {NO_START: f"it stopped at {now:{WRITTEN}}{said}", whose(NO_START): this_computer()}
-        lines.pop(SETTINGS, None)
+        lines[SETTINGS] = settings_wrong
         if status_lines(save_status(cfg, lines, system)).get(NO_START) == lines[NO_START]:  # the vault was there
             keep_own(no_start=f"{now:{WRITTEN}}, {why}")
 

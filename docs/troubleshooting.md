@@ -87,7 +87,7 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 
 | What you see | What to do |
 |---|---|
-| "config.toml needs fixing", in a log or an alert | Run `rolecrawl init` at a terminal, which says what is wrong. Until then, the watcher keeps your earlier settings |
+| "config.toml needs fixing", in a log or an alert | Run `rolecrawl init` at a terminal, which says what is wrong. Until then, no run starts, and [no new watcher](alerts.md#a-watcher-that-stopped) |
 | "…: not a setting", for one you never misspelt | A newer version wrote the file. [Upgrade rolecrawl](upgrading.md#upgrade), or [go back to an older version](upgrading.md#go-back-to-an-older-version) properly |
 | "… cannot be written to, so rolecrawl cannot save there", "… cannot be read" or "… cannot be opened" | A command run with `sudo` may have taken that file or folder. `ls -ld` on it shows who owns it |
 | "…/env: rolecrawl skipped line …" | Write that line of [the key file](files.md#the-key-file) as `OPENAI_API_KEY=<your key>`, with no `export` before it |
