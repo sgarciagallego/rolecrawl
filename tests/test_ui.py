@@ -232,6 +232,19 @@ class Labels(unittest.TestCase):
                 self.assertRegex(said, rf"(?m)^\033\[{colour};1m{word}\033\[0m ")
         self.assertEqual(said.count("\033["), 2 * len(self.COLOURS))
 
+    def test_no_command_colours_anything_itself(self) -> None:
+        # The labels, the first setup's own screen, and the list of commands, which has the look of Python's help
+        pages = {"ui.py", "colours.py", "pages.py", "heron.py", "cli.py"}
+        colour = re.compile(r"\b(?:RED|GREEN|YELLOW|CYAN|BRIGHT_BLUE)\b")
+        found = [
+            f"{module.name}: {line.strip()}"
+            for module in sorted((files.ROOT / "src" / "rolecrawl").glob("*.py"))
+            if module.name not in pages
+            for line in module.read_text(encoding="utf-8").splitlines()
+            if colour.search(line)
+        ]
+        self.assertEqual(found, [], "only a label has a colour (decision 0094)")
+
     def test_without_colour_and_off_a_terminal_the_words_are_the_same(self) -> None:
         words = (
             "Ok: Python 3.15\nNote: No alerts are set up\nWarning: Nothing is watching the board. Start it.\n"

@@ -421,11 +421,6 @@ def short(path: Path | str) -> str:
     return short_one
 
 
-def path(p: Path | str) -> str:
-    """A path to show: shortened, and in colour."""
-    return paint(short(p), CYAN)
-
-
 def counted(n: int, thing: str) -> str:
     """A number with its noun, such as "1 note" or "3 notes"."""
     return f"{n:,} {thing}{'' if n == 1 else 's'}"

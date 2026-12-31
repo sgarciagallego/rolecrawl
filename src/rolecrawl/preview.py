@@ -207,7 +207,7 @@ def show(cfg: Config, why: str, name: str = "", every: bool = False) -> tuple[li
             ui.say(f"{why}, so this is an invented person's CV.")
         for one_pdf in shown:
             ui.say(f"{one_pdf.what}: {one_pdf.about}")
-            ui.out(ui.path(one_pdf.pdf))
+            ui.out(ui.short(one_pdf.pdf))
         if where := files.on_server(shown[0].pdf):
             ui.say(where)
         for stop in stops:
