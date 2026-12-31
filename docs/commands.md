@@ -454,7 +454,7 @@ The words of a message and the lines of a log can change in any version. Never s
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
 | `ai` | The AI and its calls, below |
 
-A note that cannot be read has no status, so it is in `problems` and not in `board`.
+A card whose `Index` cannot be read has no status, so it is in `problems` and not in `board`.
 
 A `cause` is one of [these names](#causes), such as `no-network`. A problem that is not a stop can have `null`.
 

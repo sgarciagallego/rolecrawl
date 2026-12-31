@@ -93,6 +93,9 @@ AHEAD = timedelta(hours=2)  # a time further ahead of the clock than this was sa
 ROOM, ROOM_FOR_ADVERTS = 50_000_000, 400_000_000  # bytes a disk needs: a run saves the adverts it reads, some 350 MB
 ASKED_WITHIN = 30  # minutes until the watcher asks an AI that said no again
 ANSWER_WITHIN = 5.0  # seconds the vault has to answer: it can be on a drive that hangs
+LOOK_FOR = (
+    2.0  # seconds for the notes beside the cards: they take a tenth of one for 300 roles, and more on a slow drive
+)
 NAMED = 3  # cards named in one line, before the rest are counted
 
 
@@ -116,7 +119,8 @@ class Board:
     cloud: int = 0  # notes only in the cloud, which are left there
     left_alone: list[str] = field(default_factory=list)  # roles in a folder whose name no note can hold
     drafting_since: datetime | None = None
-    unread: dict[Path, names.Reason] = field(default_factory=dict)  # why each note that cannot be read is not
+    unread: dict[Path, names.Reason] = field(default_factory=dict)  # why each card that cannot be read is not
+    beside: dict[Path, names.Reason] = field(default_factory=dict)  # and each other note of a role
 
     def waiting(self, label: str = "") -> int:
         """How many cards wait for the watcher and the AI: those that this line of WAITS is for, or all of them."""
@@ -1156,8 +1160,8 @@ def card_problems(cards: Board) -> list[Problem]:
         more = f" {len(slips) - 1} more cards are on none either." if len(slips) > 1 else ""
         what = said[0] + ("" if said[0].endswith("?") else ".") + more
         found.append(Problem("On no column", what, "Correct the status in the note."))
-    if cards.unread:
-        (_, why), *rest = cards.unread.items()
+    if unread := cards.unread | cards.beside:
+        (_, why), *rest = unread.items()
         (what, fix), others = in_two(why), [f"{ui.shown(note.parent)}/{ui.shown(note)}" for note, _ in rest]
         more = f" {len(others)} more cannot be read either: {listed(others)}." if others else ""
         found.append(Problem("Cannot be read", what + more, fix, cause=names.cause(why)))
@@ -1235,12 +1239,30 @@ def board(cfg: Config) -> Board:
                 found.slips[note.name] = status
     found.cloud += len(only_there)
     found.unread = {note: why for note, e in unread.items() if (why := why_unread(note, e))}
+    found.beside = {note: why for note, e in unread_beside(indexes).items() if (why := why_unread(note, e))}
     for folder in sorted(set(cfg["roles_dir"].glob("*/")) - {index.parent for index in indexes}):
         if why := bugs.not_readable(index := folder / f"{roles.INDEX}.md"):  # a folder shut to you hides its note
             found.unread[index] = why
     order = [*names.STATUSES, *sorted(set(at) - set(names.STATUSES))]
     found.named = {status: at[status] for status in order if status in at}
     found.counts = {status: len(cards) for status, cards in found.named.items()}
+    return found
+
+
+def unread_beside(indexes: Iterable[Path]) -> dict[Path, Exception]:
+    """The other notes of these roles that cannot be read, as an alert about a card that is skipped can be about one."""
+    found: dict[Path, Exception] = {}
+    until = time.monotonic() + LOOK_FOR
+    for note in (index.with_name(f"{name}.md") for index in indexes for name in roles.NOTES[1:]):
+        if time.monotonic() > until:
+            break
+        try:
+            if not files.in_cloud(note):
+                note.read_text(encoding="utf-8")
+        except FileNotFoundError:  # not every role has each
+            continue
+        except (OSError, ValueError) as e:
+            found[note] = e
     return found
 
 

@@ -449,6 +449,28 @@ class WhatNeedsYou(Fixture):
                 self.assertRegex(self.screen(), r"Cards +(1 To draft, )?1 that cannot be read")
             note.write_bytes(was)
 
+    def test_any_other_note_of_a_role_that_cannot_be_read_is_named_and_its_card_still_counts(self) -> None:
+        index = self.card("Brightwell", names.TO_DRAFT)
+        for name in roles.NOTES[1:]:
+            note = index.with_name(f"{name}.md")
+            note.write_bytes("Zürich".encode("latin-1"))
+            with self.subTest(name):
+                found = self.problem()
+                self.assertEqual((found.label, found.cause), ("Cannot be read", names.NOT_READABLE))
+                self.assertTrue(found.what.startswith(f"Brightwell/{name}.md is not UTF-8 text"), found.what)
+                self.assertRegex(self.screen(), r"Cards +1 To draft\n")
+                with only_in_cloud({note}):  # a look downloads nothing
+                    self.assertEqual(self.standing().problems, [])
+            note.unlink()
+
+    def test_a_slow_drive_ends_the_look_at_the_other_notes_and_nothing_else(self) -> None:
+        self.card("Acme", names.TO_DRAFT).with_name("Ad.md").write_bytes(b"\xff")
+        for seconds, named in ((60.0, ["Ad.md"]), (-1.0, [])):
+            with self.subTest(seconds), mock.patch.object(status, "LOOK_FOR", seconds):
+                found = status.board(self.cfg)
+                self.assertEqual([note.name for note in found.beside], named)
+                self.assertEqual(found.counts, {names.TO_DRAFT: 1})
+
     @unittest.skipIf(os.name == "nt" or getattr(os, "geteuid", int)() == 0, "no file can be shut to this user")
     def test_a_note_or_a_folder_that_this_user_may_not_open_is_named(self) -> None:
         index = self.card("Brightwell", names.TO_DRAFT)
