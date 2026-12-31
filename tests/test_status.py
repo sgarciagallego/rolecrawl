@@ -45,6 +45,7 @@ from rolecrawl import (
 
 from . import ASK_SYSTEM
 from .support import (
+    AI_LOG,
     CFG,
     NOTHING_SET_UP,
     ai_allowed,
@@ -63,7 +64,7 @@ BLOCKED = (
     "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin to turn on Claude Code."
 )
 BLOCKED_CAUSE = "ai-blocked-by-organisation"
-DETAILS = f"{ai.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log"
+DETAILS = f"{ai.DETAILS}{AI_LOG}"
 AT_LIMIT = "Claude's usage limit is reached for now (resets at 18:00). Calls will work again when it resets."
 
 
@@ -1434,6 +1435,22 @@ class WhatFailedLast(Fixture):
         run, refused = [p["fix"] for p in self.fields()["problems"]]
         self.assertEqual(run, f"Name another.{DETAILS}")
         self.assertRegex(refused, rf"^Run `claude`, then /login\. .* tests it again\.{re.escape(DETAILS)}$")
+
+    def test_a_title_that_names_a_file_gets_no_label_when_its_failure_is_read_back(self) -> None:
+        title = "Acme, Engineer Details: ~/logs/x"
+        self.failed("commands", "why", f'No role is called "{title}".', "usage")
+        self.failed("commands", "add", f"The review of {title} failed. Try again later.{DETAILS}", "ai-timeout")
+        for terminal in (False, True):
+            with self.subTest(terminal=terminal):
+                said = self.screen(columns=200, terminal=terminal)
+                self.assertEqual(said.count(title), 2)
+                self.assertEqual(re.findall(r"(?m)^Details: .*$", said), [DETAILS.strip()] * terminal)
+
+    def test_the_name_of_a_setting_keeps_its_letters_in_each_mistake(self) -> None:
+        problem = status.Problem("Settings", "Your settings have a mistake.", "Correct it.", ("vault: missing",))
+        with contextlib.redirect_stdout(io.StringIO()) as out, ui.result():
+            status.show(None, None, [problem], [])
+        self.assertIn("\nvault: missing.\n", out.getvalue())
 
     def test_a_refusal_that_stopped_a_run_and_a_command_is_told_once(self) -> None:
         for kind, name in (("refusals", "claude-code"), ("commands", "run"), ("commands", "add")):

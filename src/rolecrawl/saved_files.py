@@ -41,6 +41,7 @@ CACHE = files.app_dir("cache")
 REVIEWS = DATA / "reviews"  # <date>_reviewed.json: the AI's verdicts, kept for calibration
 BACKUPS = DATA / "backups"
 LOGS = STATE / "logs"  # which command writes which is in logs.py
+names.log_shown = lambda name: ui.short(LOGS / name)  # LOGS as it is then, as a test puts another in its place
 LISTINGS = CACHE / "listings"  # <date>_listings.json and _discards.jsonl, deleted after keep_run_files_days
 # Which folder each saved file belongs in; anything not named here is state.
 SAVED_IN = {

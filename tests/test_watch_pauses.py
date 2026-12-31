@@ -12,6 +12,7 @@ from unittest import mock
 from rolecrawl import draft, llm, names, notify, vault_files, watch
 
 from .support import (
+    AI_LOG,
     RoleBoard,
     StubBoard,
     blocked_by_organisation,
@@ -139,7 +140,7 @@ class ClaudeOutOfReach(RoleBoard):
         self.assertIn("Claude is signed out.", w.held_back()[1])
 
     def test_one_reason_is_told_once_whether_or_not_it_names_the_file(self) -> None:
-        why, path = "Claude is signed out. Sign in.", " Details: ~/logs/ai-error.log"
+        why, path = "Claude is signed out. Sign in.", f" Details: {AI_LOG}"
         for first, then in ((why, why + path), (why + path, why)):
             for kinds in ((watch.DRAFTS, watch.ADDS), (watch.DRAFTS, watch.DRAFTS)):
                 with self.subTest(first=first, kinds=kinds):

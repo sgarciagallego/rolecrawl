@@ -187,7 +187,7 @@ class Pipeline:
         self.kept: list[Path | None] = []  # where each run keeps its reviews until it ends
         self.reviews: int | None = None  # how many adverts are reviewed before Claude is out of reach
         self.signed_out: llm.UnavailableError | None = None
-        self.reviews_end: BaseException = llm.LimitError("your plan's usage limit is reached.")
+        self.reviews_end: BaseException = llm.LimitError("Your plan's usage limit is reached.")
         self.discards = ""
         self.stop: SystemExit | None = None
 
@@ -1093,7 +1093,7 @@ class PipelineSteps(unittest.TestCase):
             p.passed, p.reviews = [p.passed[3], p.passed[0]], 1
 
         p, why = self.stopped("--no-discover", setup=setup)
-        self.assertEqual(why, "Stopped before any role was added: your plan's usage limit is reached.")
+        self.assertEqual(why, "Stopped before any role was added: Your plan's usage limit is reached.")
         self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])
 
     def test_a_dry_run_that_loses_claude_partway_says_so(self) -> None:

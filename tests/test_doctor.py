@@ -46,7 +46,7 @@ from rolecrawl import (
 )
 from rolecrawl.doctor import FINE, LOOK, NOTE, WRONG
 
-from .support import CFG, NOTHING_SET_UP, in_the_container, only_in_cloud, posix_only
+from .support import AI_LOG, CFG, NOTHING_SET_UP, in_the_container, only_in_cloud, posix_only
 from .test_status import NOW
 from .test_status import Fixture as Standing
 
@@ -277,10 +277,11 @@ class FindJobs(Fixture):
         self.assertIn("\nFailed: Find jobs. No job board answers. Check", offline)
 
     def test_each_mistake_is_said_on_your_screen_and_only_the_setting_in_a_report(self) -> None:
-        files.write_text(self.config, 'salary_floor = "lots"\nmy_secret_plan = 1\n')
+        files.write_text(self.config, 'salary_floor = "lots"\nmy_secret_plan = 1\nplan = 2\n')
         screen, _ = self.doctor(trouble=status.trouble())
         report, _ = self.doctor("--report", trouble=status.trouble())
         self.assertIn("my_secret_plan: not a setting", screen)
+        self.assertIn("\nplan: not a setting", screen)
         self.assertRegex(report, r"\nFailed: Find jobs\. Your settings have a mistake, in .*salary_floor")
         for private in ("my_secret_plan", "lots", str(self.root)):
             self.assertNotIn(private, report)
@@ -531,10 +532,10 @@ class LastRefused(Fixture):
         self.assertNotIn("ai-signed-out", said)
 
     def test_the_file_with_the_details_stays_last(self) -> None:
-        self.refused(words=f"{self.WORDS} Details: ~/logs/ai-error.log")
+        self.refused(words=f"{self.WORDS} Details: {AI_LOG}")
         self.assertEqual(
             self.the_one(WRONG).fix,
-            "Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: ~/logs/ai-error.log",
+            f"Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: {AI_LOG}",
         )
 
     def test_its_next_answer_ends_it(self) -> None:
@@ -690,7 +691,7 @@ class DraftThem(Fixture):
         self.assertEqual(printed.call_args.kwargs["limit"], doctor.TRY)
 
     def test_a_browser_that_prints_nothing_is_a_failure_and_a_slow_one_is_not(self) -> None:
-        failed = render.RenderError("the browser made no PDF of try.html. The last it said: no space. Try again.")
+        failed = render.RenderError("The browser made no PDF of try.html. The last it said: no space. Try again.")
         with mock.patch.object(render, "to_pdf", side_effect=failed):
             found = self.the_one(WRONG)
         self.assertEqual(found.text, "the browser makes no PDF")

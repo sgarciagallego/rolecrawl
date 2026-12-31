@@ -680,7 +680,7 @@ def busy_call(limit: int, day: date, e: StateBusyError) -> None:
         if _uncounted["calls"] >= UNCOUNTED_LIMIT:
             raise UnavailableError(
                 names.Reason(
-                    f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
+                    f"Calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
                     "as another part of rolecrawl kept its shared files busy. Try again in a minute.",
                     cause=names.BUSY,
                 )
@@ -849,7 +849,7 @@ def within_budget() -> None:
     budget = float(config().get("monthly_budget") or 0)
     if budget and spent() >= budget:
         words = (
-            f"this month's API use has reached monthly_budget (${budget:.2f}). Calls start again next month. "
+            f"This month's API use has reached monthly_budget (${budget:.2f}). Calls start again next month. "
             "To go on now, raise monthly_budget in config.toml."
         )
         told = f"This month's budget of ${budget:.2f} is spent. Raise monthly_budget, or wait for next month."

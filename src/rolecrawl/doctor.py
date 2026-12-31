@@ -544,7 +544,7 @@ def show(groups: list[Group], report: bool = False) -> None:
             if c.mark == FINE:
                 continue
             SHOWN[c.mark](f"{title}. {ui.sentence(c.text if report else c.said or c.text)}", "" if report else c.fix)
-            ui.items([] if report else [ui.sentence(mistake) for mistake in c.each])
+            ui.items([] if report else [ui.ended(mistake) for mistake in c.each])
 
 
 def failures() -> list[str]:

@@ -919,7 +919,7 @@ def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
     reviewed = f"{done} of {asked} adverts {'was' if done == 1 else 'were'} reviewed"
     return names.Reason(
         f"Stopped partway: {reviewed}, and {added} role{'s' if added != 1 else ''} added. The next run reviews the "
-        f"rest. {why[:1].upper()}{why[1:]}",
+        f"rest. {why}",
         f"{reviewed}. {names.short(why)}",
         cause=names.cause(why),
     )

@@ -64,5 +64,6 @@ The pages of the first setup are drawn on a screen of their own ([0090](0090-set
 - A list of checks is a little harder to scan, as its texts no longer line up.
 - A list with long items is taller, as blank lines part them.
 - A line in a very wide window can be long.
+- The lines that a run prints as it works keep their earlier words and columns until [issue 645](https://github.com/sgarciagallego/rolecrawl/issues/645) is done.
 - Nobody has to do anything, and no exit code, stream, option or field of `status --json` changes. A script that looks for ✓, ✗, `!` or a bullet will notice. By [our rules](../checklists/settings.md#a-breaking-change) that is no breaking change, as 0093 promises no words.
 - [Terminal output](../terminal-output.md) and [Commands](../../commands.md) have to say it.

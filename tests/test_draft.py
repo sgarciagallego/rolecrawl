@@ -45,6 +45,7 @@ from rolecrawl import (
 )
 
 from .support import (
+    AI_LOG,
     CFG,
     blocked_by_organisation,
     held_files,
@@ -272,7 +273,7 @@ class TheCommandStops(DraftCase):
                 research.own_sections("Nothing was found.", research.WEB_SECTIONS, "web step")
             lacks = draft.said(stop.exception)
         self.assertTrue(refused.endswith("saved: Permission denied. Check that you may write to that folder."), refused)
-        self.assertEqual(full, "the disk is full. Free some space first.")
+        self.assertEqual(full, "The disk is full. Free some space first.")
         self.assertIn("came back without most of its sections", lacks)
 
     def stopped_before_it_started(self, why: str) -> None:
@@ -328,7 +329,7 @@ class TheCommandStops(DraftCase):
         self.assertIn('status: "Draft failed"', self.index.read_text(encoding="utf-8"))
 
     def test_a_draft_that_stopped_after_its_pages_were_written_still_says_they_need_fixing(self) -> None:
-        no_pdf = render.RenderError("the browser made no PDF. Try again.")
+        no_pdf = render.RenderError("The browser made no PDF. Try again.")
         with (
             mock.patch.object(draft, "config", return_value=self.cfg),
             mock.patch("sys.argv", ["draft", "Acme"]),
@@ -2392,14 +2393,14 @@ class YourEditsAndNotes(WholeDraft):
                 self.assertIn("with 1 to reread: Cover letter: leaves out something: a crew", log.splitlines()[-1])
 
     def test_the_file_of_a_check_that_failed_ends_the_line_in_the_log(self) -> None:
-        unread = f"Coverage check: nothing compared the letter. Claude was too busy.{ai.DETAILS}~/logs/ai-error.log"
+        unread = f"Coverage check: nothing compared the letter. Claude was too busy.{ai.DETAILS}{AI_LOG}"
         for bad in (["Cover letter: too long"], []):
             out = draft.Outcome(bad=bad, warn=[unread, "Cover letter: a figure"], reasons=["Open source"])
             with self.subTest(bad):
                 draft.record(self.cfg, self.folder, out)
                 line = self.logged()
                 self.assertIn("nothing compared the letter. Claude was too busy; Cover letter: a figure.", line)
-                self.assertTrue(line.endswith(f".{ai.DETAILS}~/logs/ai-error.log"), line)
+                self.assertTrue(line.endswith(f".{ai.DETAILS}{AI_LOG}"), line)
 
     def motivated(self, line: str, notes: str = "") -> None:
         """The role's Index with `line` as its motivation property, and `notes` under My notes."""
@@ -3000,6 +3001,11 @@ class AdvertAsData(WholeDraft):
 
 
 class Command(unittest.TestCase):
+    def test_the_heading_of_the_report_is_the_name_of_the_role_on_one_line(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            draft.report(CFG, Path("Roles", "Acme\nZed\x1b[0m, Chef"), draft.Outcome(files=[Path("CV.pdf")]), {})
+        self.assertEqual(out.getvalue().splitlines()[1], r"Acme\nZed\x1b[0m, Chef")
+
     def test_the_report_is_on_stdout_and_drafting_on_stderr(self) -> None:
         import contextlib
         import io

@@ -86,9 +86,28 @@ _SPACES = re.compile(r"[ \t]+")
 _ACTS = "\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff"
 _IN_A_NAME = re.compile(f"[\t\n{_ACTS}]")
 _IN_A_TEXT = re.compile(f"({_CODES.pattern})|[{_ACTS}]")
-# What an entry of a log (log_lines.LogFormatter) and a line with a label begin with
-_BEGINS_ONE = rf"\d{{4}}-\d\d-\d\d[ T]\d\d:\d\d:\d\d|(?:{'|'.join((*LABELS, DEBUG))})(?![^\s\0])"
-_AS_ONE = re.compile(rf"(?m)^[ \t]*(?=(?:{_CODES.pattern}|[ \t])*(?:{_BEGINS_ONE}))")
+# What shows nothing: each character that Unicode calls Default_Ignorable_Code_Point, the marks of an annotation, and the
+# blank pattern of braille
+_NOTHING = (
+    "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164"
+    "\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff"
+)
+_BLANK = rf"[\s{_NOTHING}]*"
+
+
+def _reads_as(*signs: str) -> str:
+    """A pattern for these signs one after the other, also with something between them that shows nothing."""
+    return f"[{_NOTHING}]*".join(signs)
+
+
+# What an entry of a log (log_lines.LogFormatter) or a line with a label begins with, as a person sees it
+_BEGINS_ONE = "|".join(
+    (
+        _reads_as(*(r"\d" if sign == "0" else r"[\sT]" if sign == " " else sign for sign in "0000-00-00 00:00:00")),
+        *(rf"{_reads_as(*word)}(?=[\s\0{_NOTHING}]|\Z)" for word in (*LABELS, DEBUG)),
+    )
+)
+_AS_ONE = re.compile(rf"{_BLANK}(?:{_BEGINS_ONE})")
 
 
 class ReaderGoneError(BrokenPipeError):
@@ -189,10 +208,15 @@ def seen(text: str) -> str:
 def _harmless(text: str, lead: str = "") -> str:
     """The same after `lead`, in which no line of `text` can pass for an entry of a log or for one with a label.
 
-    A title or a name can hold a line break. A line that begins as one of those does is quoted, as "> Error: …".
+    A title or a name can hold a line break. A line that begins as one of those does is quoted, as "> Error: …". A colour
+    or a character that shows nothing makes no difference to that.
     """
-    first, end, more = seen(text).partition("\n")
-    return (lead + first if lead else _AS_ONE.sub("> ", first)) + end + _AS_ONE.sub("> ", more)
+    first, *more = seen(text).split("\n")
+    return "\n".join([lead + first if lead else _quoted(first), *map(_quoted, more)])
+
+
+def _quoted(line: str) -> str:
+    return f"> {line.lstrip()}" if _AS_ONE.match(plain(line)) else line
 
 
 def _emit(text: str = "", essential: bool = False) -> None:
@@ -361,7 +385,7 @@ def _hold(text: str) -> str:
     for spaced in sorted(_SPACED, key=len, reverse=True):
         held = held.replace(spaced, spaced.replace(" ", _HELD))
     held = _COMMAND.sub(lambda found: found[0].replace(" ", _HELD), held)
-    held = re.sub(rf" {{2,}}| (?={_BEGINS_ONE})", lambda found: _HELD * len(found[0]), held)
+    held = re.sub(rf" {{2,}}| (?={_BLANK}(?:{_BEGINS_ONE}))", lambda found: _HELD * len(found[0]), held)
     characters = iter(held)  # as many as before, so each code goes back where it was
     return re.sub(rf"({_CODES.pattern})|.", lambda found: found[1] or next(characters), text, flags=re.S)
 
@@ -400,18 +424,22 @@ def joined(words: Sequence[str], last: str = "and") -> str:
     return f" {last} ".join(filter(None, (", ".join(words[:-1]), *words[-1:])))
 
 
-# The name of the program, a setting or a file, which keeps its small letter where it begins a sentence
-_NAME = re.compile(r"rolecrawl\b|[a-z]+_\w|[\w./-]+\.[a-z]{2,4}\b")
-
-
-def capital(text: str) -> str:
-    """The text with a capital first letter, unless it begins with a name that has none."""
-    return text if _NAME.match(text) else f"{text[:1].upper()}{text[1:]}"
+# A name that keeps its small letter where it begins a sentence: the program, a setting, a file, or one such as eBay
+_NAME = re.compile(r"rolecrawl\b|[a-z]+(?:_\w|[A-Z])|[\w./-]+\.[a-z]{2,4}\b")
 
 
 def sentence(text: str) -> str:
-    """A reason that can come without a capital or a full stop, as the system's own do, with both."""
-    text = capital(text.strip())
+    """A reason in rolecrawl's own words, or the system's, with a capital and a full stop. Either can come without them.
+
+    A text that begins with a name from outside, such as a company's, goes to ended(), which changes no letter of it.
+    """
+    text = text.strip()
+    return ended(text if _NAME.match(text) else f"{text[:1].upper()}{text[1:]}")
+
+
+def ended(text: str) -> str:
+    """The text with a full stop at its end, unless it has one."""
+    text = text.strip()
     ends = names.split_details(text)[1] or re.search(r"[.!?:][\"'”’)*_]*$", text)  # a stop would join the path
     return f"{text}{'' if ends or not text else '.'}"
 
@@ -468,9 +496,11 @@ def items(texts: Sequence[str]) -> None:
     """A list: each on a line of its own. Once one of several is wrapped, a blank line stands before each of them, so that
     you see where it ends.
 
-    In a result read by a program, on a stdout that is no terminal, each stays one line.
+    In a result read by a program, on a stdout that is no terminal, each stays one line, with the path at its end if a
+    file says more. So a line that grep finds has all of it.
     """
-    shown = [lines(_joined(text), whole=_results) for text in texts]
+    one_line = _results and not watched(target())
+    shown = [_harmless(_joined(text)) if one_line else lines(_joined(text)) for text in texts]
     apart = len(shown) > 1 and any("\n" in one for one in shown)
     for one in shown:
         _emit(f"\n{one}" if apart else one)
@@ -581,7 +611,7 @@ def and_said(text: str, more: str) -> str:
 
 def error(text: str) -> None:
     """A message that stops a command, on stderr, the last thing on screen: "Error:", then each part on a line."""
-    happened, to_do, path = parts(capital(text))
+    happened, to_do, path = parts(text)
     said = "\n".join(filter(None, (happened, to_do))) + (names.DETAILS + path if path else "")
     said = lines(said, f"{label(STOP, sys.stderr)} ", sys.stderr, whole=True)
     with contextlib.suppress(OSError):  # a result that cannot be written, as on a full disk, never costs the message
@@ -772,16 +802,17 @@ class Parser(argparse.ArgumentParser):
             options = [w for w in given if w.startswith("-") and w != "-"]  # a "-" alone is a word, as in "Acme - UK"
             one_name = [a.nargs for a in self._actions if not a.option_strings] == [None]
             if unknown := [w for w in words if w in options]:
-                message = f"there is no option {unknown[0]}"
+                message = f"There is no option {unknown[0]}"
             elif one_name and not options:
-                message = f'a name of more than one word goes in quotes: {self.prog} "{" ".join(given)}"'
+                message = f'A name of more than one word goes in quotes: {self.prog} "{" ".join(given)}"'
             else:
-                message = f'nothing here takes "{" ".join(words)}"'
+                message = f'Nothing here takes "{" ".join(words)}"'
             for word in words:
                 meant = self.one_hyphen(word)
                 if hint := f" Did you mean {meant}?" if meant else suggest(word, self.full_names()):
                     break
-        error(f"{message}.{hint} To see the options and examples, run {self.prog} --help.")
+        # argparse begins its own with a small letter, as "argument --days: expected one argument"
+        error(f"{message[:1].upper()}{message[1:]}.{hint} To see the options and examples, run {self.prog} --help.")
         raise SystemExit(2)
 
 

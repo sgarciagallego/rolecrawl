@@ -43,6 +43,7 @@ from rolecrawl import (
 
 from .support import (
     A_BLOCK,
+    AI_LOG,
     CFG,
     ai_allowed,
     blocked_by_organisation,
@@ -1595,24 +1596,24 @@ class WhatTheAISaid(unittest.TestCase):
 
     def test_what_is_said_after_it_comes_before_the_file(self) -> None:
         for parts, said in (
-            (("It failed. Details: ~/logs/a b.log", "Try it."), "It failed. Try it. Details: ~/logs/a b.log"),
+            ((f"It failed. Details: {AI_LOG}", "Try it."), f"It failed. Try it. Details: {AI_LOG}"),
             (
-                ("It failed. Details: ~/logs/a.log", "No help", "So did this. Details: ~/logs/a.log"),
-                "It failed. No help. So did this. Details: ~/logs/a.log",
+                (f"It failed. Details: {AI_LOG}", "No help", f"So did this. Details: {AI_LOG}"),
+                f"It failed. No help. So did this. Details: {AI_LOG}",
             ),
             (("It failed", ""), "It failed."),
             (
-                ("Details: ~/logs/a.log", "Try it."),
-                "Try it. Details: ~/logs/a.log",
+                (f"Details: {AI_LOG}", "Try it."),
+                f"Try it. Details: {AI_LOG}",
             ),  # the rest of a message of one sentence
             (("It failed.", "Try it."), "It failed. Try it."),
             (
-                ("It failed.", "It failed. Details: ~/logs/a.log"),
-                "It failed. Details: ~/logs/a.log",
+                ("It failed.", f"It failed. Details: {AI_LOG}"),
+                f"It failed. Details: {AI_LOG}",
             ),  # one reason, said once
             (
-                ("It failed. Details: ~/logs/a.log", "It failed. Details: ~/logs/a.log", "Wait."),
-                "It failed. Wait. Details: ~/logs/a.log",
+                (f"It failed. Details: {AI_LOG}", f"It failed. Details: {AI_LOG}", "Wait."),
+                f"It failed. Wait. Details: {AI_LOG}",
             ),
         ):
             with self.subTest(parts):

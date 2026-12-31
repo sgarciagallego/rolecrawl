@@ -55,6 +55,7 @@ from rolecrawl.pay import pay
 from rolecrawl.publish import write_note
 
 from .support import (
+    AI_LOG,
     CFG,
     NOTHING_SET_UP,
     ai_allowed,
@@ -1055,7 +1056,7 @@ class StatusNoteWriters(unittest.TestCase):
         self.cfg = CFG | {"tracker_dir": Path(tmp.name)}
 
     def test_a_run_whose_research_stopped_says_why_in_the_run_note_and_in_the_status(self) -> None:
-        why = "research stopped: Claude's usage limit is reached for now."
+        why = "Research stopped: Claude's usage limit is reached for now."
         [said] = publish.unresearched(self.cfg, {"unresearched": [why]}, [])
         self.assertIn("**Some new roles have no company research.** Research stopped: Claude's usage limit is", said)
         self.assertIn("Moving one into To draft researches its company first.", said)
@@ -1064,9 +1065,18 @@ class StatusNoteWriters(unittest.TestCase):
         said = "2 roles added. Research stopped: Claude's usage limit is reached for now"
         self.assertIn(said, path.read_text(encoding="utf-8"))
 
+    def test_a_company_without_research_keeps_the_letters_of_its_name(self) -> None:
+        why = "ustwo, Designer: research failed. The AI took too long."
+        [said] = publish.unresearched(self.cfg, {"unresearched": [why]}, [])
+        path = status.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=[why])
+        for text in (said, path.read_text(encoding="utf-8")):
+            self.assertIn(f" {why.rstrip('.')}", text)
+
     def test_the_file_with_the_details_ends_what_the_run_note_and_the_status_say_of_research(self) -> None:
-        file = " Details: ~/logs/ai-error.log"
+        self.enterContext(mock.patch.object(saved_files, "LOGS", Path("/srv/my_home/logs")))
+        file = f" Details: {saved_files.LOGS / 'ai-error.log'}"
         whys = [f"Dyno, Engineer: research failed. {why}.{file}" for why in ("Claude took too long", "It was busy")]
+        file = re.escape(publish.md_text(file))
         [said] = publish.unresearched(self.cfg, {"unresearched": whys}, [])
         self.assertRegex(said, rf"took too long\. .* It was busy\. They are added without it\. .* first\.{file}$")
         path = status.write_status(self.cfg, "2026-12-21 10:01", added=2, unresearched=whys)
@@ -1670,7 +1680,7 @@ class WhatTheRunNoteSaysFirst(unittest.TestCase):
         note = self.note(gated=3, reviewed=0, failed=[not_reviewed(ai.Fault.UNREADABLE)] * 3, none_reviewed=why)
         self.assertEqual(note.count(why), 1)
         self.assertEqual(roles.sections(note)[1][layout.NEW], "None.")
-        file = " Details: ~/logs/ai-error.log"
+        file = f" Details: {AI_LOG}"
         failed = [not_reviewed(ai.Fault.UNREADABLE)] * 3
         note = self.note(gated=3, reviewed=0, failed=failed, none_reviewed=why + file)
         self.assertRegex(note, rf"(?m)^.*{why} .* at the end, lists them\.{file}$")

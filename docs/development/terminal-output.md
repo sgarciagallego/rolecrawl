@@ -39,6 +39,8 @@ The scheduled run, the watcher's daily run and the container all capture both st
 | A name and what is said of it | `ui.say_each([(name, text), ...])` | `Last run: today at 07:04`, with the name dimmed |
 | A table of names and values | `ui.pairs([(name, value), ...])` | Two aligned columns, each value cut to one line |
 | A side note | `ui.hint(...)` | Dimmed |
+| A reason that can come without a capital or a full stop | `ui.sentence(...)` | A sentence. A name such as `rolecrawl`, `evidence_file` or eBay keeps its small letter |
+| The same, when it begins with a name from outside, such as a company's | `ui.ended(...)` | A full stop at its end, and no other change |
 | A path | `ui.short(path)` | Your home folder shown as `~` |
 | The name of a role, a note or a folder | `ui.shown(path)` | On one line, with `\n` or `\x1b` for what would end it or act on the terminal |
 
@@ -49,10 +51,10 @@ These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 - **Every line starts at the left edge.** So does the rest of a line that was wrapped, an item of a list and a command to type. Set groups apart with a heading or a blank line. A log and the traceback of `--debug` keep their own form.
 - **No bullets, and no two parts of a line with only spaces between them.** Use a colon, or make it two sentences. Columns are for a table, in `ui.pairs` and `run --no-review`.
 - **`--help` keeps the layout of Python's argparse,** and the list of commands has the same (`ui.listing`). There, options and commands are set in, and what they do has a column of its own.
-- **Lines wrap between words to the width of the window.** Where there is no window, such as in a pipe, the limit is 88 columns. A line with a status stays whole there, as does an item in a result. So `grep` finds a line with all it says.
+- **Lines wrap between words to the width of the window.** Where there is no window, such as in a pipe, the limit is 88 columns. A line with a status stays whole there, as does an item in a result, also when it ends in `Details:` and a path. So `grep` finds a line with all it says.
 - **Styling and wrapping follow the stream** a line goes to.
 - **What a person clicks or copies stays in one piece.** Wrapping never splits a link, an option's name or a path from `ui.short`, in a message or in `--help`. It keeps a command whole in these shapes: `rolecrawl` or `docker compose` with one word, or any single word, and the options after it. `docker compose run --rm` before `rolecrawl` stays with it. An option can have a number as its value. After `rolecrawl` or `docker compose`, text in quotes, a web address or a `<placeholder>` stays too. A line goes over the width where one is longer. Any other command can break at a space, such as one with a second plain word or a file name after an option. To write one in a message, add its shape to `_COMMAND` in `ui.py` and to the `InOnePiece` tests.
-- **No text passes for a line of a log or for a status.** A title, a name or an answer can hold a line break. What follows can look like an entry, or begin with a label such as `Error:`. `ui` puts `> ` before such a line, and shows any other control character as its escape. A name from the disk goes through `ui.shown` as well, so that it stays on one line.
+- **No text passes for a line of a log or for a status.** A title, a name or an answer can hold a line break. What follows can look like an entry, or begin with a label such as `Error:`. `ui` puts `> ` before such a line, also when a colour, another kind of space or an invisible character hides how it begins. It shows any other control character as its escape. A name from the disk goes through `ui.shown` as well, so that it stays on one line. A title can end in `Details:` and a path too, so only the path of rolecrawl's own `ai-error.log` or crash report gets that label (`names.split_details`).
 - **Nothing in a command to type can run by itself.** A stranger may have written a role's name, so put it in with `files.argument`, which quotes it for the shell of this system.
 - **Colour only for a person.** Styling is on when the stream a line goes to is a terminal, judged for stdout and stderr separately. It is off when that stream is piped or redirected, or with `TERM=dumb`. On Windows the console must also accept escape codes, which `ui` turns on first. No other module may. A console that refuses gets plain text unless `FORCE_COLOR` is set. Setting [`NO_COLOR`](https://no-color.org/) or `ROLECRAWL_NO_COLOR` to any value, or `--no-color`, turns colour off but keeps bold and dim. Setting [`FORCE_COLOR`](https://force-color.org/) turns styling on when output is not a terminal. When both are set, `NO_COLOR` wins, as in [Python's own rules](https://docs.python.org/3/using/cmdline.html#using-on-controlling-color).
 - **A character that a stream cannot show becomes `?`,** and never stops the command (`cli.replace_unshowable`).
@@ -76,6 +78,8 @@ Details: ~/.local/state/rolecrawl/logs/ai-error.log
 1. **What happened, and why.** What was kept or changed goes here too, as in "Nothing was changed."
 2. **What to do.** It starts at the first sentence that tells the reader to do something.
 3. **`Details:` and a path,** when a file was written that says more. The path stays last, as people look for it there.
+
+Begin the message with a capital, unless a name comes first. `ui.error` changes no letter, as a message can begin with the name of a role. A test looks at each one.
 
 Type neither `Error:` nor the line breaks into a message. The same words go to a note, an alert or a list, where the parts follow each other. An alert leaves the path out, as nobody can open it from a phone.
 

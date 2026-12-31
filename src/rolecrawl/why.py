@@ -718,7 +718,8 @@ def show(asked: Asked, fates: list[Fate]) -> None:
     else:
         lines = merged(told)
         most = LISTED if ui.watched(sys.stdout) else len(lines)
-        points([f"{f.name}: {f.short or '; '.join(reasons.said(f.broken)) or f.where}" for f in lines[:most]])
+        named = [f"{f.name}: {f.short or '; '.join(reasons.said(f.broken)) or f.where}" for f in lines[:most]]
+        ui.items([ui.ended(clean(text)) for text in named])
         if len(lines) > most:
             say(f"{len(lines) - most:,} more {'is' if len(lines) - most == 1 else 'are'} not listed.")
     if counted:

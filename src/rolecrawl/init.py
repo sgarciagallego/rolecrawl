@@ -233,7 +233,7 @@ def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[
         new, notes = settings.upgrade(raw)
         ui.heading("Old setting names")
         ui.say("It uses some old setting names. Updating it would:")
-        ui.items([ui.sentence(n) for n in notes])
+        ui.items([ui.ended(n) for n in notes])
         ui.say()
         ui.say(
             "Your filters keep the patterns you wrote. A setting the file never had is asked for, or takes its default."
@@ -1225,7 +1225,7 @@ def log_taken(cfg: dict[str, Any], home: Path, taken: Sequence[binned.Taken]) ->
             if now:
                 draft.log(cfg, role, said(items, what, where), instead_of=said(items[:-1], what, where))
     except (OSError, SystemExit) as e:  # the drafts are safe, in the folders named on screen
-        ui.warn(f"The Log of {home.name} does not say where they are.", ui.sentence(str(e)))
+        ui.warn(f"The Log of {ui.shown(home)} does not say where they are.", ui.sentence(str(e)))
 
 
 def offer_note_changes(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
@@ -1479,7 +1479,7 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
             try:
                 reformat.move(cfg, folder, with_ai)
             except reformat.LeftError as e:
-                ui.warn(f"Left {folder.name} as it was.", ui.sentence(str(e)))
+                ui.warn(f"Left {ui.shown(folder)} as it was.", ui.sentence(str(e)))
                 if isinstance(e, reformat.FaultError):
                     faults += 1
                 elif isinstance(e, reformat.RefusedError):  # it answered, so nothing is wrong with the AI or the disk

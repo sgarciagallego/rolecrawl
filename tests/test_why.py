@@ -738,6 +738,12 @@ class WhatIsAskedFor(Fixture):
         self.assertIn('"France", "Spain", "Greece", "Italy", "Norway" and "Poland"', said)
         self.assertIn("(Remote, UK): not read by the AI yet", said)
 
+    def test_a_company_keeps_the_letters_of_its_name(self) -> None:
+        self.run_of(*(self.advert(n=n, co="ustwo", title=f"Frontend Engineer {n}") for n in range(9)))
+        said = self.why("ustwo")
+        self.assertIn("ustwo, Frontend Engineer 1", said)
+        self.assertNotIn("Ustwo", said)
+
     def test_a_long_list_is_cut_at_a_terminal_and_whole_in_a_pipe(self) -> None:
         self.run_of(*(self.advert(n=n, title=f"Frontend Engineer {n}") for n in range(30)))
         self.assertEqual(self.why("Jura").count("not read by the AI yet"), 30)

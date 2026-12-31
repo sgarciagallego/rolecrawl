@@ -214,7 +214,7 @@ def show(cfg: Config, why: str, name: str = "", every: bool = False) -> tuple[li
             ui.fail(stop)
         for warning in said:
             ui.warn(warning)
-        ui.items([ui.sentence(note) for note in told])
+        ui.items([ui.ended(note) for note in told])
         ui.say()
         for line in after(cfg, why, name, every, own):
             ui.say(line)

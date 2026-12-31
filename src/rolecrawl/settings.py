@@ -717,7 +717,7 @@ def problems(raw: dict[str, Any], ref: dict[str, Any] | None = None) -> list[str
     named = {"country": known["countries"], "fx_to_usd": known["currencies"]}
     old = sorted(k for k in raw if k in OLD)
     if old:
-        out.append(f"old setting names ({', '.join(old)}). Run {files.program()} init to update them")
+        out.append(f"Old setting names ({', '.join(old)}). Run {files.program()} init to update them")
     for k in raw:
         if k.startswith("_") or k in SETTINGS or k in OLD:
             continue

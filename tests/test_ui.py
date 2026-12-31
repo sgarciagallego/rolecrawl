@@ -13,13 +13,14 @@ import tempfile
 import unittest
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import files, names
+from rolecrawl import bugs, files, logs, names, saved_files, ui
 
-from .support import stop_said, windows_only
+from .support import AI_LOG, stop_said, windows_only
 from .test_documentation import command_parsers
 
 
@@ -220,7 +221,7 @@ class Labels(unittest.TestCase):
             ui.ok("Python 3.15")
             ui.note("No alerts are set up")
             ui.warn("Nothing is watching the board.", "Start it.")
-            ui.fail(f"Tracker views.{names.DETAILS}~/logs/tracker.log")
+            ui.fail(f"Tracker views.{names.DETAILS}{AI_LOG}")
             ui.error("It is gone. Run it again.")
         return err.getvalue()
 
@@ -234,7 +235,7 @@ class Labels(unittest.TestCase):
     def test_without_colour_and_off_a_terminal_the_words_are_the_same(self) -> None:
         words = (
             "Ok: Python 3.15\nNote: No alerts are set up\nWarning: Nothing is watching the board. Start it.\n"
-            "Failed: Tracker views.\nDetails: ~/logs/tracker.log\nError: It is gone.\nRun it again.\n"
+            f"Failed: Tracker views.\nDetails: {AI_LOG}\nError: It is gone.\nRun it again.\n"
         )
         for env in ({}, {"NO_COLOR": "1"}, {"TERM": "dumb"}):
             with self.subTest(env):
@@ -251,13 +252,31 @@ class Labels(unittest.TestCase):
         self.assertEqual(sorted(checks), ["check_docs.py", "choose_ai.py", "doctor.py"])
 
     def test_details_in_a_title_is_no_label(self) -> None:
-        for text, path in {
-            f"Nothing was read.{names.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log": "ai-error.log",
-            f"There is no role called Acme, Product{names.DETAILS}Manager": "",
-            f"There is no role called Acme, Head of{names.DETAILS}/etc/passwd": "",
-        }.items():
-            with self.subTest(text):
-                self.assertEqual(Path(names.split_details(text)[1]).name, path)
+        logs = Path.home() / ".local" / "state" / "rolecrawl" / "logs"
+        ours, title = "~/.local/state/rolecrawl/logs/ai-error.log".replace("/", os.sep), "Acme, Head of"
+        with mock.patch.object(saved_files, "LOGS", logs):
+            for forged in (
+                *("Manager", "/etc/passwd", "~/logs/x", "~/logs/ai-error.log", "~nobody/ai-error.log", "ai-error.log"),
+                *(f"~/.local/state/rolecrawl/logs/{name}" for name in ("pipeline.log", "x", "../ai-error.log")),
+            ):
+                text = f"There is no role called {title}{names.DETAILS}{forged}"
+                with self.subTest(forged):
+                    self.assertEqual(names.split_details(text), (text, ""))
+                    self.assertEqual(names.split_details(f"{text}.{names.DETAILS}{ours}"), (f"{text}.", ours))
+
+    def test_each_file_that_says_more_is_known_by_its_name(self) -> None:
+        now = datetime(2026, 12, 31, 9, 5)
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(saved_files, "LOGS", Path(tmp)),
+        ):
+            for path in (saved_files.LOGS / logs.AI_ERRORS, bugs._free_name(now), bugs._free_name(now)):
+                path.touch()
+                with self.subTest(path.name):
+                    shown = ui.short(path)
+                    self.assertEqual(names.split_details(f"It broke.{names.DETAILS}{shown}"), ("It broke.", shown))
+                    in_a_card = shown.replace("\\", "/")  # as a property of a note has it on Windows
+                    self.assertEqual(names.split_details(f"It broke.{names.DETAILS}{in_a_card}")[1], in_a_card)
 
     def test_a_sentence_begins_with_a_capital_but_for_a_name_that_has_none(self) -> None:
         from rolecrawl import ui
@@ -269,9 +288,17 @@ class Labels(unittest.TestCase):
             "evidence_file names no file": "evidence_file names no file.",
             "config.toml cannot be read": "config.toml cannot be read.",
             "~/logs is full": "~/logs is full.",
+            "eBay does not answer": "eBay does not answer.",
         }.items():
             with self.subTest(text):
                 self.assertEqual(ui.sentence(text), says)
+
+    def test_the_name_of_a_role_keeps_its_letters_at_the_start_of_an_error(self) -> None:
+        for name in ("eBay, Designer - UK", "ustwo, Designer - UK", "trading212, Engineer"):
+            with self.subTest(name), contextlib.redirect_stderr(io.StringIO()) as err:
+                ui.error(f"{name} was moved. Start its draft again.")
+                self.assertEqual(err.getvalue(), f"Error: {name} was moved.\nStart its draft again.\n")
+                self.assertEqual(ui.ended(f"{name}: it is closed"), f"{name}: it is closed.")
 
 
 class Counts(unittest.TestCase):
@@ -644,12 +671,12 @@ class InOnePiece(unittest.TestCase):
     def test_the_file_that_says_more_has_a_line_and_a_label_of_its_own(self) -> None:
         from rolecrawl import ui
 
-        text = f"It failed. Try again.{names.DETAILS}~/logs/ai-error.log"
+        text = f"It failed. Try again.{names.DETAILS}{AI_LOG}"
         for way, first in ((ui.fail, "Failed: "), (ui.warn, "Warning: "), (ui.say, "")):
             for terminal in (True, False):
                 with self.subTest(way.__name__, terminal=terminal):
                     said = self.shown(80, lambda way=way: way(text), terminal=terminal)  # type: ignore[misc]
-                    self.assertEqual(said, f"{first}It failed. Try again.\nDetails: ~/logs/ai-error.log\n")
+                    self.assertEqual(said, f"{first}It failed. Try again.\nDetails: {AI_LOG}\n")
 
     def test_a_list_has_no_bullet_and_a_blank_line_before_each_once_one_of_several_is_wrapped(self) -> None:
         from rolecrawl import ui
@@ -669,6 +696,15 @@ class InOnePiece(unittest.TestCase):
         ):
             with self.subTest(width=width, texts=texts):
                 self.assertEqual(self.shown(width, lambda texts=texts: ui.items(texts), terminal=True), shown)  # type: ignore[misc]
+
+    def test_in_a_result_that_nobody_watches_an_item_is_one_line_with_the_path_of_its_file(self) -> None:
+        from rolecrawl import ui
+
+        long = "add, today at 09:12: The AI's review of the advert failed, as Claude took too long to answer it."
+        texts = [f"{long}{names.DETAILS}{AI_LOG}", "run, today at 07:04: No job board answers.\nCheck your network."]
+        with contextlib.redirect_stdout(io.StringIO()) as out, ui.result():
+            ui.items(texts)
+        self.assertEqual(out.getvalue().splitlines(), [texts[0], texts[1].replace("\n", " ")])
 
     def test_a_name_and_what_is_said_of_it_have_a_colon_between_them(self) -> None:
         from rolecrawl import ui

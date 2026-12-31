@@ -659,7 +659,7 @@ class DeepResearchInTwoSteps(RoleFolder):
             research.deep("Acme")
         writing_step.assert_not_called()
         self.assertIn(
-            'the AI\'s web step came back without most of its sections, such as "At a glance"', str(stop.exception)
+            'The AI\'s web step came back without most of its sections, such as "At a glance"', str(stop.exception)
         )
         self.assertEqual(self.notes(), before)
 

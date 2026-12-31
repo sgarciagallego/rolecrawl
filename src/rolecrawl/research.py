@@ -239,7 +239,7 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
         try:
             research_one(job, cfg)
         except llm.UnavailableError as e:
-            return f"research stopped: {e}"  # the reviews are already paid for, so the roles are still written
+            return f"Research stopped: {e}"  # the reviews are already paid for, so the roles are still written
         except llm.ClaudeError as e:
             return f"{job['co']}, {job['title']}: research failed. {e}"
         except Exception as e:  # noqa: BLE001 - its own words can hold anything, so they stay in the report
@@ -255,7 +255,7 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
             if problem := f.result():
                 problems.append(problem)
     except TimeoutError:
-        problems.append("research stopped at its time limit; the rest can be researched by hand")
+        problems.append("Research stopped at its time limit; the rest can be researched by hand")
     ex.shutdown(wait=False, cancel_futures=True)
     return list(dict.fromkeys(problems))
 
@@ -344,7 +344,7 @@ def own_sections(md: str, wanted: tuple[str, ...], step: str, also: tuple[str, .
     if len(missing) > len(mine):
         lost = ui.joined([f'"{h}"' for h in missing[:3]])
         raise llm.ClaudeError(
-            f"the AI's {step} came back without most of its sections, such as {lost}.", ai.Fault.UNREADABLE
+            f"The AI's {step} came back without most of its sections, such as {lost}.", ai.Fault.UNREADABLE
         )
     return mine
 

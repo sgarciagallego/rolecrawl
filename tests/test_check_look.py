@@ -402,7 +402,7 @@ class ABoxAroundTheCv(LookCase):
         ):
             check_look.before_drafting(self.cfg, *draft.master_parts(self.cfg))
         self.assertIn(
-            f"the browser made no PDF of {self.master.name}. It did not say why. Try again.", str(stop.exception)
+            f"The browser made no PDF of {self.master.name}. It did not say why. Try again.", str(stop.exception)
         )
 
     def test_a_cv_that_would_print_inside_a_side_column_is_stopped_with_the_reason(self) -> None:

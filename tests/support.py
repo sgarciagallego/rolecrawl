@@ -1436,6 +1436,9 @@ def section(markdown: str, words: str) -> str:
     return re.split(r'^(?:<a id="[^"]+"></a>\n+)*## ', markdown[start.end() :], maxsplit=1, flags=re.M)[0]
 
 
+# As a message shows it. A path that is none of rolecrawl's own ends no message (names.split_details)
+AI_LOG = ui.short(saved_files.LOGS / "ai-error.log")
+
 # ---------- a board with a role on it, for the tests of moves, research and the watcher ----------
 
 ROLE = "Acme, Engineer - UK"

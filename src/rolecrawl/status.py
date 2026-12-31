@@ -414,7 +414,7 @@ def write_status(
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
             )
-            if whys := [f"{why[0].upper()}{why[1:]}" for why in unresearched]:
+            if whys := list(unresearched):
                 lines[LAST_RUN] = ai.with_more(lines[LAST_RUN], *whys).rstrip(".")
             if not elsewhere(lines):
                 lines.pop(LAST_ATTEMPT, None)
@@ -1600,7 +1600,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
         ui.say(ui.paint(f"{ui.counted(len(problems), 'thing')} need{'s' if len(problems) == 1 else ''} you", ui.BOLD))
         for p in problems:
             ui.warn(p.what, p.fix)
-            ui.items([ui.sentence(mistake) for mistake in p.each])
+            ui.items([ui.ended(mistake) for mistake in p.each])
     elif s:
         ui.say(ui.paint(nothing_needed(s), ui.BOLD))
     if stopped:

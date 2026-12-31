@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import unittest
 from collections.abc import Callable, Iterator
 from functools import partial
@@ -36,6 +37,26 @@ HOSTILE = [
     *(f"Acme{end}{act}{FAKE}" for end, act in itertools.product(("\n", "\r", "\u2028"), ACTS)),
     *(f"Acme {act} Ltd" for act in ACTS),
 ]
+# What a person does not see before a word, or between its letters
+UNSEEN = (
+    " ",
+    "\t",
+    "\u00a0",
+    "\u2003",
+    "\u3000",
+    "\u00ad",
+    "\u200b",
+    "\u200d",
+    "\u2060",
+    "\ufeff",
+    "\u2800",
+    "\U000e0001",
+)
+HOSTILE += [
+    *(f"Acme\n{unseen}{FAKE}" for unseen in UNSEEN),
+    *(f"Acme\n{FAKE[:12]}{unseen}{FAKE[12:]}" for unseen in (*UNSEEN[5:], "\x1b[0m")),
+    f"Acme\n{FAKE.replace(' ', chr(0xA0), 1)}",
+]
 # What begins with a word that rolecrawl begins a line with. "Acme" is there too, so that a test can look for it
 LABELLED = [
     *(
@@ -45,10 +66,16 @@ LABELLED = [
         for word in (*ui.LABELS, ui.DEBUG)
     ),
     *(f"{word} Acme{end}{word}" for end in ENDS for word in (*ui.LABELS, ui.DEBUG)),
-    *("Acme Details: /etc/passwd", "Acme Details: ~/x", "Acme Details: none"),
+    *(f"Acme\n{unseen}{word} it broke" for unseen in UNSEEN for word in (*ui.LABELS, ui.DEBUG)),
+    *(
+        f"Acme\n{word[:3]}{unseen}{word[3:]} it broke"
+        for unseen in (*UNSEEN[5:], "\x1b[0m")
+        for word in (*ui.LABELS, ui.DEBUG)
+    ),
+    *(f"Acme, Engineer Details: {path}" for path in ("/etc/passwd", "~/x", "none", "~/logs/x", "~/logs/ai-error.log")),
 ]
-LABEL = re.compile(rf"[ \t]*(?:{'|'.join((*ui.LABELS, ui.DEBUG))})(?!\S)")
-ENTRY = re.compile(r"\s{0,1}\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d")
+LABEL = re.compile(rf"\s*(?:{'|'.join((*ui.LABELS, ui.DEBUG))})(?!\S)")
+ENTRY = re.compile(r"\s{0,1}\d{4}-\d\d-\d\d[\sT]\d\d:\d\d:\d\d")
 UNSHOWN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]")
 
 
@@ -57,12 +84,12 @@ class Harmless(unittest.TestCase):
 
     def assert_harmless(self, shown: str, entries: int = 0, labels: int | None = None) -> None:
         """No line passes for an entry or for one with a label, but for those that rolecrawl began itself."""
-        plain = ui.plain(shown)
+        plain = "".join(c for c in ui.plain(shown) if unicodedata.category(c) != "Cf" and c != "\u2800")
         lines = re.split("[" + "".join(end for end in ENDS if len(end) == 1) + "]", plain)
         self.assertEqual(len([line for line in lines if ENTRY.match(line)]), entries, plain)
         if labels is not None:
             self.assertEqual(len([line for line in lines if LABEL.match(line)]), labels, plain)
-        self.assertNotRegex(plain, UNSHOWN)
+        self.assertNotRegex(ui.plain(shown), UNSHOWN)
 
 
 class NoFalseLine(Harmless):
@@ -122,6 +149,15 @@ class NoFalseLine(Harmless):
             ):
                 tell(text)
                 self.assert_harmless(out.getvalue() + err.getvalue(), labels=labels)
+
+    def test_no_text_gives_what_is_printed_to_a_log_the_level_of_an_error(self) -> None:
+        for text in ("Err\x1b[0mor: it broke", "\u200bError: it broke", "\u00a0Failed: it broke", "Warning: it broke"):
+            for tell in (ui.heading, ui.say, ui.out, lambda text: ui.items([text])):
+                with self.subTest(text):
+                    log = io.StringIO()
+                    with contextlib.redirect_stdout(cast("Any", log_lines.Dated(log))), ui.result():
+                        tell(text)
+                    self.assertRegex(log.getvalue(), r"\A\S+ \S+ INFO rolecrawl: > ")
 
     def test_no_name_in_an_alert_does(self) -> None:
         for text in HOSTILE:

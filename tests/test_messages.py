@@ -19,6 +19,7 @@ from unittest import mock
 
 from rolecrawl import ai, cli, files, index_note, llm, names, roles, saved_files, settings, ui
 
+from .support import AI_LOG
 from .test_documentation import SENTENCE_WORDS, sentences, words
 
 
@@ -27,7 +28,7 @@ class AStop(unittest.TestCase):
 
     WHAT = "Your organisation does not allow Claude Code on its Claude subscription."
     FIX = "Ask its admin to turn on Claude Code. Or use an API key instead."
-    PATH = "~/.local/state/rolecrawl/logs/ai-error.log"
+    PATH = AI_LOG
 
     class Terminal(io.StringIO):
         encoding = "utf-8"
@@ -243,6 +244,7 @@ LET_OFF = {
     "screen.Screen": SIGNS,
     "settings.SECTIONS": "It is a heading of config.example.toml, in the words of docs/configuration.md.",
     "tracker.NOTICE": NO_WORDS,
+    "ui._NOTHING": NO_WORDS,
     "verify_claims.NEGATED": NO_WORDS,
 }
 
@@ -512,12 +514,20 @@ class Stops(unittest.TestCase):
         for stop in every_stop():
             said = filled(stop.text)
             self.assertNotRegex(said, r"(?m)^(?:[ \t]|- )")
-            parts = ui.parts(ui.capital(said))
+            parts = ui.parts(said)
             with self.subTest(f"{stop.where}, line {stop.line}"):
                 details = f"Details: {parts.details}" if parts.details else ""
                 first, then = (parts.happened, parts.to_do) if parts.happened else (parts.to_do, "")
                 in_order = "\n".join(part for part in (f"Error: {first}", then, details) if part)
                 self.assertEqual(AStop().shown(said).rstrip("\n"), in_order)
+
+    def test_each_stop_is_written_with_a_capital_unless_a_name_comes_first(self) -> None:
+        for stop in every_stop():
+            if stop.text != "it is only in the cloud":  # NO_STEP: what lists the role says it after a colon
+                with self.subTest(
+                    f"{stop.where}, line {stop.line}"
+                ):  # an error changes no letter, as it can begin with a role
+                    self.assertEqual(filled(stop.text)[:1], ui.sentence(filled(stop.text))[:1], stop.text)
 
     def test_it_follows_the_words_of_a_stop_to_where_they_are(self) -> None:
         code = """

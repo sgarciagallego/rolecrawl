@@ -49,6 +49,7 @@ from rolecrawl.one_advert import Advert, Outcome, Route
 from rolecrawl.saved_files import StateBusyError, today
 
 from .support import (
+    AI_LOG,
     CFG,
     Trace,
     blocked_by_organisation,
@@ -1200,7 +1201,7 @@ class TheCommand(Added):
                 self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
 
     def test_the_file_of_an_ai_that_failed_ends_the_line_in_the_log_once(self) -> None:
-        file = f"{ai.DETAILS}/state/logs/ai-error.log"
+        file = f"{ai.DETAILS}{AI_LOG}"
         no_advert = add.READ_PROBLEMS[Outcome.NO_POSTING]
         said = iter([f"The AI took too long.{file}", no_advert, f"Claude is busy.{file}"])
         links = [BOARD_URL, "https://bad.example/1", "https://bad.example/2"]
