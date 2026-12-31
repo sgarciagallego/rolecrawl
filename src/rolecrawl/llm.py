@@ -105,10 +105,10 @@ class CallLimitError(BudgetError):
 
     def __init__(self, limit: int) -> None:
         words = (
-            f"today's limit of {ui.counted(limit, 'call')} to the AI is reached. Calls start again at midnight, local "
+            f"Today's limit of {ui.counted(limit, 'call')} to the AI is reached. Calls start again at midnight, local "
             "time. To go on now, raise max_calls_per_day in config.toml."
         )
-        super().__init__(names.Reason(words, f"T{words[1:].partition('.')[0]}.", cause=names.CALL_LIMIT))
+        super().__init__(names.Reason(words, f"{words.partition('.')[0]}.", cause=names.CALL_LIMIT))
 
     def next_run(self, partway: bool = False) -> str:
         return f"The first run after midnight {DOES[partway]}."

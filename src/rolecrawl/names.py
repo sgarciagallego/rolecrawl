@@ -263,6 +263,15 @@ def split_details(text: str) -> tuple[str, str]:
     return (said, path) if ours else (text, "")
 
 
+def without_details(text: str) -> str:
+    """A message without the path that ends it, also one that another computer or a container wrote, in its own folder.
+
+    This is only for comparing and shortening, so the folder does not count. A label needs split_details.
+    """
+    said, _, path = text.rpartition(DETAILS)
+    return said if _HAS_MORE.fullmatch(re.split(r"[\\/]", path)[-1]) else text
+
+
 KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
 
 # ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------

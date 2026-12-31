@@ -463,7 +463,7 @@ These stay the same until a new major version, so a script may rely on them:
 - the fields of the status as JSON
 - the names of [the logs](files.md#logs).
 
-The words of a message and the lines of a log can change in any version, `Error:` and the marks among them. Never search them for a word. Read the exit code, or `cause` in the JSON.
+The words of a message and the lines of a log can change in any version, `Error:` and the other labels among them. Never search them for a word. Read the exit code, or `cause` in the JSON.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>

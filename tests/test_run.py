@@ -1134,7 +1134,7 @@ class PipelineSteps(unittest.TestCase):
         p, why = self.stopped("--no-discover", setup=setup)
         self.assertEqual(
             why,
-            "Stopped before any role was added: today's limit of 400 calls to the AI is reached. Calls start again "
+            "Stopped before any role was added: Today's limit of 400 calls to the AI is reached. Calls start again "
             "at midnight, local time. To go on now, raise max_calls_per_day in config.toml.",
         )
         self.assertEqual(p.trace.events[-2:], ["call review", "call attended"])

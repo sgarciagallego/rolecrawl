@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import itertools
 import json
 import os
 import re
@@ -214,7 +215,9 @@ class WhatNeedsYou(Fixture):
         )
 
     def test_a_run_and_a_card_that_wait_for_one_repair_are_one_problem_whichever_names_the_file(self) -> None:
-        for run_says, card_says in (("", ""), (DETAILS, ""), ("", DETAILS), (DETAILS, DETAILS)):
+        container = " Details: /data/state/rolecrawl/logs/ai-error.log"  # it shares the vault, not the folders
+        paths = ("", DETAILS, container)
+        for run_says, card_says in itertools.product(paths, paths):
             with self.subTest(run=run_says, card=card_says):
                 self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {SIGNED_OUT}{run_says}"
                 self.lines[WAITING] = f"since 2026-12-24 16:40, {SIGNED_OUT}{card_says}"
@@ -235,7 +238,7 @@ class WhatNeedsYou(Fixture):
                 self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {why}"
                 self.lines[WAITING] = f"since 2026-12-24 16:40, {why}"
                 self.assertEqual(self.standing().problems, [])
-        self.assertIn("stopped today at 07:01: today's limit of 400 calls", self.screen())
+        self.assertIn("stopped today at 07:01: Today's limit of 400 calls", self.screen())
 
     def test_the_words_of_a_limit_that_ends_by_itself_are_those_llm_uses(self) -> None:
         ends = {fault for fault, words in llm.WORDS.items() if status.goes_away(words)}

@@ -2067,7 +2067,7 @@ def day_limit_reached() -> Reason:
     try:
         return llm.CallLimitError(llm.calls_limit()).why
     except (OSError, ValueError, SystemExit):
-        words = "today's limit of calls to the AI is reached. Calls start again at midnight, local time."
+        words = "Today's limit of calls to the AI is reached. Calls start again at midnight, local time."
         return Reason(words, cause=names.CALL_LIMIT)
 
 

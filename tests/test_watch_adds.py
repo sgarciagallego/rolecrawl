@@ -664,7 +664,7 @@ class StubCards(StubBoard):
         self.t += 10 * watch.STUB_SETTLE
         w.look()
         self.assertEqual({wait.until for wait in w.waits.values()}, {midnight})
-        self.assertIn("today's limit of", self.waiting_line())
+        self.assertIn("Today's limit of", self.waiting_line())
         self.assertEqual({names.cause(wait.why) for wait in w.waits.values()}, {names.CALL_LIMIT})
         self.assertIn(names.CALL_LIMIT, status.status_lines(self.tracker / "Status.md").values())
         with mock.patch.object(llm, "calls_limit", side_effect=ValueError):  # the settings have a mistake

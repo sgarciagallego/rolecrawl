@@ -581,6 +581,7 @@ def f(x):
             with self.subTest(type(error).__name__):
                 parts = ui.parts(str(error))
                 self.assertTrue(parts.happened and parts.to_do, parts)
+                self.assertTrue(str(error)[0].isupper(), "nothing puts the capital there later (ui.error)")
 
     def test_every_kind_of_error_is_read_or_has_a_reason_not_to_be(self) -> None:
         kinds = {

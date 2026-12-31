@@ -105,7 +105,7 @@ DETAILS = names.DETAILS
 
 def without_details(why: str) -> str:
     """The reason alone, to compare it with another: one failure can come with a path at its end, or with none."""
-    return names.split_details(why)[0]
+    return names.without_details(why)
 
 
 def with_more(why: str, *more: str) -> str:

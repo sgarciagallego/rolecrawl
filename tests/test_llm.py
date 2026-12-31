@@ -2796,7 +2796,7 @@ class DailyCallLimit(unittest.TestCase):
         self.assertIsInstance(stop.exception, llm.BudgetError)  # every caller already stops or pauses on it
         self.assertEqual(
             str(stop.exception),
-            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
+            "Today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
             "time. To go on now, raise max_calls_per_day in config.toml.",
         )
 
