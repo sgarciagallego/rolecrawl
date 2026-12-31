@@ -419,13 +419,26 @@ A command also gives 1, with no message, when the program that reads its output 
 | `why` | What became of each advert that fits, the newest first |
 | `run`, `watch`, `restore`, `tracker` | Nothing: what they did is on stderr |
 
-### Colour, width and symbols
+<a id="colour-width-and-symbols"></a>
 
-In a terminal, ✓ is fine, ✗ needs fixing, ! is worth a look and - is only for you to know. A command that stops says a red `Error:` instead.
+### What a line begins with
 
-Lines are as wide as the terminal, up to 88 characters.
+A line about how something stands begins with one of these words:
 
-A pipe or a file gets no colour. There, a line that starts with one of those marks stays whole, so that you can search for it. If a symbol shows as `?`, as on some Windows consoles, set `PYTHONIOENCODING=utf-8`.
+| Word | Colour | Means |
+|---|---|---|
+| `Error:` | Red | The command stopped |
+| `Failed:` | Red | A check did not pass, or one part of the work failed and the rest went on |
+| `Warning:` | Yellow | It is worth a look, and the work goes on |
+| `Ok:` | Green | A check passed |
+| `Note:` | Cyan | It is good to know, and you have nothing to do |
+| `Details:` | Blue | The file that says more |
+
+A line with none of them says what was done, or what happens now.
+
+Lines are as wide as the window. A pipe or a file gets no colour, and lines of up to 88 characters. There, a line with one of these words stays whole, so that you can search for it.
+
+If a character shows as `?`, as on some Windows consoles, set `PYTHONIOENCODING=utf-8`.
 
 <a id="in-a-script"></a>
 
@@ -618,7 +631,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `ACCESSIBLE` | Any value but `0`, `false` or `no`: `init` asks as with `--plain`. `TERM=dumb` does the same |
 | `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET`, `ROLECRAWL_DEBUG` | Any value: the same as `--no-input`, `--quiet` and `--debug` |
 | `COLUMNS` | The width for messages in a pipe or a file, up to 88 |
-| `PYTHONIOENCODING` | `utf-8` keeps every symbol |
+| `PYTHONIOENCODING` | `utf-8` keeps every character |
 
 ### What rolecrawl may do
 
