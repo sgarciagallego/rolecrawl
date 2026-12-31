@@ -801,7 +801,7 @@ class Help(unittest.TestCase):
         url = urlparse(cli.bug_report("run"))
         query = parse_qs(url.query)
         self.assertEqual(query["template"], ["bug-report.yml"])
-        self.assertEqual(query["version"], [f"rolecrawl {cli.version()}"])
+        self.assertEqual(query["version"], [f"rolecrawl {files.version()}"])
         self.assertTrue(query["command"][0].endswith(" run"))
         form = (files.ROOT / ".github/ISSUE_TEMPLATE/bug-report.yml").read_text(encoding="utf-8")
         for field in ("version", "command"):  # the ids GitHub fills from the query

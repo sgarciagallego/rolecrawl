@@ -443,7 +443,7 @@ class Teller:
 
     def __init__(self, cfg: Config, days: Days) -> None:
         self.cfg, self.days, self.rules = cfg, days, gate.Rules(cfg)
-        self.config = ui.short(settings_file.config_path())
+        self.config = ui.short(files.config_path())
         self.seen = set(saved_files.load_state("seen.json", []))
         self.prints = changes.load()
 

@@ -28,6 +28,7 @@ from typing import Any, NamedTuple
 from . import (
     after_update,
     ai,
+    ai_program,
     bugs,
     evidence_file,
     files,
@@ -90,6 +91,7 @@ LATE = timedelta(hours=1)  # after a run was due, before it counts as missed: it
 SETTLED = 60.0  # seconds a note is left alone before its status counts as a slip: you may be typing it
 AHEAD = timedelta(hours=2)  # a time further ahead of the clock than this was saved while the clock was wrong
 ROOM, ROOM_FOR_ADVERTS = 50_000_000, 400_000_000  # bytes a disk needs: a run saves the adverts it reads, some 350 MB
+ASKED_WITHIN = 30  # minutes until the watcher asks an AI that said no again
 ANSWER_WITHIN = 5.0  # seconds the vault has to answer: it can be on a drive that hangs
 NAMED = 3  # cards named in one line, before the rest are counted
 
@@ -207,6 +209,7 @@ class Standing:
     plan: Plan
     board: Board | None
     ai: str
+    go_on: bool = False  # whether cards wait for an AI that is put right since
 
 
 # ---------- times and counts, as a person says them ----------
@@ -399,7 +402,8 @@ def write_status(
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
             )
-            lines[LAST_RUN] += "".join(f". {why[0].upper()}{why[1:].rstrip('.')}" for why in unresearched)
+            if whys := [f"{why[0].upper()}{why[1:]}" for why in unresearched]:
+                lines[LAST_RUN] = ai.with_more(lines[LAST_RUN], *whys).rstrip(".")
             if not elsewhere(lines):
                 lines.pop(LAST_ATTEMPT, None)
             lines[RULES] = rules
@@ -752,12 +756,12 @@ def standing(
     watched: bool = False,
     runs: bool | None = None,
     ai_away: Problem | None = None,
-    failures: dict[str, dict[str, last_failures.Failure]] | None = None,
+    past: Past | None = None,
 ) -> Standing:
     """How things stand, from what the vault holds and the files that the schedule and the watcher leave.
 
-    `ai_away` is what a look at the AI just now said, and `failures` are the last ones of the commands and the AIs here.
-    Both are for `status` alone, as Status.md is for each computer that shares the vault.
+    `ai_away` is what a look at the AI just now said, and `past` the last failures of the commands and the AIs here. Both
+    are for `status` alone, as Status.md is for each computer that shares the vault.
     """
     now, lines, cards = datetime.now(), dict(vault.lines or {}), vault.board or Board()
     watching = Watching(RUNNING, lines.get(WATCHER, "")) if watched else watcher(cards, lines, system, now)
@@ -776,7 +780,7 @@ def standing(
     if ai_away and ai_away.what in [p.what for p in lists]:  # your own prices
         ai_away = None
     named = [p.what for p in (ai_away, *lists) if p]  # what can stop a run or a card too, and one repair is enough
-    wrong = lines.get(SETTINGS, "")
+    wrong, go_on = lines.get(SETTINGS, ""), bool(past and past.cards_go_on(lines, watching))
     found = [
         disk_full(made(CACHE), "the adverts that a run saves", ROOM_FOR_ADVERTS),
         disk_full(made(STATE), "rolecrawl's own files"),
@@ -788,24 +792,24 @@ def standing(
         long_run(now),
         ai_away,
         None
-        if any(what in stopped_why(lines) for what in named) or (failures and answered_since(cfg, failures, lines, now))
+        if any(what in stopped_why(lines) for what in named) or (past and past.run_is_over(lines, now))
         else stopped_run(lines, now),
         Problem(RULES, *in_two(lines[RULES])) if lines.get(RULES) else None,
-        None if any(what in waits(lines)[1] for what in named) else waiting(cards, lines, now),
+        None if go_on or any(what in waits(lines)[1] for what in named) else waiting(cards, lines, now),
         watching.problem,
         Problem(NO_START, *in_two(f"{NO_START}: {lines[NO_START]}")) if elsewhere(lines, NO_START) else None,
         plan.problem,
         *card_problems(cards),
     ]
     problems = list({(p.label, p.what): p for p in found if p}.values())
-    if failures:
+    if past:
         # One name is one repair, but for those that say nothing of the cause
         said_of = {p.cause for p in problems} - {names.STOPPED, names.CRASHED}
-        problems += [p for p in failed_here(cfg, failures, lines, now) if p.cause not in said_of]
+        problems += [p for p in failed_here(past, lines, now) if p.cause not in said_of]
     if (full := [p for p in problems if p.label == DISK])[1:]:  # one disk can hold it all, and one repair is enough
         problems = [p for p in problems if p.label != DISK or p is full[0]]
     said = None if vault.lines is None else lines
-    return Standing(said, now, problems, watching, plan, vault.board, ai_words(cfg))
+    return Standing(said, now, problems, watching, plan, vault.board, ai_words(cfg), go_on)
 
 
 def over(lines: dict[str, str], watching: Watching, now: datetime) -> bool:
@@ -868,10 +872,12 @@ def stopped_run(lines: dict[str, str], now: datetime) -> Problem | None:
             f"the {LAST_ATTEMPT} line in Status.md."
         )
     what = f"{run} s{what[1:]}" if what.startswith("Stopped ") else f"{run} stopped. {what}"
-    log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
-    return Problem(
-        LAST_ATTEMPT, what, fix or f"{log} To try again, run {files.program()} run.", cause=cause or names.STOPPED
-    )
+    return Problem(LAST_ATTEMPT, what, fix or look_and_try_again(), cause=cause or names.STOPPED)
+
+
+def look_and_try_again() -> str:
+    """What to do about a run whose reason has no step of its own."""
+    return f"The log can say more: {ui.short(LOGS / 'pipeline.log')}. To try again, run {files.program()} run."
 
 
 # What `status` looks at by itself: while it finds nothing wrong there, a stop for one of these is put right
@@ -883,31 +889,86 @@ AS_IT_STOPPED = timedelta(minutes=2)  # what is written of one stop in two place
 FOR_A_WEEK = timedelta(days=7)  # how long `status` tells of a command that failed and was not tried again
 
 
-def taken_again(cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], cause: str) -> bool:
-    """Whether what stopped for this is over: an AI refused you, and no AI in use still does."""
-    refused = {f.cause for name, f in failures[last_failures.REFUSALS].items() if name in in_use(cfg)}
-    return FAULTS.get(cause) in llm.REFUSES_YOU and cause not in refused
-
-
 def in_use(cfg: Config) -> set[str]:
     """The names of the AIs that do something here."""
     return {did["provider"] for did in llm.current(cfg).values() if did}
 
 
-def answered_since(
-    cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], lines: dict[str, str], now: datetime
-) -> bool:
-    """Whether the run in Status.md stopped here as the AI refused you, and that is over."""
-    run, told = failures[last_failures.COMMANDS].get("run"), when_was(lines.get(LAST_ATTEMPT, ""), now)
-    here = run and told and abs(run.at - told) < AS_IT_STOPPED
-    return bool(run and here and taken_again(cfg, failures, run.cause))
+class Past(NamedTuple):
+    """The last failures of the commands and the AIs here, and what a look at the AI just now showed.
+
+    `away` is what the look found, and `looked` whether it ended in time: until it has, nobody knows.
+    """
+
+    cfg: Config
+    failures: dict[str, dict[str, last_failures.Failure]]
+    away: Problem | None = None
+    looked: bool = False
+
+    def of_ais(self, kind: str) -> list[last_failures.Failure]:
+        return [failure for name, failure in self.failures[kind].items() if name in in_use(self.cfg)]
+
+    def over(self, cause: str, words: str, at: datetime | None) -> bool:
+        """Whether what an AI stopped something for is put right since, as far as that shows without a question to it."""
+        fault = FAULTS.get(cause)
+        if fault is None or fault in llm.PASSES or fault in ai.ONE_QUESTION:
+            return False
+        if fault in llm.OF_A_MODEL:
+            named, models = MODEL.search(words), [did["model"] for did in llm.current(self.cfg).values() if did]
+            return bool(named and named[1] not in models)
+        if fault in SHOWN_BY_A_LOOK and (not self.looked or (self.away and self.away.cause == cause)):
+            return False
+        if fault == ai.Fault.NO_KEY:
+            return key_is_kept(self.cfg, words)
+        missed = programs_named(self.cfg, words)
+        came = at is not None and bool(missed) and all(ai_program.came_since(row, at.timestamp()) for row in missed)
+        if fault == ai.Fault.MISSING:
+            return came or not missed or systems.in_image()
+        if fault == ai.Fault.VERSION_TOO_OLD and came:
+            return True
+        if fault in llm.REFUSES_YOU:
+            kept = (self.of_ais(kind) for kind in (last_failures.AIS, last_failures.REFUSALS))
+            return cause not in [failure.cause for failures in kept for failure in failures]
+        return all(FAULTS.get(failure.cause) in llm.TAKES_YOU for failure in self.of_ais(last_failures.AIS))
+
+    def run_is_over(self, lines: dict[str, str], now: datetime) -> bool:
+        """Whether the run in Status.md stopped here, for an AI that is put right since."""
+        run, told = self.failures[last_failures.COMMANDS].get("run"), when_was(lines.get(LAST_ATTEMPT, ""), now)
+        here = run and told and abs(run.at - told) < AS_IT_STOPPED
+        return bool(run and here and self.over(run.cause, run.words, run.at))
+
+    def cards_go_on(self, lines: dict[str, str], watching: Watching) -> bool:
+        """Whether cards wait here for an AI that is put right, so the watcher starts them when it next asks."""
+        label, why = waits(lines)
+        here = watching.state == RUNNING and not watching.elsewhere
+        return bool(why and here and self.over(lines.get(cause_of(label), ""), why, when_said(lines[label])))
 
 
-def failed_here(
-    cfg: Config, failures: dict[str, dict[str, last_failures.Failure]], lines: dict[str, str], now: datetime
-) -> list[Problem]:
+MODEL = re.compile(r'model(?: called)? "([^"]*)"')  # the one that llm.WORDS name for a fault of OF_A_MODEL
+# What a look at the AI finds without a question to it (no_ai)
+SHOWN_BY_A_LOOK = {ai.Fault.MISSING, ai.Fault.NO_KEY, ai.Fault.SIGNED_OUT, ai.Fault.BLOCKED}
+
+
+def key_is_kept(cfg: Config, words: str) -> bool:
+    """Whether the key that these words miss is in the key file. A scheduled run never sees one that your shell sets."""
+    rows = [ai.PROVIDERS[name] for name in in_use(cfg)]
+    missed = [row for row in rows if any(name in words for name in row.keys)]
+    kept = files.read_env(files.env_file())[0] or {}
+    return systems.in_image() or all(any(kept.get(name) for name in row.keys) for row in missed)
+
+
+def programs_named(cfg: Config, words: str) -> list[ai.Provider]:
+    """The AIs in use whose program these words miss, or call too old. It is put right once a newer one is here.
+
+    One that was here already is no proof: a scheduled run looks for programs in fewer folders than your terminal does.
+    """
+    rows = [ai.PROVIDERS[name] for name in in_use(cfg)]
+    return [row for row in rows if row.program_name and row.program_name in words]
+
+
+def failed_here(past: Past, lines: dict[str, str], now: datetime) -> list[Problem]:
     """A run that you started and that stopped, and each AI in use that refused what waits for you."""
-    found, me = [], files.program()
+    found, (cfg, failures) = [], past[:2]
     run = failures[last_failures.COMMANDS].get("run")
     # One that nobody watched has its own line in Status.md, written as it stopped
     told = when_was(lines.get(LAST_ATTEMPT, ""), now)
@@ -916,17 +977,16 @@ def failed_here(
         and not (run.cause in SEEN_NOW and (run.cause != names.YOUR_COPY or looked_at(run.words)))  # not at a prompt
         and not goes_away(run.words, run.cause)
         and not (told and run.at - told < AS_IT_STOPPED)
-        and not taken_again(cfg, failures, run.cause)
+        and not past.over(run.cause, run.words, run.at)
     ):
         what, fix = in_two(run.words.replace(" Nothing was changed.", ""))
-        log = f"The log can say more: {ui.short(LOGS / 'pipeline.log')}."
-        fix = fix or f"{log} To try again, run {me} run."
-        found.append(Problem(LAST_ATTEMPT, f"The run {on(run.at, now)} stopped. {what}", fix, cause=run.cause))
+        said = f"The run {on(run.at, now)} stopped. {what}"
+        found.append(Problem(LAST_ATTEMPT, said, fix or look_and_try_again(), cause=run.cause))
     refused = failures[last_failures.REFUSALS]
     # What failed since a refusal can need you too, such as a model that is not there
     since = [(n, f) for n, f in failures[last_failures.AIS].items() if n not in refused or refused[n].cause != f.cause]
     for name, failure in (*refused.items(), *since):
-        if name in in_use(cfg) and waits_for_you(failure):
+        if name in in_use(cfg) and waits_for_you(failure) and not past.over(failure.cause, failure.words, failure.at):
             what, fix = in_two(failure.words)
             fix = ai.with_more(fix, asks_again(cfg, name))
             found = [p for p in found if (p.label, p.cause) != (LAST_ATTEMPT, failure.cause)]  # the run it stopped
@@ -964,12 +1024,17 @@ class Stopped(NamedTuple):
     cause: str
 
 
-def stopped_commands(failures: dict[str, dict[str, last_failures.Failure]], now: datetime) -> list[Stopped]:
+def stopped_commands(
+    failures: dict[str, dict[str, last_failures.Failure]], now: datetime, past: Past | None = None
+) -> list[Stopped]:
     """Each one of the past week that has not worked since, the last first."""
     found = [
         Stopped(name, failure.at, *in_two(failure.words), failure.cause)
         for name, failure in failures[last_failures.COMMANDS].items()
-        if name != "run" and abs(now - failure.at) <= FOR_A_WEEK and not goes_away(failure.words, failure.cause)
+        if name != "run"
+        and abs(now - failure.at) <= FOR_A_WEEK
+        and not goes_away(failure.words, failure.cause)
+        and not (past and past.over(failure.cause, failure.words, failure.at))
     ]
     return sorted(found, key=lambda stop: stop.at, reverse=True)
 
@@ -1288,7 +1353,7 @@ def planned_since() -> datetime | None:
 def settings_saved() -> datetime | None:
     """When config.toml was last saved. No crontab says when it got its lines, and init prints them once it has saved it."""
     with suppress(OSError):
-        return datetime.fromtimestamp(settings_file.config_path().stat().st_mtime)
+        return datetime.fromtimestamp(files.config_path().stat().st_mtime)
     return None
 
 
@@ -1367,7 +1432,7 @@ def ai_words(cfg: Config) -> str:
 
 def trouble() -> tuple[Config | None, list[Problem]]:
     """Your settings, or None and why there are none to work with, and whether init has a move left to make."""
-    path, me, step = settings_file.config_path(), files.program(), []
+    path, me, step = files.config_path(), files.program(), []
     with suppress(OSError):
         step = [Problem("Setup", *said, cause=names.OLDER_DATA)] if (said := after_update.to_move()) else []
     if not path.is_file():
@@ -1401,23 +1466,23 @@ def main() -> None:
     args = ap.parse_args()
     cfg, problems = trouble()
     settings_file.keep_settings(cfg)  # a second reading of config.toml would judge what trouble() leaves unjudged
-    s, tracker, failures = None, None, last_failures.read()
+    s, tracker, past, failures = None, None, None, llm.last_failed()
     if cfg:
-        signed = beside(lambda: no_ai(cfg))  # its program can take a second to answer
+        signed = beside(lambda: [no_ai(cfg)])  # its program can take a second to answer
         vault = Vault(cfg).read_in_time()
         tracker = vault.tracker or status_file(cfg).parent
         if vault.lines:
             vault.lines.pop(SETTINGS, None)  # read just now, and right
-        s = standing(cfg, vault, ask_system(), ai_away=in_time(signed), failures=failures)
+        system, look = ask_system(), in_time(signed)
+        past = Past(cfg, failures, look[0] if look else None, looked=bool(look))
+        s = standing(cfg, vault, system, ai_away=past.away, past=past)
         if vault.step and not problems:
             problems = [Problem("Setup", *vault.step, cause=names.OLDER_DATA)]
         s.problems[:0] = problems
         problems = s.problems
     else:
         problems += [*mistaken_lists(), *damaged_files()]
-    stopped = stopped_commands(failures, datetime.now())
-    if cfg:
-        stopped = [stop for stop in stopped if not taken_again(cfg, failures, stop.cause)]
+    stopped = stopped_commands(failures, datetime.now(), past)
     if args.json:
         ui.out(json.dumps(as_json(cfg, s, problems, stopped), indent=2, ensure_ascii=False))
         return
@@ -1475,7 +1540,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
     rows = [("Last run", last_run_words(s)), ("Next run", next_run_words(s))] if s else []
     if s:
         rows += [("Watcher", s.watching.words), ("Cards", card_words(s)), ("AI", s.ai)]
-    rows.append(("Settings", ui.short(settings_file.config_path())))
+    rows.append(("Settings", ui.short(files.config_path())))
     if tracker:
         rows.append(("Tracker file", ui.short(tracker)))
     rows.append(("Logs", ui.short(LOGS)))
@@ -1520,7 +1585,8 @@ def card_words(s: Standing) -> str:
         said.append(f"{n:,} {status or 'with no status'}" + (f" since {since:%H:%M}" if since else ""))
     if s.board.unread:
         said.append(f"{len(s.board.unread):,} that cannot be read")
-    return ", ".join(said) or "no card yet"
+    again = f". What waits for the AI starts again within {ASKED_WITHIN} minutes" if s.go_on else ""
+    return (", ".join(said) or "no card yet") + again
 
 
 if __name__ == "__main__":

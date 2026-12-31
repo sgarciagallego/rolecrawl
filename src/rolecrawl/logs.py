@@ -45,7 +45,9 @@ PREVIEWS = (names.DRY_RUN, "--no-review")  # one that fails or works says nothin
 
 # ---------- what is old ----------
 
-_cut_on: dict[Path, date] = {}  # when this program last cut each log
+# When this program last cut each log. It lasts as long as the program, as the watcher goes on for days, and cuts the log
+# of each run that it starts
+_cut_on: dict[Path, date] = {}
 
 
 def today() -> date:
@@ -378,8 +380,7 @@ def versions() -> str:
 def open_for(command: str, env: dict[str, str]) -> FileIO:
     """The log of a command that this one starts, cut and open, for all that the command prints.
 
-    `env`, which it is started with, tells it so, and it leaves the file alone. On Windows it writes where it last left
-    off, so a cut of its own would leave a gap of empty bytes.
+    `env`, which it is started with, tells it so, and it leaves the file alone.
     """
     log = saved_files.LOGS / LOG_OF[command]
     files.make_dir(log.parent)
@@ -448,9 +449,16 @@ def ways_to_name(value: str) -> tuple[set[str], set[str]]:
 
 
 def shown(path: Path) -> set[str]:
-    """A path as a message writes it: whole, with ~ for your home folder, and as Python quotes it."""
-    ways = {str(path), ui.short(path)}
-    return ways | {way.replace("\\", "\\\\") for way in ways}
+    """A path as a message writes it: whole, and with ~ for your home folder."""
+    return {str(path), ui.short(path)}
+
+
+SLASH = r"(?:\\{1,2}|/)"  # either one, as Windows takes both in one path, and two where Python quotes a path
+
+
+def pattern_of(way: str) -> str:
+    """What finds this in a message, a path with any slashes."""
+    return SLASH.join(map(re.escape, re.split(r"[\\/]", way)))
 
 
 def to_hide(typed: Iterable[ui.Typed], settings: dict[str, str]) -> dict[str, tuple[str, str]]:
@@ -517,8 +525,18 @@ def yours() -> dict[str, str]:
                 if "://" not in text and Path(text).expanduser().is_absolute():
                     itself, above = ways_to_name(text)
                     found = dict.fromkeys(above, f"[a folder of {name}]") | found | dict.fromkeys(itself, f"[{name}]")
-    ours = {"rolecrawl", *(row.label for row in ai.PROVIDERS.values())}
+    ours = {"rolecrawl", *(name for row in ai.PROVIDERS.values() for name in (row.label, row.program_name))}
     return {value: name for value, name in found.items() if len(value) > 2 and value not in ours}
+
+
+def pages_in(words: Iterable[object]) -> set[str]:
+    """Each link in the texts among these."""
+    return {link for each in words if isinstance(each, str) for link in LINK.findall(each)}
+
+
+# The pages that rolecrawl sends you to about an AI: those of the table here, and llm.py adds those of its own words.
+# A list to add to, as that module is above this one, and clean() works in a command that never loads it
+pages_of_ais = pages_in(value for row in ai.PROVIDERS.values() for value in vars(row).values())
 
 
 def clean(words: str, typed: Iterable[ui.Typed], settings: dict[str, str] | None = None) -> str:
@@ -526,17 +544,17 @@ def clean(words: str, typed: Iterable[ui.Typed], settings: dict[str, str] | None
 
     A link to rolecrawl's own pages, or to those of an AI, is no secret and stays.
     """
-    pages = " ".join(row.key_page + " " + row.money_page + " " + row.status_page for row in ai.PROVIDERS.values())
-    ours = (ui.ISSUES.removesuffix("/issues"), *LINK.findall(pages))
+    ours = (ui.ISSUES.removesuffix("/issues"), *pages_of_ais)
     hidden = to_hide(typed, settings or {})
     # In one pass, the longest first, so that nothing is looked for in what stands in for something else
     ways = sorted(hidden, key=len, reverse=True)
-    find = "|".join([*(rf"((?<!\w){re.escape(way)}(?!\w){hidden[way][1]})" for way in ways), f"({LINK.pattern})"])
+    find = "|".join([*(rf"((?<!\w){pattern_of(way)}(?!\w){hidden[way][1]})" for way in ways), f"({LINK.pattern})"])
 
     def stand_in(found: re.Match[str]) -> str:
         at = (found.lastindex or 1) - 1
         if at < len(ways):
-            return hidden[ways[at]][0]
+            said = hidden[ways[at]][0]
+            return found[0] if said == ways[at] else said  # one that stays does so with its own slashes
         return found[0] if any(found[0].startswith(own) for own in ours) else "[link]"
 
     return re.sub(find, stand_in, words)

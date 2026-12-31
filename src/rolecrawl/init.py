@@ -265,7 +265,7 @@ def your_settings(
     With `pages`, each question has a page of its own (wizard.py). Otherwise it is asked line by line. `options` are
     those of init to give again when setup ends early.
     """
-    path = settings_file.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
+    path = files.config_path()  # ROLECRAWL_CONFIG if set, as every other command reads
     legacy = not path.exists() and LEGACY_CONFIG.exists() and "ROLECRAWL_CONFIG" not in os.environ
     if not path.exists() and not legacy:
         return first_settings(path, d, given, pages, options)
@@ -394,7 +394,7 @@ def write(path: Path, raw: dict[str, Any], changes: dict[str, Any], whole: bool)
 
 def ask_part(part: str) -> None:
     """Ask the questions of one part (parts.py), and write only what changed."""
-    path = settings_file.config_path()
+    path = files.config_path()
     if not path.exists():
         sys.exit(f"There are no settings at {ui.short(path)} yet. Run {files.program()} init first.")
     raw = files.read_toml(path)
@@ -581,7 +581,7 @@ def main() -> None:
         ui.say(ui.paint(wizard.TITLE, ui.BOLD))
     # Read first, so nobody answers questions before a stop
     given = read_cv(args.source) if args.source is not None else None
-    if given and settings_file.config_path().exists():
+    if given and files.config_path().exists():
         take_cv(settings_file.config(), given)
         return
     move_renamed_folders(d or args.force)  # first: your config.toml may be in one of them
@@ -676,11 +676,11 @@ def options() -> argparse.Namespace:
     if args.only and (args.source is not None or args.force or args.defaults):
         ap.error("--only asks questions, so it goes without --from, --force and --defaults")
     args.defaults = args.defaults or bool(os.environ.get("ROLECRAWL_NO_INPUT"))  # --no-input: never ask
-    asks = not (args.source is not None and settings_file.config_path().exists())
+    asks = not (args.source is not None and files.config_path().exists())
     if args.only and not ui.interactive():
         sys.exit(
             f"There's no terminal to answer questions on, so nothing was changed. Run {files.program()} init --only "
-            f"{args.only} in one, or change {ui.short(settings_file.config_path())} yourself."
+            f"{args.only} in one, or change {ui.short(files.config_path())} yourself."
         )
     if asks and not args.defaults and not ui.interactive():
         sys.exit(
@@ -708,7 +708,7 @@ def stop_for_vault_away(cfg: dict[str, Any], d: bool) -> bool:
         ui.say()
         ui.warn(f"{e.what}, and rolecrawl has used it before", f"{e.check}, then run {init} again")
         if not yes("Make the tracker's folders there again, with no roles?", d, default=False):
-            moved = f" {e.moved} in {ui.short(settings_file.config_path())}." if e.moved else ""
+            moved = f" {e.moved} in {ui.short(files.config_path())}." if e.moved else ""
             again = f" If you took them away yourself, say yes in {init} at a terminal." if d else ""
             sys.exit(f"The tracker's folders were not made again, so the setup stopped here.{moved}{again}")
         return True
@@ -798,9 +798,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
     """Start Evidence.md from the CV's lines, without how to reach you. One you have filled in stays: this goes beside it."""
     kept, left_out = cv.without_contact(lines)
     target = Path(cfg["evidence_file"])
-    where = (
-        f"Correct evidence_file in {ui.short(settings_file.config_path())}, then run this again. Nothing was changed."
-    )
+    where = f"Correct evidence_file in {ui.short(files.config_path())}, then run this again. Nothing was changed."
     if target.is_dir():
         sys.exit(f"{ui.short(target)} is a folder, not Evidence.md itself. {where}")
     if not target.parent.is_dir():
@@ -1548,13 +1546,27 @@ def first_look(cfg: dict[str, Any]) -> bool:
     return True
 
 
-def cannot_rate(cfg: dict[str, Any]) -> str:
-    """Why no advert can be rated yet, or ""."""
+def no_answer(cfg: dict[str, Any]) -> str:
+    """Why the AI that rates adverts gives no answer yet, or ""."""
     row = llm.chosen(cfg, "review").provider
     why = str(llm.signed_out(cfg, ("review",)) or "")
     if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
         test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
         why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
+    return why
+
+
+def the_ai_first(cfg: dict[str, Any]) -> list[str]:
+    """The step that comes before all others while the AI gives no answer, as nothing else goes on without it."""
+    if not no_answer(cfg):
+        return []
+    title = choose_ai.title(llm.chosen(cfg, "review").provider)
+    return [f"Run {files.program()} {choose_ai.AGAIN} to test {title} again, or to use another AI."]
+
+
+def cannot_rate(cfg: dict[str, Any]) -> str:
+    """Why no advert can be rated yet, or ""."""
+    why = no_answer(cfg)
     if not why and (copies := doctor.copies_to_mend()):
         why = f"There is a mistake in {ui.joined(copies)}, which is shown below."
     return why
@@ -1614,13 +1626,14 @@ def what_to_widen() -> str:
 
 
 def first_steps(cfg: dict[str, Any], looked: bool) -> None:
-    """What is next after a first setup on pages: three things at most, as the rest can wait."""
+    """What is next after a first setup on pages: a few things at most, as the rest can wait."""
     program, vault = files.program(), Path(cfg["vault"])
-    steps = []
+    steps = the_ai_first(cfg)
+    run = f"Once the AI answers, run {program} run" if steps else f"Run {program} run"
     if not systems.in_image() and schedule.temporary_copy():
         steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
     if not looked:
-        steps.append(f"Run {program} run to search for jobs.")
+        steps.append(f"{run} to search for jobs.")
     board = tracker.base_path(cfg).stem
     if vault in questions.vaults():
         steps.append(f"Open {board} in Obsidian to see your jobs.")
@@ -1640,7 +1653,8 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     ui.heading("Next")
     master = cfg.get("master_cv_path")
     program = files.program()
-    steps = []
+    steps = the_ai_first(cfg)
+    try_it = "Once the AI answers, try it with" if steps else "Try it with"
     if not systems.in_image() and schedule.temporary_copy():
         steps.append(f"Keep rolecrawl, as this copy is temporary. {schedule.make_it_last()}. Your settings stay.")
     evidence = Path(cfg["evidence_file"])
@@ -1648,7 +1662,7 @@ def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:
     steps += [fill if cv.untouched(evidence) else f"Read {ui.short(evidence)} once: every advert is rated against it."]
     if not looked:
         steps.append(
-            f"Try it with {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
+            f"{try_it} {program} run --no-discover --limit 10, which reviews 10 adverts and writes their notes."
         )
     board = tracker.base_path(cfg)
     make = "" if board.is_file() else f"Run {program} tracker to make the board. Then open"

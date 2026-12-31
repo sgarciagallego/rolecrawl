@@ -839,7 +839,10 @@ class SystemdUnits(unittest.TestCase):
         for step in ("systemctl --user daemon-reload", *TIMER_ON, *WATCHER_ON):
             self.tools, self.err = SystemTools({step: 1}), io.StringIO()
             with self.subTest(step):
-                self.assertIn("schedule again", self.stopped())
+                with self.assertRaises(SystemExit) as stop:
+                    self.schedule()
+                self.assertIn("schedule again", str(stop.exception.code))
+                self.assertIn(step.removeprefix("systemctl --user "), stop.exception.code.log)  # type: ignore[union-attr]
                 self.assertIn("it said no", self.err.getvalue())
                 self.assertNotIn("is being watched", self.err.getvalue())
                 self.assertNotIn("Runs ", self.err.getvalue())
@@ -1019,6 +1022,8 @@ class LaunchAgent(unittest.TestCase):
             self.schedule()
         self.assertIn("Login Items", str(stop.exception.code))
         self.assertIn("over SSH", str(stop.exception.code))
+        self.assertIn("over SSH", stop.exception.code.log)  # type: ignore[union-attr]
+        self.assertNotIn("above", stop.exception.code.log)  # type: ignore[union-attr]
         self.assertIn("launchctl bootstrap", self.err.getvalue())  # launchctl's own words, as a warning
 
     def test_off_unloads_the_agent_and_deletes_only_its_plist(self) -> None:
@@ -1270,6 +1275,7 @@ class LogonTask(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.schedule()
         self.assertIn("did not register", str(stop.exception.code))
+        self.assertRegex(stop.exception.code.log, r"did not register .*\. Run .* schedule again")  # type: ignore[union-attr]
         self.assertEqual(self.tools.ran("schtasks", "/run"), [])
         self.assertEqual(self.tools.ran("schtasks", "/end"), [])  # the watcher running before carries on
 
@@ -1278,6 +1284,7 @@ class LogonTask(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.schedule()
         self.assertIn("did not start it", str(stop.exception.code))
+        self.assertNotIn("above", stop.exception.code.log)  # type: ignore[union-attr]
         self.assertIn("it said no", self.err.getvalue())
         self.assertNotIn("is being watched", self.err.getvalue())
 

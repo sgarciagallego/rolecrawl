@@ -701,7 +701,7 @@ class EditableFiles(unittest.TestCase):
             old.write_text(json.dumps(good | {"master_cv": ""}), encoding="utf-8")
             with (
                 mock.patch.object(init, "LEGACY_CONFIG", old),
-                mock.patch("rolecrawl.settings_file.config_path", return_value=new),
+                mock.patch("rolecrawl.files.config_path", return_value=new),
                 mock.patch.dict(os.environ, {}, clear=False),
                 mock.patch("builtins.print"),
             ):

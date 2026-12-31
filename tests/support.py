@@ -749,12 +749,20 @@ class ServiceRules:
         self.assertIs(failed.fault, ai.Fault.CUT_SHORT)
         self.assertGreater(failed.usage.written, 0)  # it is paid for all the same
 
-    def test_an_answer_that_is_not_json_is_unreadable_and_is_not_quoted(self: Any) -> None:
-        for body in (b"<html>Sign in to the hotel's network</html>", b"", b"[1]", b"null", b'{"output": 3}'):
+    def test_what_is_no_json_object_is_no_answer_of_an_ai_and_is_not_quoted(self: Any) -> None:
+        elsewhere = ai.Fault.BLOCKED if self.row.own_server else ai.Fault.UNREACHED  # where it says what to correct
+        for body, fault in (
+            (b"<html>Sign in to the hotel's network</html>", elsewhere),
+            (b"[1]", elsewhere),
+            (b"null", elsewhere),
+            (b"", ai.Fault.DROPPED),
+            (b'{"output": [{"hotel', ai.Fault.DROPPED),
+            (b'{"output": 3}', ai.Fault.UNREADABLE),
+        ):
             with self.subTest(body):
                 failed, replay = self.fails(Reply(body))
-                self.assertIs(failed.fault, ai.Fault.UNREADABLE)
-                self.assertNotIn("hotel", failed.detail)
+                self.assertIs(failed.fault, fault)
+                self.assertNotIn("hotel", failed.detail + failed.said)
                 self.assertEqual(len(replay.asked), 1)  # it may be paid for, so it is not asked again
 
     def test_nobody_at_its_address_is_out_of_reach_and_tried_once_more(self: Any) -> None:

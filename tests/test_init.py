@@ -7,17 +7,20 @@ import errno
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
 from rolecrawl import (
+    ai,
     binned,
     cards,
     changes,
@@ -35,6 +38,7 @@ from rolecrawl import (
     questions,
     roles,
     saved_files,
+    schedule,
     screen,
     settings,
     settings_file,
@@ -129,7 +133,7 @@ class SettingsStep(unittest.TestCase):
 
         said = io.StringIO()
         with (
-            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
+            mock.patch("rolecrawl.files.config_path", return_value=self.path),
             mock.patch("rolecrawl.ui.ask", side_effect=answer),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
             contextlib.redirect_stderr(said),
@@ -222,7 +226,7 @@ class MadeUpPerson(SettingsStep):
         self.path.unlink(missing_ok=True)
         said = io.StringIO()
         with (
-            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
+            mock.patch("rolecrawl.files.config_path", return_value=self.path),
             contextlib.redirect_stderr(said),
         ):
             raw, existed, _ = init.your_settings(True)
@@ -272,7 +276,7 @@ class FromYourCv(unittest.TestCase):
         with (
             mock.patch("sys.argv", ["rolecrawl init", *options]),
             mock.patch("rolecrawl.ui.interactive", return_value=False),
-            mock.patch.object(settings_file, "config_path", return_value=self.settings),
+            mock.patch.object(files, "config_path", return_value=self.settings),
             mock.patch.object(settings_file, "config", return_value=CFG | {"evidence_file": str(self.evidence)}),
             mock.patch.object(init, "your_settings", side_effect=AssertionError("asked for settings")),
             contextlib.redirect_stderr(said),
@@ -957,7 +961,7 @@ class SetupHarness:
             "python_for": (schedule, t.fake("schedule.python_for", "/usr/bin/python3")),
             "describe": (schedule, t.fake("schedule.describe", "runs every day at 07:00")),
             "cron_line": (schedule, t.fake("schedule.cron_line", ["0 7 * * * run", "* * * * * watch"])),
-            "config_path": (settings_file, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
+            "config_path": (files, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
         }
         state = self.home / ".local/state/rolecrawl"
         folders = {
@@ -1681,6 +1685,40 @@ class AfterThePages(Steps):
         s = self.end(existed=True)
         self.assertNotIn(self.WANTED[1], s.trace.events)
         s.fakes["at_the_end_of_init"].assert_called_once_with(s.cfg)  # type: ignore[attr-defined]
+
+
+class TheAIFirst(unittest.TestCase):
+    """What setup ends with when no advert can be rated, as the AI does not answer: nothing else goes on before that."""
+
+    def steps(self, end: Callable[..., None], *, signed_out: Any = None, tried: Any = None) -> list[str]:
+        with (
+            mock.patch.object(schedule, "temporary_copy", return_value=Path("/tmp/x")),  # noqa: S108 - a name, never made
+            mock.patch.object(llm, "signed_out", return_value=signed_out),
+            mock.patch.dict(choose_ai.tried, tried or {}, clear=True),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            end(CFG | {"master_cv_path": None}, False)
+        return [" ".join(step.split()) for step in re.split(r"\n +(?:-|\d\.) ", said.getvalue())]
+
+    def test_the_first_step_is_the_ai_and_the_run_comes_after_it(self) -> None:
+        for end in (init.first_steps, init.next_steps):
+            for state in (
+                {"tried": {"claude-code": blocked_by_organisation()}},
+                {"tried": {"claude-code": llm.ClaudeError("It took too long.", ai.Fault.SLOW)}},
+                {"signed_out": llm.SignInError("Claude is signed out.")},
+            ):
+                with self.subTest(end=end.__name__, **state):
+                    steps = [step for step in self.steps(end, **state) if step and not step.startswith("Next")]
+                    command = f"Run {files.program()} init --only ai"
+                    self.assertRegex(steps[0], rf"{re.escape(command)}\b.*Claude Code.* another AI\.$")
+                    [run] = [n for n, step in enumerate(steps) if re.search(r"rolecrawl run\b", step)]
+                    self.assertGreater(run, 0)
+                    self.assertIn("Once the AI answers, ", steps[run])
+
+    def test_with_an_ai_that_answers_nothing_is_said_of_it(self) -> None:
+        for end in (init.first_steps, init.next_steps):
+            with self.subTest(end.__name__):
+                self.assertNotIn("--only ai", " ".join(self.steps(end)))
 
 
 class NextSteps(unittest.TestCase):
@@ -2914,7 +2952,7 @@ class InstallHints(unittest.TestCase):
             path.write_bytes('#:schema of-an-earlier-version.json\napplicant_name = "Zoë"\n'.encode("latin-1"))
             before = path.read_bytes()
             with (
-                mock.patch.object(settings_file, "config_path", return_value=path),
+                mock.patch.object(files, "config_path", return_value=path),
                 contextlib.redirect_stderr(io.StringIO()),
                 self.assertRaises(SystemExit) as stop,
             ):

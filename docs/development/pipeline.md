@@ -247,7 +247,7 @@ A review fails when the AI gives no answer, or one without the form that was ask
 
 A failed review says nothing about the role. So the advert is not remembered as seen, and the next run reviews it again. The run note names them first, before the new roles, with the reason for each in a few fixed words. It names up to 25, then counts the rest. The error itself stays on your computer, in the day's file in `reviews/`, because it can quote your evidence or your settings.
 
-When no review worked, the run may end as a stopped run does. It then gives an error, sends the alert and says why in `Status.md`, also when you started it at a terminal. How many it takes depends on the cause:
+When no review worked, the run may end as a stopped run does. It then gives an error and says why in `Status.md`. It sends the alert too, unless you started it at a terminal. How many it takes depends on the cause:
 
 | Why the reviews failed | Failures that stop the run |
 |---|---|

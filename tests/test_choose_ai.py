@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -21,13 +22,16 @@ from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, 
 from .support import (
     CFG,
     TEST_CONFIG,
+    Reply,
     ai_allowed,
     blocked_by_organisation,
+    closed_port,
     events,
     in_the_container,
     nested,
     own_state_folder,
     posix_only,
+    replaying,
 )
 
 ROOT = files.ROOT
@@ -164,7 +168,7 @@ class Choosing(unittest.TestCase):
         command = f"run {files.program()} init --only ai"
         for there in (True, False):
             path = TEST_CONFIG if there else Path("/nowhere/config.toml")
-            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+            with self.subTest(there=there), mock.patch("rolecrawl.files.config_path", return_value=path):
                 for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
                     self.out.return_value = picked == "claude-code"
                     said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]
@@ -189,6 +193,40 @@ class Choosing(unittest.TestCase):
         self.assertEqual(choose_ai.answer(llm.CallLimitError(200)), "was not tested")  # rolecrawl asked nothing
         own_words = llm.UnavailableError("Mend your key.", fault.BLOCKED, "HTTP 403: said by the AI")
         self.assertEqual(choose_ai.answer(own_words), "refused")
+
+    def test_a_page_in_place_of_an_answer_is_never_said_to_be_an_ai_that_works(self) -> None:
+        for name in ("openai", "gemini", "deepseek"):
+            for body in (b"<html>Sign in to the hotel's network</html>", b"", b"null"):
+                row = ai.PROVIDERS[name]
+                with (
+                    self.subTest(name=name, body=body),
+                    replaying(Reply(body)) as replay,
+                    mock.patch.dict(ai.PROVIDERS, {name: replace(row, url=replay.url)}),
+                    mock.patch.dict(os.environ, {row.keys[0]: KEY}),
+                    mock.patch.dict(choose_ai.tried, clear=True),
+                    self.assertLogs("rolecrawl"),
+                ):
+                    raw = files.read_toml(TEST_CONFIG) | {"ai_provider": name, "monthly_budget": 9}
+                    raw = {key: value for key, value in raw.items() if not key.endswith("_model")}
+                    said = choose_ai.result(row, choose_ai.try_out(raw))
+                    self.assertIn("could not be reached.", said)
+
+    def test_a_server_of_your_own_that_does_not_run_could_not_be_reached_and_never_refused(self) -> None:
+        for row in ai.PROVIDERS.values():
+            if not row.own_server:
+                continue
+            for replies in ((), (Reply(b"<html>A page to chat on</html>"),)):
+                with (
+                    self.subTest(row.name, replies=replies),
+                    replaying(*replies) as replay,
+                    mock.patch.dict(choose_ai.tried, clear=True),
+                ):
+                    url = replay.url if replies else f"http://127.0.0.1:{closed_port()}/v1"
+                    have = files.read_toml(TEST_CONFIG) | {"ai_provider": row.name, "ai_url": url}
+                    have |= dict.fromkeys(("review_model", "research_model", "draft_model"), "a-model")
+                    said = choose_ai.result(row, choose_ai.try_out(have))
+                    self.assertTrue(said.startswith(f"{row.label} could not be reached."), said)
+                    self.assertIn("could not be reached when it was tested", choose_ai.ai_line(have))
 
     def test_a_program_that_gives_no_answer_of_an_ai_is_never_said_to_work_and_stops_no_setup(self) -> None:
         blocked = "This program is not allowed on this computer."

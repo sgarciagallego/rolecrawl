@@ -36,7 +36,7 @@ It describes the current code. Each mitigation names the function or file that d
 | An AI's key or token | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and the other names in `ai.all_keys()`, the `env` file | Spend on your account |
 | The vault | `vault` | Your notes, including names an advert gave |
 | Your home network | Where rolecrawl runs | Routers, servers and devices that trust anything inside |
-| The tool's own state | `~/.local/state/rolecrawl/`, `~/.local/share/rolecrawl/` | Adverts reviewed twice, job boards forgotten, spend miscounted, a card moved back that takes nothing away |
+| The tool's own state | `~/.local/state/rolecrawl/`, `~/.local/share/rolecrawl/` | Adverts reviewed twice, job boards forgotten, spend miscounted, a card moved back that takes nothing away. `logs/ai-error.log` can quote your CV, and keeps it for 30 days (`keep_logs_days`) |
 | The CSV export | Wherever `--output` or `tracker_csv_file` puts it | Every tracked role, your progress and what you typed in `motivation` and `dealbreaker`, or in an older note's `contact` and `referral`. `contact` is another person's name. The file holds no evidence, CV, draft, note text or setting |
 
 <a id="threats-and-mitigations"></a>
@@ -73,7 +73,7 @@ Open: a page the AI read can shape a draft ([Known gaps](#known-gaps)).
 | Nothing is left to be stored beyond what an AI's terms say | `store` in `ai_responses.request` and `ai_gemini.request` |
 | OpenRouter passes a question on to another company. It is asked for only those that do not train on it | `KINDS` in `ai_responses.py` (`data_collection`) |
 | A model on your own computer is never one that its program passes on to its maker's servers | `KINDS` in `ai_responses.py` (`away`), checked in `ai_responses.ask` before anything is sent |
-| Logs and alerts never quote your letter, CV, evidence or settings. A log can hold a file's path, which can hold your name. An alert can hold the name of a role, a card or a setting | `names.short`, `names.Plain`, `read_back.Fault`, `run.log_without_reasons`, `watch.failed`, the summary of a `ConfigError` |
+| Alerts, and every log but `ai-error.log`, never quote your letter, CV, evidence or settings. `ai-error.log` keeps what an AI said of a failure, which can quote what it was sent. A log can hold a file's path, which can hold your name. An alert can hold the name of a role, a card or a setting | `names.short`, `names.Plain`, `read_back.Fault`, `run.log_without_reasons`, `watch.failed`, the summary of a `ConfigError` |
 | The start of a command is logged with the names of its options, never with what was typed. What was typed is taken out of the words it ends with: a link, a company, or a path and each folder above it. So is any text in your settings. They are found by comparing, so one that a message writes in another form can stay. So can a setting of one or two letters. Below a folder that was typed, what follows a space in a file's name can stay too | `logs.options_in`, `logs.clean`; a test types each kind and looks for it in every log |
 | `--debug` shows the name of a program, never its arguments: they hold the questions to the AI | `log_lines.show_programs`, `log_lines.program_name` |
 | A traceback can quote an advert or a note. So it is only in the crash report, which the log and the message name | `bugs.said`, `bugs.report` |

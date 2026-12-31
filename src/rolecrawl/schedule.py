@@ -610,17 +610,21 @@ def install(cfg: Config, python: str) -> str:
         timer.unlink(missing_ok=True)
     files.write_text(timer, timer_text(cfg))
     ui.ok(f"Wrote {ui.short(timer)}")
-    done = [  # every step is tried: one that works still leaves you nearer to a working schedule
-        systemctl("daemon-reload"),
-        systemctl("enable", "--now", TIMER),
-        systemctl("restart", TIMER),  # so a changed schedule takes effect now
-        systemctl("enable", WATCHER),
-        systemctl("restart", WATCHER),  # started, or started again on the code and settings as they are now
-    ]
-    if not all(done):
-        return (
-            "systemd refused part of the schedule, so the runs, the board watcher or both may be off: see the warnings "
-            f"above. The unit files are written. Put right what systemd says, then run {files.program()} schedule again."
+    steps = (
+        ("daemon-reload",),
+        ("enable", "--now", TIMER),
+        ("restart", TIMER),  # so a changed schedule takes effect now
+        ("enable", WATCHER),
+        ("restart", WATCHER),  # started, or started again on the code and settings as they are now
+    )
+    # Every step is tried: one that works still leaves you nearer to a working schedule
+    if refused := [" ".join(step) for step in steps if not systemctl(*step)]:
+        off = "so the runs, the board watcher or both may be off"
+        return names.Reason(
+            f"systemd refused part of the schedule, {off}: see the warnings above. The unit files are written. Put right "
+            f"what systemd says, then run {files.program()} schedule again.",
+            log=f"systemd refused {ui.joined(refused)}, {off}. The unit files are written. Run {files.program()} schedule "
+            "again, and put right what systemd says.",
         )
     ui.ok(
         "The board is being watched",
@@ -1060,11 +1064,12 @@ def launchd_install(cfg: Config) -> str:
     if launchctl("bootout", service, quiet=True):  # it was loaded: bootstrap fails until it has gone
         unloaded(service)
     if not launchctl("bootstrap", domain(), str(target)):
-        return (
-            f"launchd did not load {ui.short(target)}: see the warning above. Run {files.program()} schedule from a "
-            "terminal on the Mac you are logged in at, as it cannot load an agent over SSH. If rolecrawl is turned "
-            "off under System Settings, General, Login Items, turn it on there first."
+        what = f"launchd did not load {ui.short(target)}"
+        fix = (
+            f"Run {files.program()} schedule from a terminal on the Mac you are logged in at, as it cannot load an agent "
+            "over SSH. If rolecrawl is turned off under System Settings, General, Login Items, turn it on there first."
         )
+        return names.Reason(f"{what}: see the warning above. {fix}", log=f"{what}. {fix}")
     ui.ok(
         "The board is being watched, and the watcher starts each run",
         f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "
@@ -1225,14 +1230,17 @@ def task_install(cfg: Config) -> str:
         )
     files.make_dir(LOGS)
     if not register_task(task_xml(pythonw, task_user())):
-        return f"Task Scheduler did not register {TASK}: see the warning above. Nothing was changed."
+        what = f"Task Scheduler did not register {TASK}"
+        again = f"Run {files.program()} schedule again to see what it says."
+        return names.Reason(f"{what}: see the warning above. Nothing was changed.", log=f"{what}. {again}")
     schtasks("/end", "/tn", TASK, quiet=True)  # so the watcher starts again on this code; none may be running
     ui.ok(f"Registered the task {TASK}", "it starts the watcher when you log on, and starts it again if it fails")
     if not schtasks("/run", "/tn", TASK):
-        return (
-            f"Task Scheduler registered {TASK} but did not start it, so nothing watches the board until you next log "
-            f"on: see the warning above. To start it now, run {files.program()} schedule again."
+        what = (
+            f"Task Scheduler registered {TASK} but did not start it, so nothing watches the board until you next log on"
         )
+        again = f"To start it now, run {files.program()} schedule again."
+        return names.Reason(f"{what}: see the warning above. {again}", log=f"{what}. {again}")
     ui.ok(
         "The board is being watched, and the watcher starts each run",
         f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "

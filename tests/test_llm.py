@@ -736,6 +736,7 @@ STOPS: dict[tuple[str, str], tuple[str, ...]] = {
         "The model sonet is not available on your bedrock deployment.",
     ),
     ("UnavailableError", "Check that it is online"): (
+        "API returned an empty or malformed response (HTTP 200) — check for a proxy or gateway intercepting the request.",
         "Unable to connect to API. Check your internet connection",
         "Unable to connect to API (ECONNREFUSED)",
         "Connection refused — a firewall or proxy may be blocking it (ConnectionRefused)",
@@ -879,6 +880,7 @@ ORDINARY: dict[ai.Fault, tuple[str, ...]] = {
         "Request timed out",
         "Request timed out. Check your internet connection and proxy settings",
         "API Error: Stream idle timeout - no chunks received",
+        "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network ...",
     ),
     ai.Fault.OVERLOADED: (
         "API Error: 500 Internal server error",
@@ -897,10 +899,6 @@ ORDINARY: dict[ai.Fault, tuple[str, ...]] = {
         "Connection dropped (ECONNRESET)",
         "Socket is closed",
         "Part of the response never arrived",
-    ),
-    ai.Fault.UNREADABLE: (
-        "API returned an empty or malformed response (HTTP 200) — check for a proxy or gateway intercepting the request.",
-        "API Error: No response from API",
     ),
     ai.Fault.BROKEN: ("Something nobody has seen before",),
 }
@@ -925,7 +923,7 @@ class AnotherAI(unittest.TestCase):
         for fault in self.FAULTS:
             with (
                 self.subTest(fault),
-                mock.patch("rolecrawl.settings_file.config_path", return_value=Path("/nowhere/config.toml")),
+                mock.patch("rolecrawl.files.config_path", return_value=Path("/nowhere/config.toml")),
             ):
                 said = self.said(fault)
                 self.assertRegex(said, r"[Cc]hoose (an AI|Claude) with a key when setup asks which AI to use\.")
@@ -3322,6 +3320,7 @@ AI_ALLOWED = {
     ("llm.py", "signed_in", "sdk"),  # only checks that a client can be made, and sends nothing
     ("run.py", "none_reviewed", "program"),  # names it, to say what to run
     ("ai_program.py", "check_version", "find"),  # only looks for it
+    ("ai_program.py", "came_since", "find"),  # and this at the time of its file, starting nothing
     ("ai_program.py", "version", "find"),
     ("ai_program.py", "version", "sender"),  # asks the program for its version, and no AI
     ("ai_codex.py", "signed_in", "find"),  # only looks for it, and for the file of its sign-in

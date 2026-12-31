@@ -560,7 +560,7 @@ class GuessedCommand(unittest.TestCase):
     # What someone typed, and what its answer must hold, on the tests' own settings and installed with pip.
     ANSWERED: ClassVar[dict[tuple[str, ...], tuple[str, ...]]] = {
         ("update", "upgrade"): ("-m pip install --upgrade rolecrawl", "rolecrawl init", "upgrading.md#upgrade"),
-        ("config", "settings", "edit"): (ui.short(settings_file.config_path()), "rolecrawl init"),
+        ("config", "settings", "edit"): (ui.short(files.config_path()), "rolecrawl init"),
         ("log", "logs"): (
             *(ui.short(saved_files.LOGS), "pipeline.log", "watch.log", "discover.log", "commands.log"),
             *("ai-error.log has what an AI said when a call failed.", "It can quote your CV"),
@@ -591,7 +591,7 @@ class GuessedCommand(unittest.TestCase):
         ),
         ("model",): (
             "review_model, research_model and draft_model",
-            ui.short(settings_file.config_path()),
+            ui.short(files.config_path()),
             "configuration.md#how-the-ai-reviews",
         ),
         ("ai", "login"): ("ai_provider", "choosing-an-ai.md#switch-to-another-ai"),
@@ -675,7 +675,7 @@ class GuessedCommand(unittest.TestCase):
 
     def test_version_prints_the_version(self) -> None:
         code, out, err = self.typed("version")
-        self.assertEqual((code, out, err), (0, f"rolecrawl {cli.version()}\n", ""))
+        self.assertEqual((code, out, err), (0, f"rolecrawl {files.version()}\n", ""))
 
     def test_the_way_to_update_and_uninstall_is_the_one_rolecrawl_was_installed_with(self) -> None:
         clone = ui.short(files.ROOT)

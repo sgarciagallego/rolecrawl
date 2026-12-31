@@ -84,7 +84,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
 
 #### When there is no answer
 
-Raise `Failed(fault, detail, usage)`. The names of the faults are in `ai.Fault`, and the words people read are in `llm.WORDS`. `usage` is what was paid for all the same. Give it `status` too, when there was an HTTP status, and `upstream`, when the AI's maker has a name for the failure. `then` adds a step of your own after the fault's words.
+Raise `Failed(fault, detail, usage)`. The names of the faults are in `ai.Fault`, and the words people read are in `llm.WORDS`. `usage` is what was paid for all the same. Give it `status` too, when there was an HTTP status, and `upstream`, when the AI's maker has a name for the failure. `then` adds a step of your own after the fault's words. `reached=False` is for `BLOCKED` when no AI answered, as with a server of your own that does not run, so that setup never says "refused".
 
 - **The fault decides what happens next.** Those in `ai.ONE_QUESTION` fail that question alone. Any other stops the run and pauses the cards. So a fault about one advert must never raise one that stops everything, nor the other way round.
 - **`detail` is what the AI said,** and only a file in the logs folder holds it. For `MISSING` and `BLOCKED` it is the message itself, so write it in rolecrawl's own words, with what to do.

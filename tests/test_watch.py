@@ -32,7 +32,6 @@ from rolecrawl import (
     schedule,
     sent,
     settings,
-    settings_file,
     ui,
     watch,
 )
@@ -543,9 +542,28 @@ class TheLoop(Board):
         with (
             mock.patch.object(roles, "index_notes", side_effect=RuntimeError("a fault")),
             self.assertLogs("rolecrawl.watch", "ERROR"),
-            self.assertRaisesRegex(SystemExit, "The look at the board failed"),
+            self.assertRaisesRegex(SystemExit, "The look at the board failed") as stop,
         ):
             watch.watch(self.cfg, runs=False, once=True)
+        self.assertEqual(stop.exception.code.log, "The look at the board failed: RuntimeError.")  # type: ignore[union-attr]
+
+    def test_the_log_and_status_say_what_stopped_a_single_look_and_name_no_file_of_yours(self) -> None:
+        for e, said in (
+            (PermissionError(13, "Permission denied", "/Zebra/Acme.md"), "Permission denied"),
+            (saved_files.DamagedError(Path("cards.json")), "cards.json is damaged and cannot be read"),
+            (SystemExit("models.toml has a mistake."), "models.toml has a mistake."),
+            (ValueError("Acme"), "ValueError."),
+        ):
+            with (
+                self.subTest(repr(e)),
+                mock.patch.object(roles, "index_notes", side_effect=e),
+                self.assertLogs("rolecrawl.watch", "ERROR"),
+                self.assertRaises(SystemExit) as stop,
+            ):
+                watch.watch(self.cfg, runs=False, once=True)
+            log = stop.exception.code.log  # type: ignore[union-attr]
+            self.assertIn(f"The look at the board failed: {said}", log)
+            self.assertNotIn("Acme", log)
 
     def test_a_vault_that_cannot_be_written_to_is_said_once_and_no_card_is_blamed(self) -> None:
         index = self.role("To draft", documents=False)
@@ -582,7 +600,7 @@ class TheLoop(Board):
         with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             vault.rename(out)
             self.loop(*([lambda: None] * 3), lambda: out.rename(vault))
-        config_file = ui.short(settings_file.config_path())
+        config_file = ui.short(files.config_path())
         self.assertEqual(logs.output[1:], [
             (
                 f"ERROR:rolecrawl.watch:Your vault is not at {vault}, so no card is acted on until it is back. If it is on a "

@@ -18,7 +18,8 @@ from typing import IO, Any, ClassVar, TextIO, cast
 from . import files, ui
 
 INDENT = "    "  # before each line of an entry but its first
-# The entries of a watcher that is started again after a stop, until it is known to be no repeat of it (logs.begin)
+# The entries of a watcher that is started again after a stop, until it is known to be no repeat of it (logs.begin).
+# One list for the whole program, as every log file and each stream that goes to one has to wait with it
 held: list[str] | None = None
 
 
@@ -234,7 +235,7 @@ def date_streams(log: Path) -> None:
 class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for the class itself, whatever a program prints
     """A program whose name `--debug` shows as it starts and as it ends. Its arguments can hold what is yours."""
 
-    _name, _code = "", None
+    _name, _code, _began = "", None, False
 
     def __init__(self, args: Any, *rest: Any, **known: Any) -> None:
         self._name = program_name(args)
@@ -244,6 +245,7 @@ class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for th
         except OSError as e:
             ui.debug(f"{self._name} could not be started: {e.strerror or type(e).__name__}")
             raise
+        self._began = True
 
     @property
     def returncode(self) -> Any:
@@ -251,7 +253,8 @@ class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for th
 
     @returncode.setter
     def returncode(self, code: int | None) -> None:
-        if code is not None and self._code is None:
+        # One that is missing can be found so only by the process that was to become it. That one's end is not the program's
+        if code is not None and self._code is None and self._began:
             ui.debug(
                 f"{self._name} was stopped by signal {-code}"
                 if code < 0
@@ -272,6 +275,6 @@ def program_name(args: Any) -> str:
 def show_programs() -> None:
     """Show each program that is started from now on, under `--debug`.
 
-    In one place, as fourteen functions start one, and so do Python's own modules, such as webbrowser.
+    In one place, as many functions start one, and so do Python's own modules, such as webbrowser.
     """
     subprocess.Popen = _Shown  # type: ignore[misc]  # a class in place of a class, for this one process

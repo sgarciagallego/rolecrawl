@@ -1190,6 +1190,20 @@ class TheCommand(Added):
                 self.assertTrue(why.log.startswith(f"{len(links)} of {len(links)} adverts could not be added. Another"))
                 self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
 
+    def test_the_file_of_an_ai_that_failed_ends_the_line_in_the_log_once(self) -> None:
+        file = f"{ai.DETAILS}/state/logs/ai-error.log"
+        no_advert = add.READ_PROBLEMS[Outcome.NO_POSTING]
+        said = iter([f"The AI took too long.{file}", no_advert, f"Claude is busy.{file}"])
+        links = [BOARD_URL, "https://bad.example/1", "https://bad.example/2"]
+        with (
+            mock.patch.object(add, "add_advert", side_effect=lambda *_: add.Result(add.FAILED, problem=next(said))),
+            mock.patch.object(sys, "exit", side_effect=SystemExit) as stop,
+        ):
+            self.command(*links)
+        (why,) = stop.call_args.args
+        words = f"3 of 3 adverts could not be added. The AI took too long. {no_advert} Claude is busy.{file}"
+        self.assertEqual(why.log, words)
+
     def test_a_stop_before_work_prints_no_result_line(self) -> None:
         with mock.patch.object(run, "stop_for_flat_notes", side_effect=SystemExit("old layout")):
             code, out, err = self.command(BOARD_URL)

@@ -7,7 +7,7 @@ section of docs/commands.md. A rename here reaches every place below:
 - tracker.py builds the base file's columns, filters and card labels from it;
 - roles.py, watch.py, add.py, draft.py and publish.py read statuses, fields, alerts and result words from it;
 - ui.py gives each option its short form from SHORT, and cli.py reads joined ones with it;
-- scripts/build_reference.py writes the Names and Short options sections of docs/commands.md;
+- scripts/build_reference.py writes the Names, Short options and Causes sections of docs/commands.md;
 - tests/test_documentation.py holds the CSS snippet, the help, every command's options and the
   pages of the reference to it.
 
@@ -253,7 +253,7 @@ YOUR_COPY, DAMAGED, OLDER_DATA = "your-copy", "damaged-file", "older-data"
 NO_NETWORK, NO_ADVERTS, TOO_LONG = "no-network", "no-adverts", "too-long"
 DISK_FULL, DISK_ERROR, NOT_WRITABLE, NOTE_CHANGED = "disk-full", "disk-error", "not-writable", "note-changed"
 NOT_READABLE = "not-readable"
-# Every name but those of an AI's failures, which of_ai makes, with what it is for.
+# Every name but those of an AI's failures, which of_ai makes, with what it is for. docs/commands.md has them from here
 CAUSES: dict[str, str] = {
     STOPPED: "any stop that has no name of its own",
     CRASHED: "a fault in rolecrawl, with a crash report",
@@ -264,17 +264,17 @@ CAUSES: dict[str, str] = {
     RUN_GOING: "a run is going on",
     WATCHER_GOING: "the board is being watched already",
     SEARCH_GOING: "a search for new companies is going on",
-    CALL_LIMIT: "the day's calls reached max_calls_per_day",
-    MONTH_BUDGET: "the month's cost reached monthly_budget",
+    CALL_LIMIT: "the day's calls reached `max_calls_per_day`",
+    MONTH_BUDGET: "the month's cost reached `monthly_budget`",
     VAULT_AWAY: "the vault is not there, or cannot be used",
     EVIDENCE: "the evidence file is missing, or is still the template",
-    SETTINGS: "a mistake in config.toml",
-    NOT_SET_UP: "there is no config.toml",
+    SETTINGS: "a mistake in `config.toml`",
+    NOT_SET_UP: "there is no `config.toml`",
     YOUR_COPY: "a mistake in your own copy of a prompt or a list",
     DAMAGED: "a file that rolecrawl saved is damaged",
     OLDER_DATA: "what an older version saved has to be moved or converted first",
     NO_NETWORK: "no job board could be reached",
-    NO_ADVERTS: "no job board gave an advert",
+    NO_ADVERTS: "no job board gave an advert, or most gave an answer that cannot be read",
     TOO_LONG: "the run went on for too long, so the watcher stopped it",
     DISK_FULL: "the disk is full",
     DISK_ERROR: "the disk gave an error",

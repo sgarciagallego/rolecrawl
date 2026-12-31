@@ -185,6 +185,12 @@ KINDS = {
 }
 
 
+OTHER_ADDRESS = (
+    "Check which program uses that address. If your server has another one, put it in ai_url in config.toml. It most often "
+    "ends in /v1."
+)
+
+
 def ask(provider: Provider, question: Ask) -> Answer:
     """One request, and the answer in it."""
     kind = KINDS[provider.name]
@@ -206,7 +212,9 @@ def ask(provider: Provider, question: Ask) -> Answer:
         if not provider.own_server or e.fault is not Fault.UNREACHED:
             raise
         words = f"{provider.label} does not answer at {address(provider)}. {provider.start}"
-        raise Failed(Fault.BLOCKED, words, said=e.detail, status=e.status) from None
+        if e.status:
+            words = f"What answers at {address(provider)} is no AI server. {OTHER_ADDRESS}"
+        raise Failed(Fault.BLOCKED, words, said=e.detail, status=e.status, reached=False) from None
 
 
 def address(provider: Provider) -> str:

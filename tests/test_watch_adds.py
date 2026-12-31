@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cards, draft, files, names, roles, saved_files, watch
+from rolecrawl import cards, draft, files, names, roles, saved_files, status, watch
 
 from .support import StubBoard, own_state_folder, second_writer_after
 
@@ -630,6 +630,10 @@ class StubCards(StubBoard):
         w.look()
         self.assertEqual({wait.until for wait in w.waits.values()}, {midnight})
         self.assertIn("today's limit of", self.waiting_line())
+        self.assertEqual({names.cause(wait.why) for wait in w.waits.values()}, {names.CALL_LIMIT})
+        self.assertIn(names.CALL_LIMIT, status.status_lines(self.tracker / "Status.md").values())
+        with mock.patch.object(llm, "calls_limit", side_effect=ValueError):  # the settings have a mistake
+            self.assertEqual(names.cause(watch.day_limit_reached()), names.CALL_LIMIT)
         self.set_status.assert_not_called()
         adding.assert_not_called()
         self.send.assert_not_called()

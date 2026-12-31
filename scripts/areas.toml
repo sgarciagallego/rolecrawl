@@ -71,6 +71,7 @@ touches = "A setting, a shipped list, what `./rolecrawl init` asks, a saved file
 standards = "[TOML](https://toml.io/en/v1.0.0), [XDG folders](https://specifications.freedesktop.org/basedir/latest/), [Semantic Versioning](https://semver.org/), [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) for setup"
 paths = [
     "src/rolecrawl/after_update.py",
+    "src/rolecrawl/choose_ai.py",
     "src/rolecrawl/settings.py",
     "src/rolecrawl/settings_file.py",
     "src/rolecrawl/init.py",
@@ -100,6 +101,7 @@ defines = [
     "files.NEEDED",
     "files._in_table",
     "files.app_dir",
+    "files.config_path",
     "files.keep_copy",
     "files.reference",
     "files.set_toml",
@@ -417,7 +419,7 @@ calls = [
     "*log.error",
     "*log.exception",
 ]
-defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.hint"]
+defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.described", "systems.hint"]
 sentences = true
 sentences_elsewhere = ["src/rolecrawl/publish.py", "src/rolecrawl/systems.py"]
 

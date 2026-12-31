@@ -29,7 +29,7 @@ Most messages say what to do, so this page has only what needs more room than a 
 
 An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again.
 
-On your phone, `Status.md` beside the tracker says what needs you. For each command that failed lately, run `rolecrawl status` on the computer where it failed.
+On your phone, `Status.md` beside the tracker says what needs you. It keeps a run that stopped until the next one works. For a command that failed, run `rolecrawl status` on that computer.
 
 ### Read the end of a log
 
@@ -56,7 +56,7 @@ A command has a line for its start and one for its end, each with the time and i
 2026-12-29 18:00:41+00:00 ERROR rolecrawl: run stopped (no-network), exit code 1: No network: …
 ```
 
-The end says why the command stopped, after a name for the cause in brackets. A start with no end belongs to a command that is still at work, or that was killed, as when the computer went off.
+The end says why the command stopped, after a name for [the cause](commands.md#causes) in brackets. A start with no end belongs to a command that is still at work, or that was killed, as when the computer went off.
 
 <a id="setup-and-settings"></a>
 
@@ -106,11 +106,12 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 
 The message names your AI assistant, and says how to sign in or where to look. On a plan, sign in again on the computer where rolecrawl runs, with `claude` for Claude Code or `codex login` for Codex.
 
-- **At a usage limit,** wait. Nothing needs starting again.
+- **At a usage limit,** wait.
+- **When it cannot be reached,** open any web page. The network may want you to sign in to it first.
 - **When a scheduled run has no key,** put it in [the key file](files.md#the-key-file). A run never sees the keys that your shell sets.
 - **When a scheduled run cannot find the AI's program,** put the program in a folder where [your system looks](#where-a-scheduled-run-looks).
 
-Cards wait in To add and To draft meanwhile. rolecrawl asks the AI a short question every 30 minutes and goes on once it answers, and the next run covers the same adverts.
+Cards wait in To add and To draft meanwhile, and nothing needs starting again. rolecrawl asks the AI a short question every 30 minutes and goes on once it answers. The next run covers the same adverts.
 
 ### Your organisation, plan or network says no
 

@@ -846,7 +846,7 @@ class CommandsInReference(unittest.TestCase):
 
     def test_every_deprecated_command_has_one_row_with_its_replacement_and_when_it_goes(self) -> None:
         # clig.dev, Future-proofing: say what to type instead. Releases and CI: the next major release removes it.
-        from rolecrawl.cli import COMMANDS, DEPRECATED, version
+        from rolecrawl.cli import COMMANDS, DEPRECATED
 
         self.assertEqual(sorted(documented_commands(deprecated=True)), sorted(DEPRECATED))
         table = section(COMMANDS_PAGE.read_text(encoding="utf-8"), "Deprecated commands")
@@ -860,7 +860,7 @@ class CommandsInReference(unittest.TestCase):
                 self.assertIn(f"| {removed} |", rows[0])
                 command, *flags = instead.split()
                 self.assertLessEqual(set(flags), options[command])  # the replacement exists
-                self.assertEqual(int(removed.split(".")[0]), int(version().split(".")[0]) + 1)  # next major
+                self.assertEqual(int(removed.split(".")[0]), int(files.version().split(".")[0]) + 1)  # next major
 
     def test_every_removed_command_is_gone_and_reference_says_what_replaced_it(self) -> None:
         from rolecrawl.cli import COMMANDS, REMOVED
@@ -1087,7 +1087,7 @@ class OneNameForEachAction(unittest.TestCase):
                 self.assertIn(verb, cli.COMMANDS)
                 self.assertTrue(any(s.lower().startswith(verb) for s in names.STATUSES), names.STATUSES)
 
-    def test_the_names_and_systems_sections_are_written_from_their_tables(self) -> None:
+    def test_the_sections_of_causes_names_and_systems_are_written_from_their_tables(self) -> None:
         build = build_reference()
         for page, text in ((COMMANDS_PAGE, build.commands_text()), (DOCS / "files.md", build.files_text())):
             self.assertEqual(page.read_text(encoding="utf-8"), text, "run python3 scripts/build_reference.py")
@@ -1095,6 +1095,9 @@ class OneNameForEachAction(unittest.TestCase):
             self.assertTrue(build.commands_with(option), option)
         for row in build.names.NAMES:
             self.assertIn(row.command, command_options())
+        causes = section(COMMANDS_PAGE.read_text(encoding="utf-8"), "Causes")
+        for name in (*build.names.CAUSES, *(build.names.of_ai(fault.name) for fault in build.ai.Fault)):
+            self.assertIn(f"| `{name}` | ", causes)
 
     def test_every_label_result_word_and_alert_is_in_reference_in_that_form(self) -> None:
         from rolecrawl import names

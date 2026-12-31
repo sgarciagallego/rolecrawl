@@ -173,12 +173,6 @@ def program() -> str:
     return files.program()
 
 
-def version() -> str:
-    from . import files
-
-    return files.version()
-
-
 # Options for every command, taken from anywhere on the line (clig.dev: "make arguments, flags and
 # subcommands order-independent"), each passed on as an environment variable so any process it
 # starts, and argparse's own help, honours it too.
@@ -238,7 +232,9 @@ def carry_out(args: list[str], typed: list[str]) -> None:
             ui.out(usage())
         return
     if args[0] in ("-V", "--version", "version"):  # name and version on stdout, as the GNU coding standards ask
-        ui.out(f"rolecrawl {version()}")
+        from . import files
+
+        ui.out(f"rolecrawl {files.version()}")
         return
     name, rest = args[0], args[1:]
     if name not in COMMANDS:
@@ -374,14 +370,14 @@ def places() -> dict[str, Callable[[], str]]:
         return UPDATES[files.installed_with()].format(root=ui.short(files.ROOT), python=python)
 
     def cfg() -> settings_file.Config:
-        path = settings_file.config_path()  # not config(), which also warns about settings that disagree
+        path = files.config_path()  # not config(), which also warns about settings that disagree
         return settings.load(files.read_toml(path), str(path))
 
     return {
         "me": program,
         "docs": lambda: files.page(""),
         "update": update,
-        "settings": lambda: ui.short(settings_file.config_path()),
+        "settings": lambda: ui.short(files.config_path()),
         "tracker": lambda: ui.short(tracker.base_path(cfg())),
         "logs": lambda: ui.short(saved_files.LOGS),
         # In the container, a folder of the server: a file written anywhere else goes with the container.
@@ -391,14 +387,15 @@ def places() -> dict[str, Callable[[], str]]:
 
 def answer(word: str) -> str:
     """What to say to a command typed by guess, with the paths and the steps of this computer, or nothing."""
+    from . import files
+
     if word.startswith(("http://", "https://")):
         return f'To add an advert, run {program()} add "<link>", with its link between the quotes.'
-    from . import settings_file
 
     tables = (GUESSES_IN_IMAGE, GUESSES) if systems.in_image() else (GUESSES,)
     said = next((said for table in tables for words, said in table.items() if word in words), "")
     held = [field for _, field, _, _ in string.Formatter().parse(said) if field]
-    path = settings_file.config_path()
+    path = files.config_path()
     if not path.is_file() and {"settings", "tracker"}.intersection(held):
         return f"rolecrawl is not set up here yet. {program()} init does that."
     this = places()
@@ -474,8 +471,10 @@ def bug_report(command: str) -> str:
     """
     from urllib.parse import urlencode
 
+    from . import files
+
     query = urlencode(
-        {"template": "bug-report.yml", "version": f"rolecrawl {version()}", "command": f"{program()} {command}"}
+        {"template": "bug-report.yml", "version": f"rolecrawl {files.version()}", "command": f"{program()} {command}"}
     )
     return f"{ISSUES}/new?{query}"
 
