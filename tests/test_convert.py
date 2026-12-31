@@ -37,7 +37,7 @@ RTF = (
     + SKILLS
     + r"\pard I have built reports for two teams and like to make figures easy to read for everyone who uses them.\par}"
 )
-# What a CV converted by either program must still hold, word for word.
+# What a converted CV must still hold, word for word.
 KEPT = ("Lena Hartmann", "Data Analyst at Nordwind", "2019 to 2020", "Python and SQL for weekly reporting")
 
 
@@ -116,13 +116,6 @@ class WhatIsConverted(Folder):
         self.assertTrue(scratch.OURS.fullmatch(seen[0].name))
         self.assertFalse(seen[0].exists())
         self.assertEqual(mine.read_bytes(), RTF.encode())
-
-    def test_a_mac_without_libreoffice_uses_textutil_which_loads_nothing_else(self) -> None:
-        self.on("darwin")
-        with mock.patch.object(convert, "TEXTUTIL", str(self.file("textutil", ""))):
-            [command] = self.converted(self.file("CV.rtf", RTF))
-        self.assertIn("-noload", command)
-        self.assertEqual(command[command.index("-format") + 1], "rtf")
 
     def test_a_program_that_cannot_start_or_takes_too_long_says_what_to_do(self) -> None:
         self.on("win32", "soffice")
@@ -239,16 +232,6 @@ class WithLibreOffice(Folder):
                 for kept in KEPT:
                     self.assertIn(kept, text)
                 self.assertIn("- Python and SQL", text)
-
-
-@unittest.skipUnless(sys.platform == "darwin", "textutil is part of macOS")
-class WithTextutil(Folder):
-    def test_an_rtf_is_read_with_its_header_table_and_list(self) -> None:
-        with mock.patch.object(convert, "_office", return_value=None):
-            text = "\n".join(convert.read(self.file("CV.rtf", RTF)))
-        for kept in KEPT:
-            self.assertIn(kept, text, text)
-        self.assertIn("- Python and SQL", text, text)
 
 
 if __name__ == "__main__":

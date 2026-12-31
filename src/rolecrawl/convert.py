@@ -1,7 +1,8 @@
 """Turns a .doc or .rtf CV into .docx with a program this computer has, and reads that (decision 0095).
 
-The program is LibreOffice, or textutil on a Mac without it. A file can come from anywhere, so the program gets a copy
-of it in a private folder, is locked down as far as it allows, has no keys of yours and is stopped after a minute.
+The program is LibreOffice. A file can come from anywhere, so LibreOffice gets a copy of it in a private folder, is
+locked down as far as it allows, has no keys of yours and is stopped after a minute. A Mac's own textutil is not used:
+in a trial on macOS it left out the header, where many templates keep the name, and the marks of a list.
 """
 
 from __future__ import annotations
@@ -19,12 +20,11 @@ from pathlib import Path
 from . import ai_program, cv, files, scratch, systems
 
 SECONDS = 60
-# What a file begins with, and what each program calls that kind. Each is named, so neither program guesses it.
+# What a file begins with, and what LibreOffice calls that kind. It is named, so LibreOffice does not guess it.
 KINDS = ((cv.OLD_WORD, "doc", "MS Word 97"), (b"{\\rtf", "rtf", "Rich Text Format"))
 SAVE_IT = "Open it, save it as .docx without a password, and give that file."
 FAILED = f"rolecrawl could not convert this file, which may be damaged or have a password. {SAVE_IT}"
 SLOW = f"Converting this file took more than a minute, so it was stopped. {SAVE_IT}"
-TEXTUTIL = "/usr/bin/textutil"  # part of macOS
 # No macros, at the highest level of security, and nothing fetched that a document from anywhere links to.
 LOCKED_DOWN = "".join(
     f'<item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="{name}" oor:op="fuse">'
@@ -49,18 +49,14 @@ def read(path: Path, converting: Callable[[], None] = lambda: None) -> list[str]
     """
     kind = _kind(path)
     office = _office() if kind else None
-    textutil = TEXTUTIL if kind and not office and systems.system() == "darwin" and Path(TEXTUTIL).is_file() else None
-    if not kind or not (office or textutil):
+    if not kind or not office:
         return cv.read(path)
     ending, importer = kind
     converting()
     with scratch.folder(scratch.CV) as work:
         copy, made = work / f"cv.{ending}", work / "cv.docx"
         shutil.copyfile(path, copy)  # an OSError here is about your file, as the caller says
-        if office:
-            command = _office_command(office, copy, importer, work)
-        else:
-            command = [str(textutil), "-convert", "docx", "-noload", "-format", ending, "-output", str(made), str(copy)]
+        command = _office_command(office, copy, importer, work)
         try:
             done = _run(command, work)
         except subprocess.TimeoutExpired as e:
