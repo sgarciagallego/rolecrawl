@@ -601,7 +601,10 @@ class Watcher:
             self.pool.shutdown(wait=False)  # it has no work
             self.pool = draft_pool(cfg)
         if cfg["roles_dir"] != before["roles_dir"]:
-            log.info("watching the cards in %s now", ui.short(cfg["roles_dir"]))
+            log.info(
+                "watching the cards in another folder, as the settings changed",
+                extra=on_screen(f"Watching the cards in {ui.short(cfg['roles_dir'])} now."),
+            )
             self.recover_owed, self.init_checked = True, float("-inf")
         if not self.runs and any(cfg.get(k) != before.get(k) for k in ("run_days", "run_times")):
             log.warning("the runs keep their old times until you run %s schedule", files.program())
@@ -2462,7 +2465,8 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
     watcher.seen_to_end = once and sys.stderr.isatty()
     stop = "" if once or not sys.stderr.isatty() else ". Press Ctrl+C to stop"
     logs.goes_on()
-    log.info("watching your board in %s%s", ui.short(cfg["tracker_dir"]), stop)
+    said = f"Watching your board in {ui.short(cfg['tracker_dir'])}{stop}."
+    log.info("watching your board", extra=on_screen(said))  # the folder is the value of a setting
     too_new: set[str] | None = None
     last_beat, beat_refused, failed_with, brief = 0.0, False, "", Reason("")
     away: roles.VaultAwayError | None = None

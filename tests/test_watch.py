@@ -24,6 +24,7 @@ from rolecrawl import (
     draft,
     files,
     last_failures,
+    log_lines,
     logs,
     names,
     notify,
@@ -535,9 +536,9 @@ class TheLoop(Board):
         """What `watch --once` logs after its first line."""
         with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             watch.watch(self.cfg, runs=False, once=True)
-        self.assertEqual(
-            logs.output[0], f"INFO:rolecrawl.watch:watching your board in {ui.short(self.cfg['tracker_dir'])}"
-        )
+        self.assertEqual(logs.output[0], "INFO:rolecrawl.watch:watching your board")  # no folder: it is a setting
+        said = log_lines.for_a_person(logs.records[0])
+        self.assertEqual(said, f"Watching your board in {ui.short(self.cfg['tracker_dir'])}.")
         return [line.removeprefix("INFO:rolecrawl.watch:") for line in logs.output[1:]]
 
     def test_a_single_look_names_the_cards_it_left_and_what_acts_on_them(self) -> None:

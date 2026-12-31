@@ -1724,6 +1724,7 @@ class WhatARunSays(unittest.TestCase):
         away = roles.VaultAwayError("Your vault is not at ~/Notes", "Your vault is not there", "Connect it")
         limit, spent, signed_out = llm.LimitError("Limit."), llm.BudgetError("Spent."), llm.SignInError("Signed out.")
         stops: list[BaseException] = [
+            OSError(errno.ENOSPC, "No space left on device"),
             roles.VaultAwayStop(away),
             saved_files.StateBusyError("busy"),
             *(

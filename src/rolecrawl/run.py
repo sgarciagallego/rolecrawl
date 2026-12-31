@@ -643,7 +643,7 @@ def main() -> None:
         raise
     except Exception as e:
         if not preview:
-            report_stop(bugs.said(e, log=False))  # the command ends with it, and logs it then
+            report_stop(of_this_run(bugs.said(e, log=False), args.source))  # the command ends with it, and logs it then
         raise
     look_for_companies(args, began)
 
