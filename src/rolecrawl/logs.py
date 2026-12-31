@@ -372,8 +372,7 @@ def versions() -> str:
 def open_for(command: str, env: dict[str, str]) -> FileIO:
     """The log of a command that this one starts, cut and open, for all that the command prints.
 
-    `env`, which it is started with, tells it so, and it leaves the file alone. On Windows it writes where it last left
-    off, so a cut of its own would leave a gap of empty bytes.
+    `env`, which it is started with, tells it so, and it leaves the file alone.
     """
     log = saved_files.LOGS / LOG_OF[command]
     files.make_dir(log.parent)

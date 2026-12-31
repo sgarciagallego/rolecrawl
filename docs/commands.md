@@ -441,7 +441,7 @@ The words of a message and the lines of a log can change in any version. Never s
 
 ## The status as JSON
 
-`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones and new causes may come, so let a script pass over what it does not know.
+`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. A cause keeps its name as long. New fields and causes may come, so let a script pass over what it does not know.
 
 | Field | What it holds |
 |---|---|
@@ -471,6 +471,8 @@ A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without set
 <!-- Written from names.py and ai.py by scripts/build_reference.py: change it there, then run that. -->
 
 Each way to stop has a short name, for a script to read. It is `cause` in the JSON of `status`, and stands in brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too.
+
+A log has no brackets for `stopped` and `crash`, as its words say that already. `status` leaves out `interrupted`, `wrong-option` and `output-closed`, as nothing failed.
 
 | Cause | What happened |
 |---|---|

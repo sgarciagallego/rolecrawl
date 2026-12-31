@@ -7,7 +7,7 @@ section of docs/commands.md. A rename here reaches every place below:
 - tracker.py builds the base file's columns, filters and card labels from it;
 - roles.py, watch.py, add.py, draft.py and publish.py read statuses, fields, alerts and result words from it;
 - ui.py gives each option its short form from SHORT, and cli.py reads joined ones with it;
-- scripts/build_reference.py writes the Names and Short options sections of docs/commands.md;
+- scripts/build_reference.py writes the Names, Short options and Causes sections of docs/commands.md;
 - tests/test_documentation.py holds the CSS snippet, the help, every command's options and the
   pages of the reference to it.
 

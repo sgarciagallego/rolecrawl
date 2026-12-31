@@ -36,7 +36,9 @@ AREAS_INTRO = (
 CAUSES_HEADING = "Causes"
 CAUSES_INTRO = (
     "Each way to stop has a short name, for a script to read. It is `cause` in the JSON of `status`, and stands in "
-    "brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too."
+    "brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too.\n\n"
+    "A log has no brackets for `stopped` and `crash`, as its words say that already. `status` leaves out `interrupted`, "
+    "`wrong-option` and `output-closed`, as nothing failed."
 )
 NAMES_HEADING = "Names"
 INTRO = "Each action has one name on the board and on the command line, so the words you learn on one route find you the other."

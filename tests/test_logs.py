@@ -404,14 +404,19 @@ class TheEndOfALog(ALog):
                 self.assertEqual(self.log.read_bytes(), before + b"one\ntwo\n")
 
     def test_no_module_opens_a_log_for_appending_in_another_way(self) -> None:
-        way = re.compile(r"""\.open\((?:mode=)?["']a|\bopen\([^)]*, ["']a[b+]*["']|logging\.FileHandler\(""")
+        way = re.compile(r"""\.open\((?:mode=)?["']a|\bopen\([^)]*, ["']a[b+]*["']|logging\.FileHandler\(|O_APPEND""")
         found = [
             f"{path.name}: {line.strip()}"
             for path in (SRC / "rolecrawl").glob("*.py")
             for line in path.read_text(encoding="utf-8").splitlines()
             if way.search(line)
         ]
-        self.assertEqual(found, ['log_lines.py: return log.open("ab", buffering=0)'])
+        ours = [line for line in found if line.startswith("log_lines.py: ")]
+        self.assertIn('log_lines.py: return log.open("ab", buffering=0)', ours)
+        # Another file that is added to: the key file, which nobody cuts
+        elsewhere = [line for line in found if line not in ours]
+        self.assertEqual([line.partition(":")[0] for line in elsewhere], ["files.py"])
+        self.assertIn("0o600", elsewhere[0])
 
 
 def end(program: subprocess.Popen[bytes]) -> None:
