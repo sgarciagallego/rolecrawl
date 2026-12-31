@@ -40,7 +40,7 @@ from .log_lines import setup_logging
 from .saved_files import load_state, save_state
 from .web import Refusal
 
-log = logging.getLogger("rolecrawl.collect")
+log = logging.getLogger(__name__)
 PROGRESS_EVERY = 15  # seconds between progress lines while reading
 Task = tuple[Callable[[Any], list[Job]], Any]
 READING = "read"  # the mark of a program that is reading the job boards (work_marks.start_work)

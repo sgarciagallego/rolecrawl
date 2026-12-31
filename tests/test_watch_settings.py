@@ -89,19 +89,19 @@ class SettingsThatChange(Board):
 
     def test_a_change_is_in_use_without_a_restart(self) -> None:
         self.change("draft_workers = 5\nkeep_binned_days = 7")
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             self.looks()
         self.assertIn("Your settings changed, and are in use from now on.", "\n".join(logs.output))
         self.assertEqual((self.watcher.cfg["draft_workers"], self.watcher.cfg["keep_binned_days"]), (5, 7))
         self.assertEqual(self.watcher.pool._max_workers, 5)
-        with self.assertNoLogs("watch", "INFO"):  # and it is said once
+        with self.assertNoLogs("rolecrawl.watch", "INFO"):  # and it is said once
             self.looks()
 
     def test_a_file_saved_with_nothing_changed_says_nothing(self) -> None:
         self.change("")
         self.looks()
         self.dated(self.file, 0)
-        with self.assertNoLogs("watch", "INFO"):
+        with self.assertNoLogs("rolecrawl.watch", "INFO"):
             self.looks()
 
     def test_settings_read_once_by_a_module_are_read_again(self) -> None:
@@ -204,7 +204,7 @@ class SettingsThatChange(Board):
                 watcher = watch.Watcher(looks.call_args.args[0], read=looks.call_args.args[3])
                 self.addCleanup(watcher.pool.shutdown)
                 self.addCleanup(watcher.add_pool.shutdown)
-                with self.assertLogs("watch", "INFO") as logs:
+                with self.assertLogs("rolecrawl.watch", "INFO") as logs:
                     watch.log.info("assertLogs fails when nothing is logged")
                     watcher.new_settings()
                 self.assertEqual((pace.gap_of("jobs.example"), len(logs.output)), (gap, 2 if text else 1))
@@ -295,7 +295,7 @@ class SettingsThatChange(Board):
                 started.reset_mock()
                 self.change(f"draft_workers = {workers}")
                 with mock.patch.object(places, "read", side_effect=PermissionError("your account cannot open it")):
-                    with self.assertLogs("watch", "WARNING") as logs:
+                    with self.assertLogs("rolecrawl.watch", "WARNING") as logs:
                         self.looks(130)
                     self.assertEqual([c for c in started.call_args_list if "run" in c.args[0]], [])
                 self.assertEqual(len([line for line in logs.output if "cannot open it" in line]), 1)
@@ -339,7 +339,7 @@ class SettingsThatChange(Board):
         self.looks()
         for broken in ("draft_workers = 'Brightwell'", "draft_workers = 'Kelp'"):
             self.change(broken)
-            with self.assertLogs("watch", "WARNING") as logs:
+            with self.assertLogs("rolecrawl.watch", "WARNING") as logs:
                 self.looks(60)
             self.assertEqual(len(logs.output), 1)
         self.assertEqual(self.watcher.cfg["draft_workers"], 2)
@@ -422,7 +422,7 @@ class SettingsThatChange(Board):
         self.assertEqual(set(self.watcher.drafting), {"Acme"})
         self.change("draft_workers = 2")
         self.role(names.TO_DRAFT, "Bolt", documents=False)
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             self.looks(60)
         self.assertEqual(sum("They are used once the work in progress ends" in line for line in logs.output), 1)
         self.assertEqual(set(self.watcher.drafting), {"Acme"})
@@ -506,7 +506,7 @@ class SettingsThatChange(Board):
 
     def test_a_key_put_in_the_key_file_is_used_and_one_you_exported_is_not_replaced(self) -> None:
         self.write(self.key_file, "ANTHROPIC_API_KEY=made-up-1\n")
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             self.looks()
         self.assertEqual(os.environ["ANTHROPIC_API_KEY"], "made-up-1")
         self.assertEqual(ai_program.environment()["ANTHROPIC_API_KEY"], "made-up-1")
@@ -557,11 +557,11 @@ class SettingsThatChange(Board):
 
     def test_other_days_or_times_say_that_the_timer_needs_schedule(self) -> None:
         self.change('run_times = ["09:15"]')
-        with self.assertLogs("watch", "WARNING") as logs:
+        with self.assertLogs("rolecrawl.watch", "WARNING") as logs:
             self.looks()
         self.assertIn("schedule", "\n".join(logs.output))
         self.watcher.runs = True  # a watcher that starts the runs itself reads the times each time
         self.stand_in(watch.Watcher, "due", return_value="")  # or a real run starts, once that time has passed today
         self.change('run_times = ["10:15"]')
-        with self.assertNoLogs("watch", "WARNING"):
+        with self.assertNoLogs("rolecrawl.watch", "WARNING"):
             self.looks()

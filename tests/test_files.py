@@ -531,7 +531,10 @@ class LongPaths(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             stub = Path(tmp) / "Acme.md"
             stub.write_text("---\nstatus: Adding\n---\n", encoding="utf-8")
-            with mock.patch("rolecrawl.add.add_advert", side_effect=stop), self.assertLogs("watch", "ERROR") as logs:
+            with (
+                mock.patch("rolecrawl.add.add_advert", side_effect=stop),
+                self.assertLogs("rolecrawl.watch", "ERROR") as logs,
+            ):
                 self.assertEqual(watch.add_card(CFG, stub, card).ended, watch.ADD_FAILED)
             text = stub.read_text(encoding="utf-8")
         self.assertIn(path, "\n".join(logs.output))

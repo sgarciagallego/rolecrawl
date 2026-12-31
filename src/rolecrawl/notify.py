@@ -142,7 +142,7 @@ APPLESCRIPT = ("on run argv", "display notification (item 2 of argv) with title 
 # (file:// is the only URI schema supported right now) or a name in a freedesktop.org-compliant icon theme".
 ICON = (SHIPPED / "images" / "icon.svg").as_uri()
 DESKTOP_WAIT = 10  # seconds: a desktop alert that takes longer than this is forgotten, as a failed one is
-_said: set[str] = set()  # what this process has said once in the log: "windows", that it shows no desktop alerts
+_said: set[str] = set()  # what this process has said once in the log: that this desktop shows no alerts
 
 
 def leave_word() -> None:
@@ -159,18 +159,13 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
     """Show one desktop notification: notify-send on Linux, osascript on macOS, nothing on Windows. Whether it did.
 
     The title and message are passed as separate arguments, never through a shell. Every title starts with
-    "rolecrawl", never with "-", so neither program can take it for an option. On Windows it says
-    once in the log that notify_url is the way to be told there. A notification that fails is forgotten.
+    "rolecrawl", never with "-", so neither program can take it for an option. A notification that fails is forgotten.
+    On Windows, and where the program shows none, the log says once that notify_url is the way to be told.
     """
     if muted():
         return False
     if sys.platform == "win32":
-        if "windows" not in _said:
-            _said.add("windows")
-            log.warning(
-                "Windows shows no desktop alerts from rolecrawl: set notify_url to be told (%s)",
-                files.page("alerts.md"),
-            )
+        _say_once("Windows shows no desktop alerts from rolecrawl")
         return False
     if sys.platform == "darwin":
         program = shutil.which("osascript")
@@ -182,13 +177,22 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
         return False
     try:
         # Its own complaints (no desktop session, no notification service) are not for the terminal or the log.
-        return subprocess.run([program, *args], check=False, capture_output=True, timeout=DESKTOP_WAIT).returncode == 0
+        code = subprocess.run([program, *args], check=False, capture_output=True, timeout=DESKTOP_WAIT).returncode
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         why = getattr(e, "strerror", "") or "it took too long"
         if isinstance(e, ValueError):  # a null character, which no argument holds
             why = "it has a character that no program takes"
         log.warning('the desktop alert "%s" could not be shown: %s', title, why)
         return False
+    if code:
+        _say_once(f"This desktop shows no alerts: {Path(program).name} ended with exit code {code}")
+    return not code
+
+
+def _say_once(what: str) -> None:
+    if what not in _said:
+        _said.add(what)
+        log.warning("%s. Set notify_url to be told in another way (%s)", what, files.page("alerts.md"))
 
 
 def heartbeat(cfg: Config, ok: bool, detail: str = "") -> None:

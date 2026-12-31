@@ -73,7 +73,7 @@ from .verify_claims import names_a_tool, sources, years_to_mend
 from .work_marks import end_work, start_work_soon
 from .yaml_text import frontmatter, set_field
 
-logger = logging.getLogger("draft")
+logger = logging.getLogger(__name__)
 ATTEMPTS = 3  # the first draft, then up to two more with the failed checks listed
 WORDS_A_PAGE = 330  # a one-page letter under a name and contact block, at the master CV's type size
 LETTER_SCHEMA: dict[str, Any] = {

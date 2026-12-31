@@ -136,6 +136,36 @@ class UnreadSettings(unittest.TestCase):
         )
 
 
+def odd_loggers(sources: dict[str, str]) -> list[str]:
+    """Each logger that has another name than its module, whose lines a search for that module in a log would miss."""
+    asked = (
+        (name, node)
+        for name, source in sources.items()
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "getLogger"
+    )
+    # With no argument it is the one that all of them end in, which setup_logging gives its handlers
+    return [
+        f"{name}:{node.lineno}"
+        for name, node in asked
+        if node.args and not (isinstance(node.args[0], ast.Name) and node.args[0].id == "__name__")
+    ]
+
+
+class NamesInALog(unittest.TestCase):
+    """The lines of one module have one name in every log."""
+
+    def test_every_logger_has_the_name_of_its_module(self) -> None:
+        package = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py")}
+        self.assertEqual(odd_loggers(package), [])
+
+    def test_a_logger_with_a_name_of_its_own_is_caught(self) -> None:
+        module = (
+            "import logging\na = logging.getLogger(__name__)\nb = logging.getLogger('bin')\nc = logging.getLogger()\n"
+        )
+        self.assertEqual(odd_loggers({"binned.py": module}), ["binned.py:3"])
+
+
 def silent_tests(sources: dict[str, str]) -> list[str]:
     """Each test_ method that never asserts: it calls no self.assert…, no self.fail and no method of its class that does.
 

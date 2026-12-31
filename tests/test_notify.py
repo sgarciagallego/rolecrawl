@@ -333,7 +333,7 @@ class DesktopAlerts(unittest.TestCase):
         on.start()
         os.environ.pop("ROLECRAWL_NO_ALERTS", None)
         self.addCleanup(on.stop)
-        self.started = self.enter(mock.patch("subprocess.run"))
+        self.started = self.enter(mock.patch("subprocess.run", return_value=mock.Mock(returncode=0)))
         self.enter(mock.patch("shutil.which", side_effect=lambda name: f"/usr/bin/{name}"))
 
     def enter(self, patch: Any) -> Any:
@@ -388,6 +388,23 @@ class DesktopAlerts(unittest.TestCase):
         self.started.assert_not_called()
         self.assertEqual(len(logs.output), 1)
         self.assertIn("notify_url", logs.output[0])
+
+    def test_a_desktop_that_takes_no_alerts_is_a_warning_and_is_said_once(self) -> None:
+        self.started.return_value = mock.Mock(returncode=1)
+        for platform, program in (("linux", "notify-send"), ("darwin", "osascript")):
+            with (
+                self.subTest(platform),
+                mock.patch("sys.platform", platform),
+                mock.patch.object(notify, "_said", set()),
+                self.assertLogs("rolecrawl.notify", "INFO") as logs,
+            ):
+                shown = [notify.desktop("rolecrawl: a draft failed", "Acme, a secret line") for _ in range(3)]
+                self.assertEqual(shown, [False] * 3)
+                [said] = logs.records
+                self.assertEqual(said.levelname, "WARNING")
+                self.assertIn(f"This desktop shows no alerts: {program} ended with exit code 1.", said.getMessage())
+                self.assertIn("notify_url", said.getMessage())
+                self.assertNotIn("secret", said.getMessage())
 
     def test_a_system_without_the_program_shows_nothing(self) -> None:
         for platform in ("linux", "darwin"):

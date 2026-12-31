@@ -360,10 +360,12 @@ class WhatAnEmployerMayHave(Board):
 
     def test_a_role_with_an_applied_date_keeps_them_and_the_log_says_why(self) -> None:
         index = self.role("Ready to apply", applied="2026-12-10")
-        self.moved_back(index, "Shortlisted")
+        with self.assertLogs("rolecrawl.undo", "WARNING") as logged:  # which --quiet shows too
+            self.moved_back(index, "Shortlisted")
         self.assertEqual(self.documents(index), DRAFTED)
         self.assertEqual(self.in_bin(), {})
         self.assertIn("The employer may have its CV and cover letter, so they stay where they are.", self.log_of(index))
+        self.assertIn("its CV and cover letter stay: its Log says why", "".join(logged.output))
 
     def test_one_that_goes_back_in_two_steps_keeps_them(self) -> None:
         index = self.role("Applied")
@@ -380,7 +382,7 @@ class WhatAnEmployerMayHave(Board):
                 refused = (
                     contextlib.nullcontext() if saved else mock.patch.object(watch, "save_state", side_effect=full)
                 )
-                with mock.patch.object(binned, "mark", side_effect=full), refused, self.assertLogs("watch"):
+                with mock.patch.object(binned, "mark", side_effect=full), refused, self.assertLogs("rolecrawl.watch"):
                     self.moved_back(index, "Ready to apply")
                     self.moved_back(index, "Shortlisted")
                 self.assertEqual(self.documents(index), DRAFTED)
@@ -438,7 +440,7 @@ class AStopHalfway(Board):
                     index = self.role("Shortlisted", f"Acme, {copied.__name__} {ends.__name__}", documents=False)
                     before = self.note(index, roles.COMPANY)
                     fill = mock.patch.object(binned, "_fill", side_effect=self.stopped(copied, ends))
-                    with fill, self.assertLogs("watch"):
+                    with fill, self.assertLogs("rolecrawl.watch"):
                         self.moved_back(index, "To add")
                     self.assertEqual(self.note(index, roles.COMPANY), before)
                     self.watcher = self.start()

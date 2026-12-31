@@ -23,7 +23,7 @@ from . import binned, cards, files, layout, names, roles, ui, vault_files, yaml_
 from .settings_file import Config
 from .yaml_text import frontmatter, set_field
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 WHAT = "Card you added"  # what it is called in the bin
 WHY = "You added an advert with this card, and its role is in the tracker."
 # Seconds a card stays at Added, so that a sync tool has carried that change before the note goes. Two changes within

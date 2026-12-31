@@ -296,7 +296,7 @@ class WhenItIsNotCertain(Board):
         self.wait(6)
         full = mock.patch.object(saved_files, "update_state", side_effect=OSError(28, "No space left on device"))
         for to in ("Draft failed", "Ready to apply"):  # there is room in between, so the second time is said too
-            with self.subTest(to), self.assertLogs("cards", "INFO") as said:
+            with self.subTest(to), self.assertLogs("rolecrawl.cards", "INFO") as said:
                 with full:
                     for index in cards_there:
                         self.drag(index, to)
@@ -309,7 +309,7 @@ class WhenItIsNotCertain(Board):
 
     def test_a_save_with_nothing_to_change_does_not_say_that_there_is_room_again(self) -> None:
         cards.told("Acme", "Shortlisted", "")
-        with self.assertLogs("cards", "INFO") as said:
+        with self.assertLogs("rolecrawl.cards", "INFO") as said:
             for _ in range(3):
                 with mock.patch.object(saved_files, "save_state", side_effect=OSError(28, "No space left on device")):
                     cards.told("Bolt", "Shortlisted", "")

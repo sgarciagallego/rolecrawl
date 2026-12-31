@@ -121,7 +121,7 @@ from .web import forget_closed_sites
 from .work_marks import HUNG_AFTER, end_work, forget_work, start_work, start_work_soon, work_on
 from .yaml_text import frontmatter, set_field
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 POLL = 2.0  # seconds between looks at the board
 MARK_AGAIN = 60.0  # seconds before it is tried again to mark the documents of a role you applied for
 UNDO_AGAIN = 60.0  # seconds before it is tried again to move what a card moved back takes away, such as a held file

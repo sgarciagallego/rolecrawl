@@ -134,7 +134,7 @@ class HeldForGood(RoleBoard):
             held_files(None),
             mock.patch.object(notify, "send") as alert,
             mock.patch.object(roles, "archive", wraps=roles.archive) as archive,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             w.look()
             self.t += watch.HELD_LIMIT - 1
@@ -163,7 +163,7 @@ class HeldForGood(RoleBoard):
     def test_a_pdf_left_open_over_lunch_never_alerts(self) -> None:
         self.role("Acme", '"Not applying"')
         w = self.watcher()
-        with mock.patch.object(notify, "send") as alert, self.assertLogs("watch", "INFO"):
+        with mock.patch.object(notify, "send") as alert, self.assertLogs("rolecrawl.watch", "INFO"):
             with held_files(None):
                 w.look()
                 self.t += 90 * 60
@@ -175,7 +175,11 @@ class HeldForGood(RoleBoard):
     def test_a_card_moved_out_of_not_applying_and_back_waits_afresh(self) -> None:
         index = self.role("Acme", '"Not applying"')
         w = self.watcher()
-        with held_files(None), mock.patch.object(notify, "send") as alert, self.assertLogs("watch", "WARNING"):
+        with (
+            held_files(None),
+            mock.patch.object(notify, "send") as alert,
+            self.assertLogs("rolecrawl.watch", "WARNING"),
+        ):
             w.look()
             self.t += watch.HELD_LIMIT - 60
             index.write_text('---\ncompany: "Acme"\nstatus: Shortlisted\n---\n', encoding="utf-8")
@@ -194,7 +198,7 @@ class HeldForGood(RoleBoard):
 
         index = self.role("Acme", '"Not applying"')
         w = self.watcher()
-        with held_files(None), mock.patch.object(notify, "send"), self.assertLogs("watch", "WARNING"):
+        with held_files(None), mock.patch.object(notify, "send"), self.assertLogs("rolecrawl.watch", "WARNING"):
             w.look()
         self.assertIn("Acme", w.held)
         shutil.rmtree(index.parent)  # moved away by hand
@@ -204,7 +208,11 @@ class HeldForGood(RoleBoard):
     def test_on_linux_and_macos_a_refused_move_is_never_taken_for_a_folder_held_for_good(self) -> None:
         self.role("Acme", '"Not applying"')
         w = self.watcher()
-        with held_files(None, windows=False), mock.patch.object(notify, "send") as alert, self.assertLogs("watch"):
+        with (
+            held_files(None, windows=False),
+            mock.patch.object(notify, "send") as alert,
+            self.assertLogs("rolecrawl.watch"),
+        ):
             for _ in range(3):
                 w.look()
                 self.t += watch.HELD_LIMIT

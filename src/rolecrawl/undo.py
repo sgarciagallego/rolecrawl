@@ -56,7 +56,7 @@ from .saved_files import note_lock
 from .settings_file import Config
 from .yaml_text import frontmatter
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 UNDO_AFTER = 60.0  # seconds a card stays where it was moved back to before anything is undone, so a slip can be mended
 PASTED = "pasted"  # an Ad note's `source` when you gave the advert's text yourself
 # Where a card at To add goes back to when it is not certain that you moved it there. A role was never at To add before.
@@ -158,7 +158,7 @@ def take_documents(cfg: Config, folder: Path, status: str, back: cards.Back, owe
         _say_binned(cfg, folder, status, aside)
         return True
     _log(cfg, folder, line)
-    log.info("%s moved %s, and its CV and cover letter stay: its Log says why", folder.name, moved)
+    log.warning("%s moved %s, and its CV and cover letter stay: its Log says why", folder.name, moved)
     return True
 
 

@@ -184,7 +184,7 @@ class RunsThatNeverEnded(RoleBoard):
         with (
             mock.patch.object(notify, "send") as send,
             mock.patch.object(notify, "heartbeat") as beat,
-            self.assertLogs("watch", "ERROR"),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
         ):
             self.assertTrue(w.run_ended())
         self.popen.return_value.kill.assert_called_once()

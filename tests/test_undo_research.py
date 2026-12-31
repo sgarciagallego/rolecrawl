@@ -227,7 +227,7 @@ class ResearchedAgain(Board):
                 index = self.role("Shortlisted", f"Acme, {pause}", documents=False)
                 self.claude.side_effect = error
                 with (
-                    self.assertLogs("watch", "WARNING"),
+                    self.assertLogs("rolecrawl", "WARNING"),
                     mock.patch.object(watch, "calls_resume_at", return_value=None),
                 ):
                     self.moved_back(index, "To add")
@@ -249,7 +249,7 @@ class ResearchedAgain(Board):
             with self.subTest(step):
                 self.claude.reset_mock()
                 index = self.role("Shortlisted", f"Acme, {step}", documents=False)
-                with mock.patch.object(where, step, side_effect=KeyboardInterrupt), self.assertLogs("watch"):
+                with mock.patch.object(where, step, side_effect=KeyboardInterrupt), self.assertLogs("rolecrawl"):
                     self.moved_back(index, "To add")  # the pool's thread ends as a stop would end it
                 self.watcher = self.start()
                 self.wait(20)
@@ -264,7 +264,7 @@ class ResearchedAgain(Board):
     def test_new_research_that_a_note_cannot_take_is_kept_and_tried_again_and_holds_up_no_other_move(self) -> None:
         index = self.role("Shortlisted", documents=False)
         held = mock.patch.object(research, "write_if_changed", side_effect=PermissionError(13, "used by another"))
-        with held, self.assertLogs("watch", "WARNING") as logs:
+        with held, self.assertLogs("rolecrawl", "WARNING") as logs:
             self.moved_back(index, "To add")
             self.wait(MINUTE * 3)
             self.assertEqual(self.status(index), "Adding")
@@ -339,7 +339,7 @@ class ResearchedAgain(Board):
             raise llm.ClaudeError("Claude's answer could not be read.")
 
         self.claude.side_effect = answer
-        with self.assertLogs("watch"):
+        with self.assertLogs("rolecrawl"):
             self.moved_back(index, "To add")
             out[0].rename(self.cfg["roles_dir"])
             self.wait(MINUTE + 10)
@@ -820,7 +820,7 @@ class ResearchedAgain(Board):
             return draft.Outcome()
 
         with mock.patch.object(draft, "generate", side_effect=generate):
-            with self.held_notes(), self.assertLogs("watch", "WARNING"):
+            with self.held_notes(), self.assertLogs("rolecrawl", "WARNING"):
                 self.moved_back(index, "To add")
                 self.drag(index, "To draft")
                 self.wait(MINUTE * 4)
@@ -847,7 +847,7 @@ class ResearchedAgain(Board):
                     write(path, text, *was)
 
                 refused = mock.patch.object(research, "write_if_changed", side_effect=refuse)
-                with refused, self.assertLogs("watch", "WARNING"):
+                with refused, self.assertLogs("rolecrawl", "WARNING"):
                     self.moved_back(index, "To add")
                     self.wait(watch.SAY_IT_WAITS / 2)
                     self.alert.assert_not_called()
@@ -865,7 +865,7 @@ class ResearchedAgain(Board):
     def test_each_long_wait_is_said_in_the_log(self) -> None:
         index = self.role("Shortlisted", documents=False)
         for times in (1, 2):
-            with self.held_notes(), self.assertLogs("watch", "WARNING"):
+            with self.held_notes(), self.assertLogs("rolecrawl", "WARNING"):
                 self.moved_back(index, "To add")
                 self.wait(watch.SAY_IT_WAITS / 2)
                 self.assertEqual(self.log_of(index).count("not in its notes yet"), times - 1)
@@ -887,7 +887,7 @@ class ResearchedAgain(Board):
                         raise why
                     return set_status(note, new, only_from, *more)
 
-                with mock.patch.object(draft, "set_status", side_effect=refused), self.assertLogs("watch"):
+                with mock.patch.object(draft, "set_status", side_effect=refused), self.assertLogs("rolecrawl"):
                     self.moved_back(index, "To add")
                     self.wait(MINUTE * 4)
                 self.assertEqual(self.status(index), "Adding")
@@ -905,7 +905,10 @@ class ResearchedAgain(Board):
             raise llm.UnavailableError("Claude Code is not signed in.")
 
         self.claude.side_effect = unreachable
-        with self.assertLogs("watch", "WARNING"), mock.patch.object(watch, "calls_resume_at", return_value=None):
+        with (
+            self.assertLogs("rolecrawl", "WARNING"),
+            mock.patch.object(watch, "calls_resume_at", return_value=None),
+        ):
             self.moved_back(index, "To add")
             self.claude.side_effect = None
             self.claude.reset_mock()
@@ -916,7 +919,7 @@ class ResearchedAgain(Board):
 
     def test_the_draft_command_does_not_use_the_old_research_then_either(self) -> None:
         index = self.role("Shortlisted", documents=False)
-        with self.held_notes(), self.assertLogs("watch", "WARNING"):
+        with self.held_notes(), self.assertLogs("rolecrawl", "WARNING"):
             self.moved_back(index, "To add")
             self.drag(index, "Shortlisted")
             with (
@@ -950,7 +953,7 @@ class ResearchedAgain(Board):
             return dict(NEW)
 
         self.claude.side_effect = answer
-        with self.held_notes(), self.assertLogs("watch", "WARNING"):
+        with self.held_notes(), self.assertLogs("rolecrawl", "WARNING"):
             self.moved_back(index, "To add")
             deep()
         self.wait(MINUTE + 10)
@@ -964,7 +967,7 @@ class ResearchedAgain(Board):
             put(*args, **kwargs)
             raise KeyboardInterrupt
 
-        with mock.patch.object(binned, "put", side_effect=stopped), self.assertLogs("watch"):
+        with mock.patch.object(binned, "put", side_effect=stopped), self.assertLogs("rolecrawl"):
             self.moved_back(index, "To add")
         self.watcher = self.start()
         self.wait(MINUTE)
@@ -973,7 +976,7 @@ class ResearchedAgain(Board):
 
     def test_a_new_role_of_the_name_of_an_archived_one_does_not_get_its_research(self) -> None:
         index = self.role("Shortlisted", documents=False)
-        with self.held_notes(), self.assertLogs("watch", "WARNING"):
+        with self.held_notes(), self.assertLogs("rolecrawl", "WARNING"):
             self.moved_back(index, "To add")
             self.drag(index, "Not applying")
             self.wait(MINUTE + 10)
@@ -1060,7 +1063,7 @@ class ResearchedAgain(Board):
     def test_research_that_fails_keeps_the_old_and_says_so_without_quoting_it(self) -> None:
         self.claude.side_effect = llm.ClaudeError("Claude's answer could not be read.", said="secret words")
         index = self.role("Shortlisted", documents=False)
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl", "ERROR"):
             self.moved_back(index, "To add")
         self.assertEqual(self.status(index), "Shortlisted")
         self.assertIn(WANTED, self.note(index, self.prepared))
@@ -1098,7 +1101,7 @@ class ResearchedAgain(Board):
     def test_a_check_that_stops_it_is_yours_to_mend_and_is_not_called_a_bug(self) -> None:
         self.claude.side_effect = SystemExit("research-light.md has a mistake on line 3")
         index = self.role("Shortlisted", documents=False)
-        with self.assertLogs("watch", "ERROR") as logs:
+        with self.assertLogs("rolecrawl", "ERROR") as logs:
             self.moved_back(index, "To add")
         self.assertEqual(self.status(index), "Shortlisted")
         self.assertIn(undo.CHECK_STOPPED, self.log_of(index))
@@ -1108,7 +1111,10 @@ class ResearchedAgain(Board):
 
     def test_a_fault_that_is_tried_again_by_itself_asks_nothing_of_you(self) -> None:
         index = self.role("Shortlisted", documents=False)
-        with mock.patch.object(undo, "research_again", side_effect=MemoryError), self.assertLogs("watch", "ERROR"):
+        with (
+            mock.patch.object(undo, "research_again", side_effect=MemoryError),
+            self.assertLogs("rolecrawl", "ERROR"),
+        ):
             self.moved_back(index, "To add")
             self.wait(watch.SAY_IT_WAITS + MINUTE)
         said = self.log_of(index)
@@ -1129,7 +1135,7 @@ class ResearchedAgain(Board):
         self.wait(6)
         self.drag(index, "Shortlisted")
         held = mock.patch.object(binned, "_move", side_effect=PermissionError(13, "used by another process"))
-        with held, self.assertLogs("watch", "WARNING") as logs:
+        with held, self.assertLogs("rolecrawl", "WARNING") as logs:
             self.wait(MINUTE * 4)
         self.assertEqual(len(logs.output), 1)
         self.assertEqual(self.documents(index), DRAFTED)

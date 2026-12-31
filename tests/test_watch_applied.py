@@ -298,7 +298,7 @@ class TheDayYouApplied(Board):
     def test_nor_does_one_whose_date_the_disk_refused_until_it_left(self) -> None:
         index = self.ready()
         self.drag(index, "Applied")
-        with self.refused(index, errno.EACCES, False), self.assertLogs("watch", "WARNING"):
+        with self.refused(index, errno.EACCES, False), self.assertLogs("rolecrawl.watch", "WARNING"):
             self.wait(MINUTE * 5)
         self.drag(index, "Ready to apply")
         self.wait(MINUTE)
@@ -999,7 +999,7 @@ class TheDayYouApplied(Board):
                 self.drag(index, "Applied")
                 self.wait(MINUTE - 4)
                 before, tries = index.read_text(encoding="utf-8"), self.refused(index, error, emptied)
-                with tries as write, self.assertLogs("watch", "WARNING") as logs:
+                with tries as write, self.assertLogs("rolecrawl.watch", "WARNING") as logs:
                     self.wait(MINUTE * 4)
                     self.assertEqual(index.read_text(encoding="utf-8"), before)
                     mine = [c for c in write.call_args_list if c.args[0] == index]
@@ -1030,7 +1030,7 @@ class TheDayYouApplied(Board):
         index = self.ready()
         for _ in range(2):
             self.drag(index, "Applied")
-            with self.refused(index, errno.EACCES, False), self.assertLogs("watch", "WARNING") as logs:
+            with self.refused(index, errno.EACCES, False), self.assertLogs("rolecrawl.watch", "WARNING") as logs:
                 self.wait(MINUTE * 3)
             self.assertEqual(len(logs.output), 1)
             self.drag(index, "Applied", lambda t: t.replace("applied:", "applied: 2026-12-01"))
@@ -1063,7 +1063,11 @@ class TheDayYouApplied(Board):
         index = self.ready()
         self.drag(index, "Applied")
         self.wait(MINUTE - 4)
-        with self.cannot_be_saved(), self.refused(index, errno.ENOSPC, True), self.assertLogs("watch", "WARNING"):
+        with (
+            self.cannot_be_saved(),
+            self.refused(index, errno.ENOSPC, True),
+            self.assertLogs("rolecrawl.watch", "WARNING"),
+        ):
             self.wait(MINUTE * 3)
         self.assertEqual(self.applied(index), "")
         self.at(11)

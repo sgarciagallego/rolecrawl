@@ -754,7 +754,7 @@ class WholeDraft(DraftCase):
 
     def test_what_does_not_load_is_said_before_the_ai_is_paid_and_never_stops_the_draft(self) -> None:
         self.printed_first.return_value = ("", ["CV.html names fonts/Lora.ttf, and there is no such file."])
-        with self.assertLogs("draft", "WARNING") as said:
+        with self.assertLogs("rolecrawl.draft", "WARNING") as said:
             out = self.run_draft([([], [])])
         self.assertTrue(out.ok)
         self.assertIn("names fonts/Lora.ttf", said.output[0])
@@ -763,12 +763,12 @@ class WholeDraft(DraftCase):
         fault = read_back.Fault('may read "AlexExample" for "Alex Example".', "may read two words as one.")
         self.printed_first.return_value = ("", [fault])
         with (
-            self.assertLogs("draft", "WARNING") as said,
+            self.assertLogs("rolecrawl.draft", "WARNING") as said,
             mock.patch.object(read_back, "faults", return_value=[fault]),
         ):
             out = self.run_draft([([], [])])
         self.assertTrue(out.ok)
-        self.assertEqual(said.output, ["WARNING:draft:may read two words as one."])
+        self.assertEqual(said.output, ["WARNING:rolecrawl.draft:may read two words as one."])
 
     def test_a_document_set_tighter_to_fit_is_named_in_the_log(self) -> None:
         with (
@@ -1054,7 +1054,7 @@ class YearsBesideTools(DraftCase):
             with self.subTest(case):
                 self.asked, self.letters, self.cvs = [], [self.RIGHT], [self.WRONG, second]
                 warned = isinstance(second, Exception) or second == not_allowed
-                with self.assertLogs("draft", "WARNING") if warned else contextlib.nullcontext():
+                with self.assertLogs("rolecrawl.draft", "WARNING") if warned else contextlib.nullcontext():
                     self.assertTrue(self.run_draft([([], [])]).ok)
                 self.assertEqual(self.order(), ["letter", "cv", "cv", "coverage"])
                 self.assertIn(self.WRONG, self.saved(0))
@@ -1227,7 +1227,7 @@ class DocumentsAlreadySent(DraftCase):
             self.card("Applied")
             with (
                 mock.patch.object(binned, "mark", side_effect=OSError(30, "Read-only file system")),
-                self.assertLogs("watch", "WARNING"),
+                self.assertLogs("rolecrawl.watch", "WARNING"),
             ):
                 self.look()
 
@@ -1494,7 +1494,7 @@ class TheNewReplacesTheOld(DraftCase):
                 raise OSError(28, "No space left on device")
             real(cfg, folder, line)
 
-        with mock.patch.object(draft, "log", log), self.assertLogs("draft", "WARNING") as logs:
+        with mock.patch.object(draft, "log", log), self.assertLogs("rolecrawl.draft", "WARNING") as logs:
             self.assertTrue(self.run_draft([([], [])]).ok)
         self.assertIn("the CV and cover letter from before are in the bin", logs.output[0])
         self.assertTrue((self.folder / "Alex Example - Acme.html").exists())

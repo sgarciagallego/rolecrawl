@@ -1466,7 +1466,12 @@ class Board(unittest.TestCase):
         own_state_folder(self)
         no_wait_for_the_disk(self)
         self.root = tmp / "Job search"
-        for name in ("watch", "cards"):  # what is logged is asserted where it matters, and is no part of the output
+        for name in (
+            "rolecrawl.watch",
+            "rolecrawl.undo",
+            "rolecrawl.spent",
+            "rolecrawl.cards",
+        ):  # what is logged is asserted where it matters, and is no part of the output
             quiet = logging.NullHandler()
             logging.getLogger(name).addHandler(quiet)
             self.addCleanup(logging.getLogger(name).removeHandler, quiet)

@@ -385,7 +385,7 @@ class ASharedFolder(Sent):
         self.role("Not applying", archived=True)
         folder = self.role(documents=False)
         (folder / "Index.md").write_bytes(b"\xff\xfe not text")
-        with self.assertLogs("bin", "WARNING") as logs:
+        with self.assertLogs("rolecrawl", "WARNING") as logs:
             self.look_twice()
         self.assertIn("Acme stays, as its Index note could not be read", logs.output[0])
         self.assertEqual(self.here(self.docs), DRAFTED)
@@ -416,7 +416,7 @@ class ASharedFolder(Sent):
         self.role("Not applying", name="Acme (2027-03-01)", archived=True, documents=False)
         folder = self.role("Interviewing")
         renamed = folder.rename(folder.with_name("Acme Ltd"))
-        with self.assertLogs("bin", "WARNING") as logs:
+        with self.assertLogs("rolecrawl", "WARNING") as logs:
             self.look_twice()
         self.assertIn("Acme stays, as it may be that of Acme Ltd, which has none", logs.output[0])
         self.assertEqual(self.here(self.docs), DRAFTED)
@@ -432,7 +432,7 @@ class ASharedFolder(Sent):
             with self.subTest(status):
                 odd = named_not_in_utf8(self, self.role(status, applied=applied))
                 before = (odd / "Index.md").read_bytes()
-                with self.assertLogs("bin", "WARNING") as logs:
+                with self.assertLogs("rolecrawl", "WARNING") as logs:
                     self.look_twice()
                 self.assertIn(r"Acme stays, as it may be that of Caf\udce9, Chef, which has none", logs.output[0])
                 self.assertEqual((self.here(self.docs), self.in_bin()), (DRAFTED, []))
@@ -451,7 +451,7 @@ class ASharedFolder(Sent):
     def test_a_card_you_moved_back_after_you_applied_counts_as_one_you_applied_for(self) -> None:
         self.role("Not applying", archived=True)
         self.role("Shortlisted", name="Acme Ltd", documents=False)
-        with self.assertLogs("bin", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.look_twice()
         self.assertEqual(self.here(self.docs), DRAFTED)
 
@@ -495,13 +495,13 @@ class ASharedFolder(Sent):
         (self.cfg["roles_dir"] / "Acme").mkdir()
         (self.cfg["roles_dir"] / "My templates").mkdir()
         self.look(OVER)
-        with self.assertLogs("bin", "WARNING") as logs:
+        with self.assertLogs("rolecrawl", "WARNING") as logs:
             self.look(OVER + timedelta(days=1))
         self.assertEqual(len(logs.output), 1)
         self.assertIn("Acme stays, as Job search/Roles/Acme has no Index note", logs.output[0])
         for name in DRAFTED:
             (self.docs / name).unlink()
-        with self.assertNoLogs("bin", "WARNING"):
+        with self.assertNoLogs("rolecrawl", "WARNING"):
             self.look(OVER + timedelta(days=2))
 
     def test_a_later_role_there_has_its_own_time_once_the_documents_of_the_first_went(self) -> None:
@@ -523,7 +523,7 @@ class ASharedFolder(Sent):
         with (
             mock.patch.object(files, "in_cloud", side_effect=lambda p: p == away),
             mock.patch.object(files, "read_note", side_effect=read) as reads,
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.look_twice()
         self.assertNotIn(mock.call(away), reads.call_args_list)
@@ -535,7 +535,7 @@ class WhenSomethingIsInTheWay(Sent):
         folder = self.role()
         with (
             mock.patch.object(binned, "put", side_effect=binned.BinError("The disk is full.")),
-            self.assertLogs("bin", "WARNING") as logs,
+            self.assertLogs("rolecrawl", "WARNING") as logs,
         ):
             self.look_twice()
         self.assertIn("The disk is full.", logs.output[0])
@@ -547,7 +547,7 @@ class WhenSomethingIsInTheWay(Sent):
     def test_a_note_that_cannot_say_where_they_went_keeps_them(self) -> None:
         folder = self.role()
         (folder / "Application.md").write_bytes(b"caf\xe9")
-        with self.assertLogs("bin", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.look_twice()
         self.assertEqual((self.here(folder), self.in_bin()), (DRAFTED, []))
 
@@ -557,7 +557,7 @@ class WhenSomethingIsInTheWay(Sent):
         access = os.access
         with (
             mock.patch.object(os, "access", side_effect=lambda p, mode: Path(p) != folder and access(p, mode)),
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.look_twice()
         self.assertEqual((self.here(self.cfg["apps_dir"] / "Acme"), self.in_bin()), (DRAFTED, []))
@@ -567,7 +567,7 @@ class WhenSomethingIsInTheWay(Sent):
         earlier = self.draft(folder / binned.KEPT / "2027-01-08-120000")
         with (
             mock.patch.object(vault_files, "change_note", side_effect=OSError(28, "No space left on device")),
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.look_twice()
         self.assertEqual((self.here(folder), self.here(earlier), self.in_bin()), (DRAFTED, DRAFTED, []))
@@ -584,7 +584,7 @@ class WhenSomethingIsInTheWay(Sent):
                 return info
             return mock.Mock(st_mode=info.st_mode, st_mtime=3e11, st_size=info.st_size)
 
-        with mock.patch.object(Path, "stat", odd), self.assertLogs("bin", "WARNING") as logs:
+        with mock.patch.object(Path, "stat", odd), self.assertLogs("rolecrawl", "WARNING") as logs:
             self.look_twice()
         self.assertIn("Acme stays for now", logs.output[0])
         self.assertEqual((self.here(folder), self.in_bin("Bolt")), (DRAFTED, [DRAFTED]))
@@ -593,7 +593,7 @@ class WhenSomethingIsInTheWay(Sent):
         self.look(OVER)
         with (
             mock.patch.object(roles, "index_notes", side_effect=roles.VaultAwayError("away", "away", "Look")),
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.look(OVER + timedelta(days=1))
 
@@ -646,7 +646,7 @@ class AfterAStop(Sent):
         folder = self.role()
         self.stopped(binned, "_move", 2)
         away = roles.VaultAwayError("away", "away", "Look")
-        with mock.patch.object(roles, "index_notes", side_effect=away), self.assertLogs("bin", "WARNING"):
+        with mock.patch.object(roles, "index_notes", side_effect=away), self.assertLogs("rolecrawl", "WARNING"):
             for day in (2, 40, 41, 42):
                 self.look(self.later(day))
                 self.empty(self.later(day))
@@ -703,7 +703,7 @@ class AfterAStop(Sent):
         self.stopped(binned, "_move", 2)
         shutil.rmtree(folder)
         for day in (2, 40, 41, 42):
-            with self.assertLogs("bin", "WARNING") as logs:
+            with self.assertLogs("rolecrawl", "WARNING") as logs:
                 self.look(self.later(day))
             self.assertRegex(
                 logs.output[0], r"a stop left what you sent in Job search/\.bin/Acme/.*not certain which role"
@@ -749,7 +749,7 @@ class AfterAStop(Sent):
                 odd = named_not_in_utf8(self, folder)
                 there = sorted(p.name for p in odd.iterdir())
                 for day in (2, 40, 41, 42):
-                    with self.assertLogs("bin", "WARNING") as logs:
+                    with self.assertLogs("rolecrawl", "WARNING") as logs:
                         self.look(self.later(day))
                     self.assertIn(r"rolecrawl leaves Caf\udce9, Chef alone", logs.output[0])
                     self.empty(self.later(day))
@@ -778,7 +778,7 @@ class AfterAStop(Sent):
         other = self.role("Not applying", archived=True, documents=False)
         self.move_card(folder, "Interviewing")
         away = mock.patch.object(files, "in_cloud", side_effect=lambda p: p == folder / "Index.md")
-        with away, self.assertLogs("bin", "WARNING"):
+        with away, self.assertLogs("rolecrawl", "WARNING"):
             self.look(self.later(2))
         self.assertEqual((self.here(other), [len(item) for item in self.in_bin()]), ([], [2]))
         self.look(self.later(3))
@@ -821,7 +821,7 @@ class AfterAStop(Sent):
         [item] = (binned.folder(self.cfg) / "Acme").iterdir()
         for name in self.in_bin()[0]:
             (item / name).unlink()
-        with self.assertNoLogs("bin", "WARNING"):
+        with self.assertNoLogs("rolecrawl", "WARNING"):
             self.look(self.later(2))
 
     def test_a_stop_while_the_folder_was_made_leaves_none(self) -> None:
@@ -847,7 +847,10 @@ class AfterAStop(Sent):
             return real(path)
 
         self.move_card(folder, "Interviewing")
-        with mock.patch.object(binned, "_is_there", side_effect=refused), self.assertLogs("bin", "WARNING") as logs:
+        with (
+            mock.patch.object(binned, "_is_there", side_effect=refused),
+            self.assertLogs("rolecrawl", "WARNING") as logs,
+        ):
             self.look(self.later(2))
         self.assertIn("could not be looked at: Permission denied", logs.output[0])
         self.assertEqual(self.here(folder), DRAFTED)
@@ -861,7 +864,7 @@ class AfterAStop(Sent):
         index = self.root / "Archive" / "Acme"
         index.rename(index.with_name("Acme (2027-03-01)"))
         for day in (2, 40, 41, 42):
-            with self.assertLogs("bin", "WARNING") as logs:
+            with self.assertLogs("rolecrawl", "WARNING") as logs:
                 self.look(self.later(day))
             self.assertIn("a stop left what you sent in", logs.output[0])
             self.empty(self.later(day))
@@ -904,7 +907,7 @@ class AfterAStop(Sent):
         self.stopped(sent, "_say", 1)
         self.assertEqual((self.log_says(first), self.log_says(second)), (1, 0))
         away = mock.patch.object(files, "in_cloud", side_effect=lambda p: p == first / "Index.md")
-        with away, self.assertLogs("bin", "WARNING"):
+        with away, self.assertLogs("rolecrawl", "WARNING"):
             self.look(self.later(2))
         self.assertEqual(self.in_bin(), [DRAFTED])
         self.look(self.later(3))
@@ -922,7 +925,7 @@ class AfterAStop(Sent):
                 raise OSError(28, "No space left on device")
             return change(note, *args, **kwargs)
 
-        with mock.patch.object(vault_files, "change_note", side_effect=full), self.assertLogs("bin", "WARNING"):
+        with mock.patch.object(vault_files, "change_note", side_effect=full), self.assertLogs("rolecrawl", "WARNING"):
             self.look_twice()
         self.alert.assert_not_called()
         self.look(self.later(2))
@@ -937,7 +940,7 @@ class AfterAStop(Sent):
             mock.patch.object(
                 os, "access", side_effect=lambda p, mode: binned.SENT_DRAFT not in Path(p).name and access(p, mode)
             ),
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.look(self.later(2))
         self.alert.assert_not_called()
@@ -953,7 +956,7 @@ class AfterAStop(Sent):
         self.stopped(binned, "_move", 2)
         files.write_text(folder / f"{CV}.html", "newer")
         self.changed(folder / f"{CV}.html", self.later(1))
-        with self.assertLogs("bin", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.look(self.later(2))
         self.assertEqual((folder / f"{CV}.html").read_text(encoding="utf-8"), "newer")
         self.assertEqual(self.in_bin(), [[f"{CV}.html"]])

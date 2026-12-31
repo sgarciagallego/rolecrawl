@@ -394,7 +394,7 @@ class StubCards(StubBoard):
         stub = self.stub()
         self.enter(mock.patch.object(self.add, "add_advert", side_effect=KeyError("verdict")))
         w = self.watcher()
-        with self.assertLogs("watch", "ERROR") as logs:
+        with self.assertLogs("rolecrawl.watch", "ERROR") as logs:
             self.settled(w)
             self.done(w)
         self.assertIn(f'why_failed: "{watch.UNEXPECTED}"', stub.read_text(encoding="utf-8"))
@@ -642,7 +642,7 @@ class StubCards(StubBoard):
         index = self.tracker / "Roles" / "Acme\nEngineer" / "Index.md"
         self.add_advert(index=index)
         w = self.watcher()
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl.watch", "ERROR"):
             self.settled(w)
             self.done(w)
         self.assertIn(f'why_failed: "{watch.UNEXPECTED}"', stub.read_text(encoding="utf-8"))
@@ -684,7 +684,7 @@ class UnwrittenCards(StubBoard):
                 failed = self.add.Result(self.add.FAILED, problem=self.add.REVIEW_FAILED)
                 with (
                     mock.patch.object(self.add, "add_advert", return_value=failed) as adding,
-                    self.assertLogs("watch", "ERROR"),
+                    self.assertLogs("rolecrawl.watch", "ERROR"),
                 ):
                     self.looks(w, 8)
                 adding.assert_called_once()
@@ -699,7 +699,7 @@ class UnwrittenCards(StubBoard):
         adding = self.add_advert(outcome=self.add.FAILED, problem=self.add.REVIEW_FAILED)
         self.refuse("Add failed")
         w = self.watcher()
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl.watch", "ERROR"):
             self.settled(w)
             self.done(w)
         again = self.watcher()
@@ -725,7 +725,7 @@ class UnwrittenCards(StubBoard):
         stub = self.stub()
         with (
             mock.patch.object(self.add, "add_advert", side_effect=KeyboardInterrupt) as adding,
-            self.assertLogs("watch", "ERROR"),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
         ):
             self.looks(self.watcher())
         adding.assert_called_once()
@@ -739,7 +739,7 @@ class UnwrittenCards(StubBoard):
         w = self.watcher()
         with (
             mock.patch.object(self.add, "add_advert", side_effect=StateBusyError("busy")),
-            self.assertLogs("watch", "ERROR"),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
         ):
             self.settled(w)
             self.done(w)
@@ -761,7 +761,7 @@ class UnwrittenCards(StubBoard):
 
     def fail_to_add(self, w: watch.Watcher) -> mock.Mock:
         adding = self.add_advert(outcome=self.add.FAILED, problem=self.add.REVIEW_FAILED)
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl.watch", "ERROR"):
             self.settled(w)
             self.done(w)
         return adding
@@ -800,7 +800,7 @@ class UnwrittenCards(StubBoard):
         self.stub("Acme again")
         with mock.patch.object(self.add, "add_advert") as adding:
             adding.return_value = self.add.Result(self.add.ADDED, self.role())
-            with self.assertLogs("watch", "ERROR"):
+            with self.assertLogs("rolecrawl.watch", "ERROR"):
                 self.looks(w, 6)
         self.assertEqual([c.args[3] for c in adding.call_args_list], ["Acme again"])
         self.assertIn('status: "Add failed"', a.read_text(encoding="utf-8"))
@@ -903,7 +903,7 @@ class UnwrittenCards(StubBoard):
         adding = self.add_advert(outcome=self.add.FAILED, problem=self.add.REVIEW_FAILED)
         self.refuse("Add failed")
         w = self.watcher()
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl.watch", "ERROR"):
             self.settled(w)
             self.done(w)
         stub.write_text(stub.read_text(encoding="utf-8").replace('"Adding"', "To add"), encoding="utf-8")
@@ -1070,7 +1070,7 @@ class VaultGoesWhileAdding(StubBoard):
         stub, adding = self.stub(), self.add_advert(index=self.role())
         adding.side_effect = self.goes
         w = self.watcher()
-        with self.assertNoLogs("watch", "ERROR"):
+        with self.assertNoLogs("rolecrawl.watch", "ERROR"):
             self.once_away_and_back(w)
         self.assertIn('status: "To add"', stub.read_text(encoding="utf-8"))
         self.assertEqual(w.owed, {})
@@ -1103,7 +1103,7 @@ class VaultGoesWhileAdding(StubBoard):
         for _ in range(watch.BUSY_LIMIT - 1):
             self.once_away_and_back(w)
         self.send.assert_not_called()
-        with self.assertLogs("watch") as logs:
+        with self.assertLogs("rolecrawl.watch") as logs:
             self.once_away_and_back(w)
         text = stub.read_text(encoding="utf-8")
         self.assertIn('status: "Add failed"', text)

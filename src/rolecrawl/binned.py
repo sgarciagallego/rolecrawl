@@ -39,7 +39,7 @@ from . import files, names, roles, saved_files, ui
 from .settings_file import Config
 from .yaml_text import frontmatter
 
-log = logging.getLogger("bin")
+log = logging.getLogger(__name__)
 NAME = ".bin"
 ABOUT = "About this.txt"
 KEPT = "Earlier documents"  # in a role's documents folder: what a new draft took the place of, but may not be binned

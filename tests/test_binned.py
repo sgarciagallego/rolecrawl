@@ -239,7 +239,10 @@ class PuttingInTheBin(BinCase):
     def test_a_half_never_takes_the_place_of_a_newer_file(self) -> None:
         item = self.half("Alex Example - Acme.pdf")
         self.document("Alex Example - Acme.pdf", "newer")
-        with self.assertRaisesRegex(binned.BinError, "could not be moved back"), self.assertLogs("bin", "WARNING"):
+        with (
+            self.assertRaisesRegex(binned.BinError, "could not be moved back"),
+            self.assertLogs("rolecrawl", "WARNING"),
+        ):
             self.put_back_half()
         self.assertTrue((item / "Alex Example - Acme.pdf").is_file())
         self.assertEqual((self.docs / "Alex Example - Acme.pdf").read_text(encoding="utf-8"), "newer")
@@ -385,7 +388,7 @@ class PuttingThatFails(BinCase):
 
         with (
             mock.patch.object(files, "replace", side_effect=replace),
-            self.assertLogs("bin", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
             self.assertRaises(binned.BinError) as stop,
         ):
             binned.put(self.cfg, self.docs, WHAT, WHY, [a, b])
@@ -461,11 +464,11 @@ class Emptying(BinCase):
         self.look("2027-01-21")
         self.look(LAST_DAY)
         self.assertEqual(self.tree(), whole)
-        with self.assertLogs("bin", "INFO") as logs:
+        with self.assertLogs("rolecrawl", "INFO") as logs:
             self.look("2027-01-23")
         self.assertEqual(self.tree(), [])
         self.assertEqual(
-            logs.output, [f"INFO:bin:deleted for good from the bin: {ROLE}/{ITEM}, there since 2026-12-23"]
+            logs.output, [f"INFO:rolecrawl.binned:deleted for good from the bin: {ROLE}/{ITEM}, there since 2026-12-23"]
         )
 
     def test_the_role_and_its_notes_are_never_touched(self) -> None:
@@ -539,7 +542,7 @@ class Emptying(BinCase):
                 raise PermissionError(13, "The process cannot access the file", str(path))
             real(path, missing_ok=missing_ok)
 
-        with mock.patch.object(Path, "unlink", unlink), self.assertLogs("bin", "WARNING") as logs:
+        with mock.patch.object(Path, "unlink", unlink), self.assertLogs("rolecrawl", "WARNING") as logs:
             self.look_twice()
         self.assertEqual(
             self.tree(), [ROLE, f"{ROLE}/{ITEM}", f"{ROLE}/{ITEM}/About this.txt", f"{ROLE}/{ITEM}/held.pdf"]
@@ -557,7 +560,7 @@ class Emptying(BinCase):
             real(path)  # the other program's, a moment before
             real(path, missing_ok=missing_ok)
 
-        with mock.patch.object(Path, "unlink", unlink), self.assertNoLogs("bin", "WARNING"):
+        with mock.patch.object(Path, "unlink", unlink), self.assertNoLogs("rolecrawl", "WARNING"):
             self.look_twice()
         self.assertEqual(self.tree(), [])
 
@@ -573,7 +576,7 @@ class Emptying(BinCase):
             with (
                 self.subTest(e),
                 mock.patch.object(saved_files, "update_state", side_effect=e),
-                self.assertLogs("bin", "WARNING"),
+                self.assertLogs("rolecrawl", "WARNING"),
             ):
                 self.look("2027-06-02")
                 self.assertTrue(item.is_dir())
@@ -723,7 +726,7 @@ class NeverDeleted(BinCase):
         item = self.put("a.html")
         item.chmod(0o500)
         self.addCleanup(item.chmod, 0o700)
-        with self.assertLogs("bin", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.look_twice()
         self.assertTrue((item / "a.html").exists() and (item / binned.ABOUT).exists())
 
@@ -736,7 +739,7 @@ class NeverDeleted(BinCase):
             self.assertTrue((item / "a.html").exists() and (item / "b.pdf").exists())
             cloud.clear()
             cloud.add(item / "b.pdf")
-            with self.assertLogs("bin", "WARNING") as logs:
+            with self.assertLogs("rolecrawl", "WARNING") as logs:
                 self.look("2027-06-05")
             self.assertIn(f"{ROLE}/{item.name}/b.pdf is only in the cloud", logs.output[0])
             self.assertEqual(self.tree(item), ["About this.txt", "b.pdf"])

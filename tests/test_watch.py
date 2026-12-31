@@ -76,14 +76,14 @@ class MovedCards(RoleBoard):
         with (
             held_files(None),
             mock.patch.object(notify, "send") as alert,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             self.assertTrue(w.look())
             self.assertTrue(w.look())
         alert.assert_not_called()  # the note is fine: never "cannot read the properties"
         self.assertEqual(
             logs.output,
-            ["WARNING:watch:cannot archive Acme yet: a file in it is open in another program; trying again"],
+            ["WARNING:rolecrawl.watch:cannot archive Acme yet: a file in it is open in another program; trying again"],
         )
         self.assertTrue(index.exists())  # still on the board, in Not applying
         w.look()  # let go: the next look archives it
@@ -93,7 +93,11 @@ class MovedCards(RoleBoard):
     def test_a_real_permission_problem_on_linux_is_still_alerted_and_never_taken_for_a_held_file(self) -> None:
         self.role("Acme", '"Not applying"')
         w = self.watcher()
-        with held_files(None, windows=False), mock.patch.object(notify, "send") as alert, self.assertLogs("watch"):
+        with (
+            held_files(None, windows=False),
+            mock.patch.object(notify, "send") as alert,
+            self.assertLogs("rolecrawl.watch"),
+        ):
             self.assertFalse(w.look())
         alert.assert_called_once()
         self.assertEqual(w.held, {})
@@ -112,7 +116,7 @@ class MovedCards(RoleBoard):
         with (
             mock.patch.object(draft, "generate", return_value=failed),
             mock.patch.object(notify, "send") as send,
-            self.assertLogs("watch") as logs,
+            self.assertLogs("rolecrawl.watch") as logs,
         ):
             w = self.watcher()
             w.look()
@@ -134,7 +138,7 @@ class MovedCards(RoleBoard):
         with (
             mock.patch.object(draft, "generate", return_value=failed),
             mock.patch.object(notify, "send") as send,
-            self.assertLogs("watch") as logs,
+            self.assertLogs("rolecrawl.watch") as logs,
         ):
             w = self.watcher()
             w.look()
@@ -199,7 +203,7 @@ class MovedCards(RoleBoard):
         with (
             mock.patch.object(draft, "generate", return_value=moved),
             mock.patch.object(notify, "send") as send,
-            self.assertLogs("watch") as logs,
+            self.assertLogs("rolecrawl.watch") as logs,
         ):
             w = self.watcher()
             w.look()
@@ -372,7 +376,10 @@ class TheLoop(Board):
             read.append(self.now - watch.last_look())
 
         full = OSError(errno.ENOSPC, "No space left on device")
-        with self.failing(files, "write_whole", full) as (fill, free), self.assertLogs("watch", "WARNING") as logs:
+        with (
+            self.failing(files, "write_whole", full) as (fill, free),
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
+        ):
             self.loop(look, fill, lambda: self.drag(later, "Not applying"), lambda: None, look, free, look)
         before, during, after = read
         self.assertLess(before, 40)
@@ -392,7 +399,7 @@ class TheLoop(Board):
         full = OSError(errno.ENOSPC, "No space left on device")
         with (
             self.failing(watch, "write_watcher_status", full) as (fill, free),
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             self.loop(
                 fill,
@@ -408,7 +415,10 @@ class TheLoop(Board):
 
     def test_it_is_said_again_when_a_disk_fills_up_again(self) -> None:
         full = OSError(errno.ENOSPC, "No space left on device")
-        with self.failing(files, "write_whole", full) as (fill, free), self.assertLogs("watch", "WARNING") as logs:
+        with (
+            self.failing(files, "write_whole", full) as (fill, free),
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
+        ):
             self.loop(fill, free, fill)
         self.assertEqual(len(logs.output), 2)
 
@@ -417,7 +427,7 @@ class TheLoop(Board):
         with (
             self.away(errno.ENOTCONN) as (goes, comes),
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as drafted,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             goes()
             self.loop(comes)
@@ -425,16 +435,16 @@ class TheLoop(Board):
         self.assertEqual(self.status(index), "Drafting")
         self.assertEqual(logs.output, [
             (
-                f"ERROR:watch:Your vault at {self.cfg['vault']} cannot be read ({os.strerror(errno.ENOTCONN)}), so no "
+                f"ERROR:rolecrawl.watch:Your vault at {self.cfg['vault']} cannot be read ({os.strerror(errno.ENOTCONN)}), so no "
                 "card is acted on until it is back. Check its drive or its sync tool."
             ),
-            f"WARNING:watch:{ROLE} was left in Drafting; queued again",
+            f"WARNING:rolecrawl.watch:{ROLE} was left in Drafting; queued again",
         ])  # fmt: skip
 
     def test_a_look_that_fails_is_logged_once_until_one_works_and_writes_no_heartbeat(self) -> None:
         self.role("Shortlisted", documents=False)
         read: list[float] = []
-        with self.away(errno.EIO) as (goes, comes), self.assertLogs("watch", "ERROR") as logs:
+        with self.away(errno.EIO) as (goes, comes), self.assertLogs("rolecrawl.watch", "ERROR") as logs:
             self.loop(goes, lambda: read.append(self.now - watch.last_look()), comes, goes)
         self.assertGreater(read[0], 50)
         self.assertEqual(len(logs.output), 2)
@@ -443,10 +453,12 @@ class TheLoop(Board):
 
     def one_look(self) -> list[str]:
         """What `watch --once` logs after its first line."""
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             watch.watch(self.cfg, runs=False, once=True)
-        self.assertEqual(logs.output[0], f"INFO:watch:watching your board in {ui.short(self.cfg['tracker_dir'])}")
-        return [line.removeprefix("INFO:watch:") for line in logs.output[1:]]
+        self.assertEqual(
+            logs.output[0], f"INFO:rolecrawl.watch:watching your board in {ui.short(self.cfg['tracker_dir'])}"
+        )
+        return [line.removeprefix("INFO:rolecrawl.watch:") for line in logs.output[1:]]
 
     def test_a_single_look_names_the_cards_it_left_and_what_acts_on_them(self) -> None:
         self.assertEqual(self.one_look(), [])
@@ -529,7 +541,7 @@ class TheLoop(Board):
     def test_a_single_look_that_fails_ends_as_a_failure(self) -> None:
         with (
             mock.patch.object(roles, "index_notes", side_effect=RuntimeError("a fault")),
-            self.assertLogs("watch", "ERROR"),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
             self.assertRaisesRegex(SystemExit, "The look at the board failed"),
         ):
             watch.watch(self.cfg, runs=False, once=True)
@@ -540,7 +552,7 @@ class TheLoop(Board):
         with (
             mock.patch.object(os, "access", return_value=False),
             mock.patch.object(notify, "send") as alert,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             self.loop()
         self.assertEqual(len(logs.output), 1)
@@ -556,7 +568,7 @@ class TheLoop(Board):
             watch.watch(self.cfg, runs=False, once=True)
 
     def test_a_single_look_with_the_vault_away_says_so_once_and_what_to_do(self) -> None:
-        with self.away(errno.ENOTCONN) as (goes, _), self.assertNoLogs("watch", "WARNING"):
+        with self.away(errno.ENOTCONN) as (goes, _), self.assertNoLogs("rolecrawl.watch", "WARNING"):
             goes()
             with self.assertRaisesRegex(SystemExit, "Your vault at .* cannot be read .*, then run this again"):
                 watch.watch(self.cfg, runs=False, once=True)
@@ -566,16 +578,16 @@ class TheLoop(Board):
         vault = Path(self.cfg["vault"])
         out = vault.with_name(f"{vault.name}, out")
         self.addCleanup(shutil.rmtree, out, True)
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             vault.rename(out)
             self.loop(*([lambda: None] * 3), lambda: out.rename(vault))
         config_file = ui.short(settings_file.config_path())
         self.assertEqual(logs.output[1:], [
             (
-                f"ERROR:watch:Your vault is not at {vault}, so no card is acted on until it is back. If it is on a "
+                f"ERROR:rolecrawl.watch:Your vault is not at {vault}, so no card is acted on until it is back. If it is on a "
                 f"drive or a synced folder, connect it. If you moved it, change `vault` in {config_file}."
             ),
-            "INFO:watch:the vault is back, so the board is watched again",
+            "INFO:rolecrawl.watch:the vault is back, so the board is watched again",
         ])  # fmt: skip
 
     def test_a_run_that_waits_for_the_vault_is_told_once_after_ten_minutes(self) -> None:
@@ -627,7 +639,7 @@ class TheLoop(Board):
 
         with (
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as drafted,
-            self.assertLogs("watch", "ERROR") as logs,
+            self.assertLogs("rolecrawl.watch", "ERROR") as logs,
         ):
             vault.rename(out)
             self.loop(*([lambda: None] * 11), look, lambda: out.rename(vault))
@@ -654,7 +666,7 @@ class TheLoop(Board):
         folder.mkdir(parents=True)
         with (
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as drafted,
-            self.assertNoLogs("watch", "ERROR"),
+            self.assertNoLogs("rolecrawl.watch", "ERROR"),
         ):
             self.loop(first_role, left_in_drafting)
         self.assertLess(max(beats), 40)
@@ -669,7 +681,7 @@ class TheLoop(Board):
             read.append(self.now - watch.last_look())
             self.assertEqual(self.root.exists(), len(read) == 2)  # nothing is written in the mount point
 
-        with self.assertLogs("watch", "ERROR") as logs:
+        with self.assertLogs("rolecrawl.watch", "ERROR") as logs:
             self.loop(lambda: self.root.rename(out), *([lambda: None] * 11), look, lambda: out.rename(self.root), look)
         self.assertGreater(read[0], 600)
         self.assertLess(read[1], 40)
@@ -699,7 +711,7 @@ class TheLoop(Board):
     def test_a_stop_meant_for_a_command_never_ends_the_watcher(self) -> None:
         index = self.role("Not applying", documents=False)
         with (
-            self.assertLogs("watch", "ERROR"),
+            self.assertLogs("rolecrawl.watch", "ERROR"),
             mock.patch.object(watch, "init_first", side_effect=[SystemExit("no"), ""]),
         ):
             self.loop()
@@ -713,7 +725,7 @@ class TheLoop(Board):
         mistake = settings.ConfigError('salary_floor = "a lot" is no number', "salary_floor is no number")
         with (
             mock.patch.object(draft, "recheck", return_value=draft.Outcome()) as checked,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             checked.side_effect = mistake
             self.loop(lambda: checked.reset_mock(side_effect=True))  # you mend it
@@ -721,7 +733,9 @@ class TheLoop(Board):
         self.assertFalse(other.exists())
         self.assertEqual(
             logs.output,
-            [f"ERROR:watch:cannot check the draft of {ROLE} that you edited; trying again: salary_floor is no number"],
+            [
+                f"ERROR:rolecrawl.watch:cannot check the draft of {ROLE} that you edited; trying again: salary_floor is no number"
+            ],
         )
 
     def edited(self) -> tuple[Path, Any]:
@@ -734,7 +748,7 @@ class TheLoop(Board):
     def test_a_second_mistake_in_the_settings_is_logged_too(self) -> None:
         page, check = self.edited()
         mistake = settings.ConfigError('salary_floor = "a lot" is no number', "salary_floor is no number")
-        with check as checked, self.assertLogs("watch", "ERROR") as logs:
+        with check as checked, self.assertLogs("rolecrawl.watch", "ERROR") as logs:
 
             def another() -> None:
                 checked.side_effect = mistake
@@ -747,7 +761,7 @@ class TheLoop(Board):
     def test_a_note_that_is_not_utf_8_is_no_mistake_in_the_settings_and_sends_its_alert(self) -> None:
         page, check = self.edited()
         note = page.with_name("Application.md")
-        with check as checked, self.assertLogs("watch", "ERROR") as logs:
+        with check as checked, self.assertLogs("rolecrawl.watch", "ERROR") as logs:
             checked.side_effect = files.NotTextError(note)
             self.loop(lambda: None)
         checked.assert_called_once()
@@ -768,7 +782,7 @@ class TheLoop(Board):
             with (
                 self.subTest(error),
                 mock.patch.object(watch, "write_watcher_status", side_effect=error),
-                self.assertLogs("watch", "WARNING") as logs,
+                self.assertLogs("rolecrawl.watch", "WARNING") as logs,
             ):
                 self.loop(lambda: None)
                 self.assertLess(self.now - watch.last_look(), 40)
@@ -830,7 +844,7 @@ class TheBin(RoleBoard):
         with self.on("2100-01-22"):
             w.look()
         self.assertTrue(item.is_dir())
-        with self.on("2100-01-23"), self.assertLogs("bin") as logs:
+        with self.on("2100-01-23"), self.assertLogs("rolecrawl") as logs:
             w.look()
         self.assertFalse(item.exists())
         self.assertIn("deleted for good from the bin: Acme/2099-12-23-090000 CV and cover letter", logs.output[0])
@@ -845,7 +859,7 @@ class TheBin(RoleBoard):
                 with (
                     self.on(day),
                     mock.patch.object(watch, "read_config", side_effect=wrong),
-                    self.assertLogs("watch", "WARNING") as logs,
+                    self.assertLogs("rolecrawl.watch", "WARNING") as logs,
                 ):
                     self.assertTrue(w.look())
                 self.assertIn("the bin was not emptied today: config.toml", logs.output[0])
@@ -864,7 +878,7 @@ class TheBin(RoleBoard):
             with (
                 self.on("2026-12-25"),
                 mock.patch.object(watch, "read_config", side_effect=SystemExit("a mistake")),
-                self.assertLogs("watch", "WARNING"),
+                self.assertLogs("rolecrawl.watch", "WARNING"),
             ):
                 w.look()
         put_away.assert_not_called()
@@ -906,7 +920,7 @@ class TheBin(RoleBoard):
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as generate,
             mock.patch.object(notify, "send") as alert,
         ):
-            with self.assertLogs("watch", "WARNING") as logs:
+            with self.assertLogs("rolecrawl.watch", "WARNING") as logs:
                 self.assertTrue(w.look())
                 index.write_text(index.read_text(encoding="utf-8").replace("Applied", "To draft"), encoding="utf-8")
                 os.utime(index, (time.time() - 60,) * 2)
@@ -934,7 +948,7 @@ class TheBin(RoleBoard):
         with (
             mock.patch.object(binned, "mark", side_effect=OSError(30, "Read-only file system")),
             mock.patch.object(watch, "save_state", side_effect=[OSError(30, "Read-only file system"), None]) as save,
-            self.assertLogs("watch", "WARNING"),
+            self.assertLogs("rolecrawl.watch", "WARNING"),
         ):
             w.look()
             self.assertEqual(binned.unmarked(), set())  # the same disk refused it
@@ -980,7 +994,7 @@ class EditedDrafts(MovedCards):
         os.utime(page, (long_ago, long_ago))
         self.cfg["apps_dir"] = None
         failed = draft.Outcome(bad=['Cover letter: asks about location or logistics: "…could I work from Leeds?"'])
-        with mock.patch.object(draft, "recheck", return_value=failed), self.assertLogs("watch") as logs:
+        with mock.patch.object(draft, "recheck", return_value=failed), self.assertLogs("rolecrawl.watch") as logs:
             self.watcher().look()
         self.assertIn("Acme: edited draft fails: the draft did not pass its checks", "\n".join(logs.output))
         self.assertNotIn("Leeds", "\n".join(logs.output))
