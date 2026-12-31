@@ -2130,9 +2130,11 @@ def add_card(
             log.error("adding %s stopped %d times in a row: %s", stub.name, BUSY_LIMIT, e.code)
             return end(stub, ADD_FAILED, CHECK_STOPPED)
         return back_to_to_add(stub, STOPPED, e.code if isinstance(e.code, str) else str(e.code))
-    except Exception:
-        log.exception("adding %s stopped", stub.name)
-        return end(stub, ADD_FAILED, UNEXPECTED)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card says why, and a report has a bug's traceback
+        why = bugs.said(e)
+        log.error("adding %s stopped: %s", stub.name, why)
+        again = f"Move the card back into {TO_ADD} to try again."
+        return end(stub, ADD_FAILED, Reason(ai.with_more(why, again), names.short(why)))
     if r.outcome in (add.ADDED, add.TRACKED) and r.index is not None:
         return end_as_tracked(cfg, stub, r, r.index, spend)
     problem = r.problem or UNEXPECTED

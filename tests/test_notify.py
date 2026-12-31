@@ -68,7 +68,16 @@ from rolecrawl import (
 from rolecrawl.names import Reason, short
 from rolecrawl.settings_file import Config
 
-from .support import CFG, TEST_CONFIG, failed_review, in_the_container, listing, own_state_folder, posix_only
+from .support import (
+    CFG,
+    TEST_CONFIG,
+    failed_review,
+    in_the_container,
+    listing,
+    own_state_folder,
+    posix_only,
+    settings_that_say,
+)
 
 
 class Alerts(unittest.TestCase):
@@ -1204,6 +1213,10 @@ class EveryAlert(unittest.TestCase):
                 self.assertRaises(type(error)),
             ):
                 run.main()
+        note, state = self.cfg["roles_dir"] / ROLE / "Index.md", saved_files.STATE / "seen.json"
+        with settings_that_say(self.tmp, vault=self.cfg["vault"]):
+            for code, path in ((5, note), (13, state), (2, note), (16, note), (13, note)):
+                run.report_stop(bugs.said(OSError(code, YOURS, str(path))))
         with mock.patch.object(bugs, "keep", return_value=None):  # its report could not be written
             run.report_stop(bugs.said(ValueError(YOURS)))
         for job in self.reviews_that_failed_here():

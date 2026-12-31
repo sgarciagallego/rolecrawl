@@ -119,6 +119,7 @@ def no_bug(e: BaseException) -> names.Reason | None:
     if e.errno == errno.EIO:
         return names.Reason(
             f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again.",
+            "The disk gave an error. Check that disk or drive.",
             cause=names.DISK_ERROR,
         )
     if why := not_readable(path):
@@ -127,6 +128,7 @@ def no_bug(e: BaseException) -> names.Reason | None:
         return names.Reason(
             f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
             f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}",
+            "A folder that rolecrawl saves in cannot be written to. Give it back to the user that rolecrawl runs as.",
             cause=names.NOT_WRITABLE,
         )
     return in_the_vault(e, path)
@@ -183,28 +185,36 @@ def refused_folder(e: OSError) -> Path | None:
 
 
 def in_the_vault(e: OSError, path: Path) -> names.Reason | None:
-    """What to say of a note that moved, or that another program holds, or None when `path` is no file of the vault."""
+    """What to say of a note or a document that moved, or that another program holds, or None when `path` is neither."""
     try:
-        vault = Path(str(files.read_toml(files.config_path()).get("vault") or "")).expanduser()
+        cfg = files.read_toml(files.config_path())
+        yours = [Path(str(folder)).expanduser() for name in ("vault", "documents_dir") if (folder := cfg.get(name))]
     except (OSError, SystemExit, RuntimeError):
         return None
-    if not vault.is_absolute() or vault not in path.parents:
+    inside = next(
+        (path.relative_to(folder) for folder in yours if folder.is_absolute() and folder in path.parents), None
+    )
+    if inside is None:
         return None
+    called = ui.shown("/".join(inside.parts[-2:]))  # an alert names a role and its note, and never where your vault is
     if isinstance(e, FileNotFoundError):
         return names.Reason(
             f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
+            f"{called} was moved, renamed or deleted while rolecrawl was using it.",
             cause=names.NOTE_CHANGED,
         )
     if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
         return names.Reason(
             f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
             "Wait a moment, then run it again.",
+            f"{called} was being changed by another program, so it was left as it is.",
             cause=names.NOTE_CHANGED,
         )
     if e.errno in REFUSED:
         return names.Reason(
             f"{ui.short(path)} cannot be written to, so this stopped. Another program may have it open, or it belongs to "
             "another user. Close it there or make it writable, then run this again.",
+            f"{called} cannot be written to. Another program may have it open, or it belongs to another user.",
             cause=names.NOT_WRITABLE,
         )
     return None

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import re
 import shutil
@@ -48,6 +49,7 @@ from .support import (
     made_up_ai,
     one_day,
     posting,
+    settings_that_say,
 )
 
 BOLT = '"https://jobs.example.com/bolt/9"'  # another role's, as its note has it
@@ -1108,6 +1110,43 @@ class ResearchedAgain(Board):
             self.assertIn(kept.name, said)
             self.assertNotIn("The AI's research failed", said)
             self.assertNotIn("secret words", said)
+
+    def test_a_bug_before_the_ai_is_asked_or_as_its_answer_is_filed_is_told_as_one_too(self) -> None:
+        for where in ("_advert", "_write"):
+            index = self.role("Shortlisted", f"{ROLE} {where}", documents=False)
+            with (
+                self.subTest(where),
+                mock.patch.object(saved_files, "LOGS", self.cfg["tracker_dir"].parent / f"logs {where}"),
+                mock.patch.object(undo, where, side_effect=KeyError("secret words")),
+                self.assertLogs("rolecrawl", "ERROR"),
+            ):
+                self.moved_back(index, "To add")
+                [kept] = saved_files.LOGS.glob("crash-*.log")
+                self.assertEqual(self.status(index), "Shortlisted")
+                for said in (self.log_of(index).replace("\\", ""), self.alert.call_args.args[2]):
+                    self.assertIn("Something went wrong in rolecrawl itself, which is a bug.", said)
+                    self.assertIn(kept.name, said)
+                    self.assertNotIn("secret words", said)
+
+    def test_a_note_that_may_not_be_written_or_a_disk_that_fails_is_named_and_is_no_bug(self) -> None:
+        self.enterContext(settings_that_say(self.root.parent, vault=str(self.root)))
+        for e, said in (
+            (PermissionError(errno.EACCES, "Permission denied"), "cannot be written to"),
+            (OSError(errno.EIO, "Input/output error"), "The disk gave an error"),
+        ):
+            index = self.role("Shortlisted", f"{ROLE} {e.errno}", documents=False)
+            e.filename = str(index)
+            with (
+                self.subTest(said),
+                mock.patch.object(undo, "_advert", side_effect=e),
+                self.assertLogs("rolecrawl", "WARNING"),
+            ):
+                self.moved_back(index, "To add")
+                alert = self.alert.call_args.args[2]
+                self.assertIn(said, self.log_of(index))
+                self.assertIn(said, alert)
+                self.assertNotIn("bug", self.log_of(index) + alert)
+                self.assertNotIn(ui.short(self.root), alert)  # an alert has no path (decision 0059)
 
     def test_an_ai_that_does_no_research_on_the_web_ends_it_and_names_the_setting(self) -> None:
         index = self.role("Shortlisted", documents=False)

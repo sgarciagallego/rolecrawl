@@ -303,9 +303,8 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     except SystemExit as e:
         log.error("%s could not be researched again: %s", name, e.code)
         answer = _stays(CHECK_STOPPED)
-    except Exception:
-        log.exception("%s could not be researched again", name)
-        answer = _stays(UNEXPECTED)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card moves on, and its Log says why
+        answer = _stopped(name, e)
     if answer is None:
         return Ended(MOVED)
     if any(about):
@@ -323,11 +322,19 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     except (Exception, SystemExit) as e:  # it would be the same at each try
         if "stays" in answer:
             raise
-        log.exception("the new research of %s could not be written", name)
-        cards.answered(name, _stays(CHECK_STOPPED if isinstance(e, SystemExit) else UNEXPECTED))
+        if isinstance(e, SystemExit):
+            log.error("the new research of %s could not be written: %s", name, e.code)
+        cards.answered(name, _stays(CHECK_STOPPED) if isinstance(e, SystemExit) else _stopped(name, e))
         return research_again(cfg, folder)
     cards.ended(name)
     return ended
+
+
+def _stopped(role: str, e: Exception) -> dict[str, Any]:
+    """_stays() for an error that nothing foresaw: a bug, or a disk or a program that refused something (bugs.said)."""
+    why = bugs.said(e)
+    log.error("%s could not be researched again: %s", role, why)
+    return _stays(Reason(ai.with_more(why, ONCE_MORE), names.short(why)))
 
 
 def _about(folder: Path, index: Path) -> list[str]:
@@ -403,9 +410,8 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
         said = ai.with_more(f"{NO_RESEARCH} {e}", ONCE_MORE)
         short = ai.without_details(said)  # an alert has no use for the file
         return _stays(Reason(said, f"{short[0].lower()}{short[1:]}"))
-    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card moves on, and its Log says why
-        why = bugs.said(e)
-        return _stays(Reason(ai.with_more(why, ONCE_MORE), names.short(why)))
+    except Exception as e:  # noqa: BLE001 - the same
+        return _stopped(folder.name, e)
     if not layout.from_light(advert["research"]):
         return _stays(FAILED)
     reads = "" if advert["src"] == PASTED else roles.shaped(advert)
