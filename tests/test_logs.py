@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import IO
 from unittest import mock
 
-from rolecrawl import files, last_failures, log_lines, logs, saved_files, settings_file
+from rolecrawl import files, last_failures, log_lines, logs, saved_files
 
 from .support import own_state_folder
 
@@ -527,7 +527,7 @@ class DaysKept(unittest.TestCase):
                 self.assertEqual(logs.days_kept(), days)
         config.unlink()
         self.assertIsNone(logs.days_kept())
-        self.assertEqual(settings_file.config_path(), config)
+        self.assertEqual(files.config_path(), config)
 
 
 if __name__ == "__main__":

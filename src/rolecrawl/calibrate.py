@@ -32,7 +32,7 @@ from typing import Any
 from . import files, names, roles, settings, ui
 from .publish import BY_HAND, tracked_roles
 from .saved_files import REVIEWS, read_reviews, today
-from .settings_file import Config, config, config_path
+from .settings_file import Config, config
 from .verify_claims import TOOLS, as_written
 
 # data/gap-labels.toml: what else counts as a gap in any field, as word lists, and tools counted as one.
@@ -190,7 +190,7 @@ def added_by_hand(notes: list[dict[str, str]], verdicts: list[dict[str, Any]]) -
 
 def where_to_change_it(cfg: Config) -> list[str]:
     """The closing section: the evidence and the settings the ratings above come from, by where you edit each."""
-    settings_file = ui.short(config_path())
+    settings_file = ui.short(files.config_path())
     return [
         "## Where to change it",
         "",

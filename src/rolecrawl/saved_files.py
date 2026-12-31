@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import files, ui
+from . import files, names, ui
 
 if TYPE_CHECKING:  # it loads your lists, and a command opens its log before it says what is wrong with one
     from . import listings
@@ -61,7 +61,7 @@ class DamagedError(ValueError):
     `where` is the place of the damage, or its cause, when that is known, such as " on line 3".
     """
 
-    cause = "damaged-file"
+    cause = names.DAMAGED
 
     def __init__(self, path: Path, where: str = "") -> None:
         lost = LOST_WITHOUT.get(path.name, "rolecrawl makes a new one")
@@ -189,7 +189,7 @@ OURS = frozenset(
 class StateBusyError(Exception):
     """Another process held the state lock for LOCK_WAIT seconds, so this piece of work stopped."""
 
-    cause = "busy"
+    cause = names.BUSY
 
 
 def _os_lock(system: str = os.name) -> tuple[Callable[[int], None], Callable[[int], None]]:

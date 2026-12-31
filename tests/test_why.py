@@ -21,6 +21,7 @@ from rolecrawl import (
     cards,
     changes,
     cli,
+    files,
     gate,
     job_boards,
     listings,
@@ -145,7 +146,7 @@ class LeftOutByARule(Fixture):
         with mock.patch.object(gate, "broken", return_value=[gate.Broken("pay under floor", "salary_floor")]):
             self.assertIn("change salary_floor: run ", self.why("Jura Web"))
         with mock.patch.object(gate, "broken", return_value=[gate.Broken("not remote", "work_setup")]):
-            self.assertIn(f"change work_setup in {ui.short(settings_file.config_path())}.", self.why("Jura Web"))
+            self.assertIn(f"change work_setup in {ui.short(files.config_path())}.", self.why("Jura Web"))
 
     def test_every_rule_it_breaks_is_named(self) -> None:
         self.run_of(self.advert(title="Junior Frontend Engineer", loc="Paris, France"))

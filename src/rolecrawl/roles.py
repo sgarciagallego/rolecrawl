@@ -33,7 +33,7 @@ from urllib.parse import quote, unquote
 from . import cards, files, names, ui, yaml_text
 from .listings import Job
 from .saved_files import saved, today
-from .settings_file import Config, config_path
+from .settings_file import Config
 
 INDEX, AD, COMPANY, APPLICATION, PREPARATION = "Index", "Ad", "Company", "Application", "Preparation"
 NOTES = (INDEX, AD, COMPANY, APPLICATION, PREPARATION)
@@ -371,7 +371,7 @@ class VaultAwayError(OSError):
 
     def says(self, so: str, then: str = ", then run this again", *, paths: bool = True) -> str:
         """What is wrong and what to do about it: `so` is what came of it, and `then` what follows the check."""
-        settings_file = ui.short(config_path()) if paths else "config.toml"
+        settings_file = ui.short(files.config_path()) if paths else "config.toml"
         moved = f" {self.moved} in {settings_file}." if self.moved else ""
         return f"{self.what if paths else self.plain}, so {so}. {self.check}{then}.{moved}{self.also}"
 

@@ -101,6 +101,7 @@ defines = [
     "files.NEEDED",
     "files._in_table",
     "files.app_dir",
+    "files.config_path",
     "files.keep_copy",
     "files.reference",
     "files.set_toml",
@@ -418,7 +419,7 @@ calls = [
     "*log.error",
     "*log.exception",
 ]
-defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.hint"]
+defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.described", "systems.hint"]
 sentences = true
 sentences_elsewhere = ["src/rolecrawl/publish.py", "src/rolecrawl/systems.py"]
 

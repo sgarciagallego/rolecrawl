@@ -1343,7 +1343,7 @@ class WhatFailedLast(Fixture):
         for fault in ai.Fault:
             last_failures.worked("ais", "claude-code")
             with (
-                mock.patch("rolecrawl.settings_file.config_path", return_value=self.root / "none.toml"),
+                mock.patch("rolecrawl.files.config_path", return_value=self.root / "none.toml"),
                 mock.patch.object(llm, "config", return_value=CFG),
             ):
                 stop = llm.explained(row, ai.Failed(fault), asked)
@@ -1596,7 +1596,7 @@ class TheCommand(Fixture):
         for columns in (80, 50):
             with self.subTest(columns=columns):
                 said = self.screen(columns=columns, terminal=True)
-                paths = (ui.short(self.vault), ui.short(self.logs), ui.short(settings_file.config_path()))
+                paths = (ui.short(self.vault), ui.short(self.logs), ui.short(files.config_path()))
                 long = [x for x in said.splitlines() if len(x) > columns and not any(p in x for p in paths)]
                 self.assertEqual(long, [])
 

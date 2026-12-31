@@ -8,7 +8,6 @@ import logging
 import sys
 from collections.abc import Callable
 from contextlib import suppress
-from pathlib import Path
 from typing import Any
 
 from . import files, names, saved_files, settings, systems, ui
@@ -17,10 +16,6 @@ _log = logging.getLogger(__name__)
 
 LEGACY_CONFIG = saved_files.ROOT / "config.json"  # where settings lived before config.toml
 Config = dict[str, Any]
-
-
-def config_path() -> Path:
-    return files.config_path()
 
 
 _kept: Config | None = None  # the settings that this process works with, whatever config.toml says now
@@ -78,7 +73,7 @@ def read_config(ref: dict[str, Any] | None = None) -> Config:
     A mistake stops the run with a list of what to fix (see settings.py), rather than
     letting a typo switch a rule off without anyone noticing.
     """
-    path = config_path()
+    path = files.config_path()
     if not path.exists():
         if LEGACY_CONFIG.exists():
             raise SystemExit(

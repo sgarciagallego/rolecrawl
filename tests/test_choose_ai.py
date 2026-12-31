@@ -168,7 +168,7 @@ class Choosing(unittest.TestCase):
         command = f"run {files.program()} init --only ai"
         for there in (True, False):
             path = TEST_CONFIG if there else Path("/nowhere/config.toml")
-            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+            with self.subTest(there=there), mock.patch("rolecrawl.files.config_path", return_value=path):
                 for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
                     self.out.return_value = picked == "claude-code"
                     said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]

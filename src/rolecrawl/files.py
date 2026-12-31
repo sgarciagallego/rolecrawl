@@ -583,7 +583,7 @@ def write_whole(path: Path, text: str, private: bool = False) -> None:
 DISK_FULL = names.Reason(
     "The disk is full, so this stopped. Free some space, then run it again.",
     "The disk is full. Free some space, and the next run catches up.",
-    cause="disk-full",
+    cause=names.DISK_FULL,
 )
 
 

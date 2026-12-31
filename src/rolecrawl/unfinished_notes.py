@@ -10,7 +10,7 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import files, names, notify, roles, saved_files, settings, settings_file, ui, vault_files
+from . import files, names, notify, roles, saved_files, settings, ui, vault_files
 
 _log = logging.getLogger(__name__)
 RETRY_AFTER = 60.0  # seconds before a note the disk refused is tried again: each try is a revision for a sync tool
@@ -30,7 +30,7 @@ def finish_writes() -> None:
         return
     try:
         # Not config(): settings with a mistake elsewhere still name the vault.
-        cfg = files.read_toml(settings_file.config_path())
+        cfg = files.read_toml(files.config_path())
         vault = Path(str(cfg.get("vault") or "")).expanduser()
         if not vault.is_absolute() or not vault.is_dir():  # such as a drive that is not connected: it may come back
             return

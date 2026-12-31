@@ -923,7 +923,7 @@ class AnotherAI(unittest.TestCase):
         for fault in self.FAULTS:
             with (
                 self.subTest(fault),
-                mock.patch("rolecrawl.settings_file.config_path", return_value=Path("/nowhere/config.toml")),
+                mock.patch("rolecrawl.files.config_path", return_value=Path("/nowhere/config.toml")),
             ):
                 said = self.said(fault)
                 self.assertRegex(said, r"[Cc]hoose (an AI|Claude) with a key when setup asks which AI to use\.")

@@ -49,7 +49,6 @@ from . import (
     logs,
     names,
     saved_files,
-    settings_file,
     systems,
     ui,
 )
@@ -296,7 +295,7 @@ def another_ai(provider: ai.Provider, one: str = "an AI with a key", name: str =
     ai_provider alone, so a setting that chose this AI for the research or the drafts is named. `name` is what to write
     there, when there is one answer.
     """
-    if not settings_file.config_path().exists():
+    if not files.config_path().exists():
         return f"Choose {one} {IN_SETUP}."
     cfg = config()
     by = [ai.named(cfg, step)[0] for step in ai.STEPS if chosen(cfg, step).provider.name == provider.name]
@@ -317,7 +316,7 @@ def once_set_up(words: str) -> str:
 def last_failed() -> dict[str, dict[str, last_failures.Failure]]:
     """The last failures, in words that help now: some were kept by a first setup that has ended since."""
     found = last_failures.read()
-    if not settings_file.config_path().exists():
+    if not files.config_path().exists():
         return found
     return {
         kind: {name: failure._replace(words=once_set_up(failure.words)) for name, failure in failures.items()}

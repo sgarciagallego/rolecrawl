@@ -1326,7 +1326,7 @@ def planned_since() -> datetime | None:
 def settings_saved() -> datetime | None:
     """When config.toml was last saved. No crontab says when it got its lines, and init prints them once it has saved it."""
     with suppress(OSError):
-        return datetime.fromtimestamp(settings_file.config_path().stat().st_mtime)
+        return datetime.fromtimestamp(files.config_path().stat().st_mtime)
     return None
 
 
@@ -1405,7 +1405,7 @@ def ai_words(cfg: Config) -> str:
 
 def trouble() -> tuple[Config | None, list[Problem]]:
     """Your settings, or None and why there are none to work with, and whether init has a move left to make."""
-    path, me, step = settings_file.config_path(), files.program(), []
+    path, me, step = files.config_path(), files.program(), []
     with suppress(OSError):
         step = [Problem("Setup", *said, cause=names.OLDER_DATA)] if (said := after_update.to_move()) else []
     if not path.is_file():
@@ -1513,7 +1513,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
     rows = [("Last run", last_run_words(s)), ("Next run", next_run_words(s))] if s else []
     if s:
         rows += [("Watcher", s.watching.words), ("Cards", card_words(s)), ("AI", s.ai)]
-    rows.append(("Settings", ui.short(settings_file.config_path())))
+    rows.append(("Settings", ui.short(files.config_path())))
     if tracker:
         rows.append(("Tracker file", ui.short(tracker)))
     rows.append(("Logs", ui.short(LOGS)))

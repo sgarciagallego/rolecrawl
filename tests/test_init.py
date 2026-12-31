@@ -133,7 +133,7 @@ class SettingsStep(unittest.TestCase):
 
         said = io.StringIO()
         with (
-            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
+            mock.patch("rolecrawl.files.config_path", return_value=self.path),
             mock.patch("rolecrawl.ui.ask", side_effect=answer),
             mock.patch("rolecrawl.ui.confirm", side_effect=lambda _question, default=False: default),
             contextlib.redirect_stderr(said),
@@ -226,7 +226,7 @@ class MadeUpPerson(SettingsStep):
         self.path.unlink(missing_ok=True)
         said = io.StringIO()
         with (
-            mock.patch("rolecrawl.settings_file.config_path", return_value=self.path),
+            mock.patch("rolecrawl.files.config_path", return_value=self.path),
             contextlib.redirect_stderr(said),
         ):
             raw, existed, _ = init.your_settings(True)
@@ -276,7 +276,7 @@ class FromYourCv(unittest.TestCase):
         with (
             mock.patch("sys.argv", ["rolecrawl init", *options]),
             mock.patch("rolecrawl.ui.interactive", return_value=False),
-            mock.patch.object(settings_file, "config_path", return_value=self.settings),
+            mock.patch.object(files, "config_path", return_value=self.settings),
             mock.patch.object(settings_file, "config", return_value=CFG | {"evidence_file": str(self.evidence)}),
             mock.patch.object(init, "your_settings", side_effect=AssertionError("asked for settings")),
             contextlib.redirect_stderr(said),
@@ -961,7 +961,7 @@ class SetupHarness:
             "python_for": (schedule, t.fake("schedule.python_for", "/usr/bin/python3")),
             "describe": (schedule, t.fake("schedule.describe", "runs every day at 07:00")),
             "cron_line": (schedule, t.fake("schedule.cron_line", ["0 7 * * * run", "* * * * * watch"])),
-            "config_path": (settings_file, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
+            "config_path": (files, mock.Mock(return_value=self.home / ".config/rolecrawl/config.toml")),
         }
         state = self.home / ".local/state/rolecrawl"
         folders = {
@@ -2952,7 +2952,7 @@ class InstallHints(unittest.TestCase):
             path.write_bytes('#:schema of-an-earlier-version.json\napplicant_name = "Zoë"\n'.encode("latin-1"))
             before = path.read_bytes()
             with (
-                mock.patch.object(settings_file, "config_path", return_value=path),
+                mock.patch.object(files, "config_path", return_value=path),
                 contextlib.redirect_stderr(io.StringIO()),
                 self.assertRaises(SystemExit) as stop,
             ):

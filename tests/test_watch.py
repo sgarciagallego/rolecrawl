@@ -32,7 +32,6 @@ from rolecrawl import (
     schedule,
     sent,
     settings,
-    settings_file,
     ui,
     watch,
 )
@@ -574,7 +573,7 @@ class TheLoop(Board):
         with self.assertLogs("watch", "INFO") as logs:
             vault.rename(out)
             self.loop(*([lambda: None] * 3), lambda: out.rename(vault))
-        config_file = ui.short(settings_file.config_path())
+        config_file = ui.short(files.config_path())
         self.assertEqual(logs.output[1:], [
             (
                 f"ERROR:watch:Your vault is not at {vault}, so no card is acted on until it is back. If it is on a "

@@ -846,7 +846,7 @@ class CommandsInReference(unittest.TestCase):
 
     def test_every_deprecated_command_has_one_row_with_its_replacement_and_when_it_goes(self) -> None:
         # clig.dev, Future-proofing: say what to type instead. Releases and CI: the next major release removes it.
-        from rolecrawl.cli import COMMANDS, DEPRECATED, version
+        from rolecrawl.cli import COMMANDS, DEPRECATED
 
         self.assertEqual(sorted(documented_commands(deprecated=True)), sorted(DEPRECATED))
         table = section(COMMANDS_PAGE.read_text(encoding="utf-8"), "Deprecated commands")
@@ -860,7 +860,7 @@ class CommandsInReference(unittest.TestCase):
                 self.assertIn(f"| {removed} |", rows[0])
                 command, *flags = instead.split()
                 self.assertLessEqual(set(flags), options[command])  # the replacement exists
-                self.assertEqual(int(removed.split(".")[0]), int(version().split(".")[0]) + 1)  # next major
+                self.assertEqual(int(removed.split(".")[0]), int(files.version().split(".")[0]) + 1)  # next major
 
     def test_every_removed_command_is_gone_and_reference_says_what_replaced_it(self) -> None:
         from rolecrawl.cli import COMMANDS, REMOVED

@@ -103,7 +103,7 @@ from .names import Plain, Reason, short
 from .one_advert import Outcome, text_helps
 from .saved_files import LOGS, DamagedError, StateBusyError, load_state, note_lock, save_state
 from .schedule import day_list, slots
-from .settings_file import Config, config, config_path, keep_settings, read_config
+from .settings_file import Config, config, keep_settings, read_config
 from .status import (
     ASKED_WITHIN,
     ends_by_itself,
@@ -1902,7 +1902,7 @@ class SettingsFiles:
         """The time and size of each, or None for one that is not there."""
         found: list[tuple[int, int] | None] = []
         lists = (files.user_dir() / "data" / f"{name}.toml" for name in LISTS)
-        for path in (config_path(), *lists, files.env_file()):
+        for path in (files.config_path(), *lists, files.env_file()):
             try:
                 st = path.stat()
             except OSError:
