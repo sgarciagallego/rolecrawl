@@ -1047,6 +1047,7 @@ class FirstLook(unittest.TestCase):
             ({"filled": False}, "waits until it is filled in"),
             ({"copies": ["your copy of prompts/review.md"]}, "There is a mistake in your copy of prompts/review.md"),
             ({"tried": {"claude-code": blocked_by_organisation()}}, "Claude Code refused when it was tested. Run "),
+            ({"tried": {"claude-code": llm.CallLimitError(200)}}, "Claude Code was not tested. Run "),
         ):
             with self.subTest(why):
                 looked, said = self.look(**state)

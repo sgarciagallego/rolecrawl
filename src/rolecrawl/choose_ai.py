@@ -70,6 +70,12 @@ def answer(why: llm.ClaudeError | None) -> str:
     return NOT_ASKED if why.fault in NOT_TESTED and not asked else "refused"
 
 
+def when_tested(why: llm.ClaudeError) -> str:
+    """The same of an AI that did not work, for what is said of it later: "refused when it was tested"."""
+    ended = answer(why)
+    return ended if ended == NOT_ASKED else f"{ended} when it was tested"
+
+
 def result(row: ai.Provider, why: llm.ClaudeError | None) -> str:
     """The same as a sentence or more, with the reason: "Claude Code works.", or "Claude Code refused. Your …"."""
     return ai.with_more(f"{title(row)} {answer(why)}.", *([str(why)] if why else []))
@@ -184,8 +190,7 @@ def ai_line(have: dict[str, Any]) -> str:
     text += "".join(f". {name} does the {step}" for name, step in others.items())
     lacks = not_ready(row)[0]
     if not lacks and (why := tried.get(row.name)):
-        ended = answer(why)
-        lacks = f"It {ended}{'' if ended == NOT_ASKED else ' when it was tested'}"
+        lacks = f"It {when_tested(why)}"
     return f"{text}. {lacks}" if lacks else text
 
 

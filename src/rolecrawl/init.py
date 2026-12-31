@@ -1585,7 +1585,7 @@ def no_answer(cfg: dict[str, Any]) -> str:
     why = str(llm.signed_out(cfg, ("review",)) or "")
     if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
         test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
-        why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
+        why = f"{choose_ai.title(row)} {choose_ai.when_tested(tried)}. {test}"
     return why
 
 
