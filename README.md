@@ -127,7 +127,7 @@ It takes about half an hour, in a terminal. If you have never used one, follow [
    rolecrawl init
    ```
 
-   For your CV, which it needs, drag the file onto the window. Then it asks where you live, how you want to work and [a few more things](docs/install.md#what-setup-asks).
+   For your CV, drag it in, or let setup look for it. Then it asks where you live, how you want to work and [a few more things](docs/install.md#what-setup-asks).
 
    If your AI works, a search follows. That takes several minutes and downloads about 350 MB. The AI rates ten adverts, and the good ones go on the board.
 

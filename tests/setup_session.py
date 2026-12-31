@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import choose_ai, files, init, llm, questions, saved_files
+from rolecrawl import choose_ai, files, find_cv, init, llm, questions, saved_files
 
 from .support import own_home
 
@@ -34,6 +34,9 @@ class Session(unittest.TestCase):
         )
         self.enterContext(mock.patch("rolecrawl.files.config_path", return_value=self.path))
         self.enterContext(own_home(self.root / "home"))  # the page to check looks at the evidence file
+        # A key pressed at random can start a search, and Windows would name your real folders whatever HOME says.
+        usual = [self.root / "home" / name for name in find_cv.FOLDERS]
+        self.enterContext(mock.patch.object(find_cv, "folders", return_value=usual))
         # Never the name on the account that runs the tests, the country its clock is set to, or its own vaults.
         self.account = self.enterContext(mock.patch.object(questions, "account_name", return_value="Sam Lee"))
         self.here = self.enterContext(mock.patch("rolecrawl.places.here", return_value="Ireland"))

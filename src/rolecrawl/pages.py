@@ -91,7 +91,7 @@ class Page:
                 error = ""
                 if isinstance(key, Pasted):
                     self.paste(key)
-                elif self.press(key):
+                elif self.act(screen, key):
                     return self.taken(screen)
             except ValueError as e:
                 error = str(e)
@@ -188,6 +188,10 @@ class Page:
         """Do what a key does. True when it gives the answer."""
         raise NotImplementedError
 
+    def act(self, screen: Screen, key: str) -> bool:  # noqa: ARG002, only a page that shows another needs the screen
+        """As press, for a key that takes more than the page itself."""
+        return self.press(key)
+
     def paste(self, text: str) -> None:
         """Take pasted text, all at once. In a box for one answer, a line break in it is a space."""
         if box := self.box():
@@ -232,7 +236,7 @@ class Line(Page):
     def __post_init__(self) -> None:
         self.typed = Box(self.ends, self.start)
 
-    def box(self) -> Box:
+    def box(self) -> Box | None:
         return self.typed
 
     def body(self, screen: Screen, window: int) -> Body:  # noqa: ARG002, a box has no options to leave out
@@ -260,6 +264,80 @@ class Line(Page):
 
     def answer(self) -> str:
         return self.typed.text.strip()
+
+
+@dataclass
+class FindLine(Line):
+    """A box, and under it a row that looks for the answer and lists what it finds."""
+
+    row: str = ""  # what the row says
+    note: str = ""  # shown while you are on it
+    looking: str = ""  # what is said while it looks
+    # The options to pick from, and what else to say above them. ValueError with what to do when there is none.
+    find: Callable[[], tuple[Sequence[Option], str]] = lambda: ([], "")
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.on_row = False
+
+    def box(self) -> Box | None:
+        return None if self.on_row else self.typed
+
+    def keys(self) -> list[tuple[str, str]]:
+        keys = super().keys()
+        return [("Enter", "Look"), *keys[1:]] if self.on_row else keys
+
+    def body(self, screen: Screen, window: int) -> Body:
+        lines, at, column = super().body(screen, window)
+        if self.typed.menu:  # the names that Tab offers are what the arrows move in
+            return Body(lines, at, column)
+        paint = screen.look.paint
+        pointer = paint("›", CYAN) if self.on_row else " "
+        lines = [*lines, "", f"{' ' * MARGIN}{pointer} {paint(self.row, CYAN) if self.on_row else self.row}"]
+        if not self.on_row:
+            return Body(lines, at, column)
+        row = len(lines) - 1
+        return Body([*lines, *(paint(line, GREY) for line in indented(self.note, screen) if self.note)], row, None)
+
+    def press(self, key: str) -> bool:
+        if not self.on_row:
+            if key == "down" and not self.typed.menu:
+                self.on_row = True
+                return False
+            return super().press(key)
+        if key in ("up", "esc"):
+            self.on_row = False
+        elif len(key) == 1 and not key.isspace():  # typing starts in the box, wherever the mark is
+            self.on_row = False
+            self.typed.press(key)
+        return False
+
+    def paste(self, text: str) -> None:
+        self.on_row = False
+        super().paste(text)
+
+    def act(self, screen: Screen, key: str) -> bool:
+        if not (self.on_row and key == "enter"):
+            return self.press(key)
+        self.busy = self.looking
+        try:
+            screen.draw(self.fitted(screen, "")[0])
+            with screen.working():
+                options, said = self.find()
+        except KeyboardInterrupt:
+            screen.leave(self.head(screen, "left"))
+            raise
+        finally:
+            self.busy = ""
+        listed = Pick(self.tag, self.label, options=options, hint=said, step=self.step, enter=self.enter)
+        try:
+            chosen = listed.ask(screen)
+        except BackError:
+            return False
+        self.on_row = False
+        self.typed.clear()
+        self.typed.put(chosen)
+        return True
 
 
 @dataclass

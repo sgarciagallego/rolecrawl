@@ -318,6 +318,8 @@ def _open_document(z: zipfile.ZipFile) -> list[str]:
 # ---------- PDF, HTML and text ----------
 
 
+# A Mac reads a PDF by itself through PDFKit, but in a trial it mixed the two columns of a page stored row by row,
+# which poppler reads in order. So a Mac needs poppler too (#655).
 def _poppler() -> str | None:
     """Where poppler's pdftotext is, or None. The one that comes with Git for Windows runs a page's lines together."""
     if tool := files.program_path("pdftotext"):

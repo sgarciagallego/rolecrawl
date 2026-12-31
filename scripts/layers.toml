@@ -148,6 +148,7 @@ modules = [
     "cv",
     "figures",
     "files",
+    "find_cv",
     "fonts",
     "heron",
     "index_note",
