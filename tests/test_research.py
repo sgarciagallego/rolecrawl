@@ -8,6 +8,7 @@ import io
 import os
 import shutil
 import tempfile
+import time
 import unittest
 from collections.abc import Iterator
 from pathlib import Path
@@ -381,6 +382,8 @@ class CallsWithWebTools(unittest.TestCase):
         self,
     ) -> None:
         def fails(job: dict[str, Any], _cfg: Any) -> None:
+            if job["co"] == "Bolt":
+                time.sleep(0.1)  # so it ends after Crux, and is still named first
             raise llm.ClaudeError("The AI took too long." if job["co"] == "Acme" else "The answer was cut short.")
 
         jobs = [{"co": co, "title": "Engineer"} for co in ("Acme", "Bolt", "Crux")]

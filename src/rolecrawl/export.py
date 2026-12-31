@@ -120,6 +120,8 @@ def why_of(e: Exception) -> str:
 def target_of(output: Path) -> Path:
     """The file an export may replace, resolved, or an ExportError saying why it may not."""
     try:  # a symbolic link loop (RuntimeError before Python 3.13), ~nobody, a null byte (ValueError)
+        if "\0" in str(output):  # which resolve() lets through on Windows since Python 3.15
+            raise ValueError("embedded null byte")
         path = output.expanduser().resolve()
     except (OSError, RuntimeError, ValueError) as e:
         circle = "a link in that path leads back to itself" if "Symlink loop" in str(e) else ""

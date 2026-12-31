@@ -262,7 +262,9 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
         problems.append("Research stopped at its time limit, so some companies were not researched.")
     ex.shutdown(wait=False, cancel_futures=True)
     short = {}
-    for why, those in dict(failed).items():
+    asked = [f"{j['co']}, {j['title']}" for j in jobs]
+    for why, names_of in dict(failed).items():
+        those = sorted(names_of, key=asked.index)  # as the run has them, and not as each happened to end
         if len(those) == 1:
             problems.append(f"The company of {those[0]} was not researched. {why}")
             continue

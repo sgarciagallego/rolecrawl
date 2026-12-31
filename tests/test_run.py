@@ -2017,12 +2017,12 @@ class CsvCopyAfterARun(unittest.TestCase):
             (
                 PermissionError(13, "Permission denied", "/out/r.csv"),
                 "Permission denied",
-                "/out/r.csv could not be written: Permission denied.",
+                f"{ui.short(Path('/out/r.csv'))} could not be written: Permission denied.",
             ),
             (
                 RuntimeError("Symlink loop at /out"),
                 "RuntimeError",
-                "/out/r.csv could not be written: Symlink loop at /out.",
+                f"{ui.short(Path('/out/r.csv'))} could not be written: Symlink loop at /out.",
             ),
         ):
             with self.subTest(error=type(error).__name__):
@@ -2068,7 +2068,8 @@ class CsvCopyAfterARun(unittest.TestCase):
                 )
             ],
         )
-        said = "Warning: Broken Co, Engineer is not in the CSV copy at /out/r.csv, as its Index note could not be read."
+        at = ui.short(Path("/out/r.csv"))
+        said = f"Warning: Broken Co, Engineer is not in the CSV copy at {at}, as its Index note could not be read."
         self.assertIn(said, p.trace.screen)
 
     def test_a_run_whose_roles_did_not_change_leaves_the_file_untouched(self) -> None:
