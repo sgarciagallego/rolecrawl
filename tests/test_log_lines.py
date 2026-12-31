@@ -209,10 +209,12 @@ class ProgramsShown(unittest.TestCase):
                 self.assertEqual(self.shown(way), [f"debug: {python} started", f"debug: {python} {ended}"])
 
     def test_one_that_is_not_there_is_shown_too(self) -> None:
-        said = self.shown("try: subprocess.run(['/no/such/thing', 'secret'])", "except OSError: pass")
-        self.assertEqual(said[0], "debug: thing started")
-        self.assertRegex(said[1], "^debug: thing could not be started: ")
-        self.assertEqual(len(said), 2)
+        for more in ("", ", cwd='/'"):  # in a folder of its own it is found missing only by the process that becomes it
+            with self.subTest(more):
+                said = self.shown(f"try: subprocess.run(['/no/such/thing', 'secret']{more})", "except OSError: pass")
+                self.assertEqual(said[0], "debug: thing started")
+                self.assertRegex(said[1], "^debug: thing could not be started: ")
+                self.assertEqual(len(said), 2)
 
     @posix_only("Windows has no signals")
     def test_one_that_was_stopped_says_by_what(self) -> None:

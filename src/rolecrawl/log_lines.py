@@ -227,7 +227,7 @@ def date_streams(log: Path) -> None:
 class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for the class itself, whatever a program prints
     """A program whose name `--debug` shows as it starts and as it ends. Its arguments can hold what is yours."""
 
-    _name, _code = "", None
+    _name, _code, _began = "", None, False
 
     def __init__(self, args: Any, *rest: Any, **known: Any) -> None:
         self._name = program_name(args)
@@ -237,6 +237,7 @@ class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for th
         except OSError as e:
             ui.debug(f"{self._name} could not be started: {e.strerror or type(e).__name__}")
             raise
+        self._began = True
 
     @property
     def returncode(self) -> Any:
@@ -244,7 +245,8 @@ class _Shown(subprocess.Popen):  # type: ignore[type-arg]  # it stands in for th
 
     @returncode.setter
     def returncode(self, code: int | None) -> None:
-        if code is not None and self._code is None:
+        # One that is missing can be found so only by the process that was to become it. That one's end is not the program's
+        if code is not None and self._code is None and self._began:
             ui.debug(
                 f"{self._name} was stopped by signal {-code}"
                 if code < 0
