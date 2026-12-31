@@ -1,4 +1,4 @@
-"""How log lines are written: in full in a log file, and short and marked for a person at a terminal.
+"""How log lines are written: in full in a log file, and short and with a label for a person at a terminal.
 
 Also what `--debug` shows of the programs that rolecrawl starts.
 """
@@ -35,39 +35,31 @@ class LogFormatter(logging.Formatter):
         return datetime.fromtimestamp(record.created).astimezone().isoformat(sep=" ", timespec="seconds")
 
     def format(self, record: logging.LogRecord) -> str:
-        return set_in(super().format(record), INDENT)
+        return set_in(super().format(record))
 
     def formatException(self, ei: Any) -> str:  # noqa: N802 - the name logging calls it by
         return "The disk is full." if files.disk_full(ei[1]) else super().formatException(ei)
 
 
-def set_in(text: str, indent: str) -> str:
+def set_in(text: str) -> str:
     """`text` with each line after its first set in, and an escape for what would act on a terminal that shows it."""
     first, *more = (ui.seen(line) for line in ui.plain(text).splitlines() or [""])
-    return "\n".join([first, *(f"{indent}{line}".rstrip() for line in more)])
+    return "\n".join([first, *(f"{INDENT}{line}".rstrip() for line in more)])
 
 
 class TerminalFormatter(LogFormatter):
-    """Log lines for a person at a terminal: no time or level label, as clig.dev asks ("Don't treat
-    stderr like a log file"), and warnings and errors marked as ui.py marks them, ! and ✗. Each line after the first is
-    set in under it."""
+    """Log lines for a person at a terminal: no time or level, as clig.dev asks ("Don't treat stderr like a log file").
 
-    MARKS: ClassVar[dict[int, tuple[str, str, str]]] = {
-        logging.WARNING: ("!", "!", ui.YELLOW),
-        logging.ERROR: ("✗", "x", ui.RED),
-        logging.CRITICAL: ("✗", "x", ui.RED),
-    }
+    They are set as every line on the screen is (ui.lines). An error begins with "Warning:" as a warning does, since the
+    work goes on. What stops a command is no line of a log here, and begins with "Error:".
+    """
 
     def format(self, record: logging.LogRecord) -> str:
         text = record.getMessage()
         if record.exc_info:
             text += "\n" + self.formatException(record.exc_info)
-        text = set_in(text, "  ")
-        if mark := self.MARKS.get(record.levelno):
-            fancy, plain, colour = mark
-            symbol = ui.paint(ui.symbol(fancy, plain, sys.stderr), colour, ui.BOLD, stream=sys.stderr)
-            text = f"{symbol} {text}"
-        return text
+        lead = f"{ui.label(ui.WARNING, sys.stderr)} " if record.levelno >= logging.WARNING else ""
+        return ui.lines(text, lead, sys.stderr, whole=True)
 
 
 # Each entry in full, with its time, level and module: in a log file, and on stderr off a terminal.
@@ -175,14 +167,14 @@ def same_file(stream: IO[str] | None, path: Path) -> bool:
 class Dated(io.TextIOBase):
     """A stream that goes to a log, on which each thing that is printed becomes an entry with its time.
 
-    ui.py marks a warning, an error and a stop for a person. Here the mark becomes the entry's level.
+    ui.py begins a warning, a failure and a stop with a word. Here the word becomes the entry's level. It is left out
+    where the level says the same.
     """
 
     encoding = "utf-8"
     LEVELS: ClassVar[dict[str, int]] = {
-        "!": logging.WARNING,
-        "✗": logging.ERROR,
-        "x": logging.ERROR,
+        ui.WARNING: logging.WARNING,
+        ui.FAILED: logging.ERROR,
         ui.STOP: logging.ERROR,
         ui.DEBUG: logging.DEBUG,
     }
@@ -201,9 +193,9 @@ class Dated(io.TextIOBase):
     def flush(self) -> None:
         said, self._part.text = ui.plain(getattr(self._part, "text", "")).strip(), ""
         if said:
-            mark, _, rest = said.partition(" ")
-            level = self.LEVELS.get(mark) if rest else None
-            said = entry(rest if level else said, level or logging.INFO)
+            word, _, rest = said.partition(" ")
+            level = self.LEVELS.get(word) if rest else None
+            said = entry(rest if level and word != ui.FAILED else said, level or logging.INFO)
             if held is None:
                 self._stream.write(said)
             else:

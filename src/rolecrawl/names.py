@@ -19,6 +19,8 @@ nothing from the package, so any module can import it.
 from __future__ import annotations
 
 import difflib
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, LiteralString, Self
 
@@ -243,6 +245,33 @@ def short(why: object, otherwise: str = "") -> str:
 UNCHANGED = "Nothing was changed."  # in a stop, before what to do. status leaves it out of what it shows
 NO_REASON = "the system gave no reason"  # of an error that comes without its own words
 DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
+# The only files that have more: what an AI said (logs.AI_ERRORS) and the report of a bug (bugs.keep)
+_HAS_MORE = re.compile(r"ai-error\.log|crash-\d{4}-\d\d-\d\d-\d{6}(?:-\d+)?\.log")
+# How a message shows the path of a log with this name. saved_files.py puts it here, as it is above this module
+log_shown: Callable[[str], str] | None = None
+
+
+def split_details(text: str) -> tuple[str, str]:
+    """A message without the path that ends it, and that path, or "" when no file has more.
+
+    The title of an advert can end in "Details:" and a path too, so the path has to be that of one of rolecrawl's own files.
+    """
+    said, _, path = text.rpartition(DETAILS)
+    name = re.split(r"[\\/]", path)[-1]
+    # A property of a card has / in place of each \, as a \ would break it (watch.py)
+    ours = log_shown and _HAS_MORE.fullmatch(name) and path.replace("\\", "/") == log_shown(name).replace("\\", "/")
+    return (said, path) if ours else (text, "")
+
+
+def without_details(text: str) -> str:
+    """A message without the path that ends it, also one that another computer or a container wrote, in its own folder.
+
+    This is only for comparing and shortening, so the folder does not count. A label needs split_details.
+    """
+    said, _, path = text.rpartition(DETAILS)
+    return said if _HAS_MORE.fullmatch(re.split(r"[\\/]", path)[-1]) else text
+
+
 KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
 
 # ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------

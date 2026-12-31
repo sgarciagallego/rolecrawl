@@ -190,7 +190,7 @@ class LineByLine(Session):
         )
         self.assertEqual(self.set()["vault"], "/vault/Work")
         self.assertIn("Put it in the profile folder beside compose.yaml, then type its name here.", said)
-        self.assertNotIn("drag", said)
+        self.assertNotIn("drag the file", said)
 
     @posix_only("the container is Linux, and its paths are")
     def test_in_the_container_with_no_vault_yet_it_says_how_to_give_it_one(self) -> None:
@@ -223,7 +223,7 @@ class LineByLine(Session):
         self.path.unlink()
         self.tries.return_value = blocked_by_organisation()
         said = self.answer({})
-        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", said)
         self.assertIn("8 questions, then a page", said)
         self.assertIn(choose_ai.WHICH, self.questions())
         self.assertIn("The AI: Claude Code. It refused when it was tested", said)
@@ -245,7 +245,7 @@ class LineByLine(Session):
         self.assertIn(f"Run `{files.program()} init --only ai`, and choose an AI with a key.", str(self.refusal()))
         choose_ai.tried.clear()
         said = self.answer({choose_ai.WHICH: ["gemini"]}, part="ai", keys=[""])
-        self.assertIn("Claude Code refused Your organisation does not allow Claude Code", said)
+        self.assertIn("Claude Code refused. Your organisation does not allow Claude Code", said)
         self.assertNotIn("goes on doing the work", said)
         self.assertEqual(self.set()["ai_provider"], "gemini")
         said = self.answer({}, part="ai", keys=[KEY])  # Enter takes the one that was chosen

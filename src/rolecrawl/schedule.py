@@ -48,11 +48,11 @@ WATCHER = "rolecrawl-watch.service"  # acts when you move a card; runs all the t
 SERVICES = ("rolecrawl.service", "rolecrawl-failed.service", WATCHER)
 # Units earlier versions installed, removed when these go in, and why.
 RETIRED = {
-    "agentic-job-scout-discover.timer": "discovery now runs with each run",
-    "agentic-job-scout-discover.service": "discovery now runs with each run",
-    "agentic-job-scout.timer": f"the project is called rolecrawl now: {TIMER} replaces it",
-    "agentic-job-scout.service": "the project is called rolecrawl now: rolecrawl.service replaces it",
-    "agentic-job-scout-failed.service": "the project is called rolecrawl now: rolecrawl-failed.service replaces it",
+    "agentic-job-scout-discover.timer": "Discovery now runs with each run.",
+    "agentic-job-scout-discover.service": "Discovery now runs with each run.",
+    "agentic-job-scout.timer": f"The project is called rolecrawl now, and {TIMER} replaces it.",
+    "agentic-job-scout.service": "The project is called rolecrawl now, and rolecrawl.service replaces it.",
+    "agentic-job-scout-failed.service": "The project is called rolecrawl now, and rolecrawl-failed.service replaces it.",
 }
 DEFAULT_REPO = "%h/Projects/rolecrawl"  # the clone the unit files are written for
 DEFAULT_CODE = f"{DEFAULT_REPO}/src"  # and the folder holding the package in it
@@ -561,9 +561,9 @@ def retire() -> None:
         edited = path.is_file() and not path.is_symlink() and name in PREVIOUS
         if edited and path.read_text(encoding="utf-8") not in generated(name, OLD_LOGS) | generated(name):
             kept = files.keep_copy(path)
-            ui.warn(f"Kept your edited {name} as {kept.name}", "copy any lines you added into its new unit")
+            ui.warn(f"Kept your edited {name} as {kept.name}. Copy any lines you added into its new unit.")
         path.unlink(missing_ok=True)
-        ui.ok(f"Removed {name}", RETIRED[name])
+        ui.say(f"Removed {name}. {RETIRED[name]}")
     for timer in timers:
         # Or systemd keeps listing the removed timer; it says "not loaded" when there's nothing to clear.
         systemctl("reset-failed", timer, quiet=True)
@@ -602,14 +602,14 @@ def install(cfg: Config, python: str) -> str:
         }:
             # Edited by hand: keep it under a dated name, so a later run can't overwrite the backup.
             kept = files.keep_copy(target)
-            ui.warn(f"Kept your edited copy as {kept.name}", "copy back any lines you added")
+            ui.warn(f"Kept your edited copy as {kept.name}. Copy back any lines you added.")
         files.write_text(target, new)
-        ui.ok(f"Wrote {ui.short(target)}")
+        ui.say(f"Wrote {ui.short(target)}.")
     timer = USER_UNITS / TIMER
     if timer.is_symlink():
         timer.unlink(missing_ok=True)
     files.write_text(timer, timer_text(cfg))
-    ui.ok(f"Wrote {ui.short(timer)}")
+    ui.say(f"Wrote {ui.short(timer)}.")
     steps = (
         ("daemon-reload",),
         ("enable", "--now", TIMER),
@@ -626,11 +626,14 @@ def install(cfg: Config, python: str) -> str:
             log=f"systemd refused {ui.joined(refused)}, {off}. The unit files are written. Run {files.program()} schedule "
             "again, and put right what systemd says.",
         )
-    ui.ok(
-        "The board is being watched",
-        f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; journalctl --user -u {WATCHER} shows what it did",
-    )
+    ui.say(f"The board is being watched. {ACTS_ON} To see what it did, run journalctl --user -u {WATCHER}.")
     return ""
+
+
+ACTS_ON = (
+    f"rolecrawl acts on a card that you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or "
+    "move back."
+)
 
 
 def off() -> str:
@@ -664,7 +667,7 @@ def still_on(unit: str) -> bool:
 
 
 def say_off() -> None:
-    ui.ok("Scheduled runs and the board watcher are off", f"{files.program()} schedule turns them back on")
+    ui.say(f"Scheduled runs and the board watcher are off. {files.program()} schedule turns them back on.")
 
 
 def python_for(cfg: Config) -> str:
@@ -716,16 +719,13 @@ def main() -> None:
         ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
         ui.say("No systemd here. Add these lines with crontab -e instead:")
         for line in cron_line(cfg, python):
-            ui.out(f"  {line}")  # lines to copy: stdout, on their own
+            ui.out(line)  # lines to copy: stdout, on their own
         ui.say(watch_yourself())
         sys.exit(0)
     stop_for(install(cfg, python))
     ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
     if when := next_run():
-        ui.ok(
-            f"Next run: {when}",
-            "up to 10 minutes after the time set, so runs are spread out rather than all starting at once",
-        )
+        ui.say(f"Next run: {when}. That is up to 10 minutes after the time set, so that not all runs start at once.")
 
 
 def show_linux(cfg: Config) -> None:
@@ -738,17 +738,17 @@ def show_linux(cfg: Config) -> None:
         if r.returncode == 0:
             ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
             if when := next_run():
-                ui.ok(f"Next run: {when}")
+                ui.say(f"Next run: {when}.")
             if systemctl("is-active", WATCHER, quiet=True) or watcher_alive():
-                ui.ok("The board is being watched")
+                ui.say("The board is being watched.")
             else:
-                not_watched(f"{files.program()} schedule starts the watcher")
+                not_watched(f"{files.program()} schedule starts the watcher.")
             warn_of_two(cron)
             return
         if r.stdout.strip():  # a state, such as inactive: systemd answered
             ui.warn(
-                "The timer is installed but not started, so it starts no run",
-                f"{files.program()} schedule starts it, or says why systemd will not",
+                "The timer is installed but not started, so it starts no run.",
+                f"{files.program()} schedule starts it, or says why systemd will not.",
             )
         else:
             ui.warn(f"systemd did not answer, so whether the timer runs is not known ({reason(r)})")
@@ -759,12 +759,12 @@ def show_linux(cfg: Config) -> None:
         return
     ui.say("cron starts the runs, by these lines of your crontab. run_days and run_times do not change them:")
     for line in cron:
-        ui.out(f"  {line}")
+        ui.out(line)
     ui.hint("Whether the cron service itself is running is not checked here.")
     if watcher_alive():
-        ui.ok("The board is being watched")
+        ui.say("The board is being watched.")
     else:
-        not_watched(f"keep {files.program()} watch running for the cards you move")
+        not_watched(f"Keep {files.program()} watch running for the cards you move.")
 
 
 def in_container(cfg: Config, show: bool) -> None:
@@ -782,7 +782,7 @@ def in_container(cfg: Config, show: bool) -> None:
             runs_not_known("docker compose restart rolecrawl")
         elif watcher_runs():
             ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
-            ui.ok("The board is being watched")
+            ui.say("The board is being watched.")
         else:
             line = "delete the command: line under rolecrawl in compose.yaml"
             runs_paused(cfg, line, "docker compose up -d")
@@ -794,17 +794,17 @@ def not_watched(way_on: str) -> None:
     if at_work():
         not_answering()
     else:
-        ui.warn("Nothing is watching the board", way_on)
+        ui.warn("Nothing is watching the board.", way_on)
 
 
 def not_answering() -> None:
-    ui.warn("The watcher is not answering", f"to see why, read {ui.short(LOGS / 'watch.log')}")
+    ui.warn(f"The watcher is not answering. To see why, read {ui.short(LOGS / 'watch.log')}.")
 
 
 def runs_not_known(restart: str) -> None:
     """What --show says of a watcher whose watch.alive does not say whether it starts the runs."""
     ui.say("Whether scheduled runs are on is not known.")
-    ui.ok("The board is being watched")
+    ui.say("The board is being watched.")
     ui.hint("The watcher has not recorded it.")
     ui.hint(f"To find out, restart it: {restart}")
 
@@ -812,7 +812,7 @@ def runs_not_known(restart: str) -> None:
 def runs_paused(cfg: Config, resume: str, command: str) -> None:
     """What --show says where the watcher should start the runs and does not: the state, what works, the way on."""
     ui.say(f"Scheduled runs are {ui.paint('paused', ui.BOLD)}.")
-    ui.ok("The board is being watched", "cards you add or move are still acted on")
+    ui.say("The board is being watched, so cards you add or move are still acted on.")
     ui.hint(f"To resume, {resume}.")
     ui.hint(f"Then run: {command}")
     ui.hint(f"Runs then start {describe(cfg).split(';')[0]}.")
@@ -827,12 +827,12 @@ def not_installed(cfg: Config) -> None:
             not_answering()
     elif watcher_runs():
         ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
-        ui.ok("The board is being watched", "by a watcher you started yourself: the runs stop when it stops")
+        ui.say("The board is being watched by a watcher you started yourself. The runs stop when it stops.")
     elif watcher_runs() is None:
         runs_not_known(f"stop it, then run {files.program()} watch as you did before")
     else:
         not_scheduled(cfg)
-        ui.ok("The board is being watched", "by a watcher you started yourself, which starts no runs")
+        ui.say("The board is being watched by a watcher you started yourself. It starts no runs.")
 
 
 def stop_for(problem: str) -> None:
@@ -909,9 +909,9 @@ def watcher_schedule(cfg: Config, show: bool, turn_off: bool) -> None:
                 return
             ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
             if slot := next_slot(cfg, datetime.now()):
-                ui.ok(f"Next run: {in_words(slot)}")
+                ui.say(f"Next run: {in_words(slot)}.")
             if watcher_alive():
-                ui.ok("The board is being watched")
+                ui.say("The board is being watched.")
             else:
                 not_answering()
         return
@@ -920,9 +920,8 @@ def watcher_schedule(cfg: Config, show: bool, turn_off: bool) -> None:
     stop_for(install_for_system(cfg))
     ui.say(f"Runs {ui.paint(describe(cfg), ui.BOLD)}.")
     if slot := next_slot(cfg, datetime.now()):
-        ui.ok(
-            f"Next run: {in_words(slot)}",
-            "the watcher starts it, and catches up a run it missed earlier the same day",
+        ui.say(
+            f"Next run: {in_words(slot)}. The watcher starts it, and catches up a run it missed earlier the same day."
         )
 
 
@@ -993,7 +992,7 @@ def tool(name: str, *args: str, quiet: bool = False, limit: float = 60) -> subpr
         code = TOO_LONG if isinstance(e, subprocess.TimeoutExpired) else NOT_STARTED
         r = subprocess.CompletedProcess(cmd, code, "", str(e))
     if r.returncode and not quiet:
-        ui.warn(f"{name} {' '.join(args)} failed", reason(r))
+        ui.warn(f"{name} {' '.join(args)} failed: {reason(r)}")
     return r
 
 
@@ -1059,7 +1058,7 @@ def launchd_install(cfg: Config) -> str:
     target = agent_file()
     files.write_text(target, plistlib.dumps(launch_agent(cfg)).decode("utf-8"))
     target.chmod(0o644)  # launchd refuses an agent that others can write to
-    ui.ok(f"Wrote {ui.short(target)}")
+    ui.say(f"Wrote {ui.short(target)}.")
     service = f"{domain()}/{LABEL}"
     if launchctl("bootout", service, quiet=True):  # it was loaded: bootstrap fails until it has gone
         unloaded(service)
@@ -1070,10 +1069,9 @@ def launchd_install(cfg: Config) -> str:
             "If rolecrawl is turned off under System Settings, General, Login Items, turn it on there first."
         )
         return names.Reason(f"{what}. The warning above says why. {fix}", log=f"{what}. {fix}")
-    ui.ok(
-        "The board is being watched, and the watcher starts each run",
-        f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "
-        f"{ui.short(LOGS / 'watch.log')} shows what it did",
+    ui.say(
+        "The board is being watched, and the watcher starts each run. "
+        f"{ACTS_ON} {ui.short(LOGS / 'watch.log')} shows what it did."
     )
     cron_warning()
     return ""
@@ -1148,8 +1146,8 @@ def cron_warning() -> None:
 def warn_of_two(cron: list[str]) -> None:
     if cron:
         ui.warn(
-            "Your crontab runs rolecrawl too, so each run would happen twice",
-            "remove its rolecrawl lines with crontab -e",
+            "Your crontab runs rolecrawl too, so each run would happen twice.",
+            "Remove its rolecrawl lines with crontab -e.",
         )
 
 
@@ -1237,17 +1235,16 @@ def task_install(cfg: Config) -> str:
             log=f"{what}. {again}",
         )
     schtasks("/end", "/tn", TASK, quiet=True)  # so the watcher starts again on this code; none may be running
-    ui.ok(f"Registered the task {TASK}", "it starts the watcher when you log on, and starts it again if it fails")
+    ui.say(f"Registered the task {TASK}, which starts the watcher when you log on, and again if it fails.")
     if not schtasks("/run", "/tn", TASK):
         what = (
             f"Task Scheduler registered {TASK} but did not start it, so nothing watches the board until you next log on"
         )
         again = f"To start it now, run {files.program()} schedule again."
         return names.Reason(f"{what}. The warning above says why. {again}", log=f"{what}. {again}")
-    ui.ok(
-        "The board is being watched, and the watcher starts each run",
-        f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "
-        f"{ui.short(LOGS / 'watch.log')} shows what it did",
+    ui.say(
+        "The board is being watched, and the watcher starts each run. "
+        f"{ACTS_ON} {ui.short(LOGS / 'watch.log')} shows what it did."
     )
     return ""
 

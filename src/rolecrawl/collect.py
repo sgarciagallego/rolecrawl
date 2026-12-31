@@ -353,10 +353,8 @@ def main() -> None:
         sys.exit(why)
     down, _ = sources_down(health)
     with ui.result():  # the count is what was asked for: stdout
-        ui.ok(
-            f"{len(jobs):,} adverts",
-            f"{down} source{'s' if down != 1 else ''} down" if down else "every source answered",
-        )
+        answered = f"{ui.counted(down, 'source')} could not be read." if down else "Every source answered."
+        ui.say(f"Found {ui.counted(len(jobs), 'advert')}. {answered}")
 
 
 if __name__ == "__main__":

@@ -105,23 +105,23 @@ DETAILS = names.DETAILS
 
 def without_details(why: str) -> str:
     """The reason alone, to compare it with another: one failure can come with a path at its end, or with none."""
-    return why.partition(DETAILS)[0]
+    return names.without_details(why)
 
 
 def with_more(why: str, *more: str) -> str:
     """A message about an AI with more after it, each thing said once. The path of the file with the details stays last."""
-    parts = [f" {part}".partition(DETAILS) for part in (why, *more)]  # a part can be the path alone
-    each = [words.strip() for words, _, _ in parts]
+    parts = [names.split_details(f" {part}") for part in (why, *more)]  # a part can be the path alone
+    each = [words.strip() for words, _ in parts]
     said = (words if words.endswith((".", "?", "!")) else f"{words}." for words in each if words)
     words = " ".join(dict.fromkeys(said))
-    path = next((path for _, _, path in parts if path), "")
+    path = next((path for _, path in parts if path), "")
     return f"{words}{DETAILS}{path}" if path else words
 
 
 def with_details(why: str, other: str) -> str:
     """This message, with the path at its end that another one about the same failure ends with, if it has one."""
-    _, details, path = other.partition(DETAILS)
-    return f"{why}{details}{path}"
+    path = names.split_details(other)[1]
+    return f"{why}{DETAILS}{path}" if path else why
 
 
 class Failed(Exception):  # noqa: N818 - what an adapter reports; llm.py makes the error you see from it

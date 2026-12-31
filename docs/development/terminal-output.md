@@ -10,14 +10,14 @@ Read this before changing what a command prints or asks. Everything a person rea
 clig.dev's basics: "The primary output for your command should go to `stdout`" and "Log messages, errors, and so on should all be sent to `stderr`" ([clig.dev](https://clig.dev/#the-basics)).
 
 - **Every `ui` helper writes to stderr,** apart from a question at a terminal ([Questions](#questions)). Progress, headings, confirmations, hints, warnings and errors are messages.
-- **A command's result goes to stdout:** the report it was asked for, a list, a path, lines to copy. Write it inside `with ui.result():`, where the same helpers write to stdout, or one plain line at a time with `ui.out(text)`. [Commands](../commands.md#output-and-exit-codes) lists each command's result. A list puts one record on each line, so another program can read it.
+- **A command's result goes to stdout:** the report it was asked for, a list, a path, lines to copy. Write it inside `with ui.result():`, where the same helpers write to stdout, or one plain line at a time with `ui.out(text)`. [Commands](../commands.md#output-and-exit-codes) lists each command's result. A list puts one record on each line, so another program can read it. Where that record is a bare path or has tabs, use `ui.record(row, sentence)`. A person at a terminal gets the sentence, and a program the row, as [gh](https://github.com/cli/go-gh/blob/trunk/pkg/tableprinter/table.go) does.
 - **A command whose job is to change something has no result:** what it did is a message. `git` does the same: "Switched to branch" is on stderr.
-- **Logs** (`logging`) go to stderr. In a terminal a line is just the message, with `!` for a warning and `✗` for an error. It has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the time, level and module, as it does in every log ([What an entry holds](shared-files.md#what-an-entry-of-a-log-holds)).
+- **Logs** (`logging`) go to stderr. In a terminal a line is just the message. A warning and an error both begin with `Warning:` there, as the work goes on. A line has no time or level ("Don't treat `stderr` like a log file"). Off a terminal each line has the time, level and module, as it does in every log ([What an entry holds](shared-files.md#what-an-entry-of-a-log-holds)).
 - **No log line is written twice.** `run`, `watch` and `discover` also write their own log file, unless stderr already goes to it (`log_lines.same_file`). So a Windows task, which redirects nothing, still leaves a log. The error that a command stops with is then in the log's entry of its end alone (`cli.stop`).
 - **A stream may be missing.** Under `pythonw.exe`, which runs the watcher on Windows, Python has no stdout or stderr. `cli.replace_missing` puts a stream that goes nowhere in its place, before anything is printed.
 - **Threads print no result.** Work done in parallel hands its results back to the main thread, which prints them. A thread may log a warning, as one whole line.
 - **`-g` or `--debug`** (`ROLECRAWL_DEBUG`) adds lines that start with `debug:` on stderr (`ui.debug`). They have the name of each program that is started, how it ended, and what the cause of a stop is called. Never add a program's arguments or what an AI said, as both can hold your details.
-- **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `item`, `step`, `pairs` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
+- **`-q` or `--quiet`** (`ROLECRAWL_QUIET`) drops `say`, `heading`, `ok`, `note`, `items`, `step`, `pairs`, `say_each` and `hint` on stderr, and `INFO` log lines. Warnings, errors and results always show.
 
 The scheduled run, the watcher's daily run and the container all capture both streams, so moving a line between them never loses it. A script would notice, though, so a move is a [breaking change](checklists/settings.md#a-breaking-change). Tests pin each command's streams: its result on stdout and nothing else.
 
@@ -28,27 +28,36 @@ The scheduled run, the watcher's daily run and the container all capture both st
 | Use | Helper | Looks like |
 |---|---|---|
 | A section | `ui.heading("Tools")` | A blank line, then bold text |
-| Something fine | `ui.ok("Python 3.15", "detail")` | Green ✓, with the detail dimmed |
-| Something to fix, as one line of several | `ui.fail(...)` | Red ✗ |
+| What a command did, or any other paragraph | `ui.say(...)` | A sentence, with no label |
 | What stops the command | [`sys.exit(...)`](#errors-and-exit-codes) | Red `Error:`, then up to three parts |
-| Something worth a look | `ui.warn(...)` | Yellow ! |
-| Something to know that needs nothing | `ui.aside(...)` | A dim - |
-| A list | `ui.item(...)` | A bullet, wrapped. In a result going to a file or a pipe, each item stays on one line, for a program to read |
-| Numbered steps | `ui.step(1, ...)` | Wrapped lines line up under the text |
-| Names and values | `ui.pairs([(name, value), ...])` | Two aligned columns, each value cut to one line |
-| A side note | `ui.hint(...)` | Dimmed and indented |
-| A paragraph | `ui.say(...)` | Wrapped to the terminal, up to 88 columns |
+| A check that did not pass, or one part of the work that failed while the rest goes on | `ui.fail("See them", "The vault is not there.")` | Red `Failed:`, the text, then the detail as a sentence |
+| Something worth a look | `ui.warn(...)` | Yellow `Warning:` |
+| A check that passed, in a list where another could fail | `ui.ok(...)` | Green `Ok:` |
+| Something good to know, with nothing to do | `ui.note(...)` | Cyan `Note:` |
+| A list | `ui.items([...])` | Each item on a line of its own, with no bullet. Once one of several is wrapped, a blank line stands before each |
+| Numbered steps | `ui.step(1, ...)` | `1. ` and the text |
+| A name and what is said of it | `ui.say_each([(name, text), ...])` | `Last run: today at 07:04`, with the name dimmed |
+| A table of names and values | `ui.pairs([(name, value), ...])` | Two aligned columns, each value cut to one line |
+| A side note | `ui.hint(...)` | Dimmed |
+| A reason that can come without a capital or a full stop | `ui.sentence(...)` | A sentence. A name such as `rolecrawl`, `evidence_file` or eBay keeps its small letter |
+| The same, when it begins with a name from outside, such as a company's | `ui.ended(...)` | A full stop at its end, and no other change |
 | A path | `ui.short(path)` | Your home folder shown as `~` |
 | The name of a role, a note or a folder | `ui.shown(path)` | On one line, with `\n` or `\x1b` for what would end it or act on the terminal |
 
 These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
-- **Styling, symbols and wrapping follow the stream** a line goes to.
-- **What a person clicks or copies stays in one piece.** Wrapping never splits a link, an option's name or a path from `ui.short`, in a message or in `--help`. It keeps a command whole in these shapes: `rolecrawl` or `docker compose` with one word, or any single word, and the options after it. `docker compose run --rm` before `rolecrawl` stays with it. An option can have a number as its value. After `rolecrawl` or `docker compose`, text in quotes, a web address or a `<placeholder>` stays too. A line goes over the width where one is longer. Any other command can break at a space, such as one with a second plain word or a file name after an option. To write one in a message, add its shape to `_COMMAND` in `ui.py` and to the `InOnePiece` tests.
-- **No text passes for a line of a log.** A title, a name or an answer can hold a line break and then what looks like an entry. `ui` sets such a line in, and shows any other control character as its escape. A name from the disk goes through `ui.shown` as well, so that it stays on one line.
+- **A status is a word, in bold and in its colour** ([decision 0094](decisions/0094-a-word-in-place-of-each-mark.md)). `LABELS` in `ui.py` has the words. Only the word is coloured, so nothing depends on seeing the colour. No other module types a label into a message.
+- **`Ok:` is for a check, never for what a command did.** `doctor` has it for each part of your setup, as any of them could fail. A file that was written gets a sentence: "Wrote ~/Notes/Tracker.base: the board and the other views."
+- **Every line starts at the left edge.** So does the rest of a line that was wrapped, an item of a list and a command to type. Set groups apart with a heading or a blank line. A log and the traceback of `--debug` keep their own form.
+- **No bullets, and no two parts of a line with only spaces between them.** Use a colon, or make it two sentences. Columns are for a table, in `ui.pairs` and `run --no-review`.
+- **`--help` keeps the layout of Python's argparse,** and the list of commands has the same (`ui.listing`). There, options and commands are set in, and what they do has a column of its own.
+- **Lines wrap between words to the width of the window.** Where there is no window, such as in a pipe, the limit is 88 columns. A line with a status stays whole there, as does an item in a result, also when it ends in `Details:` and a path. So `grep` finds a line with all it says.
+- **Styling and wrapping follow the stream** a line goes to.
+- **What a person clicks or copies stays in one piece.** Wrapping never splits a link, an option's name or a path from `ui.short`, in a message or in `--help`. It keeps a command whole in these shapes: `rolecrawl` or `docker compose` with one word, or any single word, and the options after it. `docker compose run --rm` before `rolecrawl` stays with it. An option can have a number as its value. After `rolecrawl` or `docker compose`, text in quotes, a web address or a `<placeholder>` stays too. A line goes over the width where one is longer. Any other command can break at a space, such as one with a second plain word or a file name after an option. To write one in a message, add its shape to `_COMMAND` in `ui.py` and to the `InOnePiece` tests. `ui` knows only the paths that this program gave to `ui.short`. So `status` gives it those of your setup and your roles first, as a failure that another command saved can name one.
+- **No text passes for a line of a log or for a status.** A title, a name or an answer can hold a line break. What follows can look like an entry, or begin with a label such as `Error:`. `ui` puts `> ` before such a line, also when a colour, another kind of space or an invisible character hides how it begins. It shows any other control character as its escape. A name from the disk goes through `ui.shown` as well, so that it stays on one line. A title can end in `Details:` and a path too, so only the path of rolecrawl's own `ai-error.log` or crash report gets that label (`names.split_details`).
 - **Nothing in a command to type can run by itself.** A stranger may have written a role's name, so put it in with `files.argument`, which quotes it for the shell of this system.
 - **Colour only for a person.** Styling is on when the stream a line goes to is a terminal, judged for stdout and stderr separately. It is off when that stream is piped or redirected, or with `TERM=dumb`. On Windows the console must also accept escape codes, which `ui` turns on first. No other module may. A console that refuses gets plain text unless `FORCE_COLOR` is set. Setting [`NO_COLOR`](https://no-color.org/) or `ROLECRAWL_NO_COLOR` to any value, or `--no-color`, turns colour off but keeps bold and dim. Setting [`FORCE_COLOR`](https://force-color.org/) turns styling on when output is not a terminal. When both are set, `NO_COLOR` wins, as in [Python's own rules](https://docs.python.org/3/using/cmdline.html#using-on-controlling-color).
-- **Never colour alone.** Every status has its own symbol, and a terminal that cannot show a symbol gets a word (`ok`, `x`). Any other character that a stream cannot show becomes `?`, and never stops the command (`cli.replace_unshowable`).
+- **A character that a stream cannot show becomes `?`,** and never stops the command (`cli.replace_unshowable`).
 - **Say what changed.** When a command writes a file, it says which one, by its short path.
 - **Brief on success.** One line per thing done; detail only when something needs fixing.
 - **Say what to do next.** Setup and errors name the command to run. `schedule --show` and `Status.md` show how things stand.
@@ -70,7 +79,7 @@ Details: ~/.local/state/rolecrawl/logs/ai-error.log
 2. **What to do.** It starts at the first sentence that tells the reader to do something.
 3. **`Details:` and a path,** when a file was written that says more. The path stays last, as people look for it there.
 
-In a narrow terminal, a part that runs over goes on two spaces in, so each part still stands out without colour.
+Begin the message with a capital, unless a name comes first. `ui.error` changes no letter, as a message can begin with the name of a role. A test looks at each one.
 
 Type neither `Error:` nor the line breaks into a message. The same words go to a note, an alert or a list, where the parts follow each other. An alert leaves the path out, as nobody can open it from a phone.
 
@@ -78,7 +87,7 @@ Type neither `Error:` nor the line breaks into a message. The same words go to a
 - **To add what to do to an AI's message,** use `ai.with_more`, which keeps the path last.
 - **When a fix starts with a verb that no fix had before,** add it to `_VERBS` in `ui.py`. A test says so.
 
-A stop is the only thing with `Error:`. A failed check in `doctor`, a line of setup and an error in the log keep their ✗, as each is one line among others. `Ctrl+C` is no error, so the command says "Stopped."
+A stop is the only thing with `Error:`. A check in `doctor` and a step of setup have `Failed:`, as each is one line among others. An error in the log of a run has `Warning:` on the screen, and keeps its level in the log file. `Ctrl+C` is no error, so the command says "Stopped."
 
 Every stop is logged, by the name of its cause ([decision 0093](decisions/0093-how-errors-are-said-and-logged.md)). `CAUSES` in `names.py` has the names. A failure of an AI is called by its member of `ai.Fault`, as in `ai-signed-out`, so that needs no entry there.
 
@@ -204,7 +213,7 @@ Something that is hard to undo is confirmed first, with a flag that confirms it 
 A command or option a user may have typed into a script is an interface. Renaming one follows clig.dev's [Future-proofing](https://clig.dev/#future-proofing): "Keep changes additive where you can" and "Warn before you make a non-additive change". Here that means:
 
 1. **Add the new name in a minor release,** doing exactly what the old one did. The old name keeps working as an alias.
-2. **Warn on each use of the old name,** as clig.dev asks: "when they pass the flag you're looking to deprecate, tell them it's going to change soon", and "tell them how to do it". The `feat` commit that adds the new name says so, and release-please puts it in the changelog. The warning is one line on stderr, through `ui.warn`, which writes every message there. It says what to type instead and the release that removes it, always in the form "Deprecated: use … instead. … is removed in …" (`cli.deprecation`). Nothing on stdout changes, so a script reading the result sees no difference. Logs and journals get the line too, as stderr is where a script's warnings are read.
+2. **Warn on each use of the old name,** as clig.dev asks: "when they pass the flag you're looking to deprecate, tell them it's going to change soon", and "tell them how to do it". The `feat` commit that adds the new name says so, and release-please puts it in the changelog. The warning is one line on stderr, through `ui.warn`, which writes every message there. It says what to type instead and the release that removes it, always in the form "… is deprecated, and is removed in …. Use … instead." (`cli.deprecation`). Nothing on stdout changes, so a script reading the result sees no difference. Logs and journals get the line too, as stderr is where a script's warnings are read.
 3. **Stop warning once they use the new name.** The new name prints no warning, as clig.dev asks.
 4. **Hide the old name, but document it.** It is left off the list `./rolecrawl` shows. Its `--help` gives the same line under its usage line, and prints no warning on stderr as well. [Commands](../commands.md#deprecated-commands) lists it once, under Deprecated commands, with what replaces it and when it goes.
 5. **Remove it in the next major release,** as [Releases and CI](releases-and-ci.md#versions) asks for a change of name. Typing the old name then gets the error for an unknown command, which suggests the new name. A command's name must match exactly: a shortened one is never accepted.
@@ -221,7 +230,7 @@ Ask with `asking.ask`, which asks again for an answer it cannot read, and with `
 
 ```text
 
-  Such as: Full right to work in the country, no sponsorship needed. Leave your nationality out.
+Such as: Full right to work in the country, no sponsorship needed. Leave your nationality out.
 ? What's your right to work, as your CV should state it? (optional)
 ```
 

@@ -518,46 +518,46 @@ class Settings(unittest.TestCase):
         for mine, found in (
             (
                 {"hours": "part-time", "title_exclude": ["part time"]},
-                ("remove", "though the hours setting accepts it", "take it out"),
+                ("remove", "though the hours setting accepts it", "Take it out"),
             ),
             (
                 {"hours": "either", "employment": "full-time only"},
-                ("edit", "though the hours setting accepts it", "change it in"),
+                ("edit", "though the hours setting accepts it", "Change it in"),
             ),
             (
                 {"hours": "full-time", "employment": "permanent or part-time", "employment_types": ["permanent"]},
-                ("unlisted", "but the hours setting leaves part-time work out", 'set hours to "either"'),
+                ("unlisted", "but the hours setting leaves part-time work out", 'Set hours to "either"'),
             ),
             (
                 {"hours": "full-time", "employment": "part-time only"},
-                ("edit", "so full-time work is still left out", "change it in"),
+                ("edit", "so full-time work is still left out", "Change it in"),
             ),
             (
                 {"hours": "either", "employment": "part-time only, 25 hours a week at most"},
-                ("edit", "so full-time work is still left out, though the hours setting accepts it", "change it in"),
+                ("edit", "so full-time work is still left out, though the hours setting accepts it", "Change it in"),
             ),
-            ({"hours": "either", "never": ["full-time"]}, ("remove", "so full-time work is still left out", "take it")),
+            ({"hours": "either", "never": ["full-time"]}, ("remove", "so full-time work is still left out", "Take it")),
             (
                 {"hours": "full-time", "title_exclude": ["re:full.?time|full time"]},
-                ("edit", "full-time", "change"),
+                ("edit", "full-time", "Change"),
             ),
             (
                 {"hours": "either", "employment": "only part-time work"},
-                ("edit", "so full-time work is", "change it in"),
+                ("edit", "so full-time work is", "Change it in"),
             ),
             (
                 {"hours": "part-time", "employment": "internship, full-time only", "employment_types": ["internship"]},
-                ("edit", "so part-time work is", "change it in"),
+                ("edit", "so part-time work is", "Change it in"),
             ),
-            ({"hours": "either", "employment": "no full-time work"}, ("edit", "so full-time work is", "change it in")),
+            ({"hours": "either", "employment": "no full-time work"}, ("edit", "so full-time work is", "Change it in")),
             (
                 {"hours": "part-time", "employment": "permanent, full-time", "employment_types": ["permanent"]},
-                ("unlisted", "but the hours setting leaves full-time work out", 'set hours to "either"'),
+                ("unlisted", "but the hours setting leaves full-time work out", 'Set hours to "either"'),
             ),
-            ({"hours": "part-time", "employment": "full-time only"}, ("edit", "so part-time work is", "change it in")),
+            ({"hours": "part-time", "employment": "full-time only"}, ("edit", "so part-time work is", "Change it in")),
             (
                 {"employment_types": ["permanent"], "employment": "permanent or part-time"},
-                ("unlisted", "but employment_types leaves part-time work out", "add part-time to employment_types"),
+                ("unlisted", "but employment_types leaves part-time work out", "Add part-time to employment_types"),
             ),
         ):
             with self.subTest(mine):
@@ -670,7 +670,7 @@ class Settings(unittest.TestCase):
         self.assertIn("init, which offers to", said["remove"])
         self.assertNotIn("init", said["edit"])
         self.assertNotIn("init", said["unlisted"])
-        self.assertIn("add contract to employment_types", said["unlisted"])
+        self.assertIn("Add contract to employment_types", said["unlisted"])
         self.assertIn("init, which asks for it", said["unset"])
 
     def test_a_command_says_it_once_and_a_log_never_quotes_the_entry(self) -> None:

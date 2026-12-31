@@ -414,7 +414,7 @@ def write_status(
             lines[LAST_RUN] = f"{when}, {added} role{'s' if added != 1 else ''} added" + (
                 f", {publish.reviews_failed(failed)}" if failed else ""
             )
-            if whys := [f"{why[0].upper()}{why[1:]}" for why in unresearched]:
+            if whys := list(unresearched):
                 lines[LAST_RUN] = ai.with_more(lines[LAST_RUN], *whys).rstrip(".")
             if not elsewhere(lines):
                 lines.pop(LAST_ATTEMPT, None)
@@ -1549,6 +1549,7 @@ def main() -> None:
         tracker = vault.tracker or status_file(cfg).parent
         if vault.lines:
             vault.lines.pop(SETTINGS, None)  # read just now, and right
+        keep_whole(cfg, vault.board.indexes if vault.board else ())
         system, look = ask_system(), in_time(signed)
         past = Past(cfg, failures, look[0] if look else None, looked=bool(look))
         s = standing(cfg, vault, system, ai_away=past.away, past=past)
@@ -1565,6 +1566,16 @@ def main() -> None:
     said_of = {p.cause for p in problems} - {names.STOPPED, names.CRASHED}
     with ui.result():
         show(tracker, s, problems, [stop for stop in stopped if stop.cause not in said_of])
+
+
+def keep_whole(cfg: Config, indexes: Iterable[Path]) -> None:
+    """Have ui.py know the folders and files of your setup and the folder of each role, whose Index notes are given.
+
+    It ends no line inside a path that ui.short gave. What another command saved can name one that nothing here did.
+    """
+    yours = [Path(cfg["vault"]), Path(cfg["evidence_file"]), *(path for path in cfg.values() if isinstance(path, Path))]
+    for path in (*yours, *(index.parent for index in indexes)):
+        ui.short(path)
 
 
 def stamp(at: datetime | None) -> str | None:
@@ -1600,8 +1611,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
         ui.say(ui.paint(f"{ui.counted(len(problems), 'thing')} need{'s' if len(problems) == 1 else ''} you", ui.BOLD))
         for p in problems:
             ui.warn(p.what, p.fix)
-            for mistake in p.each:
-                ui.item(mistake)
+            ui.items([ui.ended(mistake) for mistake in p.each])
     elif s:
         ui.say(ui.paint(nothing_needed(s), ui.BOLD))
     if stopped:
@@ -1610,9 +1620,11 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
         alike: dict[tuple[str, str], list[Stopped]] = {}  # one reason can stop them all
         for stop in stopped:
             alike.setdefault((stop.what, stop.fix), []).append(stop)
+        said = []
         for (what, fix), stops in alike.items():
             when = f"{'last ' if len(stops) > 1 else ''}{on(stops[0].at, datetime.now())}"
-            ui.item(f"{ui.joined([stop.command for stop in stops])}, {when}: {what} {fix}".strip())
+            said.append(f"{ui.joined([stop.command for stop in stops])}, {when}: {what} {fix}")
+        ui.items(said)
     ui.say()
     rows = [("Last run", last_run_words(s)), ("Next run", next_run_words(s))] if s else []
     if s:
@@ -1621,7 +1633,7 @@ def show(tracker: Path | None, s: Standing | None, problems: list[Problem], stop
     if tracker:
         rows.append(("Tracker file", ui.short(tracker)))
     rows.append(("Logs", ui.short(LOGS)))
-    ui.say_listing(rows)
+    ui.say_each(rows)
     if problems:
         ui.say()
         ui.say(f"To try each part of your setup now, run {files.program()} doctor.")
@@ -1632,7 +1644,7 @@ def last_run_words(s: Standing) -> str:
     lines = s.lines or {}
     line, stop = lines.get(LAST_RUN, ""), when_was(lines.get(LAST_ATTEMPT, ""), s.now)
     at, what = when_was(line, s.now), line.partition(", ")[2]
-    done = f"{on(at, s.now)}: {what}" if at else ""
+    done = f"{on(at, s.now)}, {what}" if at else ""
     if began := run_began():
         return f"one is going on, since {on(began, s.now)}" + (f". The last to end was {done}" if done else "")
     if s.lines is None:

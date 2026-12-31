@@ -158,7 +158,7 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
     for top in (cfg["roles_dir"], roles.archive_dir(cfg)):
         if (its := top / item.parent.name) not in homes and its.is_dir() and binned.is_of(cfg, item, its):
             raise binned.BinError(
-                f"the Index note in {binned.where(cfg, its)}, where they were, cannot be read. Check that it is there."
+                f"The Index note in {binned.where(cfg, its)}, where they were, cannot be read. Check that it is there."
             )
     every = {home: [r for r in those if cards.advert_in(r.text) in adverts] for home, those in homes.items()}
     same = {home: those for home, those in every.items() if binned.is_of(cfg, item, home)}
@@ -174,7 +174,7 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
             if len(places) == 1:
                 return places[0], list(theirs.values())
     raise binned.BinError(
-        "it is not certain which role they are of, or its note cannot be read. They are not deleted. If you want them, "
+        "It is not certain which role they are of, or its note cannot be read. They are not deleted. If you want them, "
         "move them out."
     )
 

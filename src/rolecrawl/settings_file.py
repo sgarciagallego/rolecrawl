@@ -165,10 +165,10 @@ def say_one_day(cfg: Config, chosen: bool = False) -> None:
         if not chosen:
             restart = "docker compose restart rolecrawl" if systems.in_image() else f"{files.program()} schedule"
             ui.warn(
-                f"Runs start on {days[0]} only",
-                'if you chose that, there is nothing to do, and this is said once. Setup used to read "Monday to Friday" '
-                'as its first day alone. If that was your answer, set run_days = "weekdays" in config.toml, then run '
-                + restart,
+                f"Runs start on {days[0]} only.",
+                'If you chose that, there is nothing to do, and this is said once. Setup used to read "Monday to Friday" '
+                'as its first day alone. If that was your answer, set run_days = "weekdays" in config.toml. Then run '
+                f"{restart}.",
             )
 
 
@@ -189,12 +189,12 @@ def overlap_text(o: settings.Overlap) -> str:
 def overlap_hint(o: settings.Overlap) -> str:
     """What to do about it: init is named only when it will ask."""
     return {
-        "remove": f"take it out of config.toml, or run {files.program()} init, which offers to",
-        "edit": f"change it in config.toml: it is in {o.setting}, and may say more than that",
+        "remove": f"Take it out of config.toml, or run {files.program()} init, which offers to.",
+        "edit": f"Change it in config.toml: it is in {o.setting}, and may say more than that.",
         "unlisted": (
-            'set hours to "either" in config.toml, or change those words'
+            'Set hours to "either" in config.toml, or change those words.'
             if o.against == "hours"
-            else f"add {o.kind} to employment_types in config.toml, or change those words"
+            else f"Add {o.kind} to employment_types in config.toml, or change those words."
         ),
-        "unset": f"run {files.program()} init, which asks for it",
+        "unset": f"Run {files.program()} init, which asks for it.",
     }[o.how]

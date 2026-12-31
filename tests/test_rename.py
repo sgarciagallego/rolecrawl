@@ -283,7 +283,7 @@ class InitStep(Vault):
     def test_a_note_of_your_own_by_the_name_of_the_status_note_needs_nothing_on_other_devices(self) -> None:
         (self.cfg["tracker_dir"] / tracker.VALUES).write_text("Mine\n", encoding="utf-8")
         _, said = self.step(d=False, answer=True)
-        self.assertIn("written again with the new column", said)
+        self.assertIn("Wrote the tracker views again, with the new column.", said)
         self.assertNotIn(tracker.ELSEWHERE, said)
 
     def test_defaults_and_no_input_change_nothing_without_force(self) -> None:

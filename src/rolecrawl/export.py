@@ -212,11 +212,12 @@ def main() -> None:
         ui.warn(f"Left out {ui.shown(folder)}: its Index note could not be read")
     if done.path is None:
         return
-    ui.out(str(done.path))  # with --output, the file's path is the result (decision 0003, decision 0014)
+    said = f"{ui.short(done.path)} is already up to date."
     if done.changed:
-        ui.ok(f"Wrote {done.roles} role{'s' if done.roles != 1 else ''} to {ui.short(done.path)}")
-    else:
-        ui.ok(f"{ui.short(done.path)} is already up to date")
+        said = f"Wrote {ui.counted(done.roles, 'role')} to {ui.short(done.path)}."
+    ui.record(str(done.path), said)  # with --output, the file's path is the result (decision 0003, decision 0014)
+    if not ui.watched(sys.stdout):  # the result is for a program, and this for whoever started it
+        ui.say(said)
 
 
 if __name__ == "__main__":

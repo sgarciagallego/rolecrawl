@@ -247,8 +247,8 @@ def stop_if_not_drafted(name: str) -> None:
             f"{ui.shown(board[0])} has no CV or cover letter yet. To have them written, run {files.program()} draft {files.argument(board[0])}."
         )
     if board:
-        more = f"\n  and {len(board) - 10} more" if len(board) > 10 else ""
-        listed = "\n".join(f"  {ui.shown(role)}" for role in board[:10])
+        more = f"\nand {len(board) - 10} more" if len(board) > 10 else ""
+        listed = "\n".join(ui.shown(role) for role in board[:10])
         raise SystemExit(
             f'The {len(board)} roles that match "{name}" have no CV or cover letter yet:\n{listed}{more}\n'
             f"To have them written for one role, run {files.program()} draft with its name in quotes."
@@ -257,7 +257,7 @@ def stop_if_not_drafted(name: str) -> None:
 
 def no_cv() -> str:
     """The failure of a folder with no CV under your name, naming the file that is looked for."""
-    return f"no CV HTML ({files.name_part(NAME)} - <Company>.html)"
+    return f"There is no CV HTML ({files.name_part(NAME)} - <Company>.html)"
 
 
 PROSE_TIMEOUT = 60  # seconds: it reads one letter, so an answer later than this is never coming
@@ -478,10 +478,10 @@ def main() -> None:
                 ui.fail(b)
             for w in warn:
                 ui.warn(w)
-            if bad:  # in words too, as a symbol and its colour may never reach a screen reader
-                ui.say(f"{len(bad)} to fix before sending" + (f", and {len(warn)} to reread." if warn else "."), "  ")
+            if bad:
+                ui.say(f"{len(bad)} to fix before sending" + (f", and {len(warn)} to reread." if warn else "."))
             else:
-                ui.ok("Ready to send" + (f", with {len(warn)} to reread" if warn else ""))
+                ui.say("Ready to send" + (f", with {len(warn)} to reread." if warn else "."))
         failed |= bool(bad)
     sys.exit(1 if failed else 0)
 
@@ -499,13 +499,10 @@ def check_roles(names: list[str]) -> NoReturn:
                 bad = True
             for f, (fails, warns) in checked.items():
                 if fails:
-                    ui.fail(f, f"{len(fails)} claim{'s' if len(fails) != 1 else ''} to fix")
+                    ui.fail(f"{f} has {ui.counted(len(fails), 'claim')} to fix")
                 else:
-                    ui.ok(f)
-                for x in fails:
-                    ui.item(x)
-                for x in warns:
-                    ui.item(f"reread: {x}")
+                    ui.ok(f"{f} has no claim to fix")
+                ui.items([ui.sentence(x) for x in fails] + [ui.sentence(f"reread: {x}") for x in warns])
                 bad |= bool(fails)
     sys.exit(1 if bad else 0)
 

@@ -302,12 +302,11 @@ def say_unused(cfg: Config) -> None:
     """Name a second base file or note of statuses, for you to delete: rolecrawl deletes nothing in the vault."""
     if old := unused_base(cfg):
         ui.warn(
-            f"{ui.short(old)} is not used",
-            f"{BASE} is the tracker. If you do not want the other, delete it in Obsidian",
+            f"{ui.short(old)} is not used, as {BASE} is the tracker. If you do not want the other, delete it in Obsidian."
         )
     with suppress(OSError, SystemExit):  # one that cannot be read harms nothing beside the note in use
         if values_state(cfg) == "current" and (second := earlier_values(cfg)):
-            ui.warn(f"{ui.short(second)} is not needed", f"{VALUES} is in its place, so you can delete it in Obsidian")
+            ui.warn(f"{ui.short(second)} is not needed. {VALUES} is in its place, so you can delete it in Obsidian.")
 
 
 def same_views(text: str, cfg: Config) -> bool:
@@ -521,7 +520,7 @@ def write_values(cfg: Config) -> bool:
         if values_state(cfg) == "current":
             return True
     if note.is_file() and files.note_text(note) != values_note():
-        ui.warn(f"{VALUES} is written again", f"a copy of it as it was is in {ui.short(back_up(note))}")
+        ui.warn(f"{VALUES} is written again. A copy of it as it was is in {ui.short(back_up(note))}.")
     write_note(note, values_note())
     return True
 
@@ -568,7 +567,7 @@ def back_up(file: Path) -> Path:
 def copy_css(css: Path) -> None:
     """Copy the vault's snippet to the backups, and say where."""
     kept = back_up(css)
-    ui.warn(f"You had changed {css.name} in the vault", f"a copy of it as it was is in {ui.short(kept)}")
+    ui.warn(f"You had changed {css.name} in the vault. A copy of it as it was is in {ui.short(kept)}.")
 
 
 def write_css(css: Path) -> None:
@@ -608,7 +607,7 @@ def main() -> None:
     base, css, types_file = paths(cfg)
     shown = misses_roles(base.read_text(encoding="utf-8", errors="replace"), cfg) if base.is_file() else ""
     if shown:  # you renamed the folder: Obsidian never changes a board's filter
-        ui.warn(f"The board shows the roles in {shown}", f"these views show {cfg['roles_folder']}")
+        ui.warn(f"The board shows the roles in {shown}, and these views show those in {cfg['roles_folder']}")
     stays = css_stays(css)
     css_fate = f"kept, as {stays}" if stays else "replaced"
     if not stays and css_is_yours(css):
@@ -620,31 +619,35 @@ def main() -> None:
         values_fate = f"renamed from {old.name}{again}"
     if args.dry_run:  # the files it would write are the preview's result: stdout
         with ui.result():
-            ui.item(f"{ui.short(base)}  replaced")
-            ui.item(f"{ui.short(css)}  {css_fate}")
-            ui.item(f"{ui.short(types_file)}  rolecrawl's property types added, yours kept")
-            ui.item(f"{ui.short(values)}  {values_fate}")
+            ui.items(
+                [
+                    f"{ui.short(base)}: replaced.",
+                    f"{ui.short(css)}: {css_fate}.",
+                    f"{ui.short(types_file)}: rolecrawl's property types added, yours kept.",
+                    f"{ui.short(values)}: {values_fate}.",
+                ]
+            )
         say_unused(cfg)
         ui.hint("Nothing changed. Run it without --dry-run to write them.")
         return
     write(cfg, keep_css=bool(stays))
-    ui.ok(f"Wrote {ui.short(base)}", "the board and the other views")
+    ui.say(f"Wrote {ui.short(base)}: the board and the other views.")
     if stays:
         ui.warn(
-            f"Left {ui.short(css)} as it is, because {stays}",
-            f"for this version's colours, delete that file and run {files.program()} tracker again",
+            f"Left {ui.short(css)} as it is, because {stays}.",
+            f"For this version's colours, delete that file and run {files.program()} tracker again.",
         )
     else:
-        ui.ok(f"Wrote {ui.short(css)}", "the board's colours")
-    ui.ok(f"Updated {ui.short(types_file)}", "the role properties' types")
+        ui.say(f"Wrote {ui.short(css)}: the board's colours.")
+    ui.say(f"Updated {ui.short(types_file)}: the types of the role properties.")
     if yours:
         ui.warn(
-            f"Left {ui.short(values)} as it is, because it is a note of your own",
-            f"rename it and run {files.program()} tracker again, and Obsidian offers every status",
+            f"Left {ui.short(values)} as it is, because it is a note of your own.",
+            f"Rename it and run {files.program()} tracker again, and Obsidian offers every status.",
         )
     else:
         done = f"Renamed {old.name} to {values.name}" if old else f"Wrote {ui.short(values)}"
-        ui.ok(done, "so Obsidian offers every status")
+        ui.say(f"{done}, so Obsidian offers every status.")
         ui.hint(ELSEWHERE)
     properties.say_what_is_not_shown(cfg, f"{files.program()} init")
     say_unused(cfg)

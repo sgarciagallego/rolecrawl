@@ -43,6 +43,7 @@ from rolecrawl import (
 
 from .support import (
     A_BLOCK,
+    AI_LOG,
     CFG,
     ai_allowed,
     blocked_by_organisation,
@@ -1595,16 +1596,25 @@ class WhatTheAISaid(unittest.TestCase):
 
     def test_what_is_said_after_it_comes_before_the_file(self) -> None:
         for parts, said in (
-            (("It failed. Details: ~/a b.log", "Try it."), "It failed. Try it. Details: ~/a b.log"),
+            ((f"It failed. Details: {AI_LOG}", "Try it."), f"It failed. Try it. Details: {AI_LOG}"),
             (
-                ("It failed. Details: a.log", "No help", "So did this. Details: a.log"),
-                "It failed. No help. So did this. Details: a.log",
+                (f"It failed. Details: {AI_LOG}", "No help", f"So did this. Details: {AI_LOG}"),
+                f"It failed. No help. So did this. Details: {AI_LOG}",
             ),
             (("It failed", ""), "It failed."),
-            (("Details: a.log", "Try it."), "Try it. Details: a.log"),  # the rest of a message of one sentence
+            (
+                (f"Details: {AI_LOG}", "Try it."),
+                f"Try it. Details: {AI_LOG}",
+            ),  # the rest of a message of one sentence
             (("It failed.", "Try it."), "It failed. Try it."),
-            (("It failed.", "It failed. Details: a.log"), "It failed. Details: a.log"),  # one reason, said once
-            (("It failed. Details: a.log", "It failed. Details: a.log", "Wait."), "It failed. Wait. Details: a.log"),
+            (
+                ("It failed.", f"It failed. Details: {AI_LOG}"),
+                f"It failed. Details: {AI_LOG}",
+            ),  # one reason, said once
+            (
+                (f"It failed. Details: {AI_LOG}", f"It failed. Details: {AI_LOG}", "Wait."),
+                f"It failed. Wait. Details: {AI_LOG}",
+            ),
         ):
             with self.subTest(parts):
                 self.assertEqual(ai.with_more(*parts), said)
@@ -2786,7 +2796,7 @@ class DailyCallLimit(unittest.TestCase):
         self.assertIsInstance(stop.exception, llm.BudgetError)  # every caller already stops or pauses on it
         self.assertEqual(
             str(stop.exception),
-            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
+            "Today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
             "time. To go on now, raise max_calls_per_day in config.toml.",
         )
 

@@ -37,8 +37,6 @@ FOLDER = "~/rolecrawl-demo"
 HIDDEN = ".rolecrawl"  # what rolecrawl keeps for itself: Obsidian shows no folder whose name starts with a dot
 ABOUT = "About Robin"
 START = "Start here.md"
-COLUMN = 12  # where a step's text starts, after its number and name
-RATED = 8  # where an advert's name starts after that, past its rating
 DATED = re.compile(r"\{\{(year|day) ([+-]) (\d+)\}\}")  # {{year - 9}}, {{day - 2}}: counted from today
 
 
@@ -161,10 +159,10 @@ def answered(adverts: list[dict[str, Any]]) -> Iterator[None]:
         llm.saved = None
 
 
-def told(step: str, text: str, hang: int = 0) -> None:
-    """One line of the report, wrapped beside its step: "2. Filter   3 left out". Its later lines go in by `hang`."""
-    line = ui.fill(text, f"{step:<{COLUMN}}", " " * (COLUMN + hang))
-    ui.out(ui.paint(step, ui.BOLD) + line[len(step) :])
+def told(step: str, text: str) -> None:
+    """A step of the report after a blank line, and what came of it: "2. Filter: 3 adverts break a rule"."""
+    ui.say()
+    ui.say(f"{ui.paint(f'{step}:', ui.BOLD)} {text}")
 
 
 def main() -> None:
@@ -209,7 +207,6 @@ def introduce(folder: Path, adverts: list[dict[str, Any]]) -> None:
         "Nothing is downloaded and no AI is asked: what one would answer was saved beforehand. rolecrawl writes only "
         f"to {ui.short(folder)}."
     )
-    ui.say()
 
 
 def robins_settings(folder: Path) -> str:
@@ -272,16 +269,17 @@ def report(cfg: dict[str, Any], adverts: list[dict[str, Any]]) -> None:
     ]
     rated = [job for f in saved_files.REVIEWS.glob("*_reviewed.json") for job in saved_files.read_reviews(f)]
     on_board = {role.value("advert") for role in publish.tracked_roles(cfg)}
-    told("1. Read", f"{len(adverts)} adverts from {len({a['src'] for a in adverts})} job boards")
-    told("2. Filter", f"{len(dropped)} break a rule Robin set, so no AI reads them")
+    told("1. Read", f"{len(adverts)} adverts from {len({a['src'] for a in adverts})} job boards.")
+    told("2. Filter", f"{len(dropped)} break a rule Robin set, so no AI reads them.")
     for line in dropped:
-        told("", f"{line['co']}: {by_link[line['url']]['left_out']['why']}")
-    told("3. Rate", f"{len(rated)} rated by an AI against what Robin has done")
+        ui.say(f"{line['co']}: {by_link[line['url']]['left_out']['why']}.")
+    told("3. Rate", f"{len(rated)} rated by an AI against what Robin has done.")
     for job in sorted(rated, key=lambda j: publish.RATINGS.index(j["verdict"]["skills_fit"])):
-        left = "" if job["url"] in on_board else ". Left off the board."
-        told("", f"{job['verdict']['skills_fit']:<{RATED}}{job['co']}: {job['title']}{left}", RATED)
-        told("", f"{'':<{RATED}}{job['verdict']['reason']}", RATED)
-    told("4. Track", f"{len(on_board)} on the board in Obsidian, each with notes on the job and the employer")
+        left = "" if job["url"] in on_board else " It is left off the board."
+        verdict = job["verdict"]
+        ui.say()
+        ui.say(f"{verdict['skills_fit']}: {job['co']}, {job['title']}. {verdict['reason']}{left}")
+    told("4. Track", f"{len(on_board)} on the board in Obsidian, each with notes on the job and the employer.")
 
 
 def draft_one(cfg: dict[str, Any]) -> None:
@@ -304,12 +302,12 @@ def draft_one(cfg: dict[str, Any]) -> None:
     out = draft.generate(cfg, folder, printed=not no_pdf)
     if not out.ok:
         raise RuntimeError(f"the demo's own draft failed its checks: {'; '.join(out.bad)}")
-    told("", f"In {ui.short(folder)}:")
+    ui.say(f"In {ui.short(folder)}:")
     for page in out.files:
         if page.suffix == (".html" if no_pdf else ".pdf"):
-            told("", page.name)
+            ui.say(page.name)
     if no_pdf:
-        told("", f"They are web pages for now: {no_pdf}.")
+        ui.say(ui.sentence(f"They are web pages for now: {no_pdf}"))
 
 
 def why_no_pdf(cfg: dict[str, Any]) -> str:
@@ -371,7 +369,7 @@ def say_what_next(folder: Path, where: str) -> None:
     )
     for line in (install_command(), f"{files.program()} init"):
         if line:
-            ui.say(ui.command(line), "  ")
+            ui.say(ui.command(line))
     ui.say()
     ui.say(f"To remove the demo, delete {ui.short(folder)}.")
 

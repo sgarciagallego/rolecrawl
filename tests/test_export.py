@@ -108,9 +108,16 @@ class Exporting(ExportCase):
         self.assertEqual(code, 0)
         self.assertEqual(target.read_bytes(), b"\xef\xbb\xbf" + FIXTURE_CSV)
         self.assertEqual(out.decode(), f"{target}\n")  # the result: the file's path (decision 0003)
-        self.assertEqual(err, f"  ok Wrote 3 roles to {ui.short(target)}\n")  # what it did: a message
+        self.assertEqual(" ".join(err.split()), f"Wrote 3 roles to {ui.short(target)}.")  # what it did: a message
         self.assert_no_temporary_file()
         self.assert_vault_untouched()
+
+    def test_a_person_at_a_terminal_gets_one_sentence_and_no_bare_path(self) -> None:
+        target = self.out / "roles.csv"
+        with mock.patch.object(ui, "watched", return_value=True):
+            _, out, err = self.command("--output", str(target))
+        self.assertEqual(" ".join(out.decode().split()), f"Wrote 3 roles to {ui.short(target)}.")
+        self.assertEqual(err, "")
 
     def test_every_record_ends_in_crlf_including_the_last(self) -> None:
         _, out, _ = self.command()
@@ -166,7 +173,7 @@ class Exporting(ExportCase):
     def test_the_file_is_named_by_its_short_path(self) -> None:
         with mock.patch.object(Path, "home", return_value=self.root):
             _, _, err = self.command("-o", str(self.out / "roles.csv"))
-        self.assertEqual(err, f"  ok Wrote 3 roles to {Path('~', 'out', 'roles.csv')}\n")
+        self.assertEqual(" ".join(err.split()), f"Wrote 3 roles to {Path('~', 'out', 'roles.csv')}.")
 
     def test_a_value_that_cannot_be_utf_8_becomes_a_question_mark_and_the_rest_is_exported(self) -> None:
         note = self.cfg["roles_dir"] / "Acme, Frontend Engineer - UK" / "Index.md"
@@ -187,7 +194,7 @@ class Exporting(ExportCase):
         self.assertEqual(code, 0)
         self.assertEqual(target.stat().st_mtime_ns, 1_000_000_000)
         self.assertEqual(out.decode(), f"{target}\n")
-        self.assertEqual(err, f"  ok {ui.short(target)} is already up to date\n")
+        self.assertEqual(" ".join(err.split()), f"{ui.short(target)} is already up to date.")
 
     @posix_only("Windows has no file modes")
     def test_the_file_is_readable_only_by_you_new_replacing_one_or_left_alone(self) -> None:
@@ -227,7 +234,7 @@ class Exporting(ExportCase):
         code, out, err = self.command()
         self.assertEqual(code, 0)
         self.assertEqual(len(rows(out)), 4)
-        self.assertEqual(err, "  ! Left out Broken Co, Engineer: its Index note could not be read\n")
+        self.assertEqual(err, "Warning: Left out Broken Co, Engineer: its Index note could not be read\n")
 
     def test_a_closed_stdout_stops_with_exit_1_and_no_traceback(self) -> None:
         read, write = os.pipe()

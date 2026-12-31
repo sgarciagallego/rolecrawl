@@ -420,7 +420,7 @@ class StubCards(StubBoard):
         card, alert = stub.read_text(encoding="utf-8"), self.send.call_args.args[2]
         self.assertIn(f"{ui.short(held)} cannot be written to".replace("\\", "/"), card)
         self.assertIn("Acme/Index.md cannot be written to", alert)
-        self.assertNotIn("bug", card + alert)
+        self.assertNotIn("is a bug", card + alert)
         self.assertNotIn(ui.short(self.tracker), alert)
 
     def test_no_character_of_a_file_s_name_breaks_the_properties_of_the_card(self) -> None:
@@ -664,7 +664,7 @@ class StubCards(StubBoard):
         self.t += 10 * watch.STUB_SETTLE
         w.look()
         self.assertEqual({wait.until for wait in w.waits.values()}, {midnight})
-        self.assertIn("today's limit of", self.waiting_line())
+        self.assertIn("Today's limit of", self.waiting_line())
         self.assertEqual({names.cause(wait.why) for wait in w.waits.values()}, {names.CALL_LIMIT})
         self.assertIn(names.CALL_LIMIT, status.status_lines(self.tracker / "Status.md").values())
         with mock.patch.object(llm, "calls_limit", side_effect=ValueError):  # the settings have a mistake

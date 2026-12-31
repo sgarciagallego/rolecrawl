@@ -42,7 +42,6 @@ from . import (
     files,
     gate,
     headings,
-    layout,
     llm,
     names,
     parts,
@@ -88,8 +87,7 @@ def offer_overlaps(raw: dict[str, Any], d: bool) -> dict[str, Any]:
     for o in found:
         ui.warn(settings_file.overlap_text(o))
         if o.how != "remove":
-            hint = settings_file.overlap_hint(o)
-            ui.hint(f"{hint[0].upper()}{hint[1:]}.")
+            ui.hint(settings_file.overlap_hint(o))
         elif d:
             ui.hint(f"It stays. Run {files.program()} init without --defaults to be asked about it.")
         elif yes(f"Take it out of {o.setting}?", d, default=True):
@@ -110,17 +108,18 @@ def offer_sent_days(raw: dict[str, Any], d: bool) -> dict[str, Any]:
     if "keep_sent_days" in raw:
         return {}
     ui.heading("What you sent")
-    ui.say(
-        "The CV and letter of a role you applied for are kept for good, with your address and phone number in them. "
-        "rolecrawl can keep them for a year after you applied, and then put them in the bin."
-    )
+    kept = "The CV and letter of a role you applied for are kept for good, with your address and phone number in them. "
+    if d:
+        ui.say(
+            f"{kept}That is as before, as --defaults asks no questions. To be asked whether a year is enough, run "
+            f"{files.program()} init without --defaults."
+        )
+        return {}
+    ui.say(f"{kept}rolecrawl can keep them for a year after you applied, and then put them in the bin.")
     ui.hint(
         "There is no official period. A year covers a slow hiring process, and the six months that most UK employment "
         "tribunal claims allow. A role in Interviewing or Offer keeps them, and so does one with no date in applied."
     )
-    if d:
-        ui.hint(f"They stay for good. Run {files.program()} init without --defaults to be asked about it.")
-        return {}
     days = questions.SENT_DAYS if yes("Keep them for a year only?", d) else 0
     ui.hint(f"keep_sent_days in config.toml is {days} now, and you can change it there.")
     return {"keep_sent_days": days}
@@ -139,16 +138,16 @@ def say_example(raw: dict[str, Any]) -> None:
     """Say that the settings are still about the made-up person, for as long as the name is theirs."""
     if raw.get("applicant_name") == questions.EXAMPLE_NAME:
         ui.warn(
-            f"These settings are about a made-up person, {questions.EXAMPLE_NAME}",
-            "before a run, make them yours in config.toml: applicant_name, first_name, candidate, country, field, "
-            "job_titles, search_terms and strengths",
+            f"These settings are about a made-up person, {questions.EXAMPLE_NAME}.",
+            "Before a run, make them yours in config.toml: applicant_name, first_name, candidate, country, field, "
+            "job_titles, search_terms and strengths.",
         )
 
 
 def backup(path: Path) -> None:
     """Copy a file aside before changing it."""
     if path.exists():
-        ui.ok(f"Backed up {path.name} as {files.keep_copy(path).name}")
+        ui.say(f"Backed up {path.name} as {files.keep_copy(path).name}.")
 
 
 def save(path: Path, cfg: dict[str, Any]) -> None:
@@ -179,7 +178,7 @@ def update(path: Path, cfg: dict[str, Any], changes: dict[str, Any]) -> None:
     backup(path)
     text = files.set_toml(files.read_text(path), changes, settings.place)  # each in its own group
     if text is None:  # a changed setting spans several lines: write the file afresh
-        ui.warn("Rewrote config.toml in full", "any comments of your own are in the backup")
+        ui.warn("config.toml was written again in full. Any comments of your own are in the backup.")
         save(path, cfg)
     else:
         rewrite(path, text)
@@ -213,7 +212,7 @@ def show_settings(raw: dict[str, Any], path: Path) -> None:
     for title, rows in groups:
         if rows:
             ui.say()
-            ui.say(f"  {ui.paint(title, ui.BOLD)}")
+            ui.say(ui.paint(title, ui.BOLD))
             ui.pairs(rows)
     if missing := [name for name in settings.SETTINGS if name not in raw]:
         ui.say()
@@ -234,8 +233,8 @@ def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[
         new, notes = settings.upgrade(raw)
         ui.heading("Old setting names")
         ui.say("It uses some old setting names. Updating it would:")
-        for n in notes:
-            ui.item(n)
+        ui.items([ui.ended(n) for n in notes])
+        ui.say()
         ui.say(
             "Your filters keep the patterns you wrote. A setting the file never had is asked for, or takes its default."
         )
@@ -257,7 +256,7 @@ def point_schema(path: Path) -> None:
     first, sep, rest = files.read_text(path).partition("\n")
     if first.startswith("#:schema ") and first != f"#:schema {SCHEMA}":
         rewrite(path, f"#:schema {SCHEMA}{sep}{rest}")
-        ui.ok(f"Updated the schema line in {ui.short(path)}", "so your editor checks it against this version")
+        ui.say(f"Updated the schema line in {ui.short(path)}, so your editor checks it against this version.")
 
 
 def your_settings(
@@ -310,9 +309,9 @@ def your_settings(
     if legacy or changes or whole:
         ui.say()
         write(path, raw, changes, legacy or whole)
-        ui.ok(f"Updated {ui.short(path)}")
+        ui.say(f"Updated {ui.short(path)}.")
     elif not settings.corrections(raw):
-        ui.ok("Every setting checks out")
+        ui.say("Every setting checks out.")
     questions.forget()
     for text in settings.corrections(raw):
         ui.warn(text)
@@ -321,7 +320,7 @@ def your_settings(
     if legacy:
         moved = files.keep_copy(LEGACY_CONFIG)
         LEGACY_CONFIG.unlink()
-        ui.ok(f"Kept {LEGACY_CONFIG.name} as {moved.name}")
+        ui.say(f"Kept {LEGACY_CONFIG.name} as {moved.name}.")
     return raw, True, setup.cv if setup else given
 
 
@@ -346,7 +345,7 @@ def first_settings(
             if problems := settings.problems(raw):
                 raise settings.ConfigError(
                     "Some of these answers cannot be used:\n"
-                    + "\n".join(f"  - {p}" for p in problems)
+                    + "\n".join(p if p.endswith((".", "?", "!")) else f"{p}." for p in problems)
                     + f"\nTo change them, run {files.program()} init again.",
                     settings.summary(problems, raw, ui.short(path)),
                 )
@@ -356,12 +355,10 @@ def first_settings(
     if pages:
         return raw, False, given
     ui.say()
-    ui.ok(f"Wrote {ui.short(path)}")
+    ui.say(f"Wrote {ui.short(path)}.")
     if d:
         test = f"To test it, run {files.program()} {choose_ai.AGAIN}."
-        ui.say(
-            f"{choose_ai.title(choose_ai.chosen(raw))} was not tested, as --defaults asks nothing. {test}", indent="  "
-        )
+        ui.say(f"{choose_ai.title(choose_ai.chosen(raw))} was not tested, as --defaults asks nothing. {test}")
     say_example(raw)
     settings_file.say_one_day(raw, chosen=True)
     return raw, False, given
@@ -415,9 +412,9 @@ def ask_part(part: str) -> None:
             update(path, raw | changes, changes)
     questions.forget()
     if not changes:
-        ui.ok("Nothing was changed")
+        ui.say(names.UNCHANGED)
         return
-    ui.ok(f"Updated {ui.short(path)}", "a run that is going on keeps the settings it began with")
+    ui.say(f"Updated {ui.short(path)}. A run that is going on keeps the settings it began with.")
 
 
 def move_renamed_folders(d: bool) -> None:
@@ -430,17 +427,16 @@ def move_renamed_folders(d: bool) -> None:
         f"This project was called {files.OLD_APP} before version 3, and your settings and data are still in "
         f"folders with that name. They move to folders named {files.APP}:"
     )
-    for old, new in todo:
-        ui.item(f"{ui.short(old)} to {ui.short(new)}")
+    ui.items([f"{ui.short(old)} to {ui.short(new)}" for old, new in todo])
     if not yes("Move them now?", d, default=True):
         sys.exit(
             f"The folders were left where they are. Runs stop until they are moved. When you are ready, run {files.program()} "
             "init again."
         )
     moved, clashes = relocate.rename()
-    ui.ok(f"Moved {len(moved)} folder{'s' if len(moved) != 1 else ''}")
+    ui.say(f"Moved {len(moved)} folder{'s' if len(moved) != 1 else ''}.")
     for old, new in clashes:
-        ui.warn(f"Left {ui.short(old)}", f"{ui.short(new)} already exists. Keep one and delete the other.")
+        ui.warn(f"Left {ui.short(old)} where it is, as {ui.short(new)} exists too. Keep one and delete the other.")
     if clashes:
         sys.exit(SORT_OUT.format(files.program()))
 
@@ -458,17 +454,18 @@ def move_saved_files(d: bool) -> None:
         f"Older versions saved your data in the project, in {relocate.OLD_STATE.name}/ and "
         f"{relocate.OLD_RUNS.name}/. It now lives outside the code, so updating or deleting the project never loses it:"
     )
-    for line in relocate.summary(todo):
-        ui.item(line.strip())
+    ui.items(relocate.summary(todo))
     if not yes("Move your data now?", d, default=True):
         sys.exit(
             f"Your data was left where it is. Runs stop until it is moved. When you are ready, run {files.program()} init "
             "again."
         )
     moved, clashes = relocate.move()
-    ui.ok(f"Moved {ui.counted(len(moved), 'file')}")
+    ui.say(f"Moved {ui.counted(len(moved), 'file')}.")
     for old, new in clashes:
-        ui.warn(f"Left {old.relative_to(ROOT)}", f"{ui.short(new)} already exists. Keep one and delete the other.")
+        ui.warn(
+            f"Left {old.relative_to(ROOT)} where it is, as {ui.short(new)} exists too. Keep one and delete the other."
+        )
     if clashes:
         sys.exit(SORT_OUT.format(files.program()))
 
@@ -494,10 +491,10 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
     """Offer to bring role folders in an older layout up to date, and rewrite the tracker to match."""
     for folder in restructure.without_index(cfg):
         ui.warn(
-            f"Left {ui.short(folder)} as it is",
-            f"it has notes in an older layout, and no {roles.INDEX} note to say which role it is. Put the {roles.INDEX} "
+            f"Left {ui.short(folder)} as it is.",
+            f"It has notes in an older layout, and no {roles.INDEX} note to say which role it is. Put the {roles.INDEX} "
             f"back from your sync tool's history or a backup, then run {files.program()} init again. If you do not need "
-            "the role any more, delete the folder",
+            "the role any more, delete the folder.",
         )
     todo = restructure.pending(cfg)
     if not todo:
@@ -522,12 +519,12 @@ def convert_role_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
         return
     backup, converted, relinked = restructure.apply(cfg)
     if backup:
-        ui.ok(f"Backed up the Roles folder to {ui.short(backup)}")
-    ui.ok(f"Converted {ui.counted(converted, 'role folder')}", f"links updated in {ui.counted(relinked, 'note')}")
+        ui.say(f"Backed up the Roles folder to {ui.short(backup)}.")
+    ui.say(f"Converted {ui.counted(converted, 'role folder')}, and updated links in {ui.counted(relinked, 'note')}.")
     if rename.pending_step(cfg):  # this version's views would mark the rename done before you agreed to it
-        ui.hint("Tracker views: left for the rename of the statuses below, which writes them")
+        ui.note("The tracker views wait for the rename of the statuses below, which writes them")
         return
-    write_tracker_views(cfg, "rewritten for the new properties")
+    write_tracker_views(cfg, "Wrote the tracker views again, for the new properties")
 
 
 def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
@@ -539,10 +536,12 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     renames = ", ".join(f"{old} becomes {new}" for old, new in names.RENAMED.items())
     ui.heading("Statuses")
     ui.say(f"This version renames a column of the board: {renames}. These change:")
-    for index in todo:
-        ui.item(f"{ui.shown(index.parent)}: its status, and nothing else in the note")
-    if board:
-        ui.item("The tracker views: the base file, the CSS snippet and .obsidian/types.json, written again")
+    views = "The tracker views: the base file, the CSS snippet and .obsidian/types.json, written again."
+    ui.items(
+        [f"{ui.shown(index.parent)}: its status, and nothing else in the note." for index in todo]
+        + ([views] if board else [])
+    )
+    ui.say()
     ui.hint(
         f"The Roles folder and the tracker views are copied to {ui.short(saved_files.BACKUPS)} first, with any edits "
         "of your own. A card you move meanwhile stays where you put it. Until this is done, other commands "
@@ -556,15 +555,15 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
         return
     done = rename.apply(cfg)
     if done.backup:
-        ui.ok(f"Backed up the Roles folder and the tracker views to {ui.short(done.backup)}")
-    ui.ok(f"Renamed the status of {len(done.renamed)} role{'s' if len(done.renamed) != 1 else ''}")
+        ui.say(f"Backed up the Roles folder and the tracker views to {ui.short(done.backup)}.")
+    ui.say(f"Renamed the status of {len(done.renamed)} role{'s' if len(done.renamed) != 1 else ''}.")
     for index in done.left:
-        ui.warn(f"Left {ui.shown(index.parent)} as it is", "it moved while this ran, so it stays where you put it")
+        ui.warn(f"Left {ui.shown(index.parent)} as it is. It moved while this ran, so it stays where you put it.")
     if done.board:
-        ui.ok("Tracker views", "written again with the new column")
+        ui.say("Wrote the tracker views again, with the new column.")
         say_elsewhere(cfg)
     if rename.pending(cfg):  # a card moved to an old name while this ran, from a device that had not synced yet
-        ui.warn("A card reached an old status while this ran", f"run {files.program()} init again to rename it")
+        ui.warn(f"A card reached an old status while this ran. Run {files.program()} init again to rename it.")
     else:
         step = "docker compose up -d" if systems.in_image() else f"{files.program()} schedule"
         ui.hint(f"Run {step} next, so the watcher restarts on this version.")
@@ -576,9 +575,10 @@ def command(*args: str) -> tuple[list[str], dict[str, str]]:
     return cmd, env | {rename.FROM_INIT: "1"}
 
 
-def last_line(text: str) -> str:
-    """The last line another command wrote to stderr: its error, after any messages it showed on the way."""
-    return (text.strip().splitlines() or [""])[-1]
+def what_stopped(text: str) -> str:
+    """What stopped another command, from what it wrote to stderr: its error, or its last line when it gave none."""
+    _, stopped, error = text.rpartition(f"{ui.STOP} ")
+    return " ".join(error.split()) if stopped else (text.strip().splitlines() or [""])[-1]
 
 
 def main() -> None:
@@ -606,7 +606,8 @@ def main() -> None:
         first_steps(cfg, looked)
     else:
         looked = not d and not existed and not problems and first_look(cfg)
-        ui.say()
+        if not d:  # it asks nothing then, and mostly says nothing
+            ui.say()
         offer_schedule(cfg, d, carried_on)
         problems += doctor.at_the_end_of_init(cfg)
         next_steps(cfg, looked)
@@ -717,7 +718,7 @@ def stop_for_vault_away(cfg: dict[str, Any], d: bool) -> bool:
         if e.there:
             sys.exit(e.says("the setup stopped here", f", then run {init} again"))
         ui.say()
-        ui.warn(f"{e.what}, and rolecrawl has used it before", f"{e.check}, then run {init} again")
+        ui.warn(f"{e.what}, and rolecrawl has used it before.", f"{e.check}, then run {init} again.")
         if not yes("Make the tracker's folders there again, with no roles?", d, default=False):
             moved = f" {e.moved} in {ui.short(files.config_path())}." if e.moved else ""
             at = " at a terminal" if d else " again"
@@ -752,15 +753,15 @@ def move_flat_notes(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     stop_for_cloud_notes(cfg)
     ui.heading("Role notes")
     ui.say(
-        f"{len(flat)} role notes use the older one-file layout, which runs no longer read. They need moving into "
-        "one folder per role (backed up first). Until then, runs stop."
+        f"{ui.counted(len(flat), 'role note')} {'uses' if len(flat) == 1 else 'use'} the older one-file layout, which "
+        "runs no longer read. Each has to be moved into a folder of its own (backed up first). Until then, runs stop."
     )
     migrate, env = command("migrate", "--apply")
     if force or (not d and yes("Move the role notes now?", d, default=True)):
         # check=False: a failed move is reported here, and setup carries on to the tool checks.
         # stdout=stderr: migrate's plan is its result, but here it is a message of init's (decision 0003)
         if subprocess.run(migrate, env=env, check=False, stdout=sys.stderr).returncode:
-            ui.fail("The move stopped", f"see the messages above; preview it with {files.program()} migrate")
+            ui.fail(f"The move stopped. See the messages above. To preview it, run {files.program()} migrate.")
     else:
         ui.hint(f"Preview it with {files.program()} migrate, then add --apply, or run {files.program()} init --force.")
 
@@ -770,9 +771,9 @@ def make_folders(cfg: dict[str, Any]) -> list[str]:
     ui.heading("Folders")
     for folder in (saved_files.DATA, saved_files.REVIEWS, saved_files.STATE, saved_files.LOGS, saved_files.LISTINGS):
         files.make_dir(folder)
-    ui.ok(ui.short(saved_files.DATA), "your job boards and the AI's verdicts: back this up")
-    ui.ok(ui.short(saved_files.STATE), "seen adverts, fingerprints, logs")
-    ui.ok(ui.short(saved_files.CACHE), "adverts a run can fetch again")
+    ui.say(f"{ui.short(saved_files.DATA)} has your job boards and the AI's verdicts. Back it up.")
+    ui.say(f"{ui.short(saved_files.STATE)} has the logs, and what rolecrawl knows of adverts it has seen.")
+    ui.say(f"{ui.short(saved_files.CACHE)} has adverts that a run can fetch again.")
     folders = [Path(cfg["evidence_file"]).parent, cfg["roles_dir"], cfg["runs_dir"]]
     if cfg["apps_dir"]:
         folders.append(cfg["apps_dir"])
@@ -780,9 +781,9 @@ def make_folders(cfg: dict[str, Any]) -> list[str]:
     for folder in folders:
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            ui.ok(ui.short(folder))
+            ui.say(f"{ui.short(folder)} is ready.")
         except OSError as e:
-            ui.fail(ui.short(folder), f"cannot be created ({e.strerror}). Check the path in config.toml")
+            ui.fail(f"{ui.short(folder)} cannot be created ({e.strerror}). Check the path in config.toml.")
             problems.append(f"the folder {ui.short(folder)}")
     return problems
 
@@ -821,9 +822,9 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
         sys.exit(f"{ui.short(target)} is a folder, not Evidence.md itself. {where}")
     if not target.parent.is_dir():
         sys.exit(f"There is no folder at {ui.short(target.parent)}. {where}")
-    ui.ok(f"Read {name}", f"{cv.words(lines):,} words")
+    ui.say(f"Read {cv.words(lines):,} words in {name}.")
     if yours := not cv.untouched(target):
-        ui.warn(f"{ui.short(target)} is filled in, so it stays as it is")
+        ui.warn(f"{ui.short(target)} is filled in, so it stays as it is.")
         beside, n = "Evidence from your CV", 2
         target = target.with_name(f"{beside}.md")
         while target.exists():
@@ -834,7 +835,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
         sys.exit(
             f"{ui.short(target)} could not be written: {e.strerror}. Make its folder writable, then run this again."
         )
-    ui.ok(f"Wrote {ui.short(target)}", "in your CV's own words")
+    ui.say(f"Wrote {ui.short(target)} in your CV's own words.")
     *more, last = left_out or [""]
     left = (
         f"Left out what looks like your {' and '.join([', '.join(more), last] if more else [last])}. " if last else ""
@@ -845,8 +846,7 @@ def start_evidence(cfg: dict[str, Any], name: str, lines: list[str]) -> None:
             f"Copy what you want to keep into {Path(cfg['evidence_file']).name}: no other file is read."
             if yours
             else "Every rating and every draft rests on it. List what you have not used at work under Known gaps."
-        ),
-        indent="  ",
+        )
     )
 
 
@@ -855,11 +855,13 @@ def copy_templates(cfg: dict[str, Any]) -> list[str]:
     master = cfg.get("master_cv_path")
     problems = []
     if master and Path(master).suffix.lower() not in answers.HTML:  # never a template under a name it does not have
-        ui.fail(ui.short(Path(master)), "is not an HTML file, which drafting needs. Correct master_cv in config.toml")
+        ui.fail(
+            f"{ui.short(Path(master))} is not an HTML file, which drafting needs. Correct master_cv in config.toml."
+        )
         problems.append("the master CV")
         master = None
     if (evidence := Path(cfg["evidence_file"])).is_dir():
-        ui.fail(ui.short(evidence), "is a folder, not Evidence.md itself. Correct evidence_file in config.toml")
+        ui.fail(f"{ui.short(evidence)} is a folder, not Evidence.md itself. Correct evidence_file in config.toml.")
         problems.append("Evidence.md")
     master_page = Path(master) if master else None
     for template, target, when in (
@@ -874,12 +876,12 @@ def copy_templates(cfg: dict[str, Any]) -> list[str]:
             if target == master_page:  # in the language of your letters, for screen readers and the claim check
                 text = text.replace('<html lang="en">', f'<html lang="{theme.language(cfg)}">', 1)
             vault_files.write_note(target, text)  # a new setup keeps both in the vault
-            ui.ok(f"Created {ui.short(target)}", f"fill this in {when}")
+            ui.say(f"Created {ui.short(target)}. Fill it in {when}.")
         except OSError as e:
             # A read-only folder, as a container's profile mount can be: say where to put it instead.
             ui.fail(
-                f"Could not create {ui.short(target)} ({e.strerror})",
-                f"make its folder writable, or point the setting at a folder that is, then run {files.program()} init again",
+                f"{ui.short(target)} cannot be created ({e.strerror}).",
+                f"Make its folder writable, or point the setting at a folder that is. Then run {files.program()} init again.",
             )
             problems.append(f"the template at {ui.short(target)}")
     return problems
@@ -905,7 +907,7 @@ def yes_to_the_note(cfg: dict[str, Any], question: str, default: bool) -> bool:
     return yes(question, False, default=default)
 
 
-def write_tracker_views(cfg: dict[str, Any], detail: str = "") -> None:
+def write_tracker_views(cfg: dict[str, Any], done: str = "Wrote the tracker views") -> None:
     """Write the tracker's Obsidian Bases views with ./rolecrawl tracker, and say how it went."""
     cmd, env = command("tracker")
     env |= {"ROLECRAWL_QUIET": "1"}  # only warnings, to pass on what it says about a file you changed
@@ -913,15 +915,18 @@ def write_tracker_views(cfg: dict[str, Any], detail: str = "") -> None:
     had_earlier = earlier.is_file()
     r = subprocess.run(cmd, env=env, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode == 0:
-        ui.ok("Tracker views", detail)
+        ui.say(f"{done}.")
         for line in r.stderr.splitlines():
             if tracker.CSS in line or tracker.VALUES in line:
-                ui.warn(line.strip(" !"))
+                ui.warn(line.removeprefix(f"{ui.WARNING} "))
         if had_earlier and not earlier.exists():
-            ui.ok(f"Renamed {earlier.name} to {tracker.VALUES}", "so Obsidian offers every status")
+            ui.say(f"Renamed {earlier.name} to {tracker.VALUES}, so Obsidian offers every status.")
         say_elsewhere(cfg)  # the command says it too, but its hints are not shown here
     else:
-        ui.fail("Tracker views", last_line(r.stderr) or f"run {files.program()} tracker")
+        ui.fail(
+            "The tracker views were not written.",
+            what_stopped(r.stderr) or f"Run {files.program()} tracker to see why.",
+        )
 
 
 def say_what_goes(cfg: dict[str, Any]) -> bool:
@@ -1002,14 +1007,14 @@ def offer_tracker_views(cfg: dict[str, Any], d: bool) -> None:
         return
     now = base.read_text(encoding="utf-8", errors="replace") if base.is_file() else ""
     if earlier and not tracker.views_are_earlier(now, cfg):
-        ui.warn(f"{base.name} changed during the question, so it is left as it is", f"run {files.program()} init again")
+        ui.warn(f"{base.name} changed during the question, so it is left as it is. Run {files.program()} init again.")
         return
     kept = tracker_copy()
     obsidian = Path(cfg["vault"]) / ".obsidian"
     for old in (base, obsidian / "snippets" / "job-tracker.css", obsidian / "types.json"):
         if old.is_file():
             shutil.copy2(old, kept / old.name)
-    ui.ok(f"Kept a copy of the tracker views in {ui.short(kept)}")
+    ui.say(f"Kept a copy of the tracker views in {ui.short(kept)}.")
     write_tracker_views(cfg)
 
 
@@ -1037,9 +1042,9 @@ def offer_board_colours(cfg: dict[str, Any], d: bool) -> None:
             return
         if tracker.css_is_earlier(css):  # read again: you, or a sync, may have changed it during the question
             tracker.write_css(css)
-            ui.ok(f"Wrote {ui.short(css)}", "the board's colours")
+            ui.say(f"Wrote the board's colours in {ui.short(css)}.")
     except (OSError, SystemExit) as e:  # files.find stops when the folder of your templates cannot be opened
-        ui.fail(f"{css.name} could not be read or written", str(e))
+        ui.fail(f"{css.name} could not be read or written.", ui.sentence(str(e)))
 
 
 def offer_status_values(cfg: dict[str, Any], d: bool) -> None:
@@ -1071,9 +1076,9 @@ def offer_status_values(cfg: dict[str, Any], d: bool) -> None:
             ui.hint(f"Left {'as it is' if old else 'out'}. {files.program()} init offers it again.")
             return
         if tracker.write_values(cfg):
-            ui.ok(f"Wrote {ui.short(cfg['tracker_dir'] / tracker.VALUES)}", "Obsidian offers every status now")
+            ui.say(f"Wrote {ui.short(cfg['tracker_dir'] / tracker.VALUES)}. Obsidian offers every status now.")
     except (OSError, SystemExit) as e:  # a damaged types.json too: the steps after this one do not need it
-        ui.fail(f"{tracker.VALUES} could not be read or written", str(e))
+        ui.fail(f"{tracker.VALUES} could not be read or written.", ui.sentence(str(e)))
 
 
 def offer_labels(base: Path, d: bool) -> bool:
@@ -1093,12 +1098,12 @@ def offer_labels(base: Path, d: bool) -> bool:
     try:
         text = base.read_text(encoding="utf-8")
     except (OSError, ValueError) as e:
-        ui.warn(f"{base.name} cannot be read now, so it is left as it is", str(e))
+        ui.warn(f"{base.name} cannot be read now, so it is left as it is.", ui.sentence(str(e)))
         return False
     kept = tracker_copy()
     files.write_text(kept / base.name, text)
     vault_files.write_note(base, tracker.relabelled(text))
-    ui.ok(f"{base.name} has the new labels", f"a copy of it as it was is in {ui.short(kept)}")
+    ui.say(f"{base.name} has the new labels. A copy of it as it was is in {ui.short(kept)}.")
     return True
 
 
@@ -1115,7 +1120,7 @@ def offer_board_folder(cfg: dict[str, Any], base: Path, shown: str, d: bool) -> 
     kept = tracker_copy()
     shutil.copy2(base, kept / base.name)
     vault_files.write_note(base, tracker.showing(base.read_text(encoding="utf-8"), cfg))
-    ui.ok(f"{base.name} shows {cfg['roles_folder']}", f"a copy of it as it was is in {ui.short(kept)}")
+    ui.say(f"{base.name} shows {cfg['roles_folder']}. A copy of it as it was is in {ui.short(kept)}.")
 
 
 def say_earlier_files(cfg: dict[str, Any]) -> None:
@@ -1169,7 +1174,7 @@ def move_earlier_drafts(cfg: dict[str, Any], d: bool, force: bool = False) -> No
         try:
             taken = binned.take_in(cfg, folder)
         except (binned.BinError, files.PathTooLong) as e:
-            ui.warn(f"Left an earlier draft of {role} where it is", str(e))
+            ui.warn(f"Left an earlier draft of {role} where it is.", ui.sentence(str(e)))
             left += 1
             continue
         there = so_far.setdefault(folder.parent.parent, [])
@@ -1179,14 +1184,14 @@ def move_earlier_drafts(cfg: dict[str, Any], d: bool, force: bool = False) -> No
         kept += bool(taken.kept)
         if taken.why:
             where = f'What may be yours is in "{binned.KEPT}" now, and the rest is where it was.'
-            ui.warn(f"Moved part of an earlier draft of {role}", f"{where} {taken.why}")
+            ui.warn(f"Moved part of an earlier draft of {role}.", f"{where} {taken.why}")
             left += 1
     if in_bin:
-        ui.ok(f"Moved {count(in_bin, 'earlier draft', 'earlier drafts')} to the bin")
+        ui.say(f"Moved {count(in_bin, 'earlier draft', 'earlier drafts')} to the bin.")
     if kept:
-        ui.ok(
-            f'Moved files of {count(kept, "earlier draft", "earlier drafts")} to "{binned.KEPT}"',
-            f"{binned.how_long_kept(cfg).lower()}",
+        ui.say(
+            f'Moved files of {count(kept, "earlier draft", "earlier drafts")} to "{binned.KEPT}". '
+            f"{binned.how_long_kept(cfg)}."
         )
     if left:
         ui.hint(f"Run {files.program()} init again to move the rest.")
@@ -1220,7 +1225,7 @@ def log_taken(cfg: dict[str, Any], home: Path, taken: Sequence[binned.Taken]) ->
             if now:
                 draft.log(cfg, role, said(items, what, where), instead_of=said(items[:-1], what, where))
     except (OSError, SystemExit) as e:  # the drafts are safe, in the folders named on screen
-        ui.warn(f"The Log of {home.name} does not say where they are", str(e))
+        ui.warn(f"The Log of {ui.shown(home)} does not say where they are.", ui.sentence(str(e)))
 
 
 def offer_note_changes(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
@@ -1242,11 +1247,11 @@ def offer_note_changes(cfg: dict[str, Any], d: bool, force: bool = False) -> Non
             done = headings.apply(cfg, todo, [w.change for w in wanted if w.yes])
         except headings.DiskError as e:
             sys.exit(disk_stop(e))
-        ui.ok(f"Changed {count(len(done.changed), 'note', 'notes')}", f"copies in {ui.short(done.backup)}")
+        ui.say(f"Changed {count(len(done.changed), 'note', 'notes')}, with copies in {ui.short(done.backup)}.")
         if done.left:
             ui.warn(
-                f"Left {count(len(done.left), 'note', 'notes')} as before",
-                "changed a moment ago, moved, being drafted, or rolecrawl's own files were busy or could not be saved. "
+                f"Left {count(len(done.left), 'note', 'notes')} as before.",
+                "Each was changed a moment ago, moved or being drafted, or rolecrawl's own files could not be saved. "
                 f"Run {files.program()} init again later.",
             )
     if wanted[0].yes:
@@ -1272,22 +1277,27 @@ def offer_clear_properties(cfg: dict[str, Any], d: bool, force: bool) -> Wanted:
     ui.heading("Properties")
     ui.say("Some properties in your notes have a clearer name now, or are gone. These change:")
     old, new = names.WHY_NOT, names.DEALBREAKER
+    changes = []
     if found.renamed:
-        ui.item(f"{old} becomes {new.key} in {count(len(found.renamed), 'note', 'notes')}, with all you wrote there")
+        changes.append(
+            f"{old} becomes {new.key} in {count(len(found.renamed), 'note', 'notes')}, with all you wrote there."
+        )
     if found.tags:
-        ui.item(
-            f"rolecrawl's own tag, such as job-role, goes from {count(len(found.tags), 'note', 'notes')}. Yours stay"
+        changes.append(
+            f"rolecrawl's own tag, such as job-role, goes from {count(len(found.tags), 'note', 'notes')}. Yours stay."
         )
     if found.depth:
-        ui.item(
+        changes.append(
             f"depth goes from {count(len(found.depth), 'Company note', 'Company notes')}. The first sentence says "
-            "Quick research or Full research instead"
+            "Quick research or Full research instead."
         )
     if board:
-        ui.item(
+        changes.append(
             f"The column for {old} in {base.name} becomes {new.label}. A filter or formula there that names {old} "
-            "changes with it, and nothing else does"
+            "changes with it, and nothing else does."
         )
+    ui.items(changes)
+    ui.say()
     if found.both:
         ui.hint(
             f"{count(len(found.both), 'note keeps', 'notes keep')} both {old} and {new.key}, as the two cannot be joined "
@@ -1330,11 +1340,12 @@ def rename_column(base: Path) -> None:
             vault_files.write_note(base, tracker.renamed(base.read_bytes().decode("utf-8")))
     except (OSError, ValueError) as e:
         ui.warn(
-            f"{base.name} could not be changed, and still names {names.WHY_NOT}",
-            f"{e}. See that it can be written to and that no other program holds it, then run {files.program()} init again",
+            f"{base.name} could not be changed, and still names {names.WHY_NOT}.",
+            f"{ui.sentence(str(e))} See that it can be written to and that no other program holds it. Then run "
+            f"{files.program()} init again.",
         )
         return
-    ui.ok(f"{base.name} has the column {names.DEALBREAKER.label}", f"a copy of it as it was is in {ui.short(kept)}")
+    ui.say(f"{base.name} has the column {names.DEALBREAKER.label}. A copy of it as it was is in {ui.short(kept)}.")
 
 
 def offer_remove_headings(cfg: dict[str, Any], d: bool) -> Wanted:
@@ -1414,20 +1425,24 @@ def offer_one_format(cfg: dict[str, Any], d: bool) -> None:
         return
     calls, days = reformat.calls(older), cfg["keep_binned_days"]
     kept = f" The answers for {len(older) - calls} are here from before." if calls < len(older) else ""
-    ui.item(
-        "The AI writes Index and Company again from what they say, and looks nothing up. It takes "
-        f"{count(calls, 'call', 'calls')} to the AI, one for each role, and a second for an answer that fails the check.{kept}"
+    ui.items(
+        [
+            (
+                "The AI writes Index and Company again from what they say, and looks nothing up. It takes "
+                f"{count(calls, 'call', 'calls')} to the AI, one for each role, and a second for an answer that fails "
+                f"the check.{kept}"
+            ),
+            (
+                f"{llm.chosen(cfg, 'review').provider.label} is sent what the two say of the job, your fit and the "
+                "employer. With it go the company, the job title, your first name, and your language and candidate line "
+                "from the settings. Lines with a tick box are left out, and so are those that rolecrawl knows you typed."
+            ),
+            "What you wrote, set and ticked stays as it is, and so do your documents. The Log's long entries get short.",
+            f'The whole older text stays in each note, folded under "{roles.EARLIER}".',
+            "The notes from before go to the bin" + (f" for {days} days." if days else ", until you delete them."),
+        ]
     )
-    ui.item(
-        f"{llm.chosen(cfg, 'review').provider.label} is sent what the two say of the job, your fit and the employer. "
-        "With it go the company, the job title, your first name, and your language and candidate line from the settings. "
-        "Lines with a tick box are left out, and so are those that rolecrawl knows you typed."
-    )
-    ui.item(
-        "What you wrote, set and ticked stays as it is, and so do your documents. The Log's long entries get short."
-    )
-    ui.item(f'The whole older text stays in each note, folded under "{roles.EARLIER}".')
-    ui.item("The notes from before go to the bin" + (f" for {days} days." if days else ", until you delete them."))
+    ui.say()
     ui.hint(
         "You can stop with Ctrl+C and go on another day: a role is moved whole or not at all. Archived roles stay as "
         "they are. Each changed note is a new revision for a sync tool."
@@ -1439,7 +1454,7 @@ def offer_one_format(cfg: dict[str, Any], d: bool) -> None:
         )
     out = llm.signed_out(cfg, ("review",)) if calls else None
     if out:
-        ui.warn("The AI cannot be asked now", str(out))
+        ui.warn("The AI cannot be asked now.", str(out))
     with_ai = not out and yes("Have the AI write them again now?", d)
     if not with_ai and not yes("Move them without the AI, in the words they have?", d):
         ui.hint(f"Nothing changed. {files.program()} init asks again.")
@@ -1464,7 +1479,7 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
             try:
                 reformat.move(cfg, folder, with_ai)
             except reformat.LeftError as e:
-                ui.warn(f"Left {folder.name} as it was", str(e))
+                ui.warn(f"Left {ui.shown(folder)} as it was.", ui.sentence(str(e)))
                 if isinstance(e, reformat.FaultError):
                     faults += 1
                 elif isinstance(e, reformat.RefusedError):  # it answered, so nothing is wrong with the AI or the disk
@@ -1474,19 +1489,19 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
                     stop = f"{GIVE_UP_AFTER} roles in a row failed, so the others were not tried."
                     break
             except llm.UnavailableError as e:
-                stop = layout.sentence(str(e))
+                stop = ui.sentence(str(e))
                 break
             except roles.VaultAwayError as e:
                 stop = e.says("the others were not tried", "")
                 break
             else:
                 moved, faults = moved + 1, 0
-                ui.ok(f"Moved {folder.name}", f"{n} of {len(older)}")
+                ui.say(f"Moved {folder.name} ({n} of {len(older)}).")
     finally:  # also at Ctrl+C
         if left := len(older) - moved:
             failed = f"What the AI wrote for {len(refused)} of them failed the check." if refused else ""
             ui.warn(
-                f"{count(left, 'role still has its', 'roles still have their')} older notes, which work as they are",
+                f"{count(left, 'role still has its', 'roles still have their')} older notes, which work as they are.",
                 ai.with_more(stop, failed) if stop or failed else "",
             )
             once_more = " It asks the AI about those once more." if refused else ""
@@ -1495,7 +1510,7 @@ def move_to_one_format(cfg: dict[str, Any], older: list[Path], with_ai: bool) ->
         move_to_one_format(cfg, refused, with_ai=False)
 
 
-NOT_ON = "The schedule is not fully on"  # systemd may refuse one step and take the rest
+NOT_ON = "The schedule is not fully on."  # systemd may refuse one step and take the rest
 
 
 def offer_schedule(cfg: dict[str, Any], d: bool, carried_on: str | None) -> None:
@@ -1510,26 +1525,26 @@ def offer_schedule(cfg: dict[str, Any], d: bool, carried_on: str | None) -> None
         return
     if folder := schedule.temporary_copy():
         kept = schedule.can_install() and schedule.is_on()
-        ui.warn("The schedule was left as it is" if kept else "No schedule was set", schedule.not_from_here(folder))
+        ui.warn("The schedule was left as it is." if kept else "No schedule was set.", schedule.not_from_here(folder))
         return
     if not d:
         ui.hint(f"{when[0].upper()}{when[1:]}. Change the days and times in config.toml.")
     if carried_on:
         ui.fail(NOT_ON, carried_on)
     elif carried_on is not None:
-        ui.ok("Runs on a schedule", f"{files.program()} schedule --off stops it")
+        ui.say(f"Runs on a schedule. {files.program()} schedule --off stops it.")
     elif schedule.can_install() and schedule.is_on():
         if yes("Keep running it on a schedule?", d, default=True):
             install_schedule(cfg)
         elif problem := schedule.off_for_system():
-            ui.fail("The schedule is not off", problem)
+            ui.fail("The schedule is not off.", problem)
     elif yes("Run it on a schedule, and watch the board for cards you move?", d):
         if schedule.can_install():
             install_schedule(cfg)
         else:
             ui.say("No systemd here. Add these lines with crontab -e:")
             for cron in schedule.cron_line(cfg, schedule.python_for(cfg)):
-                ui.out(f"  {cron}")  # lines to copy: stdout, on their own
+                ui.out(cron)  # lines to copy: stdout, on their own
             ui.say(schedule.watch_yourself())
 
 
@@ -1549,7 +1564,7 @@ def first_look(cfg: dict[str, Any]) -> bool:
         ui.say("Adverts are rated against your evidence, so the first look waits until it is filled in.")
         return False
     if why := cannot_rate(cfg):
-        ui.warn("The first look waits, as no advert can be rated yet", why)
+        ui.warn("The first look waits, as no advert can be rated yet.", why)
         return False
     ui.say(
         "rolecrawl can look for jobs now, and have ten adverts rated. That takes several minutes and downloads about "
@@ -1570,7 +1585,7 @@ def no_answer(cfg: dict[str, Any]) -> str:
     why = str(llm.signed_out(cfg, ("review",)) or "")
     if not why and (tried := choose_ai.tried.get(row.name)):  # its reason was shown when it was tried
         test = f"Run {files.program()} {choose_ai.AGAIN} to test it again, or to use another AI."
-        why = f"{choose_ai.title(row)} {choose_ai.answer(tried)} when it was tested. {test}"
+        why = f"{choose_ai.title(row)} {choose_ai.when_tested(tried)}. {test}"
     return why
 
 
@@ -1594,7 +1609,7 @@ def look_for_jobs() -> bool:
     """Look for jobs, and have ten adverts rated. Returns whether that went to its end."""
     cmd, env = command("run", "--no-discover", "--limit", "10")
     if subprocess.run(cmd, env=env, check=False).returncode:
-        ui.warn("The first look stopped early", "the message above says why, and setup goes on")
+        ui.warn("The first look stopped early. The message above says why, and setup goes on.")
         return False
     return True
 
@@ -1604,16 +1619,16 @@ def search_at_once(cfg: dict[str, Any], problems: list[str]) -> bool:
     if problems:
         return False
     if why := cannot_rate(cfg):
-        ui.warn("rolecrawl has not searched yet, as no advert can be rated", why)
+        ui.warn("rolecrawl has not searched yet, as no advert can be rated.", why)
         return False
     ui.say(f"Searching for jobs in {answers.the(cfg['country'])} (a few minutes, about 350 MB)...")
     if not look_for_jobs():
         return False
     ui.say()
     if any(True for _ in publish.tracked_roles(cfg)):
-        ui.ok("Your jobs are ready.")
+        ui.say("Your jobs are ready.")
     else:
-        ui.warn("No job matched your answers today", what_to_widen())
+        ui.warn("No job matched your answers today.", what_to_widen())
     return True
 
 
@@ -1640,7 +1655,7 @@ def what_to_widen() -> str:
     past_titles = {answer: count for answer, count in counts.items() if answer != ANSWERS["title"]}
     most = max(past_titles or counts, key=lambda answer: counts[answer], default="")
     left_out = f"{most[:1].upper()}{most[1:]} left out the most. " if most else ""
-    return f"{left_out}Run {files.program()} init to change an answer, or {files.program()} run to search again"
+    return f"{left_out}Run {files.program()} init to change an answer, or {files.program()} run to search again."
 
 
 def first_steps(cfg: dict[str, Any], looked: bool) -> None:
@@ -1662,8 +1677,8 @@ def first_steps(cfg: dict[str, Any], looked: bool) -> None:
         steps.append("Run docker compose up -d to search every day.")
     elif not schedule.temporary_copy():
         steps.append(f"Run {program} schedule to search every day.")
-    for step in steps:
-        ui.item(step)
+    ui.heading("Next")
+    ui.items(steps)
 
 
 def next_steps(cfg: dict[str, Any], looked: bool = False) -> None:

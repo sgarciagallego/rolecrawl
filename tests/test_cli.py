@@ -537,9 +537,8 @@ class DeprecatedAlias(unittest.TestCase):
         ran, out, err = self.call("oldname", "Acme")
         self.assertEqual(ran, [["Acme"]])
         self.assertEqual(out, "")
-        self.assertEqual(
-            err, "  ! Deprecated: use rolecrawl check --claims instead. rolecrawl oldname is removed in 6.0.0.\n"
-        )
+        what = "rolecrawl oldname is deprecated, and is removed in 6.0.0. Use rolecrawl check --claims instead."
+        self.assertEqual(err, f"Warning: {what}\n")
 
     def test_asking_for_its_help_prints_no_warning(self) -> None:
         for spelling in ("-h", "-hh", "--he", "--help"):

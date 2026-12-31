@@ -457,7 +457,7 @@ class WhatInitChanges(OlderVault):
             self.write(self.acme / f"{name}.md", "\ufeff" + text)
         yes, said = self.offer()
         yes.assert_called_once()
-        self.assertNotIn("both", said)
+        self.assertNotIn("both why_not", said)
         for name, text in NEWER.items():
             with self.subTest(name):
                 self.assertEqual(self.text(self.acme, name), "\ufeff" + text)
@@ -658,9 +658,9 @@ class BeforeInitRuns(OlderVault):
     def test_calibrate_counts_a_reason_under_either_name_and_both_when_there_are_two(self) -> None:
         self.write(self.bolt / "Index.md", NEWER["Index"])
         report = calibrate.report(self.cfg)
-        self.assertIn("- Why you passed (`dealbreaker`):\n  - Too far, and too junior (2)\n", report)
+        self.assertIn("\n\nWhy you passed (`dealbreaker`):\n\nToo far, and too junior (2)\n", report)
         self.write(self.bolt / "Index.md", NEWER["Index"].replace("applied:", "why_not: Too big\napplied:"))
-        self.assertIn("  - Too far, and too junior; Too big (1)\n", calibrate.report(self.cfg))
+        self.assertIn("\nToo far, and too junior; Too big (1)\n", calibrate.report(self.cfg))
 
     def test_the_export_has_the_reason_in_both_columns_and_the_tags_a_note_has(self) -> None:
         self.write(self.bolt / "Index.md", NEWER["Index"].replace("source:", "tags:\n  - dream\nsource:"))

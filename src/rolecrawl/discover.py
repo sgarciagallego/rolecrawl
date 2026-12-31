@@ -110,16 +110,15 @@ def registry() -> list[dict[str, str]]:
             sys.exit(missing)
         except subprocess.TimeoutExpired:
             sys.exit(
-                "The registry that new companies are found in could not be downloaded with git: it took more than "
+                "The registry that new companies are found in could not be downloaded: it took more than "
                 f"{GIT_SECONDS // 60} minutes. The companies you have are unchanged. Check your internet connection, then "
                 "run this again."
             )
         except subprocess.CalledProcessError as e:
-            said = (e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or ["no reason given"]
-            sys.exit(
-                f"The registry that new companies are found in could not be downloaded with git ({said[0]}). "
-                "The companies you have are unchanged. Check your internet connection, then run this again."
-            )
+            said = (e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or ["nothing"]
+            what = "The registry that new companies are found in could not be downloaded"
+            fix = "The companies you have are unchanged. Check your internet connection, then run this again."
+            sys.exit(names.Reason(f"{what}. {fix}", log=f"{what}. {fix} git said: {said[0]}"))
         rows = []
         for f in (tmp / "employers/boards").rglob("*.ndjson"):
             # splitlines would break a line at characters that JSON leaves as they are
@@ -382,7 +381,7 @@ def search(dry: bool) -> None:
     )
     if dry:  # a preview changes nothing, or the next run would think discovery had already run today
         for f in found:  # what would be added is the preview's result: one board a line, on stdout
-            ui.out(f"{f['ats']}\t{f['slug']}\t{f['why']}")
+            ui.record(f"{f['ats']}\t{f['slug']}\t{f['why']}", f"Would add {f['slug']}, on {f['ats']}: {f['why']}")
         return
     if sweep.cut:  # the run that cut it off looks again at its end, as this one was no whole search
         return

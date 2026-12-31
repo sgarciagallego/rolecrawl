@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import unittest
 from collections.abc import Callable, Iterator
 from functools import partial
@@ -36,18 +37,59 @@ HOSTILE = [
     *(f"Acme{end}{act}{FAKE}" for end, act in itertools.product(("\n", "\r", "\u2028"), ACTS)),
     *(f"Acme {act} Ltd" for act in ACTS),
 ]
-ENTRY = re.compile(r"\s{0,1}\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d")
+# What a person does not see before a word, or between its letters
+UNSEEN = (
+    " ",
+    "\t",
+    "\u00a0",
+    "\u2003",
+    "\u3000",
+    "\u00ad",
+    "\u200b",
+    "\u200d",
+    "\u2060",
+    "\ufeff",
+    "\u2800",
+    "\U000e0001",
+)
+HOSTILE += [
+    *(f"Acme\n{unseen}{FAKE}" for unseen in UNSEEN),
+    *(f"Acme\n{FAKE[:12]}{unseen}{FAKE[12:]}" for unseen in (*UNSEEN[5:], "\x1b[0m")),
+    f"Acme\n{FAKE.replace(' ', chr(0xA0), 1)}",
+]
+# What begins with a word that rolecrawl begins a line with. "Acme" is there too, so that a test can look for it
+LABELLED = [
+    *(
+        f"Acme{end}{act}{word} it broke"
+        for end in ENDS
+        for act in ("", " ", "\x1b[31m")
+        for word in (*ui.LABELS, ui.DEBUG)
+    ),
+    *(f"{word} Acme{end}{word}" for end in ENDS for word in (*ui.LABELS, ui.DEBUG)),
+    *(f"Acme\n{unseen}{word} it broke" for unseen in UNSEEN for word in (*ui.LABELS, ui.DEBUG)),
+    *(
+        f"Acme\n{word[:3]}{unseen}{word[3:]} it broke"
+        for unseen in (*UNSEEN[5:], "\x1b[0m")
+        for word in (*ui.LABELS, ui.DEBUG)
+    ),
+    *(f"Acme, Engineer Details: {path}" for path in ("/etc/passwd", "~/x", "none", "~/logs/x", "~/logs/ai-error.log")),
+]
+LABEL = re.compile(rf"\s*(?:{'|'.join((*ui.LABELS, ui.DEBUG))})(?!\S)")
+ENTRY = re.compile(r"\s{0,1}\d{4}-\d\d-\d\d[\sT]\d\d:\d\d:\d\d")
 UNSHOWN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]")
 
 
 class Harmless(unittest.TestCase):
     """What a line may never do, whatever it was made of."""
 
-    def assert_harmless(self, shown: str, entries: int = 0) -> None:
-        plain = ui.plain(shown)
+    def assert_harmless(self, shown: str, entries: int = 0, labels: int | None = None) -> None:
+        """No line passes for an entry or for one with a label, but for those that rolecrawl began itself."""
+        plain = "".join(c for c in ui.plain(shown) if unicodedata.category(c) != "Cf" and c != "\u2800")
         lines = re.split("[" + "".join(end for end in ENDS if len(end) == 1) + "]", plain)
         self.assertEqual(len([line for line in lines if ENTRY.match(line)]), entries, plain)
-        self.assertNotRegex(plain, UNSHOWN)
+        if labels is not None:
+            self.assertEqual(len([line for line in lines if LABEL.match(line)]), labels, plain)
+        self.assertNotRegex(ui.plain(shown), UNSHOWN)
 
 
 class NoFalseLine(Harmless):
@@ -79,21 +121,26 @@ class NoFalseLine(Harmless):
                     self.assertIn("Acme", said)
 
     def test_no_text_does_at_a_terminal_either(self) -> None:
-        for text, level in itertools.product(HOSTILE, (logging.INFO, logging.WARNING, logging.ERROR)):
-            with self.subTest(text, level=level):
-                record = logging.LogRecord("rolecrawl.x", level, "", 0, "%s was read", (text,), None)
-                self.assert_harmless(log_lines.TerminalFormatter().format(record))
+        levels = {logging.INFO: 0, logging.WARNING: 1, logging.ERROR: 1}
+        for text, (level, labels) in itertools.product([*HOSTILE, *LABELLED], levels.items()):
+            for said in ("%s was read", "the log has %s"):
+                with self.subTest(text, level=level, said=said):
+                    record = logging.LogRecord("rolecrawl.x", level, "", 0, said, (text,), None)
+                    self.assert_harmless(log_lines.TerminalFormatter().format(record), labels=labels)
 
     def test_no_line_that_a_command_prints_does(self) -> None:
+        labelled = (ui.ok, ui.fail, ui.warn, ui.note)
         ways: dict[str, Callable[[str], object]] = {
-            **{f.__name__: f for f in (ui.ok, ui.fail, ui.warn, ui.aside, ui.item, ui.say, ui.hint, ui.out, ui.error)},
-            **{f"{f.__name__} after": partial(f, "It failed") for f in (ui.ok, ui.fail, ui.warn)},
+            **{f.__name__: f for f in (*labelled, ui.say, ui.hint, ui.out, ui.error)},
+            **{f"{f.__name__} after": partial(f, "It failed") for f in labelled},
             "heading": ui.heading,
             "step": lambda text: ui.step(1, text),
             "pairs": lambda text: ui.pairs([("Vault", text)]),
-            "say_listing": lambda text: ui.say_listing([(text, text)]),
+            "items": lambda text: ui.items([text, text]),
+            "say_each": lambda text: ui.say_each([("Vault", text)]),
         }
-        for (way, tell), text, watched in itertools.product(ways.items(), HOSTILE, (False, True)):
+        for (way, tell), text, watched in itertools.product(ways.items(), [*HOSTILE, *LABELLED], (False, True)):
+            labels = int(way.split()[0] in ("ok", "fail", "warn", "note", "error"))
             with (
                 self.subTest(way, text=text, watched=watched),
                 mock.patch.object(ui, "watched", return_value=watched),
@@ -101,7 +148,16 @@ class NoFalseLine(Harmless):
                 contextlib.redirect_stderr(io.StringIO()) as err,
             ):
                 tell(text)
-                self.assert_harmless(out.getvalue() + err.getvalue())
+                self.assert_harmless(out.getvalue() + err.getvalue(), labels=labels)
+
+    def test_no_text_gives_what_is_printed_to_a_log_the_level_of_an_error(self) -> None:
+        for text in ("Err\x1b[0mor: it broke", "\u200bError: it broke", "\u00a0Failed: it broke", "Warning: it broke"):
+            for tell in (ui.heading, ui.say, ui.out, lambda text: ui.items([text])):
+                with self.subTest(text):
+                    log = io.StringIO()
+                    with contextlib.redirect_stdout(cast("Any", log_lines.Dated(log))), ui.result():
+                        tell(text)
+                    self.assertRegex(log.getvalue(), r"\A\S+ \S+ INFO rolecrawl: > ")
 
     def test_no_name_in_an_alert_does(self) -> None:
         for text in HOSTILE:
@@ -181,6 +237,8 @@ class NamesOnTheDisk(Harmless):
                 named += "2026-12-29" in printed
                 at_a_terminal = re.sub(r"(?m)^\d{4}-\d\d-\d\d \S+ [A-Z]+ rolecrawl\.\w+: ", "", printed)  # off one
                 self.assert_harmless(at_a_terminal)
+                if typed[0] != "watch" and "--json" not in typed:
+                    self.assertNotRegex(printed, r"(?m)^[ \t]")
                 if typed[0] != "watch":  # a log has the rest of the name in a line that is set in
                     self.assertNotRegex(printed, rf"(?m)^\s*{FAKE}")
         self.assertGreater(named, 10)

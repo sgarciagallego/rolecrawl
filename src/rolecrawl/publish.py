@@ -1099,7 +1099,7 @@ def unresearched(cfg: Config, stats: dict[str, Any], added: list[Path]) -> list[
         then = f"They are added without it. Moving one into {names.TO_DRAFT} researches its company first."
     else:
         return []
-    said = ai.with_more(*(layout.sentence(md_text(why)) for why in whys), then)
+    said = roles.inline(md_text(ai.with_more(*whys, then)))
     return [f"**Some new roles have no company research.** {said}"]
 
 

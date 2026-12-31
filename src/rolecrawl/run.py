@@ -299,7 +299,7 @@ def look_for_companies(args: argparse.Namespace, began: float) -> None:
             log.warning("the run took so long that the search for new companies waits for the next one")
             return
         if attended():
-            ui.hint("The run is over. Ctrl+C stops the search for new companies, and keeps what it has found.")
+            ui.note("The run is over. Ctrl+C stops the search for new companies, and keeps what it has found.")
         discover()
     except KeyboardInterrupt:
         ui.say("Stopped looking for new companies.")
@@ -854,10 +854,18 @@ def show_would_review(batch: list[Job]) -> None:
         ui.say("No advert passed the rules today, so there is nothing to review.")
         return
     ui.say(f"The AI would review {ui.counted(len(batch), 'advert')}, best match first:")
-    ui.out(f"  {'Match':>5}  {'Company':24} {'Role':52} {'Days open':>9}  Skills you lack")  # the result: stdout
+    rows = [("Match", "Company", "Role", "Days open", "Skills you lack")]
     for j in batch:
         age = "" if j["age"] is None else str(j["age"])
-        ui.out(f"  {j['score']:>5}  {j['co'][:24]:24} {j['title'][:52]:52} {age:>9}  {', '.join(j['off_stack'])}")
+        rows.append((str(j["score"]), j["co"], j["title"], age, ", ".join(j["off_stack"])))
+    company, role = min(24, max(len(row[1]) for row in rows)), min(52, max(len(row[2]) for row in rows))
+    if ui.watched(sys.stdout):  # both give way in a narrow window, down to a word or so
+        taken = len("  ".join((rows[0][0], "", "", *rows[0][3:])))
+        while company + role + taken > ui.width(sys.stdout) and max(company, role) > 10:
+            company, role = (company - 1, role) if company > role else (company, role - 1)
+    for match, co, title, days, lacks in rows:
+        cells = (f"{match:5}", f"{ui.cut(co, company):{company}}", f"{ui.cut(title, role):{role}}", f"{days:>9}", lacks)
+        ui.out(ui.lines("  ".join(cells).rstrip(), stream=sys.stdout, whole=True))  # the result: stdout
     ui.hint("Match counts your boost_keywords in the advert. Run without --no-review to have the AI review them.")
 
 
@@ -911,7 +919,7 @@ def stopped_partway(batch: list[Job], asked: int, added: int, why: str) -> str:
     reviewed = f"{done} of {asked} adverts {'was' if done == 1 else 'were'} reviewed"
     return names.Reason(
         f"Stopped partway: {reviewed}, and {added} role{'s' if added != 1 else ''} added. The next run reviews the "
-        f"rest. {why[:1].upper()}{why[1:]}",
+        f"rest. {why}",
         f"{reviewed}. {names.short(why)}",
         cause=names.cause(why),
     )

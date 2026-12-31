@@ -254,8 +254,8 @@ def ask_cv(s: Setup) -> None:
     take_cv(s, given)
     text = "\n".join(given.lines)
     known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
-    tools = f", {known} {'tool' if known == 1 else 'tools'} it knows" if known else ""
-    ui.ok(f"Read {ui.shown(given.path)}", f"{cv.words(given.lines):,} words{tools}")
+    tools = f", with {ui.counted(known, 'tool')} that rolecrawl knows" if known else ""
+    ui.say(f"Read {cv.words(given.lines):,} words in {ui.shown(given.path)}{tools}.")
 
 
 def cv_is_enough(s: Setup) -> None:
@@ -464,7 +464,7 @@ def ask_towns(s: Setup) -> None:
     shown, reader = asking.as_it_is(s.have.get("commutable") or [], read)
     take_towns(s, asking.ask(TOWNS, shown or likely_town(s), reader, hint=COMMAS))
     if wide := answers.reach(s.have["commutable"]):
-        ui.say(wide, indent="  ")
+        ui.say(wide)
 
 
 def distances(s: Setup) -> dict[str, str]:
@@ -655,7 +655,7 @@ def ask_titles(s: Setup) -> None:
     s.have["job_titles"] = asking.ask(JOBS, shown, reader, hint=f"Few words find more. {COMMAS}{also}")
     for title in s.have["job_titles"]:
         if found_too := BROAD.get(title.casefold()):
-            ui.say(f"{title} alone also finds {found_too}.", indent="  ")
+            ui.say(f"{title} alone also finds {found_too}.")
 
 
 def ask_searches(s: Setup) -> None:
@@ -858,8 +858,7 @@ def first_setup(s: Setup) -> None:
         steps = [COUNTRY._replace(asks=(find_name, ask_country)), *steps[2:]]
     ui.say(
         f"{len(steps)} questions, then a page to check your answers. Enter takes the answer in brackets, back returns "
-        "to the question before, and Ctrl+C stops and keeps your answers.",
-        indent="  ",
+        "to the question before, and Ctrl+C stops and keeps your answers."
     )
     if goes_on:
         ui.hint(GOING_ON)

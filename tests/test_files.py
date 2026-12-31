@@ -1968,7 +1968,7 @@ class KeyFile(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertIn(str(self.file), warnings[0])
         self.assertNotIn(FAKE_KEY, warnings[0])
-        self.assertNotIn("xff", warnings[0])
+        self.assertNotIn("xff", warnings[0].replace(str(self.file), ""))
 
     def test_the_file_is_read_as_data_and_never_by_a_shell(self) -> None:
         planted = self.file.with_name("planted")

@@ -213,7 +213,7 @@ It stops when the role has no advert, the AI is out of reach or your master CV i
 
 ### What add prints
 
-[Adding an advert](add-an-advert.md) is the guide. For each link you get one line on stdout: the outcome, a tab, then a path or the link.
+[Adding an advert](add-an-advert.md) is the guide. At a terminal it says in a sentence what became of each link. In a pipe or a file you get one line for each on stdout: the outcome, a tab, then a path or the link.
 
 | Outcome | Means | After the tab |
 |---|---|---|
@@ -400,6 +400,8 @@ A command also gives 1, with no message, when the program that reads its output 
 
 ### What each command gives on stdout
 
+This is what a script gets. At a terminal, `add`, `discover --dry-run`, `export --output` and `research` say the same in a sentence.
+
 | Command | Its result |
 |---|---|
 | `--help`, `help <command>`, `--version`, `version` | The help, or `rolecrawl` and the version |
@@ -419,13 +421,26 @@ A command also gives 1, with no message, when the program that reads its output 
 | `why` | What became of each advert that fits, the newest first |
 | `run`, `watch`, `restore`, `tracker` | Nothing: what they did is on stderr |
 
-### Colour, width and symbols
+<a id="colour-width-and-symbols"></a>
 
-In a terminal, ✓ is fine, ✗ needs fixing, ! is worth a look and - is only for you to know. A command that stops says a red `Error:` instead.
+### What a line begins with
 
-Lines are as wide as the terminal, up to 88 characters.
+A line about how something stands begins with one of these words:
 
-A pipe or a file gets no colour. There, a line that starts with one of those marks stays whole, so that you can search for it. If a symbol shows as `?`, as on some Windows consoles, set `PYTHONIOENCODING=utf-8`.
+| Word | Colour | Means |
+|---|---|---|
+| `Error:` | Red | The command stopped |
+| `Failed:` | Red | A check did not pass, or one part of the work failed and the rest went on |
+| `Warning:` | Yellow | It is worth a look, and the work goes on |
+| `Ok:` | Green | A check passed |
+| `Note:` | Cyan | It is good to know, and you have nothing to do |
+| `Details:` | Blue | The file that says more |
+
+A line with none of them says what was done, or what happens now.
+
+Lines are as wide as the window. A pipe or a file gets no colour, and lines of up to 88 characters. There, a line with one of these words stays whole, so that you can search for it.
+
+If a character shows as `?`, as on some Windows consoles, set `PYTHONIOENCODING=utf-8`.
 
 <a id="in-a-script"></a>
 
@@ -450,7 +465,7 @@ These stay the same until a new major version, so a script may rely on them:
 - the fields of the status as JSON
 - the names of [the logs](files.md#logs).
 
-The words of a message and the lines of a log can change in any version, `Error:` and the marks among them. Never search them for a word. Read the exit code, or `cause` in the JSON.
+The words of a message and the lines of a log can change in any version, `Error:` and the other labels among them. Never search them for a word. Read the exit code, or `cause` in the JSON.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
@@ -618,7 +633,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `ACCESSIBLE` | Any value but `0`, `false` or `no`: `init` asks as with `--plain`. `TERM=dumb` does the same |
 | `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET`, `ROLECRAWL_DEBUG` | Any value: the same as `--no-input`, `--quiet` and `--debug` |
 | `COLUMNS` | The width for messages in a pipe or a file, up to 88 |
-| `PYTHONIOENCODING` | `utf-8` keeps every symbol |
+| `PYTHONIOENCODING` | `utf-8` keeps every character |
 
 ### What rolecrawl may do
 

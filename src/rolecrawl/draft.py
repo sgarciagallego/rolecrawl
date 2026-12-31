@@ -428,7 +428,7 @@ def cv_html(cfg: Config, company: str, body: str) -> str:
     body = body.replace("\x00", "")  # a browser and the cleaner drop it, so it could split a name looked for here
     if re.search(r"(?i)<\s*(script|style|html|head|body|iframe|link)\b", body):
         raise DraftError(
-            "the CV came back with a script or other page parts it must not have, so it was not kept. Try again."
+            "The CV came back with a script or other page parts it must not have, so it was not kept. Try again."
         )
     head, _ = master_parts(cfg)
     title = f"{cfg['applicant_name']}, CV ({company})"
@@ -717,7 +717,7 @@ def said(e: BaseException) -> names.Reason:
             f"{e.filename} is missing or not installed, and a draft needs it. Put it back, or install it."
         )
     if disk_full(e):  # a write that finds no room can name no file
-        return names.Reason("the disk is full. Free some space first.", cause=names.DISK_FULL)
+        return names.Reason("The disk is full. Free some space first.", cause=names.DISK_FULL)
     if why := bugs.no_bug(e):
         return why
     if isinstance(e, OSError) and e.filename and e.strerror:
@@ -965,7 +965,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     wants = top_wants(layout.working_notes(folder))
     if not wants:
         raise DraftError(
-            "the research came back incomplete, so nothing was drafted. Try again, as that does the research again."
+            "The research came back incomplete, so nothing was drafted. Try again, as that does the research again."
         )
     if not (folder / f"{roles.INDEX}.md").exists():  # moved during the research: never make its folder again
         raise SystemExit(
@@ -1301,26 +1301,25 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
         why = ai.with_more(why, f"To draft it again, run this again, or move the card into {names.TO_DRAFT}.")
         sys.exit(names.Reason(why, cause=names.cause(out.bad[0])))
     with ui.result():  # the report below is what was asked for: stdout
-        ui.heading(folder.name)
+        ui.heading(ui.shown(folder))
         for b in out.bad:
             ui.fail(b)
         for w in out.warn:
             ui.warn(w)
         for how in out.fitted:
-            ui.ok(how)
-        for f in out.files:
-            ui.item(ui.short(f))
+            ui.say(ui.sentence(how))
+        ui.items([ui.short(f) for f in out.files])
         if not out.ok:
             sys.exit(
                 f"The drafts need fixing before you send them, so the role is in {names.DRAFT_FAILED}. To see what to fix, "
                 "read its Application note."
             )
-        ui.ok(
-            names.READY_TO_APPLY,
-            f'read "{layout.REREAD}" and "{layout.REASON}" in the Application note'
+        reread = (
+            f'Read "{layout.REREAD}" and "{layout.REASON}" in the Application note.'
             if layout.fixed(folder)
-            else f'check the reasons at the top of the Application note\'s "{roles.REASONS}"',
+            else f'Check the reasons at the top of the Application note\'s "{roles.REASONS}".'
         )
+        ui.say(f"The drafts are ready, so the role is in {names.READY_TO_APPLY}. {reread}")
 
 
 @keeps_settings

@@ -33,7 +33,7 @@ from rolecrawl import (
 )
 from rolecrawl.pay import pay
 
-from .support import CFG, earlier_layout, listing, own_state_folder
+from .support import AI_LOG, CFG, earlier_layout, listing, own_state_folder
 
 STARTED = datetime(2026, 12, 23, 18, 30)
 
@@ -423,9 +423,7 @@ class LightResearch(Tracker):
         self.assertEqual(rows(said), layout.ROWS[roles.COMPANY, layout.BENEFITS])
 
     def test_a_path_at_the_end_of_a_message_gets_no_full_stop(self) -> None:
-        self.assertEqual(
-            layout.sentence("it failed. Details: ~/logs/ai-error.log"), "It failed. Details: ~/logs/ai-error.log"
-        )
+        self.assertEqual(layout.sentence(f"it failed. Details: {AI_LOG}"), f"It failed. Details: {AI_LOG}")
         self.assertEqual(layout.sentence("it failed"), "It failed.")
 
     def test_a_sentence_is_never_cut_however_long(self) -> None:

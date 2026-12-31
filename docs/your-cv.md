@@ -41,7 +41,7 @@ This prints your whole master CV and a sample letter, and opens both. It asks no
 | Try one theme without saving it | `rolecrawl preview --theme banner` |
 | See each change as you save it | `rolecrawl preview --watch` |
 
-A `!` marks what a draft would warn you about too, and a `•` something that you may not expect. Your master CV may take more pages here than a draft, which takes only a part of it.
+`Warning:` marks what a draft would warn you about too. The lines after it say what you may not expect. Your master CV may take more pages here than a draft, which takes only a part of it.
 
 In a container, run `docker compose run --rm rolecrawl preview`. The PDFs are then in `data/cache/rolecrawl/preview/`, beside `compose.yaml`.
 

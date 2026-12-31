@@ -165,7 +165,7 @@ class FindingABrowser(unittest.TestCase):
     def test_a_chrome_path_that_is_no_file_stops_naming_it(self) -> None:
         with self.assertRaises(render.RenderError) as stop:
             self.found("linux", CHROME_PATH=str(self.home / "gone"))
-        self.assertIn(f"CHROME_PATH is {self.home / 'gone'}, which is not a file", str(stop.exception))
+        self.assertIn(f"CHROME_PATH is {Path('~', 'gone')}, which is not a file", str(stop.exception))
 
     def test_on_linux_and_macos_a_browser_on_path_comes_before_any_installed_copy(self) -> None:
         on_path = {"google-chrome": "/usr/bin/google-chrome"}
@@ -238,9 +238,9 @@ class FindingABrowser(unittest.TestCase):
 
     def test_no_browser_names_this_systems_way_to_install_one(self) -> None:
         for platform, names in (
-            ("linux", "no Chromium or Chrome was found"),
-            ("darwin", "no Chrome, Chromium or Edge was found"),
-            ("win32", "no Chrome, Chromium or Edge was found"),
+            ("linux", "No Chromium or Chrome was found"),
+            ("darwin", "No Chrome, Chromium or Edge was found"),
+            ("win32", "No Chrome, Chromium or Edge was found"),
         ):
             unknown = mock.patch.object(systems, "linux", return_value={})  # Ubuntu, for one, has advice of its own
             with self.subTest(platform), unknown, self.assertRaises(render.RenderError) as stop:
@@ -491,14 +491,14 @@ class NoPdf(unittest.TestCase):
     def test_the_message_has_the_browser_s_last_words_and_ends_with_to_try_again(self) -> None:
         self.assertEqual(
             self.stop("the first of many lines\n" + "x" * 187 + "\ngpu: no screen\n"),
-            "the browser made no PDF of Alex Example - Acme.html. The last it said: "
+            "The browser made no PDF of Alex Example - Acme.html. The last it said: "
             + "x" * 185
             + "\ngpu: no screen. Try again.",
         )
 
     def test_a_browser_that_said_nothing_is_not_quoted(self) -> None:
         self.assertEqual(
-            self.stop(" \n"), "the browser made no PDF of Alex Example - Acme.html. It did not say why. Try again."
+            self.stop(" \n"), "The browser made no PDF of Alex Example - Acme.html. It did not say why. Try again."
         )
 
 

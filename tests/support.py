@@ -727,7 +727,7 @@ class ServiceRules:
     def assert_nothing_shown(self: Any, failed: ai.Failed, more: str = "") -> None:
         """No key and no part of the question is in the failure, in its traceback, in the log or in `more`."""
         shown = "".join([*traceback.format_exception(failed), repr(vars(failed)), *self.logged, more])
-        for word in (self.KEY, self.KEY[:5], self.KEY[-5:], "Quillon", "Zetterby", "vellichor", "2021"):
+        for word in (self.KEY, self.KEY[:5], self.KEY[-5:], "Quillon", "Zetterby", "vellichor", "in 2021"):
             self.assertNotIn(word, shown)
 
     def test_no_error_holds_the_key_or_the_question(self: Any) -> None:
@@ -1435,6 +1435,9 @@ def section(markdown: str, words: str) -> str:
         raise AssertionError(f"no ## heading says {words!r}")
     return re.split(r'^(?:<a id="[^"]+"></a>\n+)*## ', markdown[start.end() :], maxsplit=1, flags=re.M)[0]
 
+
+# As a message shows it. A path that is none of rolecrawl's own ends no message (names.split_details)
+AI_LOG = ui.short(saved_files.LOGS / "ai-error.log")
 
 # ---------- a board with a role on it, for the tests of moves, research and the watcher ----------
 

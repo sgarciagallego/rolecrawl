@@ -697,12 +697,12 @@ def clean(text: str) -> str:
     return files.UNSEEN.sub("", listings.printable(" ".join(text.splitlines())))
 
 
-def say(text: str, indent: str = "") -> None:
-    ui.say(clean(text), indent)
+def say(text: str) -> None:
+    ui.say(clean(text))
 
 
-def point(text: str) -> None:
-    ui.item(clean(text))
+def points(texts: list[str]) -> None:
+    ui.items([ui.sentence(clean(text)) for text in texts])
 
 
 def show(asked: Asked, fates: list[Fate]) -> None:
@@ -718,10 +718,10 @@ def show(asked: Asked, fates: list[Fate]) -> None:
     else:
         lines = merged(told)
         most = LISTED if ui.watched(sys.stdout) else len(lines)
-        for f in lines[:most]:
-            in_short(f)
+        named = [f"{f.name}: {f.short or '; '.join(reasons.said(f.broken)) or f.where}" for f in lines[:most]]
+        ui.items([ui.ended(clean(text)) for text in named])
         if len(lines) > most:
-            say(f"{len(lines) - most:,} more {'is' if len(lines) - most == 1 else 'are'} not listed.", "  ")
+            say(f"{len(lines) - most:,} more {'is' if len(lines) - most == 1 else 'are'} not listed.")
     if counted:
         if told:
             ui.say()
@@ -740,20 +740,17 @@ def in_full(f: Fate) -> None:
     """A paragraph of its own: what became of it, the rules it broke, and what you can do."""
     ui.say(ui.paint(clean(f"{f.name}: {f.where}"), ui.BOLD))
     for line in f.said:
-        say(line, "  ")
-    for rule in reasons.said(f.broken):
-        point(rule)
+        say(line)
+    points(reasons.said(f.broken))
     if f.others:
-        say(f.lead, "  ")
-        for rule in reasons.said(f.others):
-            point(rule)
+        if f.broken:
+            ui.say()
+        say(f.lead)
+        points(reasons.said(f.others))
+    if f.after and (f.broken or f.others):
+        ui.say()
     for line in f.after:
-        say(line, "  ")
-
-
-def in_short(f: Fate) -> None:
-    """One line of a list."""
-    point(f"{f.name}: {f.short or '; '.join(reasons.said(f.broken)) or f.where}")
+        say(line)
 
 
 def merged(fates: list[Fate]) -> list[Fate]:

@@ -399,7 +399,7 @@ class ClaimsOption(unittest.TestCase):
                 option = self.run_command(tmp, "check", "--claims", "Acme")
             self.assertEqual(option[0], code)
             self.assertIn("Acme, Frontend Engineer", option[1])
-            self.assertEqual("claim to fix" in option[1], bool(code))
+            self.assertIn(f"has {'1 claim' if code else 'no claim'} to fix", option[1])
             self.assertEqual(option[2], "")
 
     def test_claims_is_an_unknown_command_that_suggests_check_claims(self) -> None:
@@ -495,8 +495,8 @@ class Command(unittest.TestCase):
         for bad, warn, last in (
             (["CV: two pages"], [], "1 to fix before sending."),
             (["CV: two pages", "CV: no name"], ["Letter: a figure"], "2 to fix before sending, and 1 to reread."),
-            ([], ["Letter: a figure", "Letter: a question"], "Ready to send, with 2 to reread"),
-            ([], [], "Ready to send"),
+            ([], ["Letter: a figure", "Letter: a question"], "Ready to send, with 2 to reread."),
+            ([], [], "Ready to send."),
         ):
             with (
                 self.subTest(bad=bad, warn=warn),
@@ -1005,7 +1005,7 @@ class FindingARolesDocuments(unittest.TestCase):
                         self.assertEqual(
                             self.checked(board, documents, *claims, "bolt")[2],
                             'The 2 roles that match "bolt" have no CV or cover letter yet:\n'
-                            "  Bolt, Designer - UK\n  Bolt, Engineer - UK\n"
+                            "Bolt, Designer - UK\nBolt, Engineer - UK\n"
                             f"To have them written for one role, run {files.program()} draft with its name in quotes.",
                         )
                         self.assertNotIn("has no CV", str(self.checked(board, documents, *claims, "zyx")[2]))

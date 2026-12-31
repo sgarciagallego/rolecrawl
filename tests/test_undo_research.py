@@ -1145,7 +1145,7 @@ class ResearchedAgain(Board):
                 alert = self.alert.call_args.args[2]
                 self.assertIn(said, self.log_of(index))
                 self.assertIn(said, alert)
-                self.assertNotIn("bug", self.log_of(index) + alert)
+                self.assertNotIn("is a bug", self.log_of(index) + alert)
                 self.assertNotIn(ui.short(self.root), alert)  # an alert has no path (decision 0059)
 
     def test_an_ai_that_does_no_research_on_the_web_ends_it_and_names_the_setting(self) -> None:

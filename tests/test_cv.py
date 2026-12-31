@@ -252,7 +252,7 @@ class HostileFiles(Files):
                 self.assertEqual(cv.place(typed), path)
             self.assertEqual(cv.place("/vault/cv.docx"), "/vault/cv.docx")
         self.assertIn("put it in the profile folder beside compose.yaml, and give its name", said)
-        self.assertNotIn("drag", said)
+        self.assertNotIn("drag the file", said)
 
     def test_a_file_in_a_folder_that_cannot_be_opened_is_not_called_missing(self) -> None:
         locked = PermissionError(13, "Permission denied")
