@@ -330,7 +330,11 @@ def first_settings(
 ) -> tuple[dict[str, Any], bool, questions.Given | None]:
     """The first config.toml: from the questions, or about a made-up person with --defaults."""
     # Tried before the first question, in the nearest folder there is, so nobody answers them all for nothing.
-    tempfile.TemporaryFile(dir=next(p for p in path.parents if p.is_dir())).close()
+    try:
+        tempfile.TemporaryFile(dir=next(p for p in path.parents if p.is_dir())).close()
+    except OSError as e:
+        e.filename = str(path)  # not the name made up for the try, so bugs.no_bug knows the folder as rolecrawl's own
+        raise
     if d:
         raw = questions.defaults()
         write(path, raw, {}, whole=True)

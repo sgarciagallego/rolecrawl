@@ -23,6 +23,7 @@ from rolecrawl import (
     bugs,
     cli,
     files,
+    init,
     job_boards,
     llm,
     logs,
@@ -261,6 +262,21 @@ class ABug(unittest.TestCase):
             logs.output[-1], rf"KeyError at line \d+ .*|outside rolecrawl\. The details are in {kept.name}\."
         )
         self.assertNotIn("Traceback", logs.output[-1])
+
+    def test_a_folder_for_the_settings_that_refuses_the_first_ones_is_named_and_is_no_bug(self) -> None:
+        home = files.user_dir()
+        for number in (errno.EACCES, errno.EROFS):  # as a folder that Docker made for root, and one mounted read-only
+            refused = OSError(number, "no", str(home.parent / "tmpu7n3i81k"))  # in the nearest folder there is
+            with (
+                self.subTest(errno.errorcode[number]),
+                mock.patch.object(tempfile, "TemporaryFile", side_effect=refused),
+                self.assertRaises(OSError) as raised,
+            ):
+                init.first_settings(home / "config.toml", True, None)
+            why = bugs.no_bug(raised.exception)
+            self.assertIn("cannot be written to, so rolecrawl cannot save there.", str(why))
+            self.assertEqual(names.cause(why), names.NOT_WRITABLE)
+        self.assertFalse((home / "config.toml").exists())
 
     def test_a_stop_says_itself_what_to_do_and_is_no_bug(self) -> None:
         why = names.Reason("hosts.toml has a mistake on line 1.", "Correct hosts.toml.", cause=names.YOUR_COPY)
