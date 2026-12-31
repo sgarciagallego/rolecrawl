@@ -42,9 +42,17 @@ body:
     attributes:
       label: Crash report
       description: >-
-        When a command says "That's a bug", it names a file such as
+        When a message says that something is a bug, or asks you to report it, it names a file such as
         crash-<date>-<time>.log in the same folder, holding what went wrong. Paste its
         contents here, after checking it holds nothing personal.
+      render: text
+  - type: textarea
+    id: ai_error
+    attributes:
+      label: What the AI said
+      description: >-
+        Only when a call to the AI failed: the last entry of ai-error.log, in the same folder. It can quote your CV
+        and the advert. Read it first, and leave out anything personal.
       render: text
   - type: textarea
     id: doctor

@@ -98,7 +98,9 @@ GUESSES: dict[tuple[str, ...], str] = {
     (
         "log",
         "logs",
-    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, commands.log for the rest.",
+    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, discover.log for the search for new "
+    "companies, commands.log for the rest. ai-error.log has what an AI said when a call failed. It can quote your CV, so "
+    "read it before you share any of it.",
     ("start", "restart"): "{me} schedule sets up the scheduled runs, and the watcher that acts on the board.",
     (
         "stop",

@@ -561,7 +561,10 @@ class GuessedCommand(unittest.TestCase):
     ANSWERED: ClassVar[dict[tuple[str, ...], tuple[str, ...]]] = {
         ("update", "upgrade"): ("-m pip install --upgrade rolecrawl", "rolecrawl init", "upgrading.md#upgrade"),
         ("config", "settings", "edit"): (ui.short(settings_file.config_path()), "rolecrawl init"),
-        ("log", "logs"): (ui.short(saved_files.LOGS), "pipeline.log", "watch.log"),
+        ("log", "logs"): (
+            *(ui.short(saved_files.LOGS), "pipeline.log", "watch.log", "discover.log", "commands.log"),
+            *("ai-error.log has what an AI said when a call failed.", "It can quote your CV"),
+        ),
         ("start", "restart"): ("rolecrawl schedule sets up",),
         ("stop", "pause"): ("rolecrawl schedule --off turns off", "rolecrawl schedule sets them up again"),
         ("setup", "install"): ("rolecrawl init", "keeps the settings you have"),

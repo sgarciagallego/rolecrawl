@@ -133,13 +133,15 @@ class Fixture(Standing):
             mock.patch.object(status, "trouble", return_value=trouble or (self.cfg, [])),
             mock.patch("sys.argv", ["rolecrawl doctor", *options]),
             contextlib.redirect_stdout(out),
-            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.redirect_stderr(beside := io.StringIO()),
         ):
             try:
                 doctor.main()
+                code = 0
             except SystemExit as e:
-                return out.getvalue(), int(e.code or 0)
-        return out.getvalue(), 0
+                code = int(e.code or 0)
+        self.beside = beside.getvalue()  # what is not part of the result
+        return out.getvalue(), code
 
 
 class TheScreen(Fixture):
@@ -954,6 +956,20 @@ class ForABugReport(Fixture):
     def test_the_bug_report_form_asks_for_it(self) -> None:
         form = (files.ROOT / ".github" / "ISSUE_TEMPLATE" / "bug-report.yml").read_text(encoding="utf-8")
         self.assertIn("doctor --report", form)
+        asks = form[form.index("ai-error.log") :]
+        self.assertIn("can quote your CV", " ".join(asks.split()))
+
+    def test_it_names_the_file_with_what_the_ai_said_beside_the_report_and_warns_that_it_can_quote_you(self) -> None:
+        kept = self.root / "ai-error.log"
+        self.enterContext(mock.patch.object(saved_files, "LOGS", self.root))
+        for there in (False, True):
+            with self.subTest(there=there):
+                if there:
+                    files.write_text(kept, "Claude failed in run. You wrote: I am Marisol")
+                self.assertNotIn("ai-error.log", self.report())
+                self.assertEqual(ui.short(kept) in self.beside, there)
+                self.assertEqual("It can quote your CV" in " ".join(self.beside.split()), there)
+                self.assertNotIn("Marisol", self.beside)
 
 
 class AtTheEndOfSetup(Fixture):

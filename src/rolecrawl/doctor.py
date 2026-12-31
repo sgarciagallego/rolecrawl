@@ -37,6 +37,7 @@ from . import (
     files,
     last_failures,
     llm,
+    logs,
     render,
     research,
     run,
@@ -618,6 +619,11 @@ def main() -> None:
         ui.say(verdict(groups))
     if args.report:
         ui.hint("It leaves out your names, files, addresses and settings. Read it before you post it all the same.")
+        if (said := saved_files.LOGS / logs.AI_ERRORS).exists():
+            ui.hint(
+                f"{ui.short(said)} has what an AI said when a call failed. It can quote your CV, so read it before you "
+                "share any of it."
+            )
     if any(c.mark == WRONG for _, checks in groups for c in checks):
         sys.exit(1)
 
