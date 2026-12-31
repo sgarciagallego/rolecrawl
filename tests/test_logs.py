@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import itertools
 import os
+import re
 import subprocess
 import sys
 import time
@@ -149,7 +150,7 @@ CHILD = """
 import os, sys
 from datetime import date
 from pathlib import Path
-from rolecrawl import last_failures, logs, saved_files
+from rolecrawl import last_failures, log_lines, logs, saved_files
 saved_files.STATE = Path(os.environ["STATE_OF_THE_TEST"]); saved_files.LOGS = saved_files.STATE / "logs"
 logs.today = lambda: date(2026, 12, 30)
 logs.days_kept = lambda: 30
@@ -163,7 +164,7 @@ WRITES = (
 import threading
 done = threading.Event()
 threading.Thread(target=lambda: (sys.stdin.read(), done.set())).start()
-out = log.open("ab", buffering=0)
+out = log_lines.appending(log)  # as LogFile and a log's own stdout have it
 print("open", flush=True)
 n = 0
 while not done.is_set():
@@ -182,6 +183,25 @@ for word in sys.stdin:
     print("a line of", word.strip(), flush=True)
 """
 )
+
+
+if sys.platform == "win32":
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    def write_from(place: int, said: bytes, f: FileIO) -> None:
+        """A write by a program that last was here in the file, past the C library: that one goes to the end first."""
+        kernel, handle = ctypes.WinDLL("kernel32"), wintypes.HANDLE(msvcrt.get_osfhandle(f.fileno()))
+        kernel.SetFilePointerEx(handle, ctypes.c_longlong(place), None, 0)
+        kernel.WriteFile(handle, said, len(said), ctypes.byref(wintypes.DWORD()), None)
+
+else:
+
+    def write_from(place: int, said: bytes, f: FileIO) -> None:
+        """A write by a program that last was here in the file."""
+        os.lseek(f.fileno(), place, os.SEEK_SET)
+        os.write(f.fileno(), said)
 
 
 class Stopped(BaseException):
@@ -347,6 +367,29 @@ class AStopHalfway(ALog):
         ended = subprocess.run([sys.executable, "-c", dies], env=child_env(), check=False, timeout=60)
         self.assertEqual((ended.returncode, self.text()), (9, ""))
         self.assert_whole()
+
+
+class TheEndOfALog(ALog):
+    """A log is written at its end in one step. In two, a cut between them leaves a gap, and another's line is written over."""
+
+    def test_a_write_goes_to_the_end_wherever_its_program_last_was(self) -> None:
+        for before, place in ((b"by another\n", 0), (b"by another\n", 5), (b"", 500), (b"after a cut\n", 500)):
+            with self.subTest(before=before, place=place):
+                self.log.write_bytes(before)
+                with log_lines.appending(self.log) as f:
+                    write_from(place, b"one\n", f)
+                    write_from(place, b"two\n", f)
+                self.assertEqual(self.log.read_bytes(), before + b"one\ntwo\n")
+
+    def test_no_module_opens_a_log_for_appending_in_another_way(self) -> None:
+        way = re.compile(r"""\.open\((?:mode=)?["']a|\bopen\([^)]*, ["']a[b+]*["']|logging\.FileHandler\(""")
+        found = [
+            f"{path.name}: {line.strip()}"
+            for path in (SRC / "rolecrawl").glob("*.py")
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if way.search(line)
+        ]
+        self.assertEqual(found, ['log_lines.py: return log.open("ab", buffering=0)'])
 
 
 class TwoPrograms(ALog):

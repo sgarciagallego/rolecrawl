@@ -1709,7 +1709,8 @@ class TheAIFirst(unittest.TestCase):
             ):
                 with self.subTest(end=end.__name__, **state):
                     steps = [step for step in self.steps(end, **state) if step and not step.startswith("Next")]
-                    self.assertRegex(steps[0], r"Run \S*rolecrawl init --only ai\b.*Claude Code.* another AI\.$")
+                    command = f"Run {files.program()} init --only ai"
+                    self.assertRegex(steps[0], rf"{re.escape(command)}\b.*Claude Code.* another AI\.$")
                     [run] = [n for n, step in enumerate(steps) if re.search(r"rolecrawl run\b", step)]
                     self.assertGreater(run, 0)
                     self.assertIn("Once the AI answers, ", steps[run])

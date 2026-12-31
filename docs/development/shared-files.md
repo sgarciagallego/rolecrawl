@@ -176,7 +176,7 @@ Other programs can have the file open, such as systemd or the watcher. So the fi
 
 A line that another program writes between the last read and the emptying is lost, as with logrotate. When one writes without a pause, the copy is saved six times at most. What came after the last is only in memory, so a kill or a full disk right then loses it. A read can meet a line that is half written, so it goes on to the end of that line (`logs.to_a_line_end`).
 
-Every program opens a log so that each write goes to its end (`log_lines.appending`). Without that, a program that had it open would write where it last left off, and leave a gap of empty bytes. On Windows, Python's own way to append has that fault, so the file is opened with `FILE_APPEND_DATA` there.
+Every program opens a log so that each write goes to its end (`log_lines.appending`). Without that, a program that had it open would write where it last left off, and leave a gap of empty bytes. On Windows, Python's own way to append has that fault: the C library [goes to the end, and then writes](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/open-wopen). A cut between the two leaves a gap, and another program's line is written over. So the file is opened there with [`FILE_APPEND_DATA`](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants) alone, which has no such step. Microsoft promises that for a local disk only. A test fails when a module opens a log in another way.
 
 <a id="beside-a-sync-tool"></a>
 
