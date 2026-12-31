@@ -548,4 +548,4 @@ def main() -> None:
         why = f"{len(failed)} of {len(urls)} adverts could not be added."
         causes = {names.cause(each) for each in failed}
         cause = causes.pop() if len(causes) == 1 else ""
-        sys.exit(Reason(f"{why} The messages above say why.", cause=cause, log=" ".join([why, *dict.fromkeys(failed)])))
+        sys.exit(Reason(f"{why} The messages above say why.", cause=cause, log=ai.with_more(why, *failed)))
