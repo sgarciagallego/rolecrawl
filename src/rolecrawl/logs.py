@@ -509,8 +509,17 @@ def yours() -> dict[str, str]:
                 if "://" not in text and Path(text).expanduser().is_absolute():
                     itself, above = ways_to_name(text)
                     found = dict.fromkeys(above, f"[a folder of {name}]") | found | dict.fromkeys(itself, f"[{name}]")
-    ours = {"rolecrawl", *(row.label for row in ai.PROVIDERS.values())}
+    ours = {"rolecrawl", *(name for row in ai.PROVIDERS.values() for name in (row.label, row.program_name))}
     return {value: name for value, name in found.items() if len(value) > 2 and value not in ours}
+
+
+def pages_in(words: Iterable[object]) -> set[str]:
+    """Each link in the texts among these."""
+    return {link for each in words if isinstance(each, str) for link in LINK.findall(each)}
+
+
+# The pages that rolecrawl sends you to about an AI: those of the table here, and llm.py adds those of its own words
+pages_of_ais = pages_in(value for row in ai.PROVIDERS.values() for value in vars(row).values())
 
 
 def clean(words: str, typed: Iterable[ui.Typed], settings: dict[str, str] | None = None) -> str:
@@ -518,8 +527,7 @@ def clean(words: str, typed: Iterable[ui.Typed], settings: dict[str, str] | None
 
     A link to rolecrawl's own pages, or to those of an AI, is no secret and stays.
     """
-    pages = " ".join(row.key_page + " " + row.money_page + " " + row.status_page for row in ai.PROVIDERS.values())
-    ours = (ui.ISSUES.removesuffix("/issues"), *LINK.findall(pages))
+    ours = (ui.ISSUES.removesuffix("/issues"), *pages_of_ais)
     hidden = to_hide(typed, settings or {})
     # In one pass, the longest first, so that nothing is looked for in what stands in for something else
     ways = sorted(hidden, key=len, reverse=True)

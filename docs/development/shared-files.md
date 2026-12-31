@@ -151,9 +151,9 @@ Never log the value of a setting, a program's arguments, or anything that an AI 
 
 - **A company or a role** is taken out as it was typed, and nothing around it.
 - **A path** is any value with a separator in it, or one for an option that takes a file. It brings the folders above it, except your home folder and rolecrawl's own. What a message names in one of them goes too, to the end of that path.
-- **A link** brings its site.
+- **A link** brings its site. The pages of an AI that rolecrawl's own words name stay (`logs.pages_of_ais`).
 - **One of an option's own choices** stays, as in `--only ai`, and so does a number.
-- **A setting's value** is any text in `config.toml`, also in a list or a table. The kinds of setting in `logs.NO_TEXT` hold none. A test fails for a new kind until it is put there or tried.
+- **A setting's value** is any text in `config.toml`, also in a list or a table. The name of an AI or its program stays, as when "Claude Code" is one of your strengths. The kinds of setting in `logs.NO_TEXT` hold none. A test fails for a new kind until it is put there or tried.
 
 The schedule starts a watcher that stopped again, after 30 seconds on Linux and macOS. What it logs is held until it watches the board or stops. When it stops as the last one did that day, and said nothing new before that, none of it is written (`logs.nothing_new`). Two crashes are the same only at the same line of the code. `last-failures.json` has the time of the last stop.
 

@@ -217,6 +217,7 @@ WORDS: dict[ai.Fault, str] = {
     "away.",
     Fault.BROKEN: "{ai} reported an error that rolecrawl does not know.",
 }
+logs.pages_of_ais |= logs.pages_in(WORDS.values())
 # The same for an alert (names.Reason): what happened, and one next step when there is one. Whoever sends it says what
 # comes of it (ClaudeError.next_run). It never names your model, which can hold the number of an account.
 # A fault that is not here, or is about one question alone, has the words of COULD_NOT.

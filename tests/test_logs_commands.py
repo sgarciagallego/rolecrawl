@@ -18,9 +18,23 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, last_failures, log_lines, logs, names, relocate, saved_files, settings, theme, ui
+from rolecrawl import (
+    ai,
+    cli,
+    files,
+    last_failures,
+    llm,
+    log_lines,
+    logs,
+    names,
+    relocate,
+    saved_files,
+    settings,
+    theme,
+    ui,
+)
 
-from .support import own_state_folder
+from .support import CFG, in_the_container, own_state_folder
 from .test_documentation import command_parsers
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -698,10 +712,34 @@ class WhatIsKeptOut(Command):
             with mock.patch.dict(sys.modules, {"rolecrawl.settings": None}):  # it could not be loaded
                 self.assertNotIn("Zebra", logs.clean("'Zebra/Rolls' in /Zebra is not there.", [], logs.yours()))
 
-    def test_the_name_of_an_ai_stays_whatever_your_settings_say(self) -> None:
-        with mock.patch.object(files, "read_toml", return_value={"strengths": ["Claude", "Zebra"]}):
-            said = logs.clean("Claude is signed out, Zebra.", [], logs.yours())
-        self.assertEqual(said, "Claude is signed out, [strengths].")
+    @staticmethod
+    def reasons() -> dict[str, str]:
+        """The words that a person reads for each fault of each AI, on this computer and in the container."""
+        question, found = ai.Ask(rules="", prompt="", model="a-model"), {}
+        with mock.patch.object(llm, "config", return_value=CFG):
+            for row in ai.PROVIDERS.values():
+                for fault in ai.Fault:
+                    for place in (contextlib.nullcontext, in_the_container):
+                        with place():
+                            stop = llm.explained(row, ai.Failed(fault, "Do this first."), question)
+                        found[f"{row.name} {fault.name} {place.__name__}"] = str(stop)
+        return found
+
+    def test_no_page_of_an_ai_is_taken_out_of_what_it_says(self) -> None:
+        reasons = self.reasons()
+        for name, words in reasons.items():
+            with self.subTest(name):
+                self.assertEqual(logs.clean(words, []), words)
+        self.assertGreater(sum("://" in words for words in reasons.values()), 50)  # or this tests nothing
+
+    def test_the_name_of_an_ai_or_its_program_stays_whatever_your_settings_say(self) -> None:
+        called = {name for row in ai.PROVIDERS.values() for name in (row.label, row.program_name) if name}
+        self.assertLessEqual({"Claude", "Claude Code", "Codex"}, called)
+        with mock.patch.object(files, "read_toml", return_value={"strengths": [*sorted(called), "Zebra"]}):
+            hidden = logs.yours()
+        for name, words in self.reasons().items():
+            with self.subTest(name):
+                self.assertEqual(logs.clean(f"{words} Zebra.", [], hidden), f"{words} [strengths].")
 
     def test_a_link_or_a_company_is_hidden_as_a_whole_word_only(self) -> None:
         self.assertEqual(self.said("Acme is no Acmeology.", "draft", "Acme")[0], "[what you typed] is no Acmeology.")
