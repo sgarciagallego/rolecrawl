@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import logging
+import os
+import tempfile
 import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -20,7 +24,9 @@ from rolecrawl import (
     gate,
     job_feeds,
     listings,
+    names,
     pace,
+    run,
     saved_files,
     sources,
     wanted_jobs,
@@ -41,8 +47,6 @@ from .support import (
 
 class SettingsFirst(unittest.TestCase):
     def test_collect_stops_on_a_settings_mistake_before_printing_anything(self) -> None:
-        import io
-
         out = io.StringIO()
         with (
             mock.patch.object(wanted_jobs, "load", side_effect=SystemExit("config.toml: a mistake")),
@@ -445,11 +449,69 @@ class OddAdverts(unittest.TestCase):
         jobs, health, said = self.collected("greenhouse", {GREENHOUSE: {"jobs": [{"name": "Dev"}, {"name": "Ops"}]}})
         self.assertEqual((jobs, health["ok"]), ([], False))
         self.assertTrue(said[0].startswith("left out 2 adverts from greenhouse:acme: "), said)
+        self.assertIn("KeyError", self.report(said[0]))
 
-    def test_an_answer_in_an_unknown_form_names_its_board(self) -> None:
-        jobs, health, said = self.collected("greenhouse", {GREENHOUSE: [1, 2]})
+    def test_an_answer_in_an_unknown_form_names_its_board_and_that_either_side_may_be_at_fault(self) -> None:
+        jobs, health, [said] = self.collected("greenhouse", {GREENHOUSE: [1, 2]})
         self.assertEqual((jobs, health), ([], {"count": 0, "ok": False, "why": web.Refusal.ODD}))
-        self.assertEqual(said, ["could not read greenhouse:acme: its answer was in a form rolecrawl does not know"])
+        self.assertTrue(said.startswith("greenhouse:acme gave an answer that rolecrawl cannot read. "), said)
+        self.assertIn("Either the site changed its answers, or rolecrawl has a fault. ", said)
+        self.assertIn("SourceDownError", self.report(said))
+
+    def report(self, said: str) -> str:
+        """The file that this line of the log names at its end."""
+        return Path(said.partition("Details: ")[2]).expanduser().read_text(encoding="utf-8")
+
+    def test_however_many_boards_cannot_be_read_each_platform_has_one_line_and_one_traceback(self) -> None:
+        boards = [{"ats": ats, "slug": f"acme{n}"} for ats in ("ashby", "greenhouse", "lever") for n in range(40)]
+
+        def answer(company: dict[str, str]) -> list[Any]:
+            if company["ats"] == "ashby":
+                raise KeyError("jobs")  # a fault of a reader's own, or a part that is missing
+            if company["ats"] == "greenhouse":
+                raise sources.SourceDownError("https://boards.example", why=web.Refusal.ODD)
+            return sources.read_each([1], lambda advert: advert["title"])
+
+        with (
+            mock.patch.object(platforms, "board", side_effect=answer),
+            mock.patch.object(collect, "load_companies", return_value=boards),
+            mock.patch.object(job_feeds, "feeds_due", return_value=False),
+            self.assertLogs("rolecrawl", "WARNING") as logged,
+        ):
+            _, health = collect.collect()
+        self.assertEqual(len(logged.records), 3)
+        ashby, greenhouse, lever = sorted(r.getMessage() for r in logged.records)
+        self.assertTrue(ashby.startswith("40 job boards on Ashby (such as ashby:acme"), ashby)
+        self.assertTrue(greenhouse.startswith("40 job boards on Greenhouse (such as greenhouse:acme"), greenhouse)
+        self.assertTrue(lever.startswith("left out 40 adverts from 40 job boards on Lever (such as lever:acme"), lever)
+        kept = self.report(ashby)
+        self.assertEqual({self.report(line) for line in (greenhouse, lever)}, {kept})
+        self.assertEqual(kept.count("Traceback (most recent call last)"), 3)
+        for error in ("KeyError: 'jobs'", "SourceDownError", "TypeError"):
+            self.assertIn(error, kept)
+        self.assertEqual({h["why"] for n, h in health.items() if not n.startswith("lever")}, {web.Refusal.ODD})
+
+    def test_a_board_that_can_be_read_the_second_time_is_not_told_of(self) -> None:
+        asked: list[str] = []
+
+        def answer(company: dict[str, str]) -> list[Any]:
+            asked.append(company["slug"])
+            if company["slug"] == "bolt" and asked.count("bolt") == 1:
+                raise sources.SourceDownError("https://boards.example", why=web.Refusal.ODD)
+            return [listings.job("ashby", "Acme", "Dev", "", "", "https://a.example/1")]
+
+        with (
+            mock.patch.object(platforms, "board", side_effect=answer),
+            mock.patch.object(
+                collect,
+                "load_companies",
+                return_value=[{"ats": "ashby", "slug": s} for s in ("a", "b", "c", "d", "bolt")],
+            ),
+            mock.patch.object(job_feeds, "feeds_due", return_value=False),
+            self.assertNoLogs("rolecrawl", "WARNING"),
+        ):
+            collect.collect()
+        self.assertEqual(asked.count("bolt"), 2)
 
     def test_a_board_that_no_run_can_read_is_said_to_be_that_alone(self) -> None:
         for ats, slug in (("ashbyy", "bolt"), ("ashby", "bolt/../x")):
@@ -480,6 +542,16 @@ class OddAdverts(unittest.TestCase):
             with self.subTest(repr(char)):
                 self.assertEqual(listings.job("x", "", f"a{char}b", "", "", "")["title"], "a b")
         self.assertEqual(listings.job("x", "", "", "", "", "", text="a\r\nb\tc")["text"], "a\nb\tc")
+        # The same for each of the characters that a program can take for the end of a line, however many there are
+        for end in ("\n", "\r\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\u2028", "\u2029", " \n\n ", "\r\n\t\r\n"):
+            odd = f"{end}a{end}b{end}"
+            with self.subTest(repr(end)):
+                j = listings.job("x", odd, odd, odd, "", "", odd, odd, "", [odd])
+                self.assertEqual({j[k].strip() for k in ("co", "title", "loc", "pay", "employment", "based")}, {"a b"})
+                [taken] = self.from_a_file(
+                    j | {"co": odd, "title": odd, "loc": odd, "url": f"https://a.example/1{end}"}
+                )
+                self.assertEqual({taken[k].strip() for k in ("co", "title", "loc")}, {"a b"})
         for kept in (
             "Café, São Paulo",
             "日本語",
@@ -490,6 +562,12 @@ class OddAdverts(unittest.TestCase):
         ):
             with self.subTest(kept):
                 self.assertEqual(listings.job("x", "", kept, "", "", "")["title"], kept)
+
+    def from_a_file(self, *adverts: Job) -> list[Job]:
+        """These adverts as `run --from` takes them, from a file that an earlier version may have saved."""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "adverts.json").write_text(json.dumps(adverts), encoding="utf-8")
+            return run.saved_adverts(str(Path(tmp, "adverts.json")))
 
     def test_a_page_in_windows_1252_keeps_its_euro_signs_and_quotation_marks(self) -> None:
         j = listings.job(
@@ -528,9 +606,6 @@ class OddAdverts(unittest.TestCase):
 
 class Command(unittest.TestCase):
     def test_the_count_is_on_stdout_and_the_progress_on_stderr(self) -> None:
-        import io
-        import os
-
         out, err = io.StringIO(), io.StringIO()
         health = {"ashby:acme": {"count": 2, "ok": True}, "lever:gone": {"count": 0, "ok": False}}
         with (
@@ -566,6 +641,66 @@ class Command(unittest.TestCase):
                 collect.main()
             self.assertEqual(stop.exception.code, f"{said}Check your internet connection, then run this again.")
             self.assertEqual(out.getvalue(), "")
+
+    def ended(self, jobs: list[Any], health: dict[str, Any]) -> tuple[object, str]:
+        """What the command ends with for these, None being exit code 0, and what it prints on stdout."""
+        out, code = io.StringIO(), None
+        with (
+            mock.patch.object(collect, "collect", return_value=(jobs, health)),
+            mock.patch.object(collect, "setup_logging"),
+            mock.patch("sys.argv", ["collect"]),
+            mock.patch.dict(os.environ, {"NO_COLOR": "1"}),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            try:
+                collect.main()
+            except SystemExit as e:
+                code = e.code
+        return code, out.getvalue()
+
+    def test_no_advert_is_a_count_unless_a_board_was_silent_and_none_turned_rolecrawl_away(self) -> None:
+        quiet, silent = {"count": 0, "ok": True}, {"count": 0, "ok": False, "why": web.Refusal.UNREACHED}
+        rests, no = (silent | {"why": why} for why in (web.Refusal.BUSY, web.Refusal.REFUSED))
+        for each, down in (([quiet] * 3, ""), ([rests] * 3, "3 sources down"), ([no, silent, quiet], "2 sources down")):
+            with self.subTest(each):
+                code, out = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})
+                self.assertIsNone(code)
+                self.assertEqual(out, f"  ok 0 adverts  {down or 'every source answered'}\n")
+        for each in ([silent, quiet], [silent | {"why": web.Refusal.ODD}, quiet, quiet]):
+            with self.subTest(each):
+                code, _ = self.ended([], {f"ashby:{n}": h for n, h in enumerate(each)})
+                self.assertTrue(str(code).startswith("No advert came in: 1 of "), code)
+
+    def test_where_the_details_are_is_said_as_the_command_that_stops_has_them(self) -> None:
+        health = {f"ashby:{n}": {"count": 0, "ok": False, "why": web.Refusal.ODD} for n in range(9)}
+        code, _ = self.ended([], health)  # it has no log of its own, so the lines are on the screen
+        self.assertTrue(str(code).endswith("or rolecrawl has a fault. The lines above say more."), code)
+        self.assertNotIn("log", str(code))
+        self.assertTrue(collect.network_fault([], health).endswith(" The log says more."))  # a run's
+
+    def test_answers_that_cannot_be_read_are_not_blamed_on_the_internet_connection(self) -> None:
+        odd: dict[str, Any] = {"count": 0, "ok": False, "why": web.Refusal.ODD}
+        no_part: dict[str, Any] = {"count": 2, "ok": False, "left_out": 2, "usable": 0}
+        away: dict[str, Any] = {"count": 0, "ok": False, "why": web.Refusal.UNREACHED}
+        for each in ([odd] * 1321, [odd] * 600 + [no_part] * 600 + [away] * 121):
+            health = {f"ashby:{n}": h for n, h in enumerate(each)}
+            why = collect.network_fault([], health)
+            n = sum(h is not away for h in each)
+            with self.subTest(n):
+                self.assertTrue(
+                    why.startswith(f"No advert came in: {n:,} of 1,321 job boards gave an answer that "), why
+                )
+                self.assertIn("If your network has a sign-in page, sign in there.", why)
+                self.assertIn("either the sites changed their answers, or rolecrawl has a fault.", why)
+                self.assertNotIn("internet connection", why)
+                self.assertNotIn("gave no answer", why)
+                self.assertEqual(names.cause(why), names.NO_ADVERTS)
+                self.assertNotIn("internet connection", names.short(why))
+        why = collect.network_fault([], {f"ashby:{n}": h for n, h in enumerate([away] * 7 + [odd] * 2)})
+        self.assertIn(
+            "7 of 9 job boards gave no answer and 2 gave an answer that rolecrawl cannot read. Check your internet", why
+        )
 
     def test_a_few_job_boards_down_or_none_with_an_advert_is_a_count_all_the_same(self) -> None:
         most = {f"ashby:{n}": {"count": 1, "ok": n > 3} for n in range(5)}  # 80 in 100, and no more

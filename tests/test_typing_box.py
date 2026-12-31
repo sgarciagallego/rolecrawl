@@ -9,8 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from rolecrawl import files
 from rolecrawl.screen import cells
-from rolecrawl.typing_box import Box, Paths, Words, alike, begins, is_folder, real
+from rolecrawl.typing_box import Box, Paths, Words, alike, begins, is_folder
 from tests import support
 
 CVS = (".docx", ".pdf")
@@ -86,7 +87,7 @@ class FromAFolder(unittest.TestCase):
 
     @support.posix_only("Windows takes any ~name for a folder beside your own")
     def test_the_home_of_nobody_stays_as_it_is_typed(self) -> None:
-        self.assertEqual(real("~nobody-here/x"), Path("~nobody-here/x"))
+        self.assertEqual(files.expanded("~nobody-here/x"), Path("~nobody-here/x"))
 
     def test_the_home_folder_is_listed_when_nothing_is_typed(self) -> None:
         self.make("Documents/")

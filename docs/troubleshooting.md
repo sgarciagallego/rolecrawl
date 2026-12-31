@@ -87,9 +87,9 @@ You can stop with `Ctrl+C`, as your answers are kept and `rolecrawl init` goes o
 
 | What you see | What to do |
 |---|---|
-| "config.toml needs fixing", in a log or an alert | Run `rolecrawl init` at a terminal, which says what is wrong. Until then, the watcher keeps your earlier settings |
+| "config.toml needs fixing", in a log or an alert | Run `rolecrawl init` at a terminal, which says what is wrong. Until then, no run starts, and [no new watcher](alerts.md#a-watcher-that-stopped) |
 | "…: not a setting", for one you never misspelt | A newer version wrote the file. [Upgrade rolecrawl](upgrading.md#upgrade), or [go back to an older version](upgrading.md#go-back-to-an-older-version) properly |
-| "… cannot be written to, so rolecrawl cannot save there" | A command run with `sudo` may have taken the folder. `ls -ld` on it shows who owns it |
+| "… cannot be written to, so rolecrawl cannot save there", "… cannot be read" or "… cannot be opened" | A command run with `sudo` may have taken that file or folder. `ls -ld` on it shows who owns it |
 | "…/env: rolecrawl skipped line …" | Write that line of [the key file](files.md#the-key-file) as `OPENAI_API_KEY=<your key>`, with no `export` before it |
 | "…/env could not be read as UTF-8 text" | Save the key file again as UTF-8, readable by you alone |
 | "… uses …, which are missing from [placeholders]", or "lists …, which the code never fills in" | Your own copy of a prompt has a mistake. See [Prompts](customising.md#prompts) |
@@ -149,7 +149,9 @@ Calls start again at midnight. An ordinary day stays far below the limit, so loo
 
 ### Other messages about the AI
 
-When a message ends with "Details" and a path, that file has the AI's own words. They can quote what the AI was sent, so take out what is personal before you show them to anyone.
+When a message ends with "Details" and the path of `ai-error.log`, that file has the AI's own words. They can quote what the AI was sent, so take out what is personal before you show them to anyone.
+
+If the path is that of a `crash-` file, the AI is not at fault, and rolecrawl is. [Report it](#report-a-problem).
 
 | What you see | What to do |
 |---|---|
@@ -175,6 +177,8 @@ The message starts "No network", "No advert came in" or "Only … adverts came i
 3. Run it again, or leave it to the next run.
 
 When the message says that the job boards and feeds were reached, refused to answer or asked rolecrawl to wait, your network is fine. Try again later, or at the time that it names. You can also look for more companies with `rolecrawl discover`.
+
+When it says that they gave an answer that rolecrawl cannot read, a sign-in page may have answered in their place, as in a hotel. Sign in there, and run it again. If it goes on, [report it](#report-a-problem) with the file that the log names.
 
 ### A run added no roles, or not the one you expected
 
@@ -231,7 +235,7 @@ rolecrawl carries on by itself after each of these:
 
 Two others are worth a look when they last for days:
 
-- **"left out … advert from …" or "could not read …":** the site's answers have changed, so [report it](#report-a-problem) with that line.
+- **"… gave an answer that rolecrawl cannot read" or "left out … advert from …":** the site changed its answers, or rolecrawl has a fault. [Report it](#report-a-problem) with that line, and with the file that it names.
 - **A source that returns nothing,** under "Sources" in the run note: the company may have [moved to another job board](what-it-looks-for.md#a-company-or-a-careers-page).
 
 <a id="cards-and-the-board"></a>
@@ -363,7 +367,7 @@ If nothing here helps, open an issue with the bug report form on the [issues pag
 
 When a program that rolecrawl uses may be at fault, type the command again with `--debug`. It then shows the name of each program that it starts, and how that ended.
 
-When rolecrawl says "That's a bug, not something you did", it names a crash report. [Read it first](../CONTRIBUTING.md#read-a-crash-report), take out what is personal, and paste the rest in the issue.
+When rolecrawl says that something is a bug, it names a crash report. [Read it first](../CONTRIBUTING.md#read-a-crash-report), take out what is personal, and paste the rest in the issue.
 
 Report a security problem privately, as [SECURITY.md](../SECURITY.md) says.
 

@@ -136,6 +136,100 @@ class UnreadSettings(unittest.TestCase):
         )
 
 
+def odd_loggers(sources: dict[str, str]) -> list[str]:
+    """Each logger that has another name than its module, whose lines a search for that module in a log would miss."""
+    asked = (
+        (name, node)
+        for name, source in sources.items()
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "getLogger"
+    )
+    # With no argument it is the one that all of them end in, which setup_logging gives its handlers
+    return [
+        f"{name}:{node.lineno}"
+        for name, node in asked
+        if node.args and not (isinstance(node.args[0], ast.Name) and node.args[0].id == "__name__")
+    ]
+
+
+def unguarded_homes(sources: dict[str, str]) -> list[str]:
+    """Each expanduser() that a ~name nobody here has would stop with a RuntimeError, as nothing around it catches it."""
+
+    def catches(node: ast.AST) -> bool:
+        return any(isinstance(n, ast.Name) and n.id == "RuntimeError" for n in ast.walk(node))
+
+    found = []
+    for name, source in sources.items():
+        tree = ast.parse(source)
+        blocks = [
+            node.body
+            for node in ast.walk(tree)
+            if (isinstance(node, ast.Try) and any(h.type and catches(h.type) for h in node.handlers))
+            or (isinstance(node, ast.With) and any(catches(item.context_expr) for item in node.items))
+        ]
+        guarded = {n for body in blocks for each in body for n in ast.walk(each)}
+        found += [
+            f"{name}:{n.lineno}"
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Attribute) and n.attr == "expanduser" and n not in guarded
+        ]
+    return found
+
+
+class HomeFolders(unittest.TestCase):
+    """A path with ~ in it never ends a command as a bug, however it was written."""
+
+    def test_every_path_is_expanded_where_a_home_that_nobody_has_is_foreseen(self) -> None:
+        package = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py")}
+        self.assertEqual(unguarded_homes(package), [], "use files.expanded, which leaves such a path as it is")
+
+    def test_the_check_catches_one_that_nothing_guards(self) -> None:
+        source = (
+            "Path(a).expanduser()\n"
+            "try:\n    Path(b).expanduser()\nexcept OSError:\n    Path(c).expanduser()\n"
+            "try:\n    Path(d).expanduser()\nexcept (OSError, RuntimeError):\n    pass\n"
+            "with suppress(RuntimeError):\n    Path(e).expanduser()\n"
+        )
+        self.assertEqual(unguarded_homes({"a.py": source}), ["a.py:1", "a.py:3", "a.py:5"])
+
+
+def tracebacks(sources: dict[str, str]) -> list[str]:
+    """Each line that puts a traceback in a log, which can quote an advert or a note."""
+    return [
+        f"{name}:{node.lineno}"
+        for name, source in sources.items()
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and (getattr(node.func, "attr", "") == "exception" or any(k.arg == "exc_info" for k in node.keywords))
+    ]
+
+
+class TracebacksInALog(unittest.TestCase):
+    """The end of a log is what people paste into a report of a fault, so it quotes nothing of theirs."""
+
+    def test_only_the_module_that_keeps_the_reports_can_log_one(self) -> None:
+        package = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py") if p.name != "bugs.py"}
+        self.assertEqual(tracebacks(package), [], "log bugs.said(e), which keeps a report and names it")
+
+    def test_the_check_catches_each_way_to_log_one(self) -> None:
+        source = 'log.exception("a")\nlog.error("b", exc_info=True)\nlog.error("c")\n'
+        self.assertEqual(tracebacks({"a.py": source}), ["a.py:1", "a.py:2"])
+
+
+class NamesInALog(unittest.TestCase):
+    """The lines of one module have one name in every log."""
+
+    def test_every_logger_has_the_name_of_its_module(self) -> None:
+        package = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py")}
+        self.assertEqual(odd_loggers(package), [])
+
+    def test_a_logger_with_a_name_of_its_own_is_caught(self) -> None:
+        module = (
+            "import logging\na = logging.getLogger(__name__)\nb = logging.getLogger('bin')\nc = logging.getLogger()\n"
+        )
+        self.assertEqual(odd_loggers({"binned.py": module}), ["binned.py:3"])
+
+
 def silent_tests(sources: dict[str, str]) -> list[str]:
     """Each test_ method that never asserts: it calls no self.assert…, no self.fail and no method of its class that does.
 

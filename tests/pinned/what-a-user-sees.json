@@ -130,7 +130,7 @@
     ],
     [
       "rolecrawl: a card is being skipped",
-      "rolecrawl cannot read Bolt, Engineer/Index.md. Check the lines between the --- at its top."
+      "Bolt, Engineer/Index.md is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy."
     ],
     [
       "rolecrawl: the run stopped",

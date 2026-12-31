@@ -254,7 +254,7 @@ def ask_cv(s: Setup) -> None:
     text = "\n".join(given.lines)
     known = sum(bool(tool_re(tool).search(text)) for tool in TOOLS)
     tools = f", {known} {'tool' if known == 1 else 'tools'} it knows" if known else ""
-    ui.ok(f"Read {given.path.name}", f"{cv.words(given.lines):,} words{tools}")
+    ui.ok(f"Read {ui.shown(given.path)}", f"{cv.words(given.lines):,} words{tools}")
 
 
 def cv_is_enough(s: Setup) -> None:
@@ -322,8 +322,8 @@ def cv_line(s: Setup) -> str:
     evidence, master = (Path(settings.expand(s.have.get(k) or "")) for k in ("evidence_file", "master_cv"))
     rated = has(evidence, lambda: not cv.untouched(evidence))
     if master_filled_in(master):
-        return f"{master.name}, your master CV" + ("" if rated else f". {evidence.name} is not filled in yet")
-    return f"none needed, as {evidence.name} is filled in" if rated else "none yet"
+        return f"{ui.shown(master)}, your master CV" + ("" if rated else f". {ui.shown(evidence)} is not filled in yet")
+    return f"none needed, as {ui.shown(evidence)} is filled in" if rated else "none yet"
 
 
 def master_filled_in(master: Path) -> bool:
@@ -679,7 +679,7 @@ def folders() -> list[tuple[str, str]]:
     """The folders to pick from, each with what it is called: your Obsidian vaults, and then a new one."""
     new = "Your vault" if systems.in_image() else "New folder"
     return [
-        *((ui.short(vault), f"Obsidian vault: {vault.name}") for vault in vaults()),
+        *((ui.short(vault), f"Obsidian vault: {ui.shown(vault)}") for vault in vaults()),
         (new_folder(), f"{new}: {new_folder()}"),
     ]
 
@@ -699,9 +699,9 @@ def take_folder(s: Setup, answer: str) -> str:
         raise ValueError(
             f"Notes in {path} would be lost with the container. Your vault is {new_folder()}, so give that, or a folder in it."
         )
-    if demo.is_in(Path(path).expanduser()):
+    if demo.is_in(files.expanded(path)):
         raise ValueError("The demo is there, which you delete once you have seen it. Give a folder outside it.")
-    at = Path(path).expanduser()
+    at = files.expanded(path)
     there = next((p for p in (at, *at.parents) if p.exists()), at)
     if not there.is_dir():
         raise ValueError(f"{there} is a file. Give a folder.")
@@ -739,7 +739,7 @@ def ask_notes(s: Setup) -> None:
 def notes_line(s: Setup) -> str:
     if s.before:  # as every command finds it
         return ui.short(settings.board_in(s.have)["tracker_dir"])
-    return ui.short(Path(s.have["vault"]).expanduser() / tracker_folder(s.have))
+    return ui.short(files.expanded(s.have["vault"]) / tracker_folder(s.have))
 
 
 def tracker_folder(have: dict[str, Any]) -> str:

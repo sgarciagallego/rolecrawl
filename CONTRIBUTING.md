@@ -141,15 +141,17 @@ Every change follows [the workflow](docs/development/workflow.md). In short:
 
 ### Report a bug
 
-Open an issue with the **Bug report** form. Give what you ran, what you expected and what happened, and what `./rolecrawl doctor --report` prints. That has the version, your system and which parts work, and none of your names, files, addresses or settings. Add the lines about it from its log: `pipeline.log` for a run, `watch.log` for a card, `commands.log` for any other command. They are in `~/.local/state/rolecrawl/logs/` on Linux and macOS, `%LOCALAPPDATA%\rolecrawl\state\logs\` on Windows. If the command said "That's a bug", attach the crash report it named.
+Open an issue with the **Bug report** form. Give what you ran, what you expected and what happened, and what `./rolecrawl doctor --report` prints. That has the version, your system and which parts work, and none of your names, files, addresses or settings. Add the lines about it from its log: `pipeline.log` for a run, `watch.log` for a card, `commands.log` for any other command. They are in `~/.local/state/rolecrawl/logs/` on Linux and macOS, `%LOCALAPPDATA%\rolecrawl\state\logs\` on Windows. If rolecrawl said that something is a bug, add the crash report that it named. After a failed call to the AI, `ai-error.log` there has what the AI said. That can quote your CV, so read it before you share any of it.
 
 ### Read a crash report
 
-When a command stops with "That's a bug, not something you did", it has written a crash report. The message names the file, `~/.local/state/rolecrawl/logs/crash-<date>-<time>.log`.
+When a command stops with "That's a bug, not something you did", it has written a crash report. So has a run or a draft that says "Something went wrong in rolecrawl itself", or that a site's answer cannot be read. The message or the log names the file, `~/.local/state/rolecrawl/logs/crash-<date>-<time>.log`.
 
-1. Open the file. The first line is the command and the version. The rest is the traceback: the chain of calls that led to the fault, with the last line naming it.
-2. Check it for anything personal, such as a file path with your name, and replace that with `<removed>`.
+1. Open the file. The first line is the command and the versions of rolecrawl, Python and your system. The rest is the traceback: the chain of calls that led to the fault, with the last line naming it. After answers that could not be read, there is one for each platform, under the name of a job board.
+2. Check it for anything personal, such as a file path with your name or a line of your notes. Replace that with `<removed>`.
 3. Paste what is left in the issue.
+
+That file cannot be written on a full disk. A command that you ran then shows the traceback on the screen, and its log does not have it. For a run or the watcher, it is in the log. Check those lines in the same way.
 
 To see the traceback on screen too, run the command again with `--debug`, as in `./rolecrawl --debug run`. That also shows the name of each program that it starts, and how that program ended.
 

@@ -23,7 +23,7 @@ from . import binned, cards, files, layout, names, roles, ui, vault_files, yaml_
 from .settings_file import Config
 from .yaml_text import frontmatter, set_field
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 WHAT = "Card you added"  # what it is called in the bin
 WHY = "You added an advert with this card, and its role is in the tracker."
 # Seconds a card stays at Added, so that a sync tool has carried that change before the note goes. Two changes within
@@ -102,7 +102,7 @@ def gone(cfg: Config, name: str, due: Spent) -> None:
 
 def cannot_take(cfg: Config, name: str, due: Spent, why: str) -> None:
     """Say in the role's Log that a card could not be moved yet. The watcher says it once, and keeps trying."""
-    line = f'your card "{Path(name).stem}" was for this role, and could not be moved to the bin yet. {why} rolecrawl keeps trying.'
+    line = f'your card "{ui.shown(Path(name).stem)}" was for this role, and could not be moved to the bin yet. {why} rolecrawl keeps trying.'
     try:
         if home := _home(cfg, due.role):
             _log(cfg, home, line)
@@ -170,7 +170,7 @@ def _any_drafted(cfg: Config) -> bool:
 
 def _say(cfg: Config, home: Path, name: str, item: binned.Item) -> None:
     where = binned.where(cfg, item.folder)
-    line = f'your card "{Path(name).stem}" was for this role. It and the text in it are in the bin, `{where}`. {item.until}.'
+    line = f'your card "{ui.shown(Path(name).stem)}" was for this role. It and the text in it are in the bin, `{where}`. {item.until}.'
     _log(cfg, home, line)
     log.info("the card %s went to the bin, as its role is there: %s", name, home.name)
 

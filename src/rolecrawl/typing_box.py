@@ -12,6 +12,7 @@ import unicodedata
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+from . import files
 from .screen import cells, clip, shown, tail
 
 NO_MARKS = str.maketrans("łøđ", "lod")  # the letters whose mark Unicode does not hold apart
@@ -92,7 +93,7 @@ class Paths(Words):
         start = typed[typed.rfind("/") + 1 :]
         folder, found = typed[: len(typed) - len(start)], []
         try:
-            with os.scandir(real(folder or ".")) as names:
+            with os.scandir(files.expanded(folder or ".")) as names:
                 for item in names:
                     is_dir = leads_to_a_folder(item)
                     name = item.name + "/" * is_dir
@@ -105,17 +106,9 @@ class Paths(Words):
         return [folder + name for *_, name in sorted(found)]
 
 
-def real(text: str) -> Path:
-    """A path with ~ as the home folder. One that names nobody's home, such as ~x, stays as it is."""
-    try:
-        return Path(text).expanduser()
-    except (RuntimeError, ValueError):
-        return Path(text)
-
-
 def is_folder(text: str) -> bool:
     try:
-        return bool(text) and real(text).is_dir()
+        return bool(text) and files.expanded(text).is_dir()
     except (OSError, ValueError):
         return False
 

@@ -28,7 +28,6 @@ the top of the Application note's "Reasons to want this job" for you to check.
 
 from __future__ import annotations
 
-import errno
 import html
 import json
 import logging
@@ -45,6 +44,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     cards,
     check_look,
     files,
@@ -73,7 +73,7 @@ from .verify_claims import names_a_tool, sources, years_to_mend
 from .work_marks import end_work, start_work_soon
 from .yaml_text import frontmatter, set_field
 
-logger = logging.getLogger("draft")
+logger = logging.getLogger(__name__)
 ATTEMPTS = 3  # the first draft, then up to two more with the failed checks listed
 WORDS_A_PAGE = 330  # a one-page letter under a name and contact block, at the master CV's type size
 LETTER_SCHEMA: dict[str, Any] = {
@@ -210,7 +210,7 @@ def guides(cfg: Config) -> str:
     """Your writing guides, one after another: how you write and what your writing must never do."""
     parts = []
     for entry in cfg.get("writing_guides") or []:
-        path = Path(entry).expanduser()
+        path = files.expanded(entry)
         if not path.is_file():
             raise DraftError(
                 f"writing_guides names {entry}, and there's no file there. Fix or remove it in config.toml."
@@ -703,22 +703,23 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
     return bad
 
 
-def said(e: BaseException) -> str:
+def said(e: BaseException) -> names.Reason:
     """What went wrong, in words for a note or an alert: our own messages as written, anything else named plainly."""
     if isinstance(e, (DraftError, binned.BinError, render.RenderError, llm.ClaudeError, SystemExit)):
-        return str(e)
+        return names.Reason(str(e), cause=names.cause(e))
     if isinstance(e, FileNotFoundError) and e.filename:
-        return f"{e.filename} is missing or not installed, and a draft needs it."
+        return names.Reason(f"{e.filename} is missing or not installed, and a draft needs it.")
     if disk_full(e):  # a write that finds no room can name no file
-        return "the disk is full. Free some space first."
+        return names.Reason("the disk is full. Free some space first.", cause=names.DISK_FULL)
+    if why := bugs.no_bug(e):
+        return why
     if isinstance(e, OSError) and e.filename and e.strerror:
-        where = ui.short(Path(e.filename).parent)
-        check = (
-            " Check that you may write to that folder." if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS) else ""
-        )
-        return f"A file in {where} could not be read or saved: {e.strerror}.{check}"
-    logger.exception("the draft stopped unexpectedly")
-    return "something unexpected went wrong. The log has the details, so this can be reported as a bug."
+        where = ui.short(Path(e.filename))
+        if e.errno not in bugs.REFUSED:
+            return names.Reason(f"{where} could not be used: {e.strerror}.")
+        text = f"{where} could not be saved: {e.strerror}. Check that you may write to that folder."
+        return names.Reason(text, cause=names.NOT_WRITABLE)
+    return bugs.said(e)
 
 
 def preflight(cfg: Config, printed: bool = True) -> None:
@@ -826,7 +827,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
     """
     index = folder / f"{roles.INDEX}.md"
     if not index.exists():
-        raise SystemExit(f"{folder.name} was moved or archived while it was being drafted.")
+        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being drafted.")
     docs = roles.documents_folder(cfg, folder.name)
     drafts, others = earlier(cfg, folder, company)
     if drafts and binned.was_sent(cfg, folder.name, files.note_text(index)):
@@ -835,7 +836,7 @@ def set_aside(cfg: Config, folder: Path, company: str) -> None:
         return
     if others:
         aside = binned.keep(cfg, docs, others)
-        listed = " and ".join(f"`{p.name}`" for p in others)
+        listed = " and ".join(f"`{ui.shown(p)}`" for p in others)
         log_aside(cfg, folder, f"{listed} had the place of the new draft, and may be yours. It is now in", aside)
     if drafts:
         aside = binned.put(cfg, docs, binned.DRAFT, "A new draft was ready to take their place.", drafts)
@@ -958,7 +959,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     if not wants:
         raise DraftError("the research came back incomplete, so nothing was drafted. The next try does it again.")
     if not (folder / f"{roles.INDEX}.md").exists():  # moved during the research: never make its folder again
-        raise SystemExit(f"{folder.name} was moved or archived while it was being researched.")
+        raise SystemExit(f"{ui.shown(folder)} was moved or archived while it was being researched.")
     index = files.note_text(folder / f"{roles.INDEX}.md")  # again: you may have written in it during the research
     same, this = brief(cfg, folder, index)
     by = llm.chosen(cfg, "drafts")
@@ -1094,18 +1095,24 @@ def recheck(cfg: Config, folder: Path) -> Outcome:
         for page in pages:
             render.to_pdf(page, cfg)
         out.bad, out.warn = check_docs.check(roles.documents_folder(cfg, folder.name))
+        stopped = False
     except (Exception, SystemExit) as e:  # noqa: BLE001 - written where you'll see it, never lost in a log
-        out.bad = [said(e)]
+        out.bad, stopped = [said(e)], True  # no check failed, so nothing is said to be wrong with your edit
     line = "your edit was printed to PDF again; " + (
         "every check passed" + (f", with {len(out.warn)} to reread: " + "; ".join(out.warn) if out.warn else ".")
         if out.ok
         else "it fails these checks: " + "; ".join(out.bad) + " Fix them in the HTML and save it again."
     )
+    if stopped:
+        line = ai.with_more(f"your edit could not be printed and checked: {out.bad[0]}", NEXT_STEP)
     if layout.fixed(folder):
         printed = "printed your edit to PDF again. " + (
             "Every check passed." if out.ok else f'It does not pass: "{layout.REREAD}" says why.'
         )
-        layout.record(cfg, folder, layout.Drafted(out.bad, out.warn, next_step=NEXT_STEP, log=printed), again=True)
+        if stopped:
+            printed = f'your edit could not be printed and checked. "{layout.REREAD}" says why.'
+        came_to = layout.Drafted(out.bad, out.warn, next_step=NEXT_STEP, log=printed, stopped=stopped)
+        layout.record(cfg, folder, came_to, again=True)
     else:
         log(cfg, folder, line)
     index = folder / f"{roles.INDEX}.md"
@@ -1201,7 +1208,7 @@ def no_note_left(cfg: Config, folder: Path) -> Outcome | None:
     if Path(folder / f"{roles.INDEX}.md").exists():
         return None
     return Outcome(
-        moved=f"{folder.name} was moved or archived while it was drafted, so its notes were left as they are."
+        moved=f"{ui.shown(folder)} was moved or archived while it was drafted, so its notes were left as they are."
     )
 
 
@@ -1235,7 +1242,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     except (Exception, SystemExit) as e:  # noqa: BLE001 - whatever stopped it is written where you'll see it
         if gone := no_note_left(cfg, folder):
             return gone
-        why = names.Reason(said(e), cause=names.cause(e))  # once, as an error that nobody foresaw is logged there
+        why = said(e)
         out = Outcome(bad=[why])
         say_stopped(cfg, folder, why, still_there(cfg, folder, before))
     else:
@@ -1274,7 +1281,7 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
         sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
-            out.away, f"the draft of {folder.name} stopped, and its card is still in {names.DRAFTING}"
+            out.away, f"the draft of {ui.shown(folder)} stopped, and its card is still in {names.DRAFTING}"
         )
     if out.moved:
         sys.exit(out.moved)
@@ -1330,12 +1337,12 @@ def main() -> None:
         sys.exit(names.Reason(why, cause=names.cause(e)))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
-            sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")
+            sys.exit(f"{ui.shown(folder)} is being researched again. Its card leaves {names.ADDING} when that ends.")
         sys.exit(
-            f"{folder.name} is already being drafted, by the watcher or another command. Its card leaves "
+            f"{ui.shown(folder)} is already being drafted, by the watcher or another command. Its card leaves "
             f"{names.DRAFTING} when that draft ends."
         )
-    ui.say(f"Drafting {folder.name}. This usually takes {names.DRAFT_TAKES}.")
+    ui.say(f"Drafting {ui.shown(folder)}. This usually takes {names.DRAFT_TAKES}.")
     before = in_place(cfg, folder)
     if before:
         ui.say(earlier_goes(cfg, folder, before))
@@ -1350,7 +1357,7 @@ def main() -> None:
         raise
     end_work(work, cut=bool(out and out.away))  # so the watcher drafts it again, once the vault is back
     if out is None:
-        sys.exit(f"{folder.name} changed while the draft was starting. Run the command again.")
+        sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run the command again.")
     report(cfg, folder, out, before)
 
 

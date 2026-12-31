@@ -22,7 +22,7 @@ from . import binned, cards, files, layout, names, notify, publish, roles, saved
 from .index_note import Role
 from .settings_file import Config
 
-log = logging.getLogger("bin")
+log = logging.getLogger(__name__)
 SAID = "you sent the CV and cover letter longer ago than you keep them"  # how the line in the Log begins, which says that they went once
 # In that line, the names of the two folders in the bin: the role's, and the one that begins with the time
 _WENT = re.compile(

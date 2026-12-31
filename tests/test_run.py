@@ -1275,7 +1275,7 @@ class OneRunAtATime(unittest.TestCase):
             "Your vault is not where config.toml says. Connect its drive or let it sync. If you moved it, correct vault "
             "there. Once that is fixed, the next run catches up.",
         )
-        self.assertIn("Your vault is not where config.toml says, so nothing was done.", beat.call_args.kwargs["detail"])
+        self.assertEqual(beat.call_args.kwargs["detail"], alert.call_args.args[2])
         for told in (alert.call_args.args[2], beat.call_args.kwargs["detail"], *logs.output):
             self.assertNotIn(str(self.state), told)
         self.assertEqual(len(logs.output), 1)  # Status.md was left as it was, with no traceback
@@ -1707,6 +1707,13 @@ class LostNetwork(unittest.TestCase):
                 ),
             ),
             (
+                [refused] * 2 + [{"ok": False, "why": web.Refusal.ODD}] * 3 + [away],
+                (
+                    "2 of 6 job boards and feeds refused to answer, 1 gave no answer and 3 gave an answer that rolecrawl "
+                    "cannot read. Nothing was changed. Run this again later."
+                ),
+            ),
+            (
                 [refused, away, busy, {"ok": True}],
                 (
                     "1 of 4 job boards and feeds refused to answer, 1 gave no answer and 1 asked rolecrawl to wait, the "
@@ -1769,7 +1776,7 @@ class SourceHealth(unittest.TestCase):
         with mock.patch.object(publish, "desktop") as told:
             publish.notify(CFG, [], {"health": found})
         self.assertEqual(
-            told.call_args.args[1], "The run finished. Some sources gave no adverts: the run note says more."
+            told.call_args.args[2], "The run finished. Some sources gave no adverts: the run note says more."
         )
 
     def note(self, rests: dict[str, float] | None = None, **boards: tuple[int, str]) -> tuple[dict[str, Any], str]:
@@ -1846,7 +1853,7 @@ class SourceHealth(unittest.TestCase):
         )
         with mock.patch.object(publish, "desktop") as told:
             publish.notify(CFG, [], {"health": found})
-        self.assertIn("Some job boards could not be read: the run note says more.", told.call_args.args[1])
+        self.assertIn("Some job boards could not be read: the run note says more.", told.call_args.args[2])
 
     def test_boards_that_are_gone_or_closed_to_every_reader_are_no_gap_of_a_run(self) -> None:
         for why in ("robots.txt says no", "not there", ""):

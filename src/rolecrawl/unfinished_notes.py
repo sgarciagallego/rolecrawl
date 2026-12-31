@@ -10,7 +10,7 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import files, names, notify, roles, saved_files, settings, ui, vault_files
+from . import bugs, files, names, notify, roles, saved_files, settings, ui, vault_files
 
 _log = logging.getLogger(__name__)
 RETRY_AFTER = 60.0  # seconds before a note the disk refused is tried again: each try is a revision for a sync tool
@@ -31,7 +31,7 @@ def finish_writes() -> None:
     try:
         # Not config(): settings with a mistake elsewhere still name the vault.
         cfg = files.read_toml(files.config_path())
-        vault = Path(str(cfg.get("vault") or "")).expanduser()
+        vault = files.expanded(str(cfg.get("vault") or ""))
         if not vault.is_absolute() or not vault.is_dir():  # such as a drive that is not connected: it may come back
             return
         roles.board_is_there(settings.board_in(cfg))
@@ -65,7 +65,8 @@ def _finish_or_log(copy: Path, vault: Path) -> str:
     except Exception as e:  # noqa: BLE001 - one bad file must never stop a command
         if copy.name not in _refused:
             _tell(ui.warn, logging.WARNING, _waits(copy, e))
-            _log.debug("why", exc_info=e)
+            if not bugs.no_bug(e):
+                bugs.log_details(e)
         _refused[copy.name] = time.monotonic()
         return ""
     _refused.pop(copy.name, None)
@@ -77,7 +78,7 @@ def _waits(copy: Path, e: Exception) -> str:
     saved = None
     with suppress(OSError):
         saved = next(iter(vault_files.Saved.read_together(copy)), None) or vault_files.Saved.read(copy)
-    name = f"{saved.note.parent.name}/{saved.note.name}" if saved else ui.short(copy)
+    name = f"{ui.shown(saved.note.parent)}/{ui.shown(saved.note)}" if saved else ui.short(copy)
     why = getattr(e, "strerror", None) or type(e).__name__
     return (
         f"{name} was being written when rolecrawl stopped, and cannot be finished yet ({why}). Its text is safe, and "
@@ -91,7 +92,7 @@ def _finish(copy: Path, vault: Path) -> str:
     if saved is None:  # cut off itself, and it is whole on the disk before its note is touched: so the note is well
         copy.unlink(missing_ok=True)
         return ""
-    note, name = saved.note, f"{saved.note.parent.name}/{saved.note.name}"
+    note, name = saved.note, f"{ui.shown(saved.note.parent)}/{ui.shown(saved.note)}"
     if files.in_cloud(note):  # reading it would download it: it waits
         return ""
     target = note.resolve()  # so a link that leads out of the vault is never written through
@@ -153,7 +154,7 @@ def _keep(copy: Path, saved: vault_files.Saved, now: str, so: str = "") -> names
         n -= 1
     files.write_private(kept, saved.new.decode("utf-8"))
     copy.unlink(missing_ok=True)
-    called = f"{note.parent.name}/{note.name}"
+    called = f"{ui.shown(note.parent)}/{ui.shown(note)}"
     return names.Reason(
         f"{called} was being written when rolecrawl stopped, and {now}{so}. The full text is in {ui.short(kept)}",
         f"{called} was cut short, and {now}. Its full text is in {ui.short(kept.parent)}/",

@@ -23,6 +23,7 @@ import errno
 import glob
 import importlib
 import importlib.resources
+import itertools
 import json
 import math
 import os
@@ -198,7 +199,7 @@ def installed_with() -> str:
 
 def own_folder(path: Path) -> bool:
     """Whether `path` is inside rolecrawl's own folder: the package's, or in a clone the clone's."""
-    p = path.expanduser().resolve()
+    p = expanded(path).resolve()
 
     def inside(root: Path) -> bool:
         root = root.resolve()
@@ -243,7 +244,33 @@ def xdg(variable: str, default: str) -> Path:
     must be ignored.
     """
     value = os.environ.get(variable, "")
-    return Path(value) if value and Path(value).is_absolute() else Path(default).expanduser()
+    if value and Path(value).is_absolute():
+        return Path(value)
+    if wrong := no_home(default):
+        raise SystemExit(f"rolecrawl cannot tell where to keep its files, as {wrong} Set {variable} to a full path.")
+    return expanded(default)
+
+
+def expanded(path: str | Path) -> Path:
+    """The path with ~ as your home folder. One whose ~ leads to nobody's home folder stays as it is (no_home)."""
+    with suppress(RuntimeError, ValueError):  # and a null byte, in the name after ~
+        return Path(path).expanduser()
+    return Path(path)
+
+
+def no_home(path: str) -> str:
+    """Why the ~ of this path leads nowhere, and what to write instead, or "" when it leads somewhere.
+
+    ~jo is the home folder of jo. Windows guesses it from yours, so there it can lead to a folder that is not there.
+    """
+    try:
+        Path(path).expanduser()
+    except (RuntimeError, ValueError):
+        name = re.split(r"[/\\]", path[1:], maxsplit=1)[0]
+        if not name:
+            return f"your home folder could not be found, so {path} leads nowhere. Give the full path."
+        return f"no user here is called {name}. Did you mean ~/{path[1:]}?"
+    return ""
 
 
 def on_windows() -> bool:
@@ -294,7 +321,9 @@ def windows_dir(kind: str, xdg_variable: str) -> Path:
 def user_dir() -> Path:
     """Your own folder: config.toml, the API key file and any files you've changed."""
     if home := os.environ.get("ROLECRAWL_HOME"):
-        return Path(home).expanduser()
+        if wrong := no_home(home):
+            raise SystemExit(f"ROLECRAWL_HOME is {home}, and {wrong}")
+        return expanded(home)
     return app_dir("config")
 
 
@@ -353,7 +382,9 @@ def read_env(path: Path) -> tuple[dict[str, str] | None, list[str]]:
         text = read_text(path)
     except FileNotFoundError:
         return {}, []
-    except (OSError, UnicodeDecodeError):  # the error's own text is left out: it can quote the file's bytes
+    except OSError as e:
+        return None, [f"{ui.short(path)} cannot be read: {e.strerror}, so no key or token was taken from it"]
+    except UnicodeDecodeError:  # the error's own text is left out: it can quote the file's bytes
         return None, [f"{ui.short(path)} could not be read as UTF-8 text, so no key or token was taken from it"]
     warnings = [shared] if (shared := shared_warning(path)) else []
     found: dict[str, str] = {}
@@ -663,10 +694,12 @@ class NotTextError(SystemExit, ValueError):
             "{} is not UTF-8 text, so it cannot be read. Save it again as UTF-8, or put back an earlier copy from "
             "your sync tool's history or a backup."
         )
-        super().__init__(says.format(path))
-        self.note, called = path.name, f"{path.parent.name}/{path.name}"
+        super().__init__(says.format(ui.shown(str(path))))
+        self.note, called = path.name, f"{ui.shown(path.parent)}/{ui.shown(path)}"
         self.summary = names.Reason(
-            says.format(called), f"{called} is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy."
+            says.format(called),
+            f"{called} is not UTF-8 text. Save it again as UTF-8, or restore an earlier copy.",
+            cause=names.NOT_READABLE,
         )
 
 
@@ -946,6 +979,28 @@ def parse_toml(path: Path, text: str, above: int = 0) -> dict[str, Any]:
     except tomllib.TOMLDecodeError as e:
         why = f"{ui.short(path)} has {toml_mistake(text, e, above)}"
         raise SystemExit(names.Reason(why, cause=_whose(path))) from e
+
+
+# Where a setting begins at the start of a line, and the first table, after which nothing is a setting of its own
+_SETTING = re.compile(r"(?m)^[ \t]*([A-Za-z0-9_-]+)[ \t]*=")
+_TABLE = re.compile(r"(?m)^[ \t]*\[\[?[A-Za-z0-9_-]+\]\]?[ \t]*(?:#.*)?$")
+
+
+def toml_in_part(text: str) -> dict[str, Any]:
+    """The settings that TOML with a mistake in it still gives, each read by itself. All of them when it has none.
+
+    For telling you of the mistake, by the settings that say how. No work may go by what is found here.
+    """
+    try:
+        return tomllib.loads(f"{text}\n")
+    except tomllib.TOMLDecodeError:
+        text = _TABLE.split(text, maxsplit=1)[0]
+    found: dict[str, Any] = {}
+    starts = [m.start() for m in _SETTING.finditer(text)]
+    for start, end in itertools.pairwise([*starts, len(text)]):
+        with suppress(tomllib.TOMLDecodeError):
+            found = tomllib.loads(f"{text[start:end]}\n") | found  # the first, when one is there twice
+    return found
 
 
 def _whose(path: Path) -> str:

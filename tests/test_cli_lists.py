@@ -18,7 +18,21 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, notify, roles, run, saved_files, settings_file, status, ui, vault_files, watch
+from rolecrawl import (
+    cli,
+    files,
+    names,
+    notify,
+    roles,
+    run,
+    saved_files,
+    settings,
+    settings_file,
+    status,
+    ui,
+    vault_files,
+    watch,
+)
 
 from .support import LocalServer
 from .test_status import Fixture
@@ -91,9 +105,9 @@ class Lists(Fixture):
         files.write_text(path, f"{text}\n")
         return path
 
-    def remembered(self) -> dict[str, Any]:
-        """What this computer keeps of the lists that it told you about."""
-        found: dict[str, Any] = saved_files.load_state("notices.json", {}).get("lists", {})
+    def remembered(self, kind: str = "lists") -> dict[str, Any]:
+        """What this computer keeps of the lists, or of the settings, that it told you about."""
+        found: dict[str, Any] = saved_files.load_state("notices.json", {}).get(kind, {})
         return found
 
     def env(self) -> dict[str, str]:
@@ -354,13 +368,117 @@ class ToldOfAStop(Lists):
         self.assertEqual(len(self.alerts()), 1)
         self.assertIn("- **Last attempt:** ", self.said_now())
 
-    def test_wrong_settings_and_a_vault_that_is_away_are_left_as_they_were(self) -> None:
-        self.save("hosts")
-        before = self.said_now()
+    def test_beside_a_mistake_in_the_settings_the_list_is_told_first_and_the_note_has_both(self) -> None:
+        path = self.save("hosts")
         self.save_config(*self.addresses(), "office_days_max = 9")
         for command in self.BY_SCHEDULE.values():
             self.assertIn("hosts.toml has a mistake on line 1", self.start(*command))
-        self.assertEqual((self.sent, self.said_now(), self.remembered()), ([], before, {}))
+        self.assertEqual(([title for title, _ in self.alerts()], len(self.beats())), ([self.TITLE], 1))
+        note = status.as_said(self.said_now())
+        self.assertIn("hosts.toml has a mistake on line 1", note)
+        self.start("watch", "--runs")
+        self.assertIn("in: office_days_max.", status.as_said(self.said_now()))
+        path.unlink()
+        self.start("watch", "--runs")
+        self.assertEqual([title for title, _ in self.alerts()], [self.TITLE, self.SETTINGS])
+
+    SETTINGS = f"{names.ALERT}{names.SETTINGS_WRONG}"
+
+    def test_once_the_settings_alone_are_mended_the_note_names_the_list_alone(self) -> None:
+        self.save("hosts")
+        self.save_config(*self.addresses(), "office_days_max = 9")
+        self.start("watch", "--runs")
+        self.assertIn("in: office_days_max.", status.as_said(self.said_now()))
+        self.save_config(*self.addresses())
+        self.start("watch", "--runs")  # half a minute later, and the list is as it was
+        note = status.as_said(self.said_now())
+        self.assertNotIn("office_days_max", note)
+        self.assertTrue(note.startswith("**Needs you:** 1 thing."), note)
+        self.assertIn("hosts.toml has a mistake on line 1", note)
+
+    def test_with_a_vault_that_leads_nowhere_beside_a_mistaken_list_the_alert_sends_you_to_the_log(self) -> None:
+        self.save("hosts")
+        self.save_config(*self.addresses(), 'vault = "~nobody-here/Notes"')
+        before = self.said_now()
+        for command, name in (("watch", "watch.log"), ("run", "pipeline.log")):
+            with self.subTest(command):
+                self.sent.clear()
+                (self.saved / "notices.json").unlink(missing_ok=True)
+                self.assertIn("hosts.toml has a mistake on line 1", self.start(*self.BY_SCHEDULE[command]))
+                ((_, message),) = self.alerts()
+                self.assertTrue(message.endswith(f" The end of {name} says what is wrong in it."), message)
+                for beat in self.beats():
+                    self.assertTrue(beat.endswith(f" The end of {name} says what is wrong in it."), beat)
+        self.assertEqual(self.said_now(), before)
+
+    def test_a_watcher_that_starts_with_a_mistake_in_the_settings_tells_you_once_however_often_it_starts(self) -> None:
+        said = "Your last change to config.toml has a mistake, in: {}. No run starts until it is right."
+        for command in (("watch", "--runs"), ("watch",)):  # the second with a timer or cron for the runs
+            for wrong, name in (("office_days_max = 9", "office_days_max"), ('country = "Zephyrine"', "country")):
+                with self.subTest(command, wrong=wrong):
+                    self.sent.clear()
+                    self.save_config(*self.addresses(), wrong)
+                    for _ in range(3):  # a service starts it again each half minute
+                        self.assertIn(f"in: {name}. Run ", self.start(*command))
+                    ((title, message),) = self.alerts()  # one for each mistake, also when it takes the place of another
+                    self.assertEqual(title, self.SETTINGS)
+                    self.assertTrue(message.startswith(said.format(name)), message)
+                    self.assertEqual(self.beats(), [])  # the heartbeat is of the runs
+                    note = status.as_said(self.said_now())
+                    self.assertRegex(
+                        note,
+                        r"\A\*\*Needs you:\*\* 1 thing\.\n\n- \*\*Settings:\*\* The watcher cannot start with them, so nothing "
+                        rf"acts on your cards, and no run starts\. .*, in: {name}\. Run .*\n\n",
+                    )
+                    self.assertRegex(
+                        note, r"\*\*A watcher cannot start:\*\* it stopped at .* for config\.toml\. Correct it"
+                    )
+                    self.assertIn(self.lines[status.LAST_RUN], note)
+                    self.assertNotIn("ephyrine", str(self.sent) + note)
+            self.save_config(*self.addresses())
+            self.assertIn("**Settings:** ", self.said_now())
+            self.assertNotRegex(self.look(), rf"\*\*(Settings|{status.NO_START}):")
+            self.assertEqual(self.remembered("settings"), {})  # so that one that comes back is told again
+
+    def test_settings_that_are_no_toml_are_told_by_the_file_and_the_note_or_the_log_says_why(self) -> None:
+        self.save_config(*self.addresses())
+        right = self.config.read_text(encoding="utf-8")
+        files.write_text(self.config, f"{right}office_days_max = \n")
+        for says in ("Status.md says why.", "The end of watch.log says why."):
+            self.sent.clear()
+            if "log" in says:  # there is no note to say it in, and the mistake is another one
+                self.vault.rename(self.root / "away")
+                files.write_text(self.config, f"office_days_max =\n{right}")
+            self.start("watch", "--runs")
+            ((_, message),) = self.alerts()
+            self.assertEqual(
+                message, f"Your last change to config.toml cannot be used. No run starts until it is right. {says}"
+            )
+
+    def test_an_alert_of_the_settings_that_cannot_be_sent_at_first_is_sent_at_a_later_start(self) -> None:
+        nowhere = 'notify_url = "http://127.0.0.1:1/alert"'  # as before the network is up
+        self.save_config(nowhere, "office_days_max = 9")
+        self.start("watch", "--runs")
+        self.save_config(*self.addresses(), "office_days_max = 9")
+        for _ in range(3):
+            self.start("watch", "--runs")
+        self.assertEqual([title for title, _ in self.alerts()], [self.SETTINGS])
+
+    def test_somebody_at_the_terminal_reads_it_there_and_no_alert_is_sent(self) -> None:
+        self.save_config(*self.addresses(), "office_days_max = 9")
+        before = self.said_now()
+        with (
+            mock.patch("sys.argv", ["watch"]),
+            mock.patch.object(run, "attended", return_value=True),
+            mock.patch.object(watch, "setup_logging"),
+            self.assertRaises(settings.ConfigError),
+        ):
+            watch.main()
+        self.assertEqual((self.sent, self.said_now(), self.remembered("settings")), ([], before, {}))
+
+    def test_a_vault_that_is_away_is_left_as_it_is(self) -> None:
+        self.save("hosts")
+        before = self.said_now()
         away = self.vault.rename(self.root / "away")
         self.save_config(*self.addresses())
         for command in self.BY_SCHEDULE.values():

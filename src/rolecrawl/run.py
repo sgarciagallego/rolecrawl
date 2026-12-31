@@ -35,6 +35,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     changes,
     direct,
     evidence_file,
@@ -48,17 +49,19 @@ from . import (
     research,
     roles,
     sent,
+    settings,
+    settings_file,
     ui,
     web,
 )
 from . import notify as alerts
 from .changes import set_aside
 from .collect import collect, network_fault, none_came_in
-from .files import DISK_FULL, disk_full
+from .files import disk_full
 from .gate import gate
 from .job_boards import slug_ok
 from .job_feeds import JOB_FEEDS
-from .listings import Job, key
+from .listings import Job, in_a_line, key
 from .liveness import check as check_live
 from .liveness import tracked_boards
 from .log_lines import setup_logging
@@ -333,7 +336,9 @@ def saved_adverts(source: str) -> list[Job]:
                     f"{what} is not a list of adverts: number {n} has no {', '.join(missing)}. {fix}", cause=names.USAGE
                 )
             )
-    return adverts
+    # Read from a board they are so already (listings.job), but an earlier version or another program can have saved these
+    each = ("co", "title", "loc", "pay", "employment")
+    return [advert | {part: in_a_line(advert[part]) for part in each} for advert in adverts]
 
 
 def collect_listings(cfg: Config, source: str | None) -> tuple[list[Job], dict[str, dict[str, Any]]]:
@@ -473,21 +478,24 @@ def none_reviewed(failed: list[Job], cfg: Config) -> str:
             return ""
         reasons = lasting or every
     commonest, times = reasons.most_common(1)[0]
-    why, fix = commonest.why, commonest.fix
+    one_of_them = next(j for j in failed if review_failure(j) == commonest)
+    why, fix, told, cause = commonest.why, commonest.fix, failure_told(one_of_them), failure_cause(one_of_them)
+    of_no_ai = cause in names.CAUSES  # rolecrawl's own fault, or that of the disk, and `told` says what to do
     used = llm.chosen(cfg, "review").provider
     if not fix and used.program:
         fix = "To see whether the AI answers, run {program} init --only ai."
     elif not fix and used.status_page:
         fix = f"{used.status_page} says whether the AI has a fault."
-    because = f": {why}" if times == len(failed) else f", {times} of them because {why}"
+    because = f", {times} of them because {why}" if times < len(failed) else "" if of_no_ai else f": {why}"
     one = len(failed) == 1
     none = f"{'The only advert could not' if one else f'None of the {len(failed)} adverts could'} be reviewed{because}."
     then = f"No role was added, and the next run tries {'it' if one else 'them'} again."
-    one_of_them = next(j for j in failed if review_failure(j) == commonest)
+    if of_no_ai:
+        return names.Reason(ai.with_more(none, told, then), f"{none} {names.short(told, why)}", cause=cause)
     return names.Reason(
-        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), failure_told(one_of_them)),
+        ai.with_details(f"{none} {then} {fix.format(program=files.program())}".rstrip(), told),
         f"{none}{' Status.md says what to check.' if fix else ''} The next run tries again.",
-        cause=failure_cause(one_of_them),
+        cause=cause,
     )
 
 
@@ -530,14 +538,11 @@ def main() -> None:
             told = "Another part of rolecrawl was busy for too long. The next run tries again."
             report_stop(names.Reason(str(e), told, cause=e.cause))
         raise
+    except ui.ReaderGoneError:  # no failure: nobody reads what this prints any more
+        raise
     except Exception as e:
         if not preview:
-            unexpected = names.Reason(
-                f"something unexpected went wrong. The log has the details: {ui.short(LOGS / 'pipeline.log')}",
-                "Something unexpected went wrong. The end of pipeline.log says what.",
-                cause=names.CRASHED,
-            )
-            report_stop(DISK_FULL if disk_full(e) else unexpected)
+            report_stop(bugs.said(e, log=False))  # the command ends with it, and logs it then
         raise
     look_for_companies(args, began)
 
@@ -552,8 +557,8 @@ def report_other_run(why: str) -> None:
             write_status(cfg, when, problem=names.first_line(why))
         if alerts.wanted(cfg, names.PROBLEMS):
             alerts.leave_word()  # another run is going, which is no failure of this one
-    except (Exception, SystemExit):
-        log.exception("could not write in the status note that the run stopped")
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - the stop itself is what matters
+        log.error("could not write in the status note that the run stopped. %s", bugs.said(e))
 
 
 def tell_of_stop(cfg: Config, why: str) -> None:
@@ -563,13 +568,14 @@ def tell_of_stop(cfg: Config, why: str) -> None:
 
 
 STATUS_SAYS = "Something has to be put right first. Status.md says what."
+LOG_SAYS = "Something has to be put right first. The end of pipeline.log says what."
 
 
 def report_stop(why: str) -> None:
     """Say that a run stopped and why, every way that's set up. Never raises: the stop itself is what matters.
 
-    An alert has the short form of the reason (names.Reason). A stop that has none is a check before work, which can
-    quote a path, so the alert sends you to Status.md, which has the reason in full.
+    An alert and the heartbeat have the short form of the reason (names.Reason). A stop that has none is a check before
+    work, which can quote a path, so they send you to Status.md, which has the reason in full.
 
     A run you started at a terminal has already told you on screen, so this is for an unattended one alone (the timer,
     the watcher, cron). One at a terminal that the AI stopped, or in which no review worked, has written Status.md
@@ -578,20 +584,37 @@ def report_stop(why: str) -> None:
     """
     if attended():
         return
-    try:
-        cfg = config()
-    except SystemExit:  # no settings, or a mistake in them, which is why this run stopped: its end in the log says so
-        return
-    except Exception:
-        log.exception("could not report that the run stopped")
+    cfg, noted = settings_to_tell_by()
+    if not cfg:
         return
     when, first = datetime.now().strftime("%Y-%m-%d %H:%M"), names.first_line(why)
+    told = names.short(why, STATUS_SAYS if noted else LOG_SAYS)
     ways: dict[str, Callable[[], object]] = {
-        "an alert": lambda: tell_of_stop(cfg, names.short(why, STATUS_SAYS)),
-        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=why),
-        "Status.md": lambda: write_status(cfg, when, problem=first),
+        "an alert": lambda: tell_of_stop(cfg, told),
+        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=told),
     }
+    if noted:
+        ways["Status.md"] = lambda: write_status(cfg, when, problem=first)
     each_way(ways)
+
+
+def settings_to_tell_by() -> tuple[Config | None, bool]:
+    """Your settings, or with a mistake in them those that are right, and whether Status.md can say why a run stopped.
+
+    None when there are none to go by. With a mistake, only a tracker that is there is written in: its folder may be
+    what is wrong. Never raises, or the reason of the stop would be lost for that of the telling.
+    """
+    with suppress(Exception, SystemExit):  # often why this run stopped, and its end in the log says so
+        return config(), True
+    try:
+        cfg = settings_file.right_settings()
+        settings_file.keep_settings(cfg)  # what is asked for them while you are told would meet the same mistake
+        return cfg, bool(cfg and cfg["vault"] and settings.is_there(cfg["tracker_dir"]))
+    except SystemExit:  # there is no telling where your settings are, which is why it stopped
+        return None, False
+    except Exception as e:  # noqa: BLE001 - as above
+        bugs.said(e)  # for the log
+        return None, False
 
 
 def each_way(ways: dict[str, Callable[[], object]]) -> None:
@@ -599,8 +622,8 @@ def each_way(ways: dict[str, Callable[[], object]]) -> None:
     for way, tell in ways.items():
         try:
             tell()
-        except (Exception, SystemExit):
-            log.exception("could not report the stop through %s", way)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - as above
+            log.error("could not report the stop through %s. %s", way, bugs.said(e))
 
 
 def cannot_start(mistakes: dict[str, str]) -> None:
@@ -609,18 +632,21 @@ def cannot_start(mistakes: dict[str, str]) -> None:
     if args.dry_run or args.no_review or attended():
         return
     setup_logging(LOGS / "pipeline.log")
-    if not (cfg := trouble()[0]):
+    cfg, noted = trouble()[0], True
+    if not cfg:
+        cfg, noted = settings_to_tell_by()
+    if not cfg:
         return
     when, until = datetime.now().strftime("%Y-%m-%d %H:%M"), "No run starts until then."
-    each_way(
-        {
-            "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
-            "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
-            "Status.md": lambda: write_status(
-                cfg, when, problem=names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
-            ),
-        }
-    )
+    said = names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
+    where = "Status.md" if noted else "The end of pipeline.log"
+    ways: dict[str, Callable[[], object]] = {
+        "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True, where=where),
+        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until, where)),
+    }
+    if noted:
+        ways["Status.md"] = lambda: write_status(cfg, when, problem=said)
+    each_way(ways)
 
 
 def run(args: argparse.Namespace) -> None:

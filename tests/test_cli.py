@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from rolecrawl import cli, files, notify, run, saved_files, settings_file, ui, vault_files
+from rolecrawl import bugs, cli, files, notify, run, saved_files, settings_file, ui, vault_files
 
 from . import support
 from .support import TEST_CONFIG, own_state_folder
@@ -95,9 +95,7 @@ class AVaultThatCannotBeRead(unittest.TestCase):
             "Your vault cannot be read. Check its drive or its sync tool. Once that is fixed, the next run catches up.",
         )
         self.assertFalse(heartbeat.call_args.kwargs["ok"])
-        self.assertIn(
-            "Your vault cannot be read (Permission denied), so nothing was done.", heartbeat.call_args.kwargs["detail"]
-        )
+        self.assertEqual(heartbeat.call_args.kwargs["detail"], alert.call_args.args[2])
 
 
 class AFolderItCannotWriteTo(unittest.TestCase):
@@ -107,7 +105,7 @@ class AFolderItCannotWriteTo(unittest.TestCase):
         err = io.StringIO()
         with (
             mock.patch.object(cli, "run", side_effect=e),
-            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(bugs, "report", return_value=Path("crash.log")),
             contextlib.redirect_stderr(err),
             self.assertRaises(SystemExit) as stop,
         ):
@@ -390,7 +388,7 @@ class ReaderGone(unittest.TestCase):
         with (
             mock.patch.object(sys, "platform", "win32"),
             mock.patch.object(cli, "run", side_effect=fault),
-            mock.patch.object(cli, "crash_report", return_value=Path("crash.log")),
+            mock.patch.object(bugs, "report", return_value=Path("crash.log")),
             mock.patch.object(sys, "stderr", err),
             self.assertRaises(SystemExit) as stop,
         ):
@@ -563,7 +561,10 @@ class GuessedCommand(unittest.TestCase):
     ANSWERED: ClassVar[dict[tuple[str, ...], tuple[str, ...]]] = {
         ("update", "upgrade"): ("-m pip install --upgrade rolecrawl", "rolecrawl init", "upgrading.md#upgrade"),
         ("config", "settings", "edit"): (ui.short(files.config_path()), "rolecrawl init"),
-        ("log", "logs"): (ui.short(saved_files.LOGS), "pipeline.log", "watch.log"),
+        ("log", "logs"): (
+            *(ui.short(saved_files.LOGS), "pipeline.log", "watch.log", "discover.log", "commands.log"),
+            *("ai-error.log has what an AI said when a call failed.", "It can quote your CV"),
+        ),
         ("start", "restart"): ("rolecrawl schedule sets up",),
         ("stop", "pause"): ("rolecrawl schedule --off turns off", "rolecrawl schedule sets them up again"),
         ("setup", "install"): ("rolecrawl init", "keeps the settings you have"),

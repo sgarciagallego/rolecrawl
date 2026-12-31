@@ -122,10 +122,9 @@ def alerts(roles: Path) -> list[list[str]]:
             w.finished()
             index = roles / "Bolt, Engineer" / "Index.md"
             index.parent.mkdir(parents=True)
-            index.write_text("---\nstatus: Shortlisted\n---\n", encoding="utf-8")
+            index.write_bytes(b"---\nstatus: Shortlisted\n---\nZ\xfcrich\n")  # which is not UTF-8
             os.utime(index, (time.time() - 60, time.time() - 60))
-            with mock.patch.object(watch, "frontmatter", side_effect=ValueError("broken")):
-                w.look()
+            w.look()
         finally:
             w.pool.shutdown()
             w.add_pool.shutdown()
@@ -228,8 +227,8 @@ class TheNamesOfCauses(unittest.TestCase):
         ai-off ai-organisation-settings ai-organisation-sign-in ai-overloaded ai-refused
         ai-request-not-allowed ai-signed-out ai-slow ai-spent ai-too-many ai-unreached ai-unreadable
         ai-used-tools ai-version-too-old ai-way-in busy call-limit crash damaged-file disk-error disk-full
-        evidence interrupted month-budget no-adverts no-network not-set-up not-writable note-changed
-        older-data output-closed run-going search-going settings stopped too-long vault-away watcher-going
+        evidence interrupted month-budget no-adverts no-network not-readable not-set-up not-writable
+        note-changed older-data output-closed run-going search-going settings stopped too-long vault-away watcher-going
         wrong-option your-copy
         """
         now = names.CAUSES.keys() | {names.of_ai(fault.name) for fault in ai.Fault}

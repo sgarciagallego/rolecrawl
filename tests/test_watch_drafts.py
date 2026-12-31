@@ -267,7 +267,7 @@ class DraftsCutOff(RoleBoard):
             with (
                 self.subTest(moved_to),
                 mock.patch.object(draft, "set_status", side_effect=move),
-                self.assertLogs("watch", "ERROR"),
+                self.assertLogs("rolecrawl.watch", "ERROR"),
             ):
                 held[:] = [True]
                 send = self.three_looks(index, refused)
@@ -280,7 +280,7 @@ class DraftsCutOff(RoleBoard):
         index = self.role("Acme", "Drafting")
         w = self.watcher()
         full = OSError(errno.ENOSPC, "No space left on device")
-        with mock.patch.object(watch, "save_state", side_effect=full), self.assertLogs("watch", "ERROR"):
+        with mock.patch.object(watch, "save_state", side_effect=full), self.assertLogs("rolecrawl.watch", "ERROR"):
             w.look()
         self.assertEqual(self.status(index), "Drafting")
         w.look()
@@ -350,7 +350,7 @@ class DraftsCutOff(RoleBoard):
         with (
             mock.patch.object(draft, "generate", side_effect=files.NotTextError(index)),
             mock.patch.object(notify, "send") as send,
-            self.assertLogs("watch"),
+            self.assertLogs("rolecrawl.watch"),
         ):
             w = self.watcher()
             w.look()

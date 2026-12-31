@@ -225,7 +225,7 @@ class Stays(SpentBoard):
                 if change in (renamed, moved):  # it is no card at Added under that name any more, so no news either
                     self.looks(w)
                 else:
-                    with self.assertLogs("watch", "WARNING") as logs:
+                    with self.assertLogs("rolecrawl", "WARNING") as logs:
                         self.looks(w)
                     self.assertRegex(logs.output[0], r"Acme\.md stays in Roles/: ")
                 self.assertEqual((stub.read_text(encoding="utf-8"), self.in_bin()), (text, []))
@@ -362,7 +362,7 @@ class TriedAgain(SpentBoard):
                 stub = self.at_added(w)
                 text = stub.read_text(encoding="utf-8")
                 before = len(self.in_bin())
-                with self.full(), self.assertLogs("watch", "WARNING") as logged:
+                with self.full(), self.assertLogs("rolecrawl", "WARNING") as logged:
                     self.looks(w)
                 self.assertEqual(len([x for x in logged.output if "cannot take the card" in x]), 1)
                 self.assertEqual((stub.read_text(encoding="utf-8"), len(self.in_bin())), (text, before))
@@ -376,7 +376,7 @@ class TriedAgain(SpentBoard):
     def test_it_is_tried_once_a_minute_and_not_at_every_look(self) -> None:
         w = self.watcher()
         self.at_added(w)
-        with self.full() as move, self.assertLogs("watch", "WARNING"):
+        with self.full() as move, self.assertLogs("rolecrawl", "WARNING"):
             self.later(w)
             for _ in range(5):
                 w.look()
@@ -452,7 +452,7 @@ class TriedAgain(SpentBoard):
 
     def test_it_is_said_once_in_the_log_of_the_role_however_often_the_watcher_starts(self) -> None:
         self.at_added(self.watcher())
-        with self.full(), self.assertLogs("watch", "WARNING"):
+        with self.full(), self.assertLogs("rolecrawl", "WARNING"):
             for _ in range(3):
                 self.looks(self.watcher())
         self.assertEqual(self.log_of().count("could not be moved to the bin yet"), 1)
@@ -462,7 +462,7 @@ class TriedAgain(SpentBoard):
         self.cfg |= {"apps_dir": docs}
         w = self.watcher()
         stub = self.at_added(w)
-        with self.assertLogs("watch", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.looks(w)
         self.assertEqual((stub.exists(), docs.parent.exists()), (True, False))
         self.assertIn("documents_dir", self.log_of())
@@ -480,7 +480,7 @@ class TriedAgain(SpentBoard):
         cards.keep(ROLE, cards.Card(names.READY_TO_APPLY, time.time(), cards.rest_of(text)))
         self.index.write_text(text.replace("Shortlisted", names.READY_TO_APPLY), encoding="utf-8")
         os.utime(self.index, (time.time() - 60,) * 2)
-        with self.assertLogs("watch", "WARNING"):
+        with self.assertLogs("rolecrawl", "WARNING"):
             self.looks(w)
         self.assertEqual((stub.exists(), list(docs.iterdir())), (True, []))
         (docs / ROLE).mkdir()
@@ -512,7 +512,7 @@ class TriedAgain(SpentBoard):
         full_disk = OSError(errno.ENOSPC, "No space left on device")
         with (
             mock.patch.object(vault_files, "change_note", side_effect=full_disk),
-            self.assertLogs("watch", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.later(w)
         self.assertEqual((len(self.in_bin()), self.log_of()), (1, ""))
@@ -525,7 +525,7 @@ class TriedAgain(SpentBoard):
         held = [PermissionError("held"), mock.DEFAULT]
         with (
             mock.patch.object(vault_files, "change_note", wraps=vault_files.change_note, side_effect=held),
-            self.assertLogs("watch", "WARNING"),
+            self.assertLogs("rolecrawl", "WARNING"),
         ):
             self.later(w)
         self.looks(w, 4)
@@ -542,7 +542,7 @@ class TriedAgain(SpentBoard):
 
         self.set_status.side_effect = write
         stub = self.stub()
-        with self.assertLogs("watch", "ERROR"):
+        with self.assertLogs("rolecrawl", "ERROR"):
             self.looks(self.watcher())
         self.assertEqual((stub.exists(), len(self.in_bin()), self.adding.call_count), (False, 1, 1))
 
@@ -572,7 +572,7 @@ class TriedAgain(SpentBoard):
     def test_what_watch_json_cannot_take_yet_is_kept_in_memory(self) -> None:
         w = self.watcher()
         full_disk = OSError(errno.ENOSPC, "No space left on device")
-        with mock.patch.object(watch, "save_state", side_effect=full_disk), self.assertLogs("watch", "ERROR"):
+        with mock.patch.object(watch, "save_state", side_effect=full_disk), self.assertLogs("rolecrawl", "ERROR"):
             stub = self.at_added(w)
         w.look()  # there is room again
         self.assertEqual(self.kept()["spent"]["Acme.md"]["role"], ROLE)

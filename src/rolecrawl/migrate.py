@@ -186,10 +186,10 @@ def preview(cfg: Config, moves: list[dict[str, Any]]) -> None:
     """Show each move and skip, and how many notes link to the roles that would move."""
     for m in moves:
         if m["skip"]:
-            ui.warn(m["old"].stem, f"skipped: {m['skip']}")
+            ui.warn(ui.shown(m["old"].stem), f"skipped: {m['skip']}")
         else:
             folder = ui.short(f"Roles/{m['name']}/")
-            ui.item(f"{m['old'].stem}  {ui.symbol('→', '->')}  {folder}")
+            ui.item(f"{ui.shown(m['old'].stem)}  {ui.symbol('→', '->')}  {folder}")
         if m["docs_old"] and m["docs_old"] != m["docs_new"] and not m["skip"]:
             ui.hint(f"documents folder renamed to {m['name']}")
     if skipped := [m for m in moves if m["skip"]]:

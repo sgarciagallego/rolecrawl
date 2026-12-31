@@ -208,7 +208,7 @@ def desktop_alerts(platform: str) -> str:
         mock.patch("shutil.which", side_effect=lambda name: f"/usr/bin/{name}"),
         mock.patch("subprocess.run") as shown,
     ):
-        notify.desktop("rolecrawl: a draft failed", "Acme")
+        notify.desktop({}, "rolecrawl: a draft failed", "Acme")
     if not shown.called:
         return "None: alerts go to `notify_url`"
     program = Path(shown.call_args.args[0][0]).name

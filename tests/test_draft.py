@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import time
 import unittest
@@ -415,15 +416,46 @@ class TheVaultGoes(DraftCase):
             ):
                 self.assertIs(draft.generate(self.cfg, self.folder).away, shut)
 
-    def test_an_error_nobody_foresaw_is_in_the_log_once_with_its_cause(self) -> None:
+    def test_an_error_nobody_foresaw_is_told_as_a_bug_with_the_file_that_has_its_traceback(self) -> None:
+        logs_of = Path(self.out) / "logs"
         with (
+            mock.patch.object(saved_files, "LOGS", logs_of),
             mock.patch.object(draft, "draft", side_effect=KeyError("a slip of ours")),
-            self.assertLogs(draft.logger) as logged,
+            self.assertLogs("rolecrawl") as logged,
         ):
             out = draft.generate(self.cfg, self.folder)
+        [kept] = logs_of.iterdir()
+        self.assertIn("a slip of ours", kept.read_text(encoding="utf-8"))
         self.assertEqual(len(logged.records), 1)
-        self.assertIn("a slip of ours", logged.output[0])
-        self.assertIn("this can be reported as a bug", out.bad[0])
+        note = (self.folder / "Application.md").read_text(encoding="utf-8").replace("\\", "")
+        for where, said in (("note", note), ("outcome", out.bad[0]), ("alert", watch.failed_in_short(out))):
+            with self.subTest(where):
+                self.assertIn("Something went wrong in rolecrawl itself, which is a bug.", said)
+                self.assertIn(kept.name, said)
+                self.assertNotIn("a slip of ours", said)
+        self.assertNotIn(str(logs_of), watch.failed_in_short(out))
+        self.assertEqual(names.cause(out.bad[0]), names.CRASHED)
+
+    def test_an_error_nobody_foresaw_while_your_edit_is_checked_is_not_told_as_a_mistake_in_it(self) -> None:
+        with (
+            mock.patch.object(saved_files, "LOGS", Path(self.out) / "logs"),
+            mock.patch("rolecrawl.check_docs.check", side_effect=KeyError("a slip of ours")),
+            self.assertLogs("rolecrawl"),
+        ):
+            out = draft.recheck(self.cfg, self.folder)
+        note = (self.folder / "Application.md").read_text(encoding="utf-8")
+        self.assertIn("a bug", out.bad[0])
+        self.assertNotIn("does not pass", note)
+        self.assertNotIn("fails these checks", note)
+
+    @unittest.skipIf(sys.platform == "win32" or os.geteuid() == 0, "a file's permissions stop neither")
+    def test_a_file_that_cannot_be_read_is_named_and_not_its_folder(self) -> None:
+        cv = Path(self.cfg["master_cv_path"])
+        cv.chmod(0)
+        out = draft.generate(self.cfg, self.folder)
+        self.assertIn("CV.html cannot be read: Permission denied.", out.bad[0])
+        self.assertNotIn("write to that folder", out.bad[0])
+        self.assertEqual(names.cause(out.bad[0]), names.NOT_READABLE)
 
     def test_the_command_says_so_and_its_card_is_drafted_again_once_by_the_watcher(self) -> None:
         def command() -> None:
@@ -722,7 +754,7 @@ class WholeDraft(DraftCase):
 
     def test_what_does_not_load_is_said_before_the_ai_is_paid_and_never_stops_the_draft(self) -> None:
         self.printed_first.return_value = ("", ["CV.html names fonts/Lora.ttf, and there is no such file."])
-        with self.assertLogs("draft", "WARNING") as said:
+        with self.assertLogs("rolecrawl.draft", "WARNING") as said:
             out = self.run_draft([([], [])])
         self.assertTrue(out.ok)
         self.assertIn("names fonts/Lora.ttf", said.output[0])
@@ -731,12 +763,12 @@ class WholeDraft(DraftCase):
         fault = read_back.Fault('may read "AlexExample" for "Alex Example".', "may read two words as one.")
         self.printed_first.return_value = ("", [fault])
         with (
-            self.assertLogs("draft", "WARNING") as said,
+            self.assertLogs("rolecrawl.draft", "WARNING") as said,
             mock.patch.object(read_back, "faults", return_value=[fault]),
         ):
             out = self.run_draft([([], [])])
         self.assertTrue(out.ok)
-        self.assertEqual(said.output, ["WARNING:draft:may read two words as one."])
+        self.assertEqual(said.output, ["WARNING:rolecrawl.draft:may read two words as one."])
 
     def test_a_document_set_tighter_to_fit_is_named_in_the_log(self) -> None:
         with (
@@ -1022,7 +1054,7 @@ class YearsBesideTools(DraftCase):
             with self.subTest(case):
                 self.asked, self.letters, self.cvs = [], [self.RIGHT], [self.WRONG, second]
                 warned = isinstance(second, Exception) or second == not_allowed
-                with self.assertLogs("draft", "WARNING") if warned else contextlib.nullcontext():
+                with self.assertLogs("rolecrawl.draft", "WARNING") if warned else contextlib.nullcontext():
                     self.assertTrue(self.run_draft([([], [])]).ok)
                 self.assertEqual(self.order(), ["letter", "cv", "cv", "coverage"])
                 self.assertIn(self.WRONG, self.saved(0))
@@ -1195,7 +1227,7 @@ class DocumentsAlreadySent(DraftCase):
             self.card("Applied")
             with (
                 mock.patch.object(binned, "mark", side_effect=OSError(30, "Read-only file system")),
-                self.assertLogs("watch", "WARNING"),
+                self.assertLogs("rolecrawl.watch", "WARNING"),
             ):
                 self.look()
 
@@ -1462,7 +1494,7 @@ class TheNewReplacesTheOld(DraftCase):
                 raise OSError(28, "No space left on device")
             real(cfg, folder, line)
 
-        with mock.patch.object(draft, "log", log), self.assertLogs("draft", "WARNING") as logs:
+        with mock.patch.object(draft, "log", log), self.assertLogs("rolecrawl.draft", "WARNING") as logs:
             self.assertTrue(self.run_draft([([], [])]).ok)
         self.assertIn("the CV and cover letter from before are in the bin", logs.output[0])
         self.assertTrue((self.folder / "Alex Example - Acme.html").exists())

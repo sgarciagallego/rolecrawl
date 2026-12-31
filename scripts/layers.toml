@@ -116,6 +116,7 @@ modules = [
     "ai_http",
     "ai_program",
     "ai_responses",
+    "bugs",
     "connections",
     "evidence_file",
     "job_boards",

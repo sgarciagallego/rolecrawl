@@ -84,7 +84,7 @@ class CloudNotes(StubBoard):
         with (
             only_in_cloud({index}) as read,
             mock.patch.object(draft, "generate") as generate,
-            self.assertLogs("watch", "WARNING") as logs,
+            self.assertLogs("rolecrawl.watch", "WARNING") as logs,
         ):
             w.recover()
             self.assertTrue(w.look())  # a skipped note leaves the look clean, so the watcher still shows as alive
@@ -101,7 +101,7 @@ class CloudNotes(StubBoard):
         with (
             only_in_cloud(cloud),
             mock.patch.object(draft, "generate", return_value=draft.Outcome()),
-            self.assertLogs("watch", "INFO"),
+            self.assertLogs("rolecrawl.watch", "INFO"),
         ):
             w.look()
             self.assertIn(
@@ -122,7 +122,7 @@ class CloudNotes(StubBoard):
             only_in_cloud(cloud),
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as generate,
             mock.patch.object(watch, "init_first", return_value="") as init_first,
-            self.assertLogs("watch", "INFO"),
+            self.assertLogs("rolecrawl.watch", "INFO"),
         ):
             w.look()
             cloud.clear()  # downloaded
@@ -144,7 +144,7 @@ class CloudNotes(StubBoard):
             only_in_cloud(cloud),
             mock.patch.object(draft, "generate", return_value=draft.Outcome()) as generate,
             mock.patch.object(watch, "init_first", return_value=""),
-            self.assertLogs("watch", "INFO"),
+            self.assertLogs("rolecrawl.watch", "INFO"),
         ):
             w.recover()
             w.look()
@@ -167,7 +167,7 @@ class CloudNotes(StubBoard):
             only_in_cloud(cloud),
             mock.patch.object(draft, "generate") as generate,
             mock.patch.object(watch, "init_first", return_value=""),
-            self.assertLogs("watch", "INFO"),
+            self.assertLogs("rolecrawl.watch", "INFO"),
         ):
             w.recover()
             cloud.clear()  # downloaded by a draft you started yourself, which set Drafting
@@ -193,7 +193,7 @@ class CloudNotes(StubBoard):
     def test_a_card_you_add_only_in_the_cloud_is_never_read_or_added(self) -> None:
         stub = self.stub("Acme")
         w = self.watcher()
-        with only_in_cloud({stub}) as read, self.assertLogs("watch", "WARNING") as logs:
+        with only_in_cloud({stub}) as read, self.assertLogs("rolecrawl.watch", "WARNING") as logs:
             self.settled(w)
             self.settled(w)
         self.assertIsNone(w.adding)

@@ -510,7 +510,7 @@ def left_alone(cfg: Config) -> list[str]:
 
 def why_left_alone(name: str) -> names.Reason:
     """What to say of a role that is left alone, and what to do."""
-    shown = files.utf8_safe(name)
+    shown = ui.shown(name)
     return names.Reason(
         f"rolecrawl leaves {shown} alone, as the name of its folder is not UTF-8 text and no note can link to it. "
         "Rename the folder in Roles/, and rolecrawl goes on with that role.",
@@ -588,7 +588,7 @@ def move(folder: Path, target: Path) -> None:
         # rename onto a folder that exists is refused the same way: that is a name clash, never a busy folder.
         if not files.held_here() or target.exists():
             raise
-        raise BusyError(f"{folder.name}: a file in it is open in another program") from e
+        raise BusyError(f"{ui.shown(folder)}: a file in it is open in another program") from e
 
 
 def archive(cfg: Config, folder: Path) -> Path:
@@ -647,11 +647,17 @@ def is_slip(text: str) -> bool:
     return bool(text.startswith("---\n") and status and not known and yaml_text.frontmatter(text, names.ADVERT.key))
 
 
-def stubs(cfg: Config, cloud: list[Path] | None = None, slips: list[Path] | None = None) -> list[Path]:
+def stubs(
+    cfg: Config,
+    cloud: list[Path] | None = None,
+    slips: list[Path] | None = None,
+    unread: dict[Path, Exception] | None = None,
+) -> list[Path]:
     """Every card you add: a note directly in Roles/, beside the role folders, at one of STUB_STATUSES.
 
     A note only in the cloud is left unread, as reading it may download it, and added to `cloud` when given. A card
-    whose status is none of the board's is added to `slips` when given.
+    whose status is none of the board's is added to `slips` when given, and a note that cannot be read to `unread`, with
+    the reason.
     """
     if not cfg["roles_dir"].is_dir():
         return []
@@ -667,8 +673,9 @@ def stubs(cfg: Config, cloud: list[Path] | None = None, slips: list[Path] | None
                 out.append(p)
             elif slips is not None and is_slip(text):
                 slips.append(p)
-        except (OSError, ValueError):  # gone since the folder was listed, or not text: no stub of yours
-            continue
+        except (OSError, ValueError) as e:  # gone since the folder was listed, or not text: no stub of yours
+            if unread is not None and p.exists():
+                unread[p] = e
     return out
 
 

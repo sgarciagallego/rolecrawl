@@ -789,15 +789,9 @@ def path(answer: str) -> str:
 
 def on_disk(text: str) -> Path:
     """Where a path leads on this computer. ~jo is the home folder of jo, and refused when nobody here is called that."""
-    try:
-        return Path(text).expanduser()
-    except RuntimeError:
-        name = re.split(r"[/\\]", text[1:])[0]
-        if not name:
-            raise ValueError(
-                f"Your home folder could not be found, so {text} leads nowhere. Type the full path."
-            ) from None
-        raise ValueError(f"No user here is called {name}. Did you mean ~/{text[1:]}?") from None
+    if wrong := files.no_home(text):
+        raise ValueError(settings.sentence(wrong))
+    return files.expanded(text)
 
 
 def looked_up(text: str) -> Path:
@@ -846,7 +840,7 @@ def master_cv(answer: str) -> str:
         raise ValueError(f"{text} is a folder. Give the file, such as {text.rstrip('/')}/Master CV.html.")
     if real.suffix.lower() not in HTML:
         raise ValueError(
-            f"{real.name} is not an HTML file, and drafting reads the CV as HTML. Give a name that ends in .html. "
+            f"{ui.shown(real)} is not an HTML file, and drafting reads the CV as HTML. Give a name that ends in .html. "
             "If no file is there, you get a template to copy your CV into."
         )
     return text

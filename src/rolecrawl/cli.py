@@ -7,7 +7,6 @@ Each command is a module's main(), run with the rest of the arguments, so
 from __future__ import annotations
 
 import codecs
-import errno
 import importlib
 import io
 import logging
@@ -99,7 +98,9 @@ GUESSES: dict[tuple[str, ...], str] = {
     (
         "log",
         "logs",
-    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, commands.log for the rest.",
+    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, discover.log for the search for new "
+    "companies, commands.log for the rest. ai-error.log has what an AI said when a call failed. It can quote your CV, so "
+    "read it before you share any of it.",
     ("start", "restart"): "{me} schedule sets up the scheduled runs, and the watcher that acts on the board.",
     (
         "stop",
@@ -277,7 +278,7 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
         stop("Stopped.", names.INTERRUPTED, code=130)
     except Exception as e:  # a bug: a short message for the person, the whole traceback for whoever fixes it
         # Here: loaded by then, as the command that raised it read the state.
-        from . import files
+        from . import bugs
         from .saved_files import DamagedError, StateBusyError
 
         if isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
@@ -285,18 +286,21 @@ def perform(name: str, module: str, function: str, rest: list[str]) -> None:
             raise
         if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
             stop(str(e), names.cause(e), str(getattr(e, "summary", "")))
-        if files.disk_full(e):  # not a bug either
-            stop(files.DISK_FULL, names.cause(files.DISK_FULL))
-        if said := outside_fault(e):
+        if said := bugs.no_bug(e):  # not a bug either
             stop(said, names.cause(said))
-        report = crash_report(name)
-        if os.environ.get("ROLECRAWL_DEBUG"):
+        report = bugs.report(e)
+        if os.environ.get("ROLECRAWL_DEBUG") or not report:
             traceback.print_exc()
+        kept = (
+            f"The details are in {ui.short(report)}: please report it, with that file,"
+            if report
+            else "Please report it"
+        )
         stop(
             f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
-            f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}",
+            f"{kept} at {bug_report(name)}",
             names.CRASHED,
-            f"{type(e).__name__} {place_of(e)}. The details are in {report.name}.",
+            f"{type(e).__name__} {bugs.place(e)}. {f'The details are in {report.name}.' if report else ''}".rstrip(),
             how="crashed",
         )
     ended(0)
@@ -328,67 +332,6 @@ def logs_end(how: str, code: int, cause: str = "", words: str = "", level: int =
         ui.debug(f"cause: {cause}")
     level = logging.WARNING if cause == names.INTERRUPTED else level
     return logs.end(how, code, cause=cause, words=words, level=level) and logs.is_the_log(sys.stderr)
-
-
-def outside_fault(e: Exception) -> str:
-    """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other.
-
-    With the name of its cause (names.Reason).
-    """
-    from . import files
-
-    if not isinstance(e, OSError) or not e.filename:
-        return ""
-    if folder := refused_folder(e):
-        return names.Reason(
-            f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
-            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}",
-            cause=names.NOT_WRITABLE,
-        )
-    path = Path(os.fsdecode(e.filename))
-    if e.errno == errno.EIO:
-        return names.Reason(
-            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again.",
-            cause=names.DISK_ERROR,
-        )
-    try:
-        vault = Path(str(files.read_toml(files.config_path()).get("vault") or "")).expanduser()
-    except (OSError, SystemExit, RuntimeError):
-        return ""
-    if not vault.is_absolute() or vault not in path.parents:
-        return ""
-    if isinstance(e, FileNotFoundError):
-        return names.Reason(
-            f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
-            cause=names.NOTE_CHANGED,
-        )
-    if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
-        return names.Reason(
-            f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
-            "Wait a moment, then run it again.",
-            cause=names.NOTE_CHANGED,
-        )
-    if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
-        return names.Reason(
-            f"{ui.short(path)} cannot be written to, so this stopped. Another program may have it open, or it belongs to "
-            "another user. Close it there or make it writable, then run this again.",
-            cause=names.NOT_WRITABLE,
-        )
-    return ""
-
-
-def refused_folder(e: Exception) -> Path | None:
-    """The one of rolecrawl's own folders that this system would not let it write in, if that is what `e` says."""
-    from . import files, saved_files
-
-    if not isinstance(e, OSError) or e.errno not in (errno.EACCES, errno.EPERM, errno.EROFS) or not e.filename:
-        return None
-    own = (files.user_dir(), saved_files.DATA, saved_files.STATE, saved_files.CACHE)
-    path = Path(os.fsdecode(e.filename))
-    # A folder that could not be made can be one above them, as /data/state is above /data/state/rolecrawl.
-    if not any(path == o or o in path.parents or path in o.parents for o in own):
-        return None
-    return next((p for p in (path, *path.parents) if p.is_dir()), path)
 
 
 def take_global_options(args: list[str]) -> list[str]:
@@ -534,25 +477,6 @@ def bug_report(command: str) -> str:
         {"template": "bug-report.yml", "version": f"rolecrawl {files.version()}", "command": f"{program()} {command}"}
     )
     return f"{ISSUES}/new?{query}"
-
-
-def place_of(e: Exception) -> str:
-    """Where in rolecrawl a bug is: the last line of its own that led to it, as in "at line 12 of watch.py"."""
-    ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).parent]
-    return f"at line {ours[-1].lineno} of {Path(ours[-1].filename).name}"  # perform's own is always one of them
-
-
-def crash_report(command: str) -> Path:
-    """Write the traceback of the exception being handled to the logs folder, and return the file."""
-    from datetime import datetime
-
-    from . import files
-    from .saved_files import LOGS
-
-    files.make_dir(LOGS)
-    report = LOGS / f"crash-{datetime.now():%Y-%m-%d-%H%M%S}.log"
-    files.write_text(report, f"{program()} {command}, version {files.version()}\n\n{traceback.format_exc()}")
-    return report
 
 
 def run(name: str, module: str, function: str, rest: list[str]) -> None:

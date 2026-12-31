@@ -244,11 +244,11 @@ def stop_if_not_drafted(name: str) -> None:
         raise SystemExit(roles.why_left_alone(board[0]))
     if len(board) == 1:
         raise SystemExit(
-            f"{board[0]} has no CV or cover letter yet. To have them written, run {files.program()} draft {files.argument(board[0])}."
+            f"{ui.shown(board[0])} has no CV or cover letter yet. To have them written, run {files.program()} draft {files.argument(board[0])}."
         )
     if board:
         more = f"\n  and {len(board) - 10} more" if len(board) > 10 else ""
-        listed = "\n".join(f"  {role}" for role in board[:10])
+        listed = "\n".join(f"  {ui.shown(role)}" for role in board[:10])
         raise SystemExit(
             f'The {len(board)} roles that match "{name}" have no CV or cover letter yet:\n{listed}{more}\n'
             f"To have them written for one role, run {files.program()} draft with its name in quotes."
@@ -467,7 +467,7 @@ def main() -> None:
         bad, warn = check(folder)
         layout.refresh_documents(_cfg)  # so the role's Application note lists the new files
         with ui.result():  # the report is what was asked for: stdout; anything said while checking stays on stderr
-            ui.heading(folder.name)
+            ui.heading(ui.shown(folder))
             for b in bad:
                 ui.fail(b)
             for w in warn:
@@ -487,7 +487,7 @@ def check_roles(names: list[str]) -> NoReturn:
         folder = find(name)
         checked = verify_claims.check_folder(folder)
         with ui.result():  # the report is what was asked for: stdout; anything said while checking stays on stderr
-            ui.heading(folder.name)
+            ui.heading(ui.shown(folder))
             if not checked:  # pages under another name than applicant_name: nothing was read, so nothing passed
                 ui.fail(no_cv())
                 bad = True

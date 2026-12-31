@@ -215,7 +215,7 @@ class AFolderThatIsLeftAlone(Board):
         self.cfg["keep_sent_days"] = 30
         self.beside_a_good_one("Rejected", applied="2025-01-02")
         self.now += 400 * 86400
-        with self.assertNoLogs("bin", "WARNING"):
+        with self.assertNoLogs("rolecrawl", "WARNING"):
             for _ in range(3):
                 self.now += 86400
                 sent.put_away(self.cfg)

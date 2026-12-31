@@ -28,13 +28,13 @@ from collections.abc import Sequence
 from contextlib import suppress
 from pathlib import Path
 
-from . import files, names
+from . import files, names, ui
 from .files import SHIPPED
 from .settings import address_fault
 from .settings_file import Config
-from .web import get
+from .web import get, why_it_failed
 
-log = logging.getLogger("notify")
+log = logging.getLogger(__name__)
 
 SAYS_WHY = f"Each card in {names.ADD_FAILED} says why."
 
@@ -61,20 +61,27 @@ def send(cfg: Config, title: str, message: str, urgent: bool = True, about: str 
     if not wanted(cfg, about):
         return False
     post(cfg, title, message)
-    return desktop(title, message, urgent)
+    return desktop(cfg, title, message, urgent)
+
+
+def _address(cfg: Config) -> str:
+    return str(cfg.get("notify_url") or "").strip()
 
 
 def post(cfg: Config, title: str, message: str) -> bool:
     """Send one message to notify_url, where that is set. Whether it arrived there."""
-    url = str(cfg.get("notify_url") or "").strip()
+    url = _address(cfg)
     if muted() or not url:
         return False
+    title, message = ui.shown(title), ui.shown(message)  # each is one line, whatever a role's folder is called
     body = json.dumps({"title": title, "message": message, "text": f"{title}: {message}"}).encode()
     # A malformed address was named when the settings were read (settings.corrections): here it is only not opened.
-    if address_fault(url) or get(url, data=body, headers={"Content-Type": "application/json"}, polite=False) is None:
-        log.warning("the notification to notify_url could not be sent: %s", title)
-        return False
-    return True
+    why = address_fault(url)
+    if not why and get(url, data=body, headers={"Content-Type": "application/json"}, polite=False) is None:
+        why = why_it_failed()
+    if why:
+        log.warning('the alert "%s" could not be sent to notify_url: %s', title, why)
+    return not why
 
 
 def new_roles(cfg: Config, n: int, high: int) -> None:
@@ -140,7 +147,7 @@ APPLESCRIPT = ("on run argv", "display notification (item 2 of argv) with title 
 # (file:// is the only URI schema supported right now) or a name in a freedesktop.org-compliant icon theme".
 ICON = (SHIPPED / "images" / "icon.svg").as_uri()
 DESKTOP_WAIT = 10  # seconds: a desktop alert that takes longer than this is forgotten, as a failed one is
-_said: set[str] = set()  # what this process has said once in the log: "windows", that it shows no desktop alerts
+_said: set[str] = set()  # what this process has said once in the log: that this desktop shows no alerts
 
 
 def leave_word() -> None:
@@ -153,22 +160,18 @@ def leave_word() -> None:
             Path(word).touch()
 
 
-def desktop(title: str, message: str, urgent: bool = True) -> bool:
+def desktop(cfg: Config, title: str, message: str, urgent: bool = True) -> bool:
     """Show one desktop notification: notify-send on Linux, osascript on macOS, nothing on Windows. Whether it did.
 
     The title and message are passed as separate arguments, never through a shell. Every title starts with
-    "rolecrawl", never with "-", so neither program can take it for an option. On Windows it says
-    once in the log that notify_url is the way to be told there. A notification that fails is forgotten.
+    "rolecrawl", never with "-", so neither program can take it for an option. A notification that fails is forgotten.
+    On Windows, and where the program shows none, the log says once to set notify_url, unless that is set already.
     """
     if muted():
         return False
+    title, message = ui.shown(title), ui.shown(message)
     if sys.platform == "win32":
-        if "windows" not in _said:
-            _said.add("windows")
-            log.info(
-                "Windows shows no desktop alerts from rolecrawl: set notify_url to be told (%s)",
-                files.page("alerts.md"),
-            )
+        _say_once(cfg, "Windows shows no desktop alerts from rolecrawl")
         return False
     if sys.platform == "darwin":
         program = shutil.which("osascript")
@@ -180,16 +183,31 @@ def desktop(title: str, message: str, urgent: bool = True) -> bool:
         return False
     try:
         # Its own complaints (no desktop session, no notification service) are not for the terminal or the log.
-        return subprocess.run([program, *args], check=False, capture_output=True, timeout=DESKTOP_WAIT).returncode == 0
-    except (OSError, ValueError, subprocess.SubprocessError):  # ValueError: a null character, which no argument holds
-        log.warning("the desktop notification could not be shown: %s", title)
+        code = subprocess.run([program, *args], check=False, capture_output=True, timeout=DESKTOP_WAIT).returncode
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        why = getattr(e, "strerror", "") or "it took too long"
+        if isinstance(e, ValueError):  # a null character, which no argument holds
+            why = "it has a character that no program takes"
+        log.warning('the desktop alert "%s" could not be shown: %s', title, why)
         return False
+    if code:
+        _say_once(cfg, f"This desktop shows no alerts: {Path(program).name} ended with exit code {code}")
+    return not code
+
+
+def _say_once(cfg: Config, what: str) -> None:
+    if what not in _said and not _address(cfg):  # an address that takes no alert has its own line in the log (post)
+        _said.add(what)
+        log.warning("%s. Set notify_url to be told in another way (%s)", what, files.page("alerts.md"))
 
 
 def heartbeat(cfg: Config, ok: bool, detail: str = "") -> None:
-    """Tell a monitoring service that a run finished, or that it stopped and why."""
+    """Tell a monitoring service that a run finished, or that it stopped and why, in the short words of an alert."""
     url = str(cfg.get("heartbeat_url") or "").strip().rstrip("/")
     if not url or muted():
         return
-    if address_fault(url) or get(url if ok else f"{url}/fail", data=detail.encode() or None, polite=False) is None:
-        log.warning("the heartbeat to heartbeat_url could not be sent")
+    why = address_fault(url)
+    if not why and get(url if ok else f"{url}/fail", data=detail.encode() or None, polite=False) is None:
+        why = why_it_failed()
+    if why:
+        log.warning("the heartbeat could not be sent to heartbeat_url: %s", why)

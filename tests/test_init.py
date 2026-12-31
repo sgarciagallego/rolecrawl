@@ -323,8 +323,9 @@ class FromYourCv(unittest.TestCase):
 
     def test_a_file_that_cannot_be_read_changes_nothing_and_says_what_to_give(self) -> None:
         self.evidence.write_text("Mine.", encoding="utf-8")
-        said, code = self.run_init("--from", str(self.folder / "gone.docx"))
-        self.assertIn("There is no file at", str(code))
+        for gone in (str(self.folder / "gone.docx"), "~nobody-here/gone.docx"):
+            said, code = self.run_init("--from", gone)
+            self.assertIn("There is no file at", str(code))
         (self.folder / "CV.pdf").write_bytes(b"%PDF-1.4")
         with mock.patch("rolecrawl.files.program_path", return_value=None):
             said, code = self.run_init("--from", str(self.folder / "CV.pdf"))

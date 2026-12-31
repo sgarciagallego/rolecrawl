@@ -261,7 +261,7 @@ class ALogOnAFullDisk(unittest.TestCase):
                     except Exception:  # noqa: BLE001 - the two above
                         record = logging.LogRecord("x", logging.ERROR, "x.py", 1, "not told", None, sys.exc_info())
                     said = formatter.format(record)
-                    indent = "" if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
+                    indent = "  " if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
                     self.assertIn(f"not told\n{indent}{says}", said)
                     self.assertEqual("Traceback" in said, says == "Traceback")
 

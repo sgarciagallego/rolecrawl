@@ -139,7 +139,7 @@ def notes(cfg: Config, pdf: Path) -> list[str]:
         said = "your paper setting" if chosen else f"paper in {country}"
         out.append(
             f"Your CV is on {PAPERS[on][0]}, and {said} is {PAPERS[wanted][0]}. To change it, write "
-            f"@page {{ size: {wanted}; }} in the styles of {Path(cfg['master_cv_path']).name}."
+            f"@page {{ size: {wanted}; }} in the styles of {ui.shown(Path(cfg['master_cv_path']))}."
         )
     return out
 

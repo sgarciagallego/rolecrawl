@@ -271,6 +271,27 @@ class StandardFolders(unittest.TestCase):
             with self.subTest(platform, variable="APPDATA"), on_system(platform, APPDATA="/a", LOCALAPPDATA="/l"):
                 self.assertEqual([files.app_dir(k) for k in BEFORE], [b for _, b in BEFORE.values()])
 
+    def test_a_home_folder_that_nobody_has_is_named_with_what_to_write_and_never_makes_a_folder_here(self) -> None:
+        with mock.patch("os.path.expanduser", side_effect=lambda path: path):  # as a system says that it knows none
+            self.assertEqual(files.expanded("~jo/Notes"), Path("~jo/Notes"))
+            self.assertEqual(files.no_home("~jo/Notes"), "no user here is called jo. Did you mean ~/jo/Notes?")
+            self.assertEqual(
+                files.no_home("~/Notes"),
+                "your home folder could not be found, so ~/Notes leads nowhere. Give the full path.",
+            )
+            for platform in ("linux", "darwin"):
+                with on_system(platform, ROLECRAWL_HOME="~jo/mine"), self.assertRaises(SystemExit) as stop:
+                    files.user_dir()
+                self.assertEqual(
+                    stop.exception.code,
+                    "ROLECRAWL_HOME is ~jo/mine, and no user here is called jo. Did you mean ~/jo/mine?",
+                )
+                with on_system(platform), self.assertRaises(SystemExit) as stop:
+                    files.app_dir("state")
+                self.assertIn("Set XDG_STATE_HOME to a full path.", str(stop.exception.code))
+        self.assertEqual(files.expanded("~/Notes"), Path.home() / "Notes")
+        self.assertEqual([files.no_home(path) for path in ("~/Notes", "", "Notes", str(TOP / "srv"))], [""] * 4)
+
     def test_every_folder_the_package_keeps_is_where_it_was_on_linux_and_macos(self) -> None:
         # In a child process, so saved_files' folders are worked out on import, as they are for a command.
         envs: list[dict[str, str]] = [{}, {"ROLECRAWL_HOME": str(TOP / "r")}, {"APPDATA": "/a", "LOCALAPPDATA": "/l"}]
@@ -531,7 +552,10 @@ class LongPaths(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             stub = Path(tmp) / "Acme.md"
             stub.write_text("---\nstatus: Adding\n---\n", encoding="utf-8")
-            with mock.patch("rolecrawl.add.add_advert", side_effect=stop), self.assertLogs("watch", "ERROR") as logs:
+            with (
+                mock.patch("rolecrawl.add.add_advert", side_effect=stop),
+                self.assertLogs("rolecrawl.watch", "ERROR") as logs,
+            ):
                 self.assertEqual(watch.add_card(CFG, stub, card).ended, watch.ADD_FAILED)
             text = stub.read_text(encoding="utf-8")
         self.assertIn(path, "\n".join(logs.output))
@@ -1599,7 +1623,7 @@ class Encoding(unittest.TestCase):
     def test_nothing_writes_in_the_vault_but_the_module_for_it(self) -> None:
         """Every other write of a file is in a function listed here, with where it writes: a new one fails this test."""
         elsewhere = {
-            "cli.crash_report": "the logs",
+            "bugs.keep": "the logs",
             "ai_codex.ask": "the call's own temporary folder",
             "cli.replace_missing": "nowhere: the null device",
             "ui.let_go": "nowhere: the null device",
@@ -1761,7 +1785,7 @@ class PagesNamed(unittest.TestCase):
             if path.suffix in (".py", ".md", ".toml", ".json", ".service"):
                 text = re.sub(r"https://code\.claude\.com/\S+", "", path.read_text(encoding="utf-8"))  # not our docs/
                 named |= {(path.name, page, section) for page, section in self.NAMED.findall(text)}
-        self.assertLessEqual({("ui.py", "troubleshooting.md", ""), ("cli.py", "deployment.md", "folders")}, named)
+        self.assertLessEqual({("ui.py", "troubleshooting.md", ""), ("bugs.py", "deployment.md", "folders")}, named)
         for where, page, section in sorted(named):
             with self.subTest(where, page=page, section=section):
                 doc = saved_files.ROOT / "docs" / page

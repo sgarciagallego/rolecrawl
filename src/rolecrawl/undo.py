@@ -30,6 +30,7 @@ from typing import Any
 from . import (
     ai,
     binned,
+    bugs,
     cards,
     draft,
     files,
@@ -55,7 +56,7 @@ from .saved_files import note_lock
 from .settings_file import Config
 from .yaml_text import frontmatter
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 UNDO_AFTER = 60.0  # seconds a card stays where it was moved back to before anything is undone, so a slip can be mended
 PASTED = "pasted"  # an Ad note's `source` when you gave the advert's text yourself
 # Where a card at To add goes back to when it is not certain that you moved it there. A role was never at To add before.
@@ -158,7 +159,7 @@ def take_documents(cfg: Config, folder: Path, status: str, back: cards.Back, owe
         _say_binned(cfg, folder, status, aside)
         return True
     _log(cfg, folder, line)
-    log.info("%s moved %s, and its CV and cover letter stay: its Log says why", folder.name, moved)
+    log.warning("%s moved %s, and its CV and cover letter stay: its Log says why", folder.name, moved)
     return True
 
 
@@ -302,9 +303,8 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     except SystemExit as e:
         log.error("%s could not be researched again: %s", name, e.code)
         answer = _stays(CHECK_STOPPED)
-    except Exception:
-        log.exception("%s could not be researched again", name)
-        answer = _stays(UNEXPECTED)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card moves on, and its Log says why
+        answer = _stopped(name, e)
     if answer is None:
         return Ended(MOVED)
     if any(about):
@@ -322,11 +322,19 @@ def research_again(cfg: Config, folder: Path) -> Ended:
     except (Exception, SystemExit) as e:  # it would be the same at each try
         if "stays" in answer:
             raise
-        log.exception("the new research of %s could not be written", name)
-        cards.answered(name, _stays(CHECK_STOPPED if isinstance(e, SystemExit) else UNEXPECTED))
+        if isinstance(e, SystemExit):
+            log.error("the new research of %s could not be written: %s", name, e.code)
+        cards.answered(name, _stays(CHECK_STOPPED) if isinstance(e, SystemExit) else _stopped(name, e))
         return research_again(cfg, folder)
     cards.ended(name)
     return ended
+
+
+def _stopped(role: str, e: Exception) -> dict[str, Any]:
+    """_stays() for an error that nothing foresaw: a bug, or a disk or a program that refused something (bugs.said)."""
+    why = bugs.said(e)
+    log.error("%s could not be researched again: %s", role, why)
+    return _stays(Reason(ai.with_more(why, ONCE_MORE), names.short(why)))
 
 
 def _about(folder: Path, index: Path) -> list[str]:
@@ -402,9 +410,8 @@ def _asked(cfg: Config, folder: Path, index: Path) -> dict[str, Any] | None:
         said = ai.with_more(f"{NO_RESEARCH} {e}", ONCE_MORE)
         short = ai.without_details(said)  # an alert has no use for the file
         return _stays(Reason(said, f"{short[0].lower()}{short[1:]}"))
-    except Exception:
-        log.exception("the research of %s failed", folder.name)
-        return _stays(FAILED)
+    except Exception as e:  # noqa: BLE001 - the same
+        return _stopped(folder.name, e)
     if not layout.from_light(advert["research"]):
         return _stays(FAILED)
     reads = "" if advert["src"] == PASTED else roles.shaped(advert)

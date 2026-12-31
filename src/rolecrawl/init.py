@@ -194,7 +194,7 @@ def shown(value: Any) -> str:
     if isinstance(value, list):
         return ", ".join(shown(v) for v in value) or "(none)"
     if isinstance(value, str) and (value.startswith("~") or Path(value).is_absolute()):  # a drive on Windows
-        return ui.short(Path(value).expanduser())
+        return ui.short(files.expanded(value))
     return str(value) if value != "" else "(empty)"
 
 
@@ -241,7 +241,7 @@ def existing_config(raw: dict[str, Any], d: bool) -> tuple[dict[str, Any], dict[
                 f"Left as it is. The pipeline needs the new names, so run {files.program()} init again when you're ready."
             )
         raw, whole = new, True
-    master = Path(raw.get("master_cv") or "").expanduser()
+    master = files.expanded(raw.get("master_cv") or "")
     if raw.get("master_cv") and not master.is_file():  # it may only be missing for now: a drive not mounted, a sync
         ui.warn(f"There's no master CV at {ui.short(master)} right now.")
     if d:
@@ -529,7 +529,7 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
     ui.heading("Statuses")
     ui.say(f"This version renames a column of the board: {renames}. These change:")
     for index in todo:
-        ui.item(f"{index.parent.name}: its status, and nothing else in the note")
+        ui.item(f"{ui.shown(index.parent)}: its status, and nothing else in the note")
     if board:
         ui.item("The tracker views: the base file, the CSS snippet and .obsidian/types.json, written again")
     ui.hint(
@@ -548,7 +548,7 @@ def rename_statuses(cfg: dict[str, Any], d: bool, force: bool = False) -> None:
         ui.ok(f"Backed up the Roles folder and the tracker views to {ui.short(done.backup)}")
     ui.ok(f"Renamed the status of {len(done.renamed)} role{'s' if len(done.renamed) != 1 else ''}")
     for index in done.left:
-        ui.warn(f"Left {index.parent.name} as it is", "it moved while this ran, so it stays where you put it")
+        ui.warn(f"Left {ui.shown(index.parent)} as it is", "it moved while this ran, so it stays where you put it")
     if done.board:
         ui.ok("Tracker views", "written again with the new column")
         say_elsewhere(cfg)
@@ -777,7 +777,7 @@ def make_folders(cfg: dict[str, Any]) -> list[str]:
 
 def read_cv(source: str) -> questions.Given:
     """The CV in this file, or a stop that says what to give instead."""
-    path = Path(cv.place(source)).expanduser()
+    path = files.expanded(cv.place(source))
     try:
         return questions.Given(path, cv.read(path))
     except cv.NoPopplerError:

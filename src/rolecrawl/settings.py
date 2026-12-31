@@ -44,6 +44,9 @@ SIZES = (10, 10.5, 11, 11.5, 12)  # points: text under 10 is hard to read on pap
 COLOUR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 EFFORTS = ("", "low", "medium", "high", "xhigh", "max")
 PLACEHOLDER = re.compile(r"^\s*\[.*\]\s*$")  # "[Your strongest skill]" left in from the example
+# The paths that every command follows, so that one whose ~ leads nowhere is a mistake. The others say so where they are
+# used: csv_file_problems, theme.image, draft.guides.
+FOLLOWED = ("vault", "evidence_file", "master_cv", "documents_dir", "secrets_file", "prose_check")
 
 
 @dataclass(frozen=True)
@@ -510,6 +513,8 @@ def _check_text(key: str, value: Any, s: Setting) -> list[str]:
         return _bad(key, s, "is empty")
     if PLACEHOLDER.match(value):
         return _bad(key, s, f"still has the example's placeholder {value!r}")
+    if key in FOLLOWED and (wrong := files.no_home(value)):
+        return _bad(key, s, wrong)
     return []
 
 
@@ -1016,10 +1021,8 @@ def csv_file_problems(value: Any) -> list[str]:
     # Windows guesses ~name's folder from your own folder's parent, whether or not that user exists, so ~name is
     # never taken for a full path there. Elsewhere ~name is that user's folder, when the user exists.
     named = re.match(r"~[^/\\]", value) is not None
-    try:
-        path = Path(value) if named and sys.platform == "win32" else Path(value).expanduser()
-    except RuntimeError:  # ~name for a user this system has not got: no full path
-        path = Path(value)
+    # ~name for a user this system has not got stays as it is, which is no full path
+    path = Path(value) if named and sys.platform == "win32" else files.expanded(value)
     if not path.is_absolute():
         return [
             (
@@ -1053,7 +1056,7 @@ def with_defaults(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def expand(p: str) -> str:
-    return str(Path(p).expanduser()) if p else ""
+    return str(files.expanded(p)) if p else ""
 
 
 def vault_folder(text: str) -> str:
@@ -1098,15 +1101,7 @@ def board_in(raw: dict[str, Any]) -> dict[str, Any]:
 
 def resolve(c: dict[str, Any]) -> dict[str, Any]:
     """Add the absolute paths the stages use."""
-    for k in (
-        "evidence_file",
-        "vault",
-        "master_cv",
-        "documents_dir",
-        "secrets_file",
-        "prose_check",
-        "tracker_csv_file",
-    ):
+    for k in (*FOLLOWED, "tracker_csv_file"):
         c[k] = expand(c[k])
     c |= tracker_folders(c["vault"], c["tracker_folder"])
     c["apps_dir"] = Path(c["documents_dir"]) if c["documents_dir"] else None
@@ -1138,6 +1133,22 @@ def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | 
             + f"\nEvery setting is described in {files.page('configuration.md')}.",
             summary=summary(found, raw, where),
         )
+    return _made_ready(raw)
+
+
+def right_ones(raw: dict[str, Any]) -> dict[str, Any]:
+    """The settings in `raw` that have no mistake, as load gives them, and for the rest their default, or nothing.
+
+    For telling you of the mistake alone: a rule that is left out here is not kept, so no work may go by these.
+    """
+    wrong = {found.partition(":")[0] for found in problems(raw)}
+    nothing: dict[str, Any] = {k: "" for k, s in SETTINGS.items() if s.default is REQUIRED}
+    right = {k: value for k, value in raw.items() if k in SETTINGS and k not in wrong}
+    return _made_ready(nothing | right)
+
+
+def _made_ready(raw: dict[str, Any]) -> dict[str, Any]:
+    """Settings that were checked, with the defaults, the paths and what was not set."""
     c = resolve(with_defaults(keep_old_tracker(raw)))
     # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
     c["employment_unset"] = "employment_types" not in raw
@@ -1164,7 +1175,7 @@ def keep_old_tracker(raw: dict[str, Any]) -> dict[str, Any]:
     vault = raw.get("vault")
     if "tracker_folder" in raw or not vault:
         return raw
-    at = Path(str(vault)).expanduser()
+    at = files.expanded(str(vault))
     if is_there(at / SETTINGS["tracker_folder"].default / "Roles"):  # renamed since, and a sync can leave the old one
         return raw
     earlier = next((name for name in EARLIER_TRACKER_FOLDERS if is_there(at / name)), None)
@@ -1175,7 +1186,7 @@ def new_tracker_folder(vault: str) -> str:
     """The tracker's folder for a first setup in this vault: one that has roles already, so that nobody gets a second."""
     default: str = SETTINGS["tracker_folder"].default
     names = (default, *reversed(EARLIER_TRACKER_FOLDERS))
-    return next((name for name in names if is_there(Path(vault).expanduser() / name / "Roles")), default)
+    return next((name for name in names if is_there(files.expanded(vault) / name / "Roles")), default)
 
 
 # ---------- writing config.toml and its schema ----------
@@ -1376,7 +1387,7 @@ def tracker_from_old_names(c: dict[str, Any]) -> list[str]:
         runs = vault_folder(c.pop("runs_folder"))
         parent, _, last = runs.rpartition("/")
         tracker = keep_old_tracker(c).get("tracker_folder", SETTINGS["tracker_folder"].default)
-        vault = Path(str(c.get("vault") or "")).expanduser()
+        vault = files.expanded(str(c.get("vault") or ""))
         if c.get("vault") and "tracker_folder" not in c and not vault.is_dir():
             raise ConfigError(
                 f"runs_folder in your config is an old setting, and which folder replaces it depends on where your "

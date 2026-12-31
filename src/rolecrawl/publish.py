@@ -712,23 +712,30 @@ REVIEW_FAILURES = {
     ai.Fault.USED_TOOLS.name: ReviewFailure("the AI tried to use a tool, which it may not", SENT_TOO, True),
 }
 REVIEW_ERROR = ReviewFailure("the review ended in an error that rolecrawl does not know")  # any other
+A_BUG = ReviewFailure("something in rolecrawl went wrong")
+A_FILE = ReviewFailure("rolecrawl could not read or save a file that it needs")  # any other fault that is no AI's
 LISTED = 25  # adverts named in one list of a run note: a longer list is not read
 SHOWN = 5  # of them before the rest is folded, so that a run's note is read in a minute
 
 
 def review_failure(job: Job) -> ReviewFailure:
     """Why an advert's review failed, in fixed words."""
-    return REVIEW_FAILURES.get(str((job.get("verdict") or {}).get("fault")), REVIEW_ERROR)
+    fault = str((job.get("verdict") or {}).get("fault"))
+    if fault in names.CAUSES:
+        return A_BUG if fault == names.CRASHED else A_FILE
+    return REVIEW_FAILURES.get(fault, REVIEW_ERROR)
 
 
 def failure_told(job: Job) -> str:
-    """The same in full, as llm.py said it: which AI it was, and the file that has its words. "" when it said nothing."""
-    return str((job.get("verdict") or {}).get("told") or "")
+    """The same in full, with the file that has the details, as llm.py or bugs.py said it. "" when nothing did."""
+    told: str = (job.get("verdict") or {}).get("told") or ""
+    return told
 
 
 def failure_cause(job: Job) -> str:
-    """What that failure is called (names.cause), or "" when it was not the AI's."""
-    return names.of_ai(str(job["verdict"].get("fault"))) if failure_told(job) else ""
+    """What that failure is called (names.cause), or "" when nothing says which it was."""
+    fault = str(job["verdict"].get("fault"))
+    return fault if fault in names.CAUSES else names.of_ai(fault) if failure_told(job) else ""
 
 
 def adverts(n: int) -> str:
@@ -1339,4 +1346,4 @@ def notify(cfg: Config, added: list[Path], stats: dict[str, Any] | None = None, 
     ]
     if any(wrong):
         message += f" {'. '.join(filter(None, wrong))}: the run note says more."
-    desktop(title, message, urgent=False)
+    desktop(cfg, title, message, urgent=False)

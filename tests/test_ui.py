@@ -906,14 +906,14 @@ class Bugs(unittest.TestCase):
 
 class FullDisk(unittest.TestCase):
     def test_a_full_disk_says_so_and_is_never_called_a_bug(self) -> None:
-        from rolecrawl import cli, files, run
+        from rolecrawl import bugs, cli, files, run
 
         for code in (errno.ENOSPC, errno.EDQUOT):
             err = io.StringIO()
             with (
                 self.subTest(code),
                 mock.patch.object(cli, "run", side_effect=OSError(code, "refused")),
-                mock.patch.object(cli, "crash_report") as report,
+                mock.patch.object(bugs, "report") as report,
                 contextlib.redirect_stderr(err),
                 self.assertRaises(SystemExit) as stop,
             ):

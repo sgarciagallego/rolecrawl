@@ -69,6 +69,7 @@ from . import (
     add,
     ai,
     binned,
+    bugs,
     cards,
     check_docs,
     draft,
@@ -110,6 +111,7 @@ from .status import (
     no_column_why,
     tell_hung_run,
     tell_mistaken_lists,
+    tell_once,
     trouble,
     write_no_start,
     write_status,
@@ -121,7 +123,7 @@ from .web import forget_closed_sites
 from .work_marks import HUNG_AFTER, end_work, forget_work, start_work, start_work_soon, work_on
 from .yaml_text import frontmatter, set_field
 
-log = logging.getLogger("watch")
+log = logging.getLogger(__name__)
 POLL = 2.0  # seconds between looks at the board
 MARK_AGAIN = 60.0  # seconds before it is tried again to mark the documents of a role you applied for
 UNDO_AGAIN = 60.0  # seconds before it is tried again to move what a card moved back takes away, such as a held file
@@ -229,11 +231,22 @@ def failed(out: draft.Outcome) -> str:
     return f"{FAILED}. The first: {first}" if isinstance(first, Plain) else FAILED
 
 
+def why_skipped(e: Exception, note: Path) -> str:
+    """Why nothing can be done with the card of this note: it or another is no text, what refused a file, or else a bug."""
+    if isinstance(e, files.NotTextError):  # it names the note
+        return e.summary
+    if (
+        isinstance(e, OSError) and e.errno and not e.filename
+    ):  # a note that could be opened, and then not read, is named by nothing
+        e = OSError(e.errno, e.strerror, str(note)).with_traceback(e.__traceback__)
+    return bugs.said(e)
+
+
 def failed_in_short(out: draft.Outcome) -> str:
-    """What an alert says of a failed draft after the role's name: its first failure too, when that is Plain."""
+    """What an alert says of a failed draft after the role's name: its first failure too, when that is Plain or a bug."""
     first = out.bad[0] if out.bad else None
     note_says = "its Application note says what to fix."
-    return short(first, note_says) if isinstance(first, Plain) else note_says
+    return short(first, note_says) if isinstance(first, Plain) or names.cause(first) == names.CRASHED else note_says
 
 
 @dataclass
@@ -275,7 +288,7 @@ class Watcher:
         cut = watch_state().get("cut_drafts")
         self.cut_drafts = {str(name) for name in cut} if isinstance(cut, list) else set()
         self.waits = {kind: Wait() for kind in STEPS}
-        self.unreadable: set[str] = set()  # cards already reported as unreadable, so each is reported once
+        self.unreadable: dict[str, set[str]] = {}  # why each card is skipped, as you were told until it can be read
         # Roles whose archive waits for a file another program holds, logged once each, with when it was first refused
         # by self.clock; and those already alerted, once each, until the role is archived or leaves Not applying. Kept
         # in memory only, as self.busy is: a restarted watcher waits HELD_LIMIT afresh.
@@ -415,24 +428,14 @@ class Watcher:
         for index in roles.index_notes(self.cfg):
             try:
                 self.card(index, now)
-                self.unreadable.discard(roles.name_of(index))
+                self.unreadable.pop(roles.name_of(index), None)
             except FileNotFoundError:
                 continue  # moved or archived since the folder was listed
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - one card never stops the others, and its reason is told
                 clean = False
-                name = roles.name_of(index)
-                if name not in self.unreadable:
-                    self.unreadable.add(name)
-                    why = (
-                        e.summary
-                        if isinstance(e, files.NotTextError)  # it names the note, which can be another than Index
-                        else Reason(
-                            f"rolecrawl cannot read the properties of {name}/Index.md. Open the note and check the lines "
-                            "between the --- at the top, the status line above all.",
-                            f"rolecrawl cannot read {name}/Index.md. Check the lines between the --- at its top.",
-                        )
-                    )
-                    log.exception("cannot act on %s, and every other card is still handled. %s", name, why)
+                name, why = roles.name_of(index), why_skipped(e, index)
+                if self.is_new(name, why):
+                    log.error("cannot act on %s, and every other card is still handled. %s", name, why)
                     notify.send(self.cfg, names.ALERT + names.SKIPPING, short(why))
         self.tell_left_alone()
         on_board = {roles.name_of(index) for index in roles.index_notes(self.cfg)}
@@ -453,6 +456,17 @@ class Watcher:
         self.empty_bin()
         self.show()
         return clean
+
+    def is_new(self, name: str, why: str) -> bool:
+        """Whether you were not told yet that this card is skipped for this reason.
+
+        Each is told once until the card can be read. So one that comes and goes, as a drive's can, is not told each time.
+        """
+        told = self.unreadable.setdefault(name, set())
+        if why in told:
+            return False
+        told.add(str(why))
+        return True
 
     @property
     def read_all(self) -> bool:
@@ -485,7 +499,7 @@ class Watcher:
         log.warning("%s", why)
         told = f"It is waiting. {short(away)} Fix that today, and the run still starts."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
-        notify.heartbeat(self.cfg, ok=False, detail=why)
+        notify.heartbeat(self.cfg, ok=False, detail=told)
 
     def work_ended(self) -> None:
         """Report work already started that has ended, so --once can stop, while nothing new may start."""
@@ -606,10 +620,7 @@ class Watcher:
         if saved or self.settings.wrong != said:
             log.warning("%s", self.settings.wrong)
         if first:
-            folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
-            file = next((f"{name}.toml" for name in LISTS if f"{name}.toml" in why), folder)
-            other = f"Your last change to {file} cannot be used. No run starts until it is right. Status.md says why."
-            notify.send(self.cfg, names.ALERT + names.SETTINGS_WRONG, short(why, other))
+            notify.send(self.cfg, *settings_alert(why))
 
     def show(self) -> None:
         """Keep Status.md saying what is being drafted, and that the watcher is alive.
@@ -668,7 +679,7 @@ class Watcher:
                 self.too_new.add(name)
                 self.read_early(index, name, st, now)
             return
-        text = index.read_text(encoding="utf-8")
+        text = files.note_text(index)
         status = frontmatter(text, "status")
         self.mark_sent(name, status)  # during its draft too, as you can move the card on before that ends
         cards.met(name, text)
@@ -896,8 +907,8 @@ class Watcher:
         self.again = None
         try:
             ended = future.result()
-        except BaseException:  # the next look goes on from what cards.json has of it
-            log.exception("researching the company of %s again ended without a result", name)
+        except BaseException as e:  # noqa: BLE001 - the next look goes on from what cards.json has of it
+            log.error("researching the company of %s again ended without a result. %s", name, bugs.said(e))
             ended = undo.Ended(undo.WAITS, undo.NOT_YET)
         if ended.how != undo.WAITS:
             self.again_at.pop(name, None)
@@ -1085,10 +1096,10 @@ class Watcher:
         names_cut = self.cut_drafts | {name} if cut else self.cut_drafts - {name}
         try:
             self.save(cut_drafts=sorted(names_cut))
-        except OSError:
+        except OSError as e:
             if cut:  # not queued again uncounted, as each draft is paid for: the next look tries
                 raise
-            log.exception("cannot save that the draft of %s has ended", name)
+            log.error("cannot save that the draft of %s has ended. %s", name, bugs.said(e))
         self.cut_drafts = names_cut
 
     def to_draft(self, index: Path, name: str) -> None:
@@ -1279,8 +1290,8 @@ class Watcher:
             folder = self.cfg["roles_dir"] / name
             try:
                 out = future.result()
-            except BaseException:
-                log.exception("the draft of %s ended without a result", name)
+            except BaseException as e:  # noqa: BLE001 - it says what to do on the card
+                log.error("the draft of %s ended without a result. %s", name, bugs.said(e))
                 why = Plain(
                     "the draft ended without finishing, and only the watcher's log says why",
                     "it stopped before it finished. The end of the watcher's log says why.",
@@ -1448,13 +1459,12 @@ class Watcher:
         for stub in roles.stubs(self.cfg, cloud, slips):
             try:
                 self.stub_card(stub, seen)
-                self.unreadable.discard(stub.name)
+                self.unreadable.pop(stub.name, None)
             except FileNotFoundError:
                 continue  # renamed or deleted since the folder was listed: seen afresh at its new name
-            except Exception:
-                if stub.name not in self.unreadable:
-                    self.unreadable.add(stub.name)
-                    log.exception("cannot act on %s, a card you added", stub.name)
+            except Exception as e:  # noqa: BLE001 - as for a role
+                if self.is_new(stub.name, why := why_skipped(e, stub)):
+                    log.error("cannot act on %s, a card you added. %s", stub.name, why)
         for note in cloud:
             self.only_in_cloud(note)
         for note in slips:
@@ -1576,9 +1586,12 @@ class Watcher:
             going = {name: asdict(due) for name, due in self.spent.items()}
             self.save(owed=self.owed, spent=going, added=self.added)
             self.owed_unsaved = False
-        except OSError:
+        except OSError as e:
             if not self.owed_unsaved:
-                log.exception("cannot save what is still to be done for a card you added; trying again at each look")
+                log.error(
+                    "cannot save what is still to be done for a card you added; trying again at each look. %s",
+                    bugs.said(e),
+                )
             self.owed_unsaved = True
 
     def start_adding(self, stub: Path, text: str) -> None:
@@ -1682,8 +1695,8 @@ class Watcher:
         self.adding = None
         try:
             out = future.result()
-        except BaseException:  # it may have paid for the AI's review, so it fails rather than being tried again
-            log.exception("adding %s ended without a result", stub.name)
+        except BaseException as e:  # noqa: BLE001 - it may have paid for the AI's review, so it fails rather than being tried again
+            log.error("adding %s ended without a result. %s", stub.name, bugs.said(e))
             out = end(stub, ADD_FAILED, UNEXPECTED)
         self.owe(stub.name, out.due and out.due | {"advert": self.adding_advert, "told": out.ended == ADD_FAILED})
         if out.ended in (BUSY, STOPPED, AWAY):  # each can come after the AI's review, which is paid for: counted
@@ -1784,8 +1797,8 @@ class Watcher:
         self.run = None
         try:
             self.save(run_started="")
-        except OSError:  # at worst, a watcher started again today repeats this run once
-            log.exception("cannot save that the run has ended")
+        except OSError as e:  # at worst, a watcher started again today repeats this run once
+            log.error("cannot save that the run has ended. %s", bugs.said(e))
         if code is None:
             self.tell_run_stopped()
         elif code:
@@ -1805,11 +1818,11 @@ class Watcher:
         last_failures.failed(last_failures.COMMANDS, "run", why.cause, why)
         told = f"It was still going after {RUN_LIMIT // 60} minutes. The next run reads what it missed."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
-        notify.heartbeat(self.cfg, ok=False, detail=why)
+        notify.heartbeat(self.cfg, ok=False, detail=told)
         try:
             write_status(self.cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=why)
-        except (OSError, ValueError, StateBusyError):
-            log.exception("cannot write in the status note that the run was stopped")
+        except (OSError, ValueError, StateBusyError) as e:
+            log.error("cannot write in the status note that the run was stopped. %s", bugs.said(e))
 
     def in_their_minute(self) -> set[str]:
         """The cards whose move back, day applied or place in the bin waits for a minute by this watcher's own clock."""
@@ -2124,9 +2137,11 @@ def add_card(
             log.error("adding %s stopped %d times in a row: %s", stub.name, BUSY_LIMIT, e.code)
             return end(stub, ADD_FAILED, CHECK_STOPPED)
         return back_to_to_add(stub, STOPPED, e.code if isinstance(e.code, str) else str(e.code))
-    except Exception:
-        log.exception("adding %s stopped", stub.name)
-        return end(stub, ADD_FAILED, UNEXPECTED)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, the card says why, and a report has a bug's traceback
+        why = bugs.said(e)
+        log.error("adding %s stopped: %s", stub.name, why)
+        again = f"Move the card back into {TO_ADD} to try again."
+        return end(stub, ADD_FAILED, Reason(ai.with_more(why, again), names.short(why)))
     if r.outcome in (add.ADDED, add.TRACKED) and r.index is not None:
         return end_as_tracked(cfg, stub, r, r.index, spend)
     problem = r.problem or UNEXPECTED
@@ -2184,11 +2199,11 @@ def end(stub: Path, status: str, why: str, fields: Mapping[str, str | bool] | No
     except FileNotFoundError:
         moved.due = due  # renamed: the card is met again under its new name
         return moved
-    except draft.UnsafeTextError:  # words that can never be written, now or later
-        log.exception("%s could not be set to %s", stub.name, status)
+    except draft.UnsafeTextError as e:  # words that can never be written, now or later
+        log.error("%s could not be set to %s. %s", stub.name, status, bugs.said(e))
         return end(stub, ADD_FAILED, UNEXPECTED)
-    except (OSError, ValueError):
-        log.exception("%s could not be set to %s; trying again", stub.name, status)
+    except (OSError, ValueError) as e:
+        log.error("%s could not be set to %s; trying again. %s", stub.name, status, bugs.said(e))
         return AddEnded(status, why, due=due)
 
 
@@ -2204,8 +2219,8 @@ def back_to_to_add(stub: Path, ended: str, why: str) -> AddEnded:
             return AddEnded(ended, why, (st.st_mtime_ns, st.st_size, stub.read_text(encoding="utf-8")))
     except FileNotFoundError:
         pass
-    except (OSError, ValueError):  # left in Adding: a later look puts it back, and this try still counts
-        log.exception("%s could not be put back in %s; trying again", stub.name, TO_ADD)
+    except (OSError, ValueError) as e:  # left in Adding: a later look puts it back, and this try still counts
+        log.error("%s could not be put back in %s; trying again. %s", stub.name, TO_ADD, bugs.said(e))
     return AddEnded(ended, why)
 
 
@@ -2243,16 +2258,62 @@ def options() -> argparse.Namespace:
     return ap.parse_args()
 
 
+LOG_END = "The end of watch.log"  # where an alert sends you when Status.md cannot be written
+
+
+def settings_alert(why: str, says: str = "Status.md says why.") -> tuple[str, str]:
+    """The alert that your settings cannot be used, by the short form of the reason or else by the file's name."""
+    folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
+    file = next((f"{name}.toml" for name in LISTS if f"{name}.toml" in why), folder)
+    other = f"Your last change to {file} cannot be used. No run starts until it is right. {says}"
+    return names.ALERT + names.SETTINGS_WRONG, short(why, other)
+
+
 def cannot_start(mistakes: dict[str, str]) -> None:
     """Say that nothing watches the board until these lists of your own are right. cli.run ends the command."""
     args = options()  # first, as in run.cannot_start
     if run.attended():
         return
     setup_logging(LOGS / "watch.log")
-    if cfg := trouble()[0]:
+    cfg, noted, wrong = trouble()[0], True, ""
+    if not cfg:  # your settings have a mistake too, which is told once these are right
+        (cfg, noted), wrong = run.settings_to_tell_by(), settings_mistake()
+    if cfg:
         until = f"Nothing acts on your cards{', and no run starts,' if args.runs else ''} until then."
-        alert = partial(tell_mistaken_lists, cfg, mistakes, until)
-        run.each_way({"an alert": alert, "Status.md": partial(write_no_start, cfg, mistakes)})
+        alert = partial(tell_mistaken_lists, cfg, mistakes, until, where="Status.md" if noted else LOG_END)
+        tell_no_start(cfg, alert, mistakes if noted else {}, wrong)
+
+
+def cannot_start_with(why: str) -> None:
+    """Say, as a stop of a run is said, that nothing watches the board until your settings are right.
+
+    A service or the container starts the watcher again and again, so each mistake is told once (tell_once).
+    """
+    cfg, noted = run.settings_to_tell_by()
+    if cfg and why:
+        alert = settings_alert(why, *(() if noted else (f"{LOG_END} says why.",)))
+        mistake = {"config": str(why)}
+        tell_no_start(cfg, partial(tell_once, cfg, "settings", mistake, lambda _: alert), mistake if noted else {}, why)
+
+
+def tell_no_start(cfg: Config, alert: Callable[[], None], in_note: dict[str, str], settings_wrong: str) -> None:
+    """Send this alert, and say in Status.md for which files the watcher cannot start, when there are any to say there."""
+    ways: dict[str, Callable[[], object]] = {"an alert": alert}
+    if in_note:
+        wrong = settings_wrong and (
+            f"The watcher cannot start with them, so nothing acts on your cards, and no run starts. {settings_wrong}"
+        )
+        ways["Status.md"] = partial(write_no_start, cfg, in_note, wrong)
+    run.each_way(ways)
+
+
+def settings_mistake() -> str:
+    """Why config.toml cannot be used, in words that quote none of it, or "" when it can."""
+    try:
+        read_config()
+    except SystemExit as e:
+        return getattr(e, "summary", str(e))
+    return ""
 
 
 def main() -> None:
@@ -2260,7 +2321,12 @@ def main() -> None:
     setup_logging(LOGS / "watch.log")
     read = SettingsFiles()
     read.read = []  # your LISTS were read while the modules loaded, so the first look reads all of them again
-    cfg = config()
+    try:
+        cfg = config()
+    except SystemExit:
+        if not run.attended():
+            cannot_start_with(settings_mistake())
+        raise
     if (work := start_work_soon("watcher")) is None:
         sys.exit(
             Reason(
@@ -2306,9 +2372,17 @@ def say_left(watcher: Watcher, too_new: set[str]) -> None:
 
 
 def what_failed(e: BaseException) -> Reason:
-    """What stopped a look at the board, for the log and `status`. It names no card, as an error of Python's can."""
-    said = str(e) if isinstance(e, (DamagedError, SystemExit)) else getattr(e, "strerror", "") or type(e).__name__
-    return Reason(f"The look at the board failed: {said.rstrip('.')}.", cause=names.cause(e))
+    """What stopped a look at the board, for `status`. It names no card, as the words about a file can."""
+    why = Reason(f"{e.strerror or type(e).__name__}.") if isinstance(e, OSError) else bugs.said(e)
+    return Reason(f"The look at the board failed: {why}", cause=names.cause(why))
+
+
+def log_failed_look(e: BaseException, brief: Reason) -> None:
+    """Log why a look failed, with the file that was refused. What no rule of ours knows has its details kept."""
+    known = bugs.no_bug(e)
+    if isinstance(e, OSError) and not known:  # a drive on the network gives many kinds, and none is a bug of ours
+        bugs.log_details(e)
+    log.error("a look at the board failed; trying again. %s", known or brief)
 
 
 def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None) -> None:
@@ -2337,11 +2411,11 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             if why != failed_with:
                 log.error("%s", why)
             clean, failed_with, away = False, why, e
-        except (Exception, SystemExit) as e:  # a stop is for a command you run, never for the watcher
-            if repr(e) != failed_with:  # said once, as every look fails while a vault or a disk is away
-                trace = not isinstance(e, DamagedError)  # that one says what to do
-                log.error("a look at the board failed; trying again%s", "" if trace else f": {e}", exc_info=trace)
-            clean, failed_with, brief = False, repr(e), what_failed(e)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - a stop is for a command you run, never for the watcher
+            brief = what_failed(e)
+            if brief != failed_with:  # said once, as every look fails while a disk is away
+                log_failed_look(e, brief)
+            clean, failed_with = False, brief
         if once and watcher.idle():
             if watcher.for_init:  # typed by hand, so a stop that says what to run, not a wait
                 sys.exit(watcher.for_init)

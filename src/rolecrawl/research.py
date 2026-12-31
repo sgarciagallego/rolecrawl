@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from . import ai, binned, cards, files, layout, llm, names, places, roles, ui, website
+from . import ai, binned, bugs, cards, files, layout, llm, names, places, roles, ui, website
 from .evidence_file import read_evidence
 from .files import DATA, as_data  # shared with review.py, so both mark adverts as data the same way
 from .index_note import Role
@@ -242,9 +242,8 @@ def research_jobs(jobs: list[dict[str, Any]], cfg: Config, workers: int = 3) -> 
             return f"research stopped: {e}"  # the reviews are already paid for, so the roles are still written
         except llm.ClaudeError as e:
             return f"{job['co']}, {job['title']}: research failed. {e}"
-        except Exception:  # its own words can hold anything, so they stay in the log
-            log.exception("the research of %s, %s failed", job["co"], job["title"])
-            return f"{job['co']}, {job['title']}: research failed. The log has the error."
+        except Exception as e:  # noqa: BLE001 - its own words can hold anything, so they stay in the report
+            return f"{job['co']}, {job['title']}: research failed. {bugs.said(e)}"
         return None
 
     jobs = list(jobs)[: cfg.get("max_research_per_run", 10)]
@@ -408,10 +407,10 @@ def still_there(cfg: Config, note: Path) -> None:
     try:
         roles.board_can_be_written(cfg)
     except roles.VaultAwayError as e:
-        raise roles.VaultAwayStop(e, f"none of the research on {note.parent.name} was saved") from e
+        raise roles.VaultAwayStop(e, f"none of the research on {ui.shown(note.parent)} was saved") from e
     if not note.exists():
         raise SystemExit(
-            f"{note.parent.name} was moved or archived while it was being researched, so none of the research was saved."
+            f"{ui.shown(note.parent)} was moved or archived while it was being researched, so none of the research was saved."
         )
 
 
@@ -557,7 +556,7 @@ def advert_of(folder: Path, index: str) -> tuple[str, str]:
     advert, url = files.note_text(ad) if ad.exists() else "", frontmatter(index, names.ADVERT.key)
     if not roles.ad_text(advert) and not url:
         raise SystemExit(
-            f"{folder.name} has no advert to research: its {roles.AD} note is empty, and its {roles.INDEX} note has no "
+            f"{ui.shown(folder)} has no advert to research: its {roles.AD} note is empty, and its {roles.INDEX} note has no "
             f"link in `{names.ADVERT.key}`. Paste the advert into {roles.AD}, or its link into `{names.ADVERT.key}`, "
             "then try again."
         )
@@ -568,7 +567,7 @@ def stop_if_researched_again(folder: Path) -> None:
     """Stop while the watcher has new research to write: a draft would use the old, and other research be replaced."""
     if any(cards.again(folder.name)):
         raise SystemExit(
-            f"{folder.name} is being researched again, and its notes do not have that yet. Run this again once the Log "
+            f"{ui.shown(folder)} is being researched again, and its notes do not have that yet. Run this again once the Log "
             f"in its Application note says how it ended. The watcher does that, so keep it on: {files.keep_watching()}"
         )
 
@@ -591,7 +590,7 @@ def main() -> None:
     ap.add_argument("role", help="a company's name, or any unique part of the role's folder name")
     args = ap.parse_args()
     role = find_role(config(), args.role).name  # first: a name that no role has is a stop at once
-    ui.say(f"Researching {role}. This takes a few minutes.")  # before the AI's long silence (clig.dev)
+    ui.say(f"Researching {ui.shown(role)}. This takes a few minutes.")  # before the AI's long silence (clig.dev)
     try:
         application = deep(role)
     except llm.ClaudeError as e:  # raised before anything is written; out of reach already says what to do

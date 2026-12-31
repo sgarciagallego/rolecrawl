@@ -419,7 +419,7 @@ class WatcherWaits(Vault):
         w = self.watcher()
         roles = vault_hashes(self.roles)
         with (
-            self.assertLogs("watch", "INFO") as logs,
+            self.assertLogs("rolecrawl.watch", "INFO") as logs,
             mock.patch.object(rename, "pending_step", wraps=rename.pending_step) as looked,
         ):
             self.assertTrue(w.waiting_for_init())
@@ -443,7 +443,7 @@ class WatcherWaits(Vault):
         for index in self.roles.glob("*/Index.md"):
             os.utime(index, (time.time() - 60, time.time() - 60))
         self.t += watch.INIT_EVERY
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             w.look()
             self.drain(w)
             self.t += watch.INIT_EVERY
@@ -511,7 +511,7 @@ class WatcherWaits(Vault):
         rename.apply(self.cfg)
         (self.roles / "Acme" / "Research.md").write_text("old", encoding="utf-8")
         w = self.watcher()
-        with self.assertLogs("watch", "WARNING") as logs:
+        with self.assertLogs("rolecrawl.watch", "WARNING") as logs:
             self.assertTrue(w.look())
             w.look()
         self.drafted.assert_not_called()
@@ -652,7 +652,7 @@ class StaleDevice(Vault):
 
     def test_it_is_renamed_in_its_status_line_alone_said_once_and_drafted_once(self) -> None:
         before, w = self.text(self.late), self.watcher()
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             self.look(w)
         self.assertEqual(self.text(self.late), before.replace(f"status: {OLD}", f'status: "{NEW}"'))
         said = [line for line in logs.output if "has not synced the board" in line]
@@ -692,7 +692,7 @@ class StaleDevice(Vault):
             self.look(w)
         files.write_text(self.late, self.text(self.late).replace(f'"{names.READY_TO_APPLY}"', OLD))  # the echo
         self.settle(self.late)
-        with self.assertLogs("watch", "INFO") as logs:
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
             for _ in range(3):
                 self.look(w)
         self.assertEqual(self.drafts_of("Late"), 1)

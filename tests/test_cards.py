@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import itertools
 import shutil
 import tempfile
@@ -210,8 +211,25 @@ class WhatIsKnownOfACard(unittest.TestCase):
         for damage in ("{", '["a list"]'):
             with self.subTest(damage):
                 files.write_text(path, damage)
-                cards.told("Bolt", "Shortlisted", "")
+                with self.assertLogs("rolecrawl.cards", "WARNING") as logged:
+                    cards.told("Bolt", "Shortlisted", "")
+                [said] = [r.getMessage() for r in logged.records]
+                self.assertTrue(said.startswith("cards.json is damaged, so it is started again. "), said)
                 self.assertEqual([*saved_files.load_state(cards.CARDS, {})], ["Bolt"])
+
+    def test_one_that_cannot_be_saved_is_a_warning_with_the_reason_and_is_said_once(self) -> None:
+        full = OSError(errno.ENOSPC, "No space left on device")
+        with (
+            mock.patch.object(saved_files, "save_state", side_effect=full),
+            self.assertLogs("rolecrawl.cards", "INFO") as logged,
+        ):
+            cards.told("Acme", "Shortlisted", "")
+            cards.told("Bolt", "Shortlisted", "")
+        [said] = logged.records
+        self.assertEqual(said.levelname, "WARNING")
+        self.assertIn("cards.json could not be saved", said.getMessage())
+        self.assertIn("No space left on device", said.getMessage())
+        cards._refused.clear()
 
 
 class ATitleWithHalfAnEmoji(Board):

@@ -32,7 +32,7 @@ from . import index_note, names, saved_files, yaml_text
 from .names import SENT
 from .yaml_text import frontmatter
 
-log = logging.getLogger("cards")
+log = logging.getLogger(__name__)
 CARDS = "cards.json"  # in the state folder
 LOCK_WAIT = 5.0  # seconds to wait for the state lock: a look at the board never hangs on another program
 AHEAD = 60.0  # a note's time further ahead of the clock than this was set by a clock that was wrong
@@ -687,11 +687,15 @@ def _save(change: Callable[[dict[str, dict[str, Any]]], dict[str, dict[str, Any]
             try:
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
             except saved_files.DamagedError:  # started again, so nothing is known of any card
+                log.warning(
+                    "%s is damaged, so it is started again. A card that is moved back now may keep its documents.",
+                    CARDS,
+                )
                 saved_files.saved(CARDS).unlink(missing_ok=True)
                 after = saved_files.update_state(CARDS, lambda table: change(_sound(table)), {})
     except (OSError, saved_files.StateBusyError) as e:
         if not _refused.is_set():  # the watcher tries again at each look, for every card
-            log.info("%s could not be saved, so a card that is moved back now may keep its documents: %s", CARDS, e)
+            log.warning("%s could not be saved, so a card that is moved back now may keep its documents: %s", CARDS, e)
         _refused.set()
         return False
     if after != before:  # with nothing to change nothing is written, which says nothing of the disk

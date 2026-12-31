@@ -251,6 +251,10 @@ class _Command:
     def options(self) -> list[str]:
         return options_in(self.name, self.typed)
 
+    @property
+    def given(self) -> str:
+        return f"with {', '.join(self.options)}" if self.options else "with no option"
+
     def comes_again(self) -> bool:
         """Whether this is the watcher that the schedule starts once more, after it stopped earlier today."""
         if self.name != RESTARTED or ui.watched(sys.stderr):
@@ -261,8 +265,7 @@ class _Command:
         """Whether older data is out of the way, as a new file here would block its move. The start is written then."""
         with suppress(OSError):
             if not self.started and self.ready():
-                given = f"with {', '.join(self.options)}" if self.options else "with no option"
-                start = f"{self.name} started {given}. {versions()}"
+                start = f"{self.name} started {self.given}. {versions()}"
                 if self.comes_again():
                     log_lines.held = [log_lines.entry(start, at=self.began)]
                 else:
@@ -363,6 +366,11 @@ def writes() -> bool:
 
 def command_now() -> str:
     return _now.name if _now else "rolecrawl"
+
+
+def started_as() -> str:
+    """This command with the names of its options, and nothing of what was typed with them: "run with --from"."""
+    return f"{_now.name} {_now.given}" if _now else command_now()
 
 
 def versions() -> str:

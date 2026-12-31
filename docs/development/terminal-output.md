@@ -38,11 +38,13 @@ The scheduled run, the watcher's daily run and the container all capture both st
 | A side note | `ui.hint(...)` | Dimmed and indented |
 | A paragraph | `ui.say(...)` | Wrapped to the terminal, up to 88 columns |
 | A path | `ui.short(path)` | Your home folder shown as `~` |
+| The name of a role, a note or a folder | `ui.shown(path)` | On one line, with `\n` or `\x1b` for what would end it or act on the terminal |
 
 These follow the [Command Line Interface Guidelines](https://clig.dev/#output):
 
 - **Styling, symbols and wrapping follow the stream** a line goes to.
 - **What a person clicks or copies stays in one piece.** Wrapping never splits a link, an option's name or a path from `ui.short`, in a message or in `--help`. It keeps a command whole in these shapes: `rolecrawl` or `docker compose` with one word, or any single word, and the options after it. `docker compose run --rm` before `rolecrawl` stays with it. An option can have a number as its value. After `rolecrawl` or `docker compose`, text in quotes, a web address or a `<placeholder>` stays too. A line goes over the width where one is longer. Any other command can break at a space, such as one with a second plain word or a file name after an option. To write one in a message, add its shape to `_COMMAND` in `ui.py` and to the `InOnePiece` tests.
+- **No text passes for a line of a log.** A title, a name or an answer can hold a line break and then what looks like an entry. `ui` sets such a line in, and shows any other control character as its escape. A name from the disk goes through `ui.shown` as well, so that it stays on one line.
 - **Nothing in a command to type can run by itself.** A stranger may have written a role's name, so put it in with `files.argument`, which quotes it for the shell of this system.
 - **Colour only for a person.** Styling is on when the stream a line goes to is a terminal, judged for stdout and stderr separately. It is off when that stream is piped or redirected, or with `TERM=dumb`. On Windows the console must also accept escape codes, which `ui` turns on first. No other module may. A console that refuses gets plain text unless `FORCE_COLOR` is set. Setting [`NO_COLOR`](https://no-color.org/) or `ROLECRAWL_NO_COLOR` to any value, or `--no-color`, turns colour off but keeps bold and dim. Setting [`FORCE_COLOR`](https://force-color.org/) turns styling on when output is not a terminal. When both are set, `NO_COLOR` wins, as in [Python's own rules](https://docs.python.org/3/using/cmdline.html#using-on-controlling-color).
 - **Never colour alone.** Every status has its own symbol, and a terminal that cannot show a symbol gets a word (`ok`, `x`). Any other character that a stream cannot show becomes `?`, and never stops the command (`cli.replace_unshowable`).
@@ -68,6 +70,10 @@ A mistake on the command line is answered by `ui.Parser` (every `ui.parser()`) a
 An AI's failure ends with `Details:` and the path of `ai-error.log`, whenever that file was written. The path stays last, as that is where people look for it: add words to such a message with `ai.with_more`, never by joining them on. An alert leaves the path out, as nobody can open it from a phone.
 
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `--debug` shows the traceback on screen too.
+
+Work that goes on after an error that nothing foresaw, such as a review among others, gives its reason with `bugs.said(e)`. That tells a bug from a full disk or a file that cannot be read, and keeps the traceback of a bug. Log that reason, never the traceback beside it (`log.exception`), as people paste the end of a log. Never put such an error down to the AI, a site or a note without asking it. Whoever reads that repairs the wrong thing.
+
+What a site gave and rolecrawl cannot read is the fault of either, so `sources.Unreadable` says that.
 
 | Code | Means |
 |---|---|

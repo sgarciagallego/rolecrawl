@@ -1111,6 +1111,15 @@ def own_state_folder(test: unittest.TestCase) -> Path:
     return tmp
 
 
+@contextlib.contextmanager
+def settings_that_say(folder: Path, **said: str) -> Iterator[None]:
+    """Have the config.toml that is read again, as bugs.py does, say this alone."""
+    path = folder / "config.toml"
+    files.write_text(path, "".join(f"{name} = {json.dumps(value)}\n" for name, value in said.items()))
+    with mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(path)}):
+        yield
+
+
 # Seconds a test waits for another of its own threads: far more than the slowest machine needs, and far less than a whole
 # file of tests may take (ROLECRAWL_TEST_WATCHDOG).
 PATIENCE = 120.0
@@ -1474,7 +1483,12 @@ class Board(unittest.TestCase):
         own_state_folder(self)
         no_wait_for_the_disk(self)
         self.root = tmp / "Job search"
-        for name in ("watch", "cards"):  # what is logged is asserted where it matters, and is no part of the output
+        for name in (
+            "rolecrawl.watch",
+            "rolecrawl.undo",
+            "rolecrawl.spent",
+            "rolecrawl.cards",
+        ):  # what is logged is asserted where it matters, and is no part of the output
             quiet = logging.NullHandler()
             logging.getLogger(name).addHandler(quiet)
             self.addCleanup(logging.getLogger(name).removeHandler, quiet)

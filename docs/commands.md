@@ -150,9 +150,11 @@ The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. 
 
 ### status in detail
 
-It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now. What it cannot find out is "not known", and it does not wait for a vault that takes over five seconds to answer.
+It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now.
 
-It names [your own lists](customising.md#lists) and rolecrawl's files that cannot be read, and any job board of yours that no run can read. While `places.toml` is one of them, `status` cannot tell whether your `country`, `currency` and `fx_to_usd` are right, so it says nothing about them.
+What it cannot find out is "not known". Your vault has five seconds to answer, and when that is too short to look at every note, it says so.
+
+It names what cannot be read: [your own lists](customising.md#lists), rolecrawl's files, the notes of your roles, and any job board of yours. While `places.toml` is one of them, `status` cannot tell whether your `country`, `currency` and `fx_to_usd` are right, so it says nothing about them.
 
 Any other command stops when it needs such a list. A run or a watcher that the schedule started then says so in `Status.md` and in [one alert](alerts.md#every-alert).
 
@@ -301,7 +303,9 @@ It leaves whatever must wait a while first. That is a card you add, a card you m
 
 ### collect in detail
 
-It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer, or when their silence leaves it with no advert.
+It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read.
+
+When no advert came in, one such job board is enough, unless another turned rolecrawl away. When none came in for any other reason, it counts 0 and ends with exit code 0.
 
 <a id="options-for-every-command"></a>
 
@@ -445,14 +449,19 @@ The words of a message and the lines of a log can change in any version. Never s
 
 | Field | What it holds |
 |---|---|
-| `ok` | `true` when nothing needs you |
+| `ok` | `true` when `problems` is empty, so nothing that could be read needs you |
 | `problems` | A list, each with `what` happened, the `fix` and its `cause`. It can name a role or a file |
 | `stopped_commands` | Other commands that [failed in the last week](#what-status-says-of-a-failure), each with `command`, `at`, `what`, `fix` and `cause` |
 | `last_run` | When the last run finished, to the minute. `null` when there was none, or `Status.md` cannot be read |
 | `next_run` | When the next run starts. `null` when none is planned, or it cannot be told |
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
+| `all_notes_read` | `false` when your vault was too slow for a look at every note. `null` when it cannot be read |
 | `ai` | The AI and its calls, below |
+
+A card whose `Index` cannot be read has no status, so it is in `problems` and not in `board`.
+
+While `all_notes_read` is `false`, `ok` can be `true` though a note that was not looked at cannot be read. To hear of that too, check both.
 
 A `cause` is one of [these names](#causes), such as `no-network`. A problem that is not a stop can have `null`.
 
@@ -495,10 +504,11 @@ A log has no brackets for `stopped` and `crash`, as its words say that already. 
 | `damaged-file` | A file that rolecrawl saved is damaged |
 | `older-data` | What an older version saved has to be moved or converted first |
 | `no-network` | No job board could be reached |
-| `no-adverts` | No job board gave an advert |
+| `no-adverts` | No job board gave an advert, or most gave an answer that cannot be read |
 | `too-long` | The run went on for too long, so the watcher stopped it |
 | `disk-full` | The disk is full |
 | `disk-error` | The disk gave an error |
+| `not-readable` | A file or folder that cannot be read |
 | `not-writable` | A file or folder that cannot be written to |
 | `note-changed` | A note was moved or changed meanwhile |
 

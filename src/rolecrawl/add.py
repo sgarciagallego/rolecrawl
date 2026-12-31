@@ -102,6 +102,11 @@ READ_PROBLEMS = {
         "The page was read, and no advert on it matched the link.",
         f"no advert on the page matched the link. {PASTE_IT}",
     ),
+    Outcome.ODD: Reason(
+        "The site gave an answer that rolecrawl cannot read. Either the site changed its answers, or rolecrawl has a "
+        "fault.",
+        f"rolecrawl cannot read what the site gave for this advert. {PASTE_IT}",
+    ),
     Outcome.EMPTY_TEXT: Reason(
         "The text given holds no words. Give the advert's text, with its title on the first line.",
         f"the text you gave has no words. Paste the advert's text, with its title first, then {BACK}.",
@@ -162,10 +167,12 @@ class Result:
 
 
 def why_review_failed(job: Job) -> Reason:
-    """Why an advert's review failed, in the words llm.py has for it, and what to do. Nothing that the AI said is in it."""
+    """Why an advert's review failed, in llm.py's words or bugs.py's, and what to do. Nothing the AI said is in it."""
     if not (told := publish.failure_told(job)):
         return REVIEW_FAILED
-    failure, then = publish.review_failure(job), "Try again later."
+    cause, failure, then = publish.failure_cause(job), publish.review_failure(job), "Try again later."
+    if cause in names.CAUSES:  # rolecrawl's own fault, or that of the disk
+        return Reason(ai.with_more("The advert was not reviewed.", told), names.short(told, failure.why), cause=cause)
     if failure.its_own:
         then = "Try once more. If it fails again, read the advert yourself."
     elif failure == publish.REVIEW_ERROR and ai.DETAILS in told:
@@ -173,7 +180,7 @@ def why_review_failed(job: Job) -> Reason:
     return Reason(
         ai.with_more(f"The AI's review of the advert failed. {told}", then),
         f"{failure.why}. {BACK[0].upper()}{BACK[1:]} to try again.",
-        cause=publish.failure_cause(job),
+        cause=cause,
     )
 
 
@@ -454,7 +461,7 @@ def pasted(source: str) -> str | None:
         ui.say_paste("the advert's text, with its title on the first line")
         return sys.stdin.read(MAX_BODY + 1)
     try:
-        with Path(source).expanduser().open(encoding="utf-8-sig", errors="replace") as f:
+        with files.expanded(source).open(encoding="utf-8-sig", errors="replace") as f:
             return f.read(MAX_BODY + 1)
     except OSError:
         return None
