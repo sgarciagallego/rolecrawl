@@ -37,7 +37,7 @@ from rolecrawl import (
     watch,
 )
 
-from .support import ROLE, Board, RoleBoard, held_files, own_state_folder, wait_for
+from .support import ROLE, Board, RoleBoard, held_files, own_state_folder, settings_that_say, wait_for
 
 
 class MovedCards(RoleBoard):
@@ -205,6 +205,47 @@ class MovedCards(RoleBoard):
                 self.assertIn("cannot act on Acme, and every other card is still handled. ", said.output[1])
                 self.assertNotIn("Traceback", "".join(said.output))
                 self.assertNotIn("a slip of ours", "".join(said.output))
+
+    def test_a_card_that_is_skipped_for_another_reason_is_told_again_and_each_reason_once(self) -> None:
+        index = self.role("Acme", "To draft")
+        (self.roles / "Bolt.md").write_text("---\nstatus: To add\n---\n", encoding="utf-8")
+        note, shut = files.NotTextError(index), saved_files.DamagedError(Path("state") / "cards.json")
+        for method, name, other in (("card", "Acme", "stub_card"), ("stub_card", "Bolt.md", "card")):
+            w = self.watcher()
+            with (
+                self.subTest(method),
+                mock.patch.object(watch.Watcher, other),
+                mock.patch.object(notify, "send") as send,
+                self.assertLogs("rolecrawl.watch", "ERROR") as said,
+            ):
+                # a drive's error can come and go at each look, and once the card was read all of it is over
+                for e in (note, note, shut, note, shut, None, note):
+                    with mock.patch.object(watch.Watcher, method, side_effect=e):
+                        w.look()
+            self.assertEqual([line.count(f"cannot act on {name}, ") for line in said.output], [1, 1, 1])
+            self.assertEqual(["cards.json" in line for line in said.output], [False, True, False])
+            if method == "card":
+                told = [call.args[2] for call in send.call_args_list]
+                self.assertEqual(told, [names.short(note.summary), shut.summary, names.short(note.summary)])
+
+    def test_a_drive_that_fails_in_the_middle_of_a_note_is_told_as_a_drive_and_is_no_bug(self) -> None:
+        self.role("Acme", "To draft")
+        vault = self.roles.parent.parent
+        self.enterContext(settings_that_say(vault.parent, vault=str(vault)))
+        gone = OSError(errno.ETIMEDOUT, "Connection timed out")  # as a read gives it, with the name of no file
+        with (
+            mock.patch.object(notify, "send") as send,
+            mock.patch.object(watch.Watcher, "card", side_effect=gone),
+            mock.patch.object(saved_files, "LOGS", vault.parent / "logs"),
+            self.assertLogs("rolecrawl", "ERROR") as said,
+        ):
+            self.watcher().look()
+        self.assertEqual(
+            send.call_args.args[2],
+            f"Acme/Index.md could not be used: {os.strerror(errno.ETIMEDOUT)}. Check the drive that it is on.",
+        )
+        self.assertEqual(len(said.output), 1)
+        self.assertFalse((vault.parent / "logs").exists())
 
     def test_a_card_that_stops_at_a_damaged_file_is_told_which_file_and_what_to_do(self) -> None:
         self.role("Acme", "To draft")

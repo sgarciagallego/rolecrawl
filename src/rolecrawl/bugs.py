@@ -4,8 +4,9 @@
 the first kind alone, for a command that ends.
 
 A bug is told as one, and never as a fault of the AI, a site or a note. `report` keeps its traceback in a file of its own
-in the logs folder, and the message names that file. A traceback can quote an advert or a note, so a log has it only when
-that file could not be written, as it would be lost otherwise. So nothing else logs one (`log.exception`): a test checks.
+in the logs folder, and the message names that file. A traceback can quote an advert or a note, so it is anywhere else only
+when that file could not be written, as it would be lost otherwise: on the screen when a command ends with it
+(cli.perform), and in the log for work that goes on. So nothing else logs one (`log.exception`): a test checks.
 """
 
 from __future__ import annotations
@@ -26,6 +27,11 @@ from . import ai, files, logs, names, saved_files, ui
 _log = logging.getLogger(__name__)
 
 REFUSED = (errno.EACCES, errno.EPERM, errno.EROFS)
+# What no drive gives, so it is a bug even for a file in your vault: a wrong name or kind of file, and too much open
+OURS = {
+    *(errno.EEXIST, errno.EISDIR, errno.ENOTDIR, errno.ENOTEMPTY, errno.ENAMETOOLONG),
+    *(errno.EBADF, errno.EMFILE, errno.ENFILE, errno.ENOMEM),
+}
 WRONG = "Something went wrong in rolecrawl itself, which is a bug."
 Lines = tuple[object, ...]  # the kind of an error and the lines it came from, as one can come for every advert
 _kept: dict[Lines, Path] = {}
@@ -208,7 +214,10 @@ def refused_folder(e: OSError) -> Path | None:
 
 
 def in_the_vault(e: OSError, path: Path) -> names.Reason | None:
-    """What to say of a note or a document that moved, or that another program holds, or None when `path` is neither."""
+    """What to say of a note or a document that moved, that another program holds, or whose drive gave an error.
+
+    None when `path` is in neither of your folders, or when the error is of rolecrawl's own making.
+    """
     try:
         cfg = files.read_toml(files.config_path())
         yours = [files.expanded(str(folder)) for name in ("vault", "documents_dir") if (folder := cfg.get(name))]
@@ -240,4 +249,13 @@ def in_the_vault(e: OSError, path: Path) -> names.Reason | None:
             f"{called} cannot be written to. Another program may have it open, or it belongs to another user.",
             cause=names.NOT_WRITABLE,
         )
-    return None
+    # Windows gives EINVAL for each error of a drive that has no number of its own, and elsewhere it is a wrong name
+    if e.errno is None or e.errno in OURS or (e.errno == errno.EINVAL and sys.platform != "win32"):
+        return None
+    words = os.strerror(e.errno)  # never the error's own, which can hold anything
+    return names.Reason(
+        f"{ui.short(path)} could not be used, as the drive that it is on gave an error: {words}. Check that drive, then "
+        "run this again.",
+        f"{called} could not be used: {words}. Check the drive that it is on.",
+        cause=names.DISK_ERROR,
+    )

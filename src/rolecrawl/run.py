@@ -639,9 +639,10 @@ def cannot_start(mistakes: dict[str, str]) -> None:
         return
     when, until = datetime.now().strftime("%Y-%m-%d %H:%M"), "No run starts until then."
     said = names.Reason(" ".join(mistakes.values()), cause=names.YOUR_COPY)
+    where = "Status.md" if noted else "The end of pipeline.log"
     ways: dict[str, Callable[[], object]] = {
-        "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True),
-        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until)),
+        "an alert": lambda: tell_mistaken_lists(cfg, mistakes, until, by_run=True, where=where),
+        "the heartbeat": lambda: alerts.heartbeat(cfg, ok=False, detail=correct_lists(mistakes, until, where)),
     }
     if noted:
         ways["Status.md"] = lambda: write_status(cfg, when, problem=said)

@@ -37,7 +37,7 @@ from rolecrawl import (
     ui,
 )
 
-from .support import CFG, TEST_CONFIG, listing, own_state_folder
+from .support import CFG, TEST_CONFIG, listing, own_state_folder, settings_that_say
 
 
 def raised(e: BaseException) -> BaseException:
@@ -274,6 +274,46 @@ class ABug(unittest.TestCase):
                 told = bugs.said(raised(stop))
                 self.assertEqual((told, names.short(told), names.cause(told)), (said, short, names.cause(stop)))
         self.assertEqual(self.reports(), [])
+
+    def test_what_a_drive_gives_for_a_file_in_your_vault_is_no_bug_and_what_rolecrawl_does_wrong_there_is(self) -> None:
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        note, other = home / "Vault" / "Roles" / "Acme" / "Index.md", home / "Elsewhere" / "Index.md"
+        self.enterContext(settings_that_say(home, vault=str(home / "Vault")))
+        for number, path, system, drives in (
+            (errno.ETIMEDOUT, note, "linux", True),
+            (errno.EHOSTUNREACH, note, "linux", True),
+            (errno.ENODEV, note, "linux", True),
+            (errno.ETIMEDOUT, other, "linux", False),
+            (errno.EMFILE, note, "linux", False),  # too many files open
+            (errno.ENAMETOOLONG, note, "linux", False),
+            (errno.EINVAL, note, "linux", False),
+            (errno.EINVAL, note, "win32", True),  # where it stands for each error of a drive on the network
+        ):
+            with self.subTest(errno.errorcode[number], path=path, system=system), mock.patch("sys.platform", system):
+                why = bugs.no_bug(OSError(number, "Marisol", str(path)))
+                self.assertEqual(why is not None, drives)
+                if why:
+                    self.assertEqual(names.cause(why), names.DISK_ERROR)
+                    self.assertIn(
+                        f"the drive that it is on gave an error: {os.strerror(number)}. Check that drive", why
+                    )
+                    told = f"Acme/Index.md could not be used: {os.strerror(number)}. Check the drive that it is on."
+                    self.assertEqual(names.short(why), told)
+                    self.assertNotIn("Marisol", why)
+
+    def test_a_command_whose_report_cannot_be_kept_shows_the_traceback_and_logs_its_place_alone(self) -> None:
+        err = io.StringIO()
+        with (
+            mock.patch.object(files, "write_text", side_effect=OSError(errno.EROFS, "Read-only file system")),
+            mock.patch.object(cli, "run", side_effect=KeyError("types")),
+            contextlib.redirect_stderr(err),
+            mock.patch.object(cli, "logs_end", return_value=False) as end,
+            self.assertLogs("rolecrawl", "WARNING"),
+            self.assertRaises(SystemExit),
+        ):
+            cli.main(["calibrate"])
+        self.assertIn("KeyError: 'types'", err.getvalue())
+        self.assertNotIn("types", str(end.call_args))
 
     def test_a_full_disk_is_no_bug_and_leaves_no_report(self) -> None:
         self.assertEqual(bugs.said(raised(OSError(errno.ENOSPC, "no room"))), files.DISK_FULL)

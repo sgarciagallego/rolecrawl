@@ -151,7 +151,7 @@ When a command stops with "That's a bug, not something you did", it has written 
 2. Check it for anything personal, such as a file path with your name or a line of your notes. Replace that with `<removed>`.
 3. Paste what is left in the issue.
 
-When that file could not be written, as on a full disk, the log has the traceback instead. Check those lines in the same way.
+That file cannot be written on a full disk. A command that you ran then shows the traceback on the screen, and its log does not have it. For a run or the watcher, it is in the log. Check those lines in the same way.
 
 To see the traceback on screen too, run the command again with `--debug`, as in `./rolecrawl --debug run`. That also shows the name of each program that it starts, and how that program ended.
 

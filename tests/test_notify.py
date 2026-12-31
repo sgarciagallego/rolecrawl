@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import errno
 import http.client
 import io
 import json
@@ -1286,7 +1287,7 @@ class EveryAlert(unittest.TestCase):
                 run.main()
         note, state = self.cfg["roles_dir"] / ROLE / "Index.md", saved_files.STATE / "seen.json"
         with settings_that_say(self.tmp, vault=self.cfg["vault"]):
-            for code, path in ((5, note), (13, state), (2, note), (16, note), (13, note)):
+            for code, path in ((5, note), (13, state), (2, note), (16, note), (13, note), (errno.ETIMEDOUT, note)):
                 run.report_stop(bugs.said(OSError(code, YOURS, str(path))))
         files.write_text(shut := self.tmp / "seen.json", "[]")
         with mock.patch.object(Path, "open", side_effect=PermissionError(13, "Permission denied")):  # as on any system
@@ -1412,14 +1413,16 @@ class EveryAlert(unittest.TestCase):
         needed = {name: YOURS for name in files.LISTS if name not in ("gap-labels", "models")}
         for args in (["run"], ["watch"], ["watch", "--runs"]):
             for mistakes in (*({name: why} for name, why in needed.items()), needed):
-                own_state_folder(self)
-                self.cannot_start(args, mistakes)
+                for noted in (True, False):  # without, no note can be written, for a mistake in `vault`
+                    own_state_folder(self)
+                    self.cannot_start(args, mistakes, noted)
 
-    def cannot_start(self, args: list[str], mistakes: dict[str, str]) -> None:
+    def cannot_start(self, args: list[str], mistakes: dict[str, str], noted: bool = True) -> None:
         module = run if args == ["run"] else watch
         with (
             mock.patch("sys.argv", args),
-            mock.patch.object(module, "trouble", return_value=(self.cfg, [])),
+            mock.patch.object(module, "trouble", return_value=(self.cfg if noted else None, [])),
+            mock.patch.object(run, "settings_to_tell_by", return_value=(self.cfg, noted)),
             mock.patch.dict(files.left_out, mistakes),
             mock.patch.object(files, "own_lists", return_value=list(mistakes)),
         ):

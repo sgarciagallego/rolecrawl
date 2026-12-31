@@ -384,6 +384,33 @@ class ToldOfAStop(Lists):
 
     SETTINGS = f"{names.ALERT}{names.SETTINGS_WRONG}"
 
+    def test_once_the_settings_alone_are_mended_the_note_names_the_list_alone(self) -> None:
+        self.save("hosts")
+        self.save_config(*self.addresses(), "office_days_max = 9")
+        self.start("watch", "--runs")
+        self.assertIn("in: office_days_max.", status.as_said(self.said_now()))
+        self.save_config(*self.addresses())
+        self.start("watch", "--runs")  # half a minute later, and the list is as it was
+        note = status.as_said(self.said_now())
+        self.assertNotIn("office_days_max", note)
+        self.assertTrue(note.startswith("**Needs you:** 1 thing."), note)
+        self.assertIn("hosts.toml has a mistake on line 1", note)
+
+    def test_with_a_vault_that_leads_nowhere_beside_a_mistaken_list_the_alert_sends_you_to_the_log(self) -> None:
+        self.save("hosts")
+        self.save_config(*self.addresses(), 'vault = "~nobody-here/Notes"')
+        before = self.said_now()
+        for command, name in (("watch", "watch.log"), ("run", "pipeline.log")):
+            with self.subTest(command):
+                self.sent.clear()
+                (self.saved / "notices.json").unlink(missing_ok=True)
+                self.assertIn("hosts.toml has a mistake on line 1", self.start(*self.BY_SCHEDULE[command]))
+                ((_, message),) = self.alerts()
+                self.assertTrue(message.endswith(f" The end of {name} says what is wrong in it."), message)
+                for beat in self.beats():
+                    self.assertTrue(beat.endswith(f" The end of {name} says what is wrong in it."), beat)
+        self.assertEqual(self.said_now(), before)
+
     def test_a_watcher_that_starts_with_a_mistake_in_the_settings_tells_you_once_however_often_it_starts(self) -> None:
         said = "Your last change to config.toml has a mistake, in: {}. No run starts until it is right."
         for command in (("watch", "--runs"), ("watch",)):  # the second with a timer or cron for the runs

@@ -150,7 +150,9 @@ The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. 
 
 ### status in detail
 
-It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now. What it cannot find out is "not known", and it does not wait for a vault that takes over five seconds to answer.
+It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now.
+
+What it cannot find out is "not known". Your vault has five seconds to answer, and when that is too short to look at every note, it says so.
 
 It names what cannot be read: [your own lists](customising.md#lists), rolecrawl's files, the notes of your roles, and any job board of yours. While `places.toml` is one of them, `status` cannot tell whether your `country`, `currency` and `fx_to_usd` are right, so it says nothing about them.
 
@@ -447,16 +449,19 @@ The words of a message and the lines of a log can change in any version. Never s
 
 | Field | What it holds |
 |---|---|
-| `ok` | `true` when nothing needs you |
+| `ok` | `true` when `problems` is empty, so nothing that could be read needs you |
 | `problems` | A list, each with `what` happened, the `fix` and its `cause`. It can name a role or a file |
 | `stopped_commands` | Other commands that [failed in the last week](#what-status-says-of-a-failure), each with `command`, `at`, `what`, `fix` and `cause` |
 | `last_run` | When the last run finished, to the minute. `null` when there was none, or `Status.md` cannot be read |
 | `next_run` | When the next run starts. `null` when none is planned, or it cannot be told |
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
+| `all_notes_read` | `false` when your vault was too slow for a look at every note. `null` when it cannot be read |
 | `ai` | The AI and its calls, below |
 
 A card whose `Index` cannot be read has no status, so it is in `problems` and not in `board`.
+
+While `all_notes_read` is `false`, `ok` can be `true` though a note that was not looked at cannot be read. To hear of that too, check both.
 
 A `cause` is one of [these names](#causes), such as `no-network`. A problem that is not a stop can have `null`.
 

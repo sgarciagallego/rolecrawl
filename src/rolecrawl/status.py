@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -93,9 +94,10 @@ AHEAD = timedelta(hours=2)  # a time further ahead of the clock than this was sa
 ROOM, ROOM_FOR_ADVERTS = 50_000_000, 400_000_000  # bytes a disk needs: a run saves the adverts it reads, some 350 MB
 ASKED_WITHIN = 30  # minutes until the watcher asks an AI that said no again
 ANSWER_WITHIN = 5.0  # seconds the vault has to answer: it can be on a drive that hangs
-LOOK_FOR = (
-    2.0  # seconds for the notes beside the cards: they take a tenth of one for 300 roles, and more on a slow drive
-)
+# How many of those seconds the other notes of the roles may take. 300 roles take a tenth of one, and more on a slow drive.
+# It ends SPARE before the time is up, as the note being read then has to end too.
+LOOK_FOR, SPARE = 2.0, 1.0
+NOT_ALL_READ = "Some notes of your roles were not looked at, as your vault was slow to answer"
 NAMED = 3  # cards named in one line, before the rest are counted
 
 
@@ -120,7 +122,9 @@ class Board:
     left_alone: list[str] = field(default_factory=list)  # roles in a folder whose name no note can hold
     drafting_since: datetime | None = None
     unread: dict[Path, names.Reason] = field(default_factory=dict)  # why each card that cannot be read is not
-    beside: dict[Path, names.Reason] = field(default_factory=dict)  # and each other note of a role
+    indexes: list[Path] = field(default_factory=list)  # of every role
+    beside: dict[Path, names.Reason] = field(default_factory=dict)  # why each other note of a role cannot be read
+    all_read: bool = False  # whether each of those was looked at (look_beside), or else more of them can be unreadable
 
     def waiting(self, label: str = "") -> int:
         """How many cards wait for the watcher and the AI: those that this line of WAITS is for, or all of them."""
@@ -361,7 +365,8 @@ def note(s: Standing) -> str:
         )
         for label in KEPT
     }
-    out = [f"**Needs you:** {counted(len(needs), 'thing')}." if needs else nothing_needed(s), ""]
+    opening = f"**Needs you:** {counted(len(needs), 'thing')}.{not_all_read(s)}" if needs else nothing_needed(s)
+    out = [opening, ""]
     if needs:
         out += [*(f"- **{label}:** {in_markdown(text)}{marks.get(label, '')}" for label, text in needs.items()), ""]
     rest = [label for label in KEPT if lines.get(label) and label not in needs]
@@ -370,7 +375,14 @@ def note(s: Standing) -> str:
 
 
 def nothing_needed(s: Standing) -> str:
-    return "Nothing needs you." + ("" if s.plan.at or s.plan.words.startswith(NOT_KNOWN) else " No run is planned.")
+    missing = not_all_read(s)
+    planned = "" if s.plan.at or s.plan.words.startswith(NOT_KNOWN) else " No run is planned."
+    return f"Nothing needs you{', as far as could be read' if missing else ''}.{missing}{planned}"
+
+
+def not_all_read(s: Standing) -> str:
+    """The sentence that says so when notes were left out, so that what is not known is never taken for none."""
+    return f" {NOT_ALL_READ}." if s.board and not s.board.all_read else ""
 
 
 def write_status(
@@ -438,9 +450,15 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
 TRIES, THEN_EACH = (1, 2, 5, 20), 60
 
 
-def tell_mistaken_lists(cfg: Config, mistakes: dict[str, str], until: str, by_run: bool = False) -> None:
-    """Say in one alert, and in the log, which lists of your own to correct. `until` is what does not happen till then."""
-    tell_once(cfg, "lists", mistakes, lambda due: (names.ALERT + names.LISTS_WRONG, correct_lists(due, until)), by_run)
+def tell_mistaken_lists(
+    cfg: Config, mistakes: dict[str, str], until: str, by_run: bool = False, where: str = "Status.md"
+) -> None:
+    """Say in one alert, and in the log, which lists of your own to correct.
+
+    `until` is what does not happen till then, and `where` the place that says what is wrong in them.
+    """
+    alert = names.ALERT + names.LISTS_WRONG
+    tell_once(cfg, "lists", mistakes, lambda due: (alert, correct_lists(due, until, where)), by_run)
 
 
 def tell_once(
@@ -488,12 +506,12 @@ def tell_once(
         work_marks.end_work(telling)
 
 
-def correct_lists(wrong: Iterable[str], until: str) -> str:
+def correct_lists(wrong: Iterable[str], until: str, where: str = "Status.md") -> str:
     """Which lists to correct, as an alert says it: by their files' names, with nothing from what they hold."""
     if not os.access(files.user_dir() / "data", os.X_OK):
-        return f"The data folder of your settings cannot be opened. {until} Status.md says what to do."
+        return f"The data folder of your settings cannot be opened. {until} {where} says what to do."
     which = [f"{name}.toml" for name in wrong]
-    return f"Correct {ui.joined(which)}. {until} Status.md says what is wrong in {'it' if len(which) == 1 else 'them'}."
+    return f"Correct {ui.joined(which)}. {until} {where} says what is wrong in {'it' if len(which) == 1 else 'them'}."
 
 
 def forget_what_is_right() -> None:
@@ -525,7 +543,8 @@ def write_no_start(cfg: Config, mistakes: dict[str, str], settings_wrong: str = 
     For the same mistakes, it looks at the note once an hour. For a day, it leaves a line of another computer there, or
     a note that another one's watcher keeps: the two would write over each other.
     """
-    now, which, why = datetime.now(), [f"{name}.toml" for name in mistakes], " ".join(mistakes.values())
+    now, which = datetime.now(), [f"{name}.toml" for name in mistakes]
+    why = " ".join(filter(None, (*mistakes.values(), settings_wrong)))  # so a note that says too much is written again
     them = "it" if len(which) == 1 else "them"
     said = f" for {ui.joined(which)}. Correct {them} on the computer where {files.program()} status names {them}."
     with locked():  # from reading its lines to writing them, so a run's lines are never lost
@@ -618,6 +637,7 @@ class Vault:
     tracker: Path | None = None
     problems: list[Problem] = field(default_factory=list)
     step: tuple[str, str] | None = None  # what init has left to do in it
+    until: float = math.inf  # when the look at the other notes of the roles ends at the latest, by time.monotonic()
 
     def read(self, lines: dict[str, str] | None = None) -> Vault:
         """Read it all, with these lines when they were read before."""
@@ -635,13 +655,18 @@ class Vault:
             self.tracker = tracker.base_path(self.cfg)
         with suppress(OSError):
             self.board = board(self.cfg)
+            look_beside(self.board, min(self.until, time.monotonic() + LOOK_FOR))
         return self
 
     def read_in_time(self) -> Vault:
         """Read it all, or what can be read within ANSWER_WITHIN. A read that hangs is left behind."""
+        self.until = time.monotonic() + ANSWER_WITHIN - SPARE
         if whole := in_time(beside(self.read)):
             return whole
         so_far = replace(self)
+        if cards := so_far.board:  # it did answer, and only the other notes of the roles take longer
+            so_far.board = replace(cards, beside=dict(cards.beside), all_read=False)
+            return so_far
         what = f"Your vault at {ui.short(self.cfg['vault'])} did not answer within {ANSWER_WITHIN:.0f} seconds."
         fix = "Check the drive that it is on, or what syncs it. Then try again."
         so_far.problems = [Problem(VAULT, what, fix, cause=names.VAULT_AWAY)]
@@ -1201,11 +1226,14 @@ def cloud(n: int) -> tuple[str, str]:
 
 
 def board(cfg: Config) -> Board:
-    """Every card, by its status now. A note that cannot be read has none, and is in `unread` with the reason."""
-    found = Board(left_alone=roles.left_alone(cfg))
+    """Every card, by its status now. A note that cannot be read has none, and is in `unread` with the reason.
+
+    The other notes of the roles are not read yet (look_beside).
+    """
+    indexes = roles.index_notes(cfg)
+    found = Board(left_alone=roles.left_alone(cfg), indexes=indexes)
     at: dict[str, list[str]] = {}
     unread: dict[Path, Exception] = {}
-    indexes = roles.index_notes(cfg)
     for index in indexes:
         if files.in_cloud(index):
             found.cloud += 1
@@ -1239,7 +1267,6 @@ def board(cfg: Config) -> Board:
                 found.slips[note.name] = status
     found.cloud += len(only_there)
     found.unread = {note: why for note, e in unread.items() if (why := why_unread(note, e))}
-    found.beside = {note: why for note, e in unread_beside(indexes).items() if (why := why_unread(note, e))}
     for folder in sorted(set(cfg["roles_dir"].glob("*/")) - {index.parent for index in indexes}):
         if why := bugs.not_readable(index := folder / f"{roles.INDEX}.md"):  # a folder shut to you hides its note
             found.unread[index] = why
@@ -1249,21 +1276,23 @@ def board(cfg: Config) -> Board:
     return found
 
 
-def unread_beside(indexes: Iterable[Path]) -> dict[Path, Exception]:
-    """The other notes of these roles that cannot be read, as an alert about a card that is skipped can be about one."""
-    found: dict[Path, Exception] = {}
-    until = time.monotonic() + LOOK_FOR
-    for note in (index.with_name(f"{name}.md") for index in indexes for name in roles.NOTES[1:]):
+def look_beside(cards: Board, until: float) -> None:
+    """Read the other notes of the roles as well, as an alert about a card that is skipped can be about one of them.
+
+    It ends at `until`, by time.monotonic(), and `cards.all_read` says whether it came to the last one.
+    """
+    for note in (index.with_name(f"{name}.md") for index in cards.indexes for name in roles.NOTES[1:]):
         if time.monotonic() > until:
-            break
+            return
         try:
             if not files.in_cloud(note):
                 note.read_text(encoding="utf-8")
         except FileNotFoundError:  # not every role has each
             continue
         except (OSError, ValueError) as e:
-            found[note] = e
-    return found
+            if why := why_unread(note, e):
+                cards.beside[note] = why
+    cards.all_read = True
 
 
 def why_unread(note: Path, e: Exception) -> names.Reason | None:
@@ -1561,6 +1590,7 @@ def as_json(
         "next_run": stamp(s.plan.at) if s else None,
         "watcher": s.watching.state or None if s else None,
         "board": s.board.counts if s and s.board else None,
+        "all_notes_read": s.board.all_read if s and s.board else None,
         "ai": llm.current(cfg)
         | {"calls_today": done, "calls_limit": limit, "cost_this_month": spent, "monthly_budget": budget}
         if cfg
@@ -1637,7 +1667,7 @@ def card_words(s: Standing) -> str:
     if s.board.unread:
         said.append(f"{len(s.board.unread):,} that cannot be read")
     again = f". What waits for the AI starts again within {ASKED_WITHIN} minutes" if s.go_on else ""
-    return (", ".join(said) or "no card yet") + again
+    return (", ".join(said) or "no card yet") + again + ("" if s.board.all_read else f". {NOT_ALL_READ}")
 
 
 if __name__ == "__main__":

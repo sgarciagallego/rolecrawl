@@ -7,11 +7,14 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar
@@ -463,13 +466,57 @@ class WhatNeedsYou(Fixture):
                     self.assertEqual(self.standing().problems, [])
             note.unlink()
 
-    def test_a_slow_drive_ends_the_look_at_the_other_notes_and_nothing_else(self) -> None:
-        self.card("Acme", names.TO_DRAFT).with_name("Ad.md").write_bytes(b"\xff")
-        for seconds, named in ((60.0, ["Ad.md"]), (-1.0, [])):
-            with self.subTest(seconds), mock.patch.object(status, "LOOK_FOR", seconds):
-                found = status.board(self.cfg)
-                self.assertEqual([note.name for note in found.beside], named)
-                self.assertEqual(found.counts, {names.TO_DRAFT: 1})
+    def test_when_not_every_note_was_looked_at_it_is_said_wherever_how_things_stand_is_said(self) -> None:
+        self.card("Acme", names.TO_DRAFT)
+        for seconds, whole in ((60.0, True), (-1.0, False)):
+            with self.subTest(whole=whole), mock.patch.object(status, "LOOK_FOR", seconds):
+                screen, said, note = " ".join(self.screen().split()), self.fields(), status.note(self.standing())
+                opening = (
+                    "Nothing needs you." if whole else f"Nothing needs you, as far as could be read. {self.NOT_ALL}."
+                )
+                for text in (screen, note):
+                    self.assertTrue(text.startswith(opening), text)
+                self.assertIn(f"Cards 1 To draft{'' if whole else f'. {self.NOT_ALL}'} AI", screen)
+                # no problem was found, and what was not looked at is said beside it
+                self.assertEqual((said["ok"], said["problems"], said["all_notes_read"]), (True, [], whole))
+                self.assertEqual(said["board"], {names.TO_DRAFT: 1})
+                self.card(f"Bolt {whole}", names.DRAFT_FAILED)
+                note = status.note(self.standing())
+                self.assertTrue(
+                    note.startswith(f"**Needs you:** 1 thing.{'' if whole else f' {self.NOT_ALL}.'}\n"), note
+                )
+                shutil.rmtree(Path(self.cfg["roles_dir"], f"Bolt {whole}"))
+
+    NOT_ALL = "Some notes of your roles were not looked at, as your vault was slow to answer"
+
+    def slowly(self, wait: Callable[[], object]) -> Any:
+        """A drive that takes its time for each note of a role but its Index."""
+        real = files.in_cloud
+
+        def in_cloud(path: Path) -> bool:
+            if path.stem in roles.NOTES[1:]:
+                wait()
+            return real(path)
+
+        return mock.patch.object(files, "in_cloud", side_effect=in_cloud)
+
+    def test_the_look_at_the_other_notes_takes_no_more_than_what_the_cards_left_of_the_time(self) -> None:
+        for n in range(20):
+            self.card(f"Acme {n}", names.TO_DRAFT)
+        with (
+            mock.patch.multiple(status, ANSWER_WITHIN=30.0, SPARE=29.7, LOOK_FOR=60.0),
+            self.slowly(lambda: time.sleep(0.1)),  # so all of them would take six seconds and more
+        ):
+            said = self.fields()
+        self.assertEqual((said["ok"], said["board"], said["all_notes_read"]), (True, {names.TO_DRAFT: 20}, False))
+
+    def test_a_note_beside_a_card_that_hangs_is_no_vault_that_does_not_answer(self) -> None:
+        go_on = threading.Event()
+        self.addCleanup(go_on.set)
+        self.card("Acme", names.TO_DRAFT)
+        with mock.patch.multiple(status, ANSWER_WITHIN=2.0, SPARE=0.0), self.slowly(lambda: wait_for(go_on)):
+            said = self.fields()
+        self.assertEqual((said["ok"], said["board"], said["all_notes_read"]), (True, {names.TO_DRAFT: 1}, False))
 
     @unittest.skipIf(os.name == "nt" or getattr(os, "geteuid", int)() == 0, "no file can be shut to this user")
     def test_a_note_or_a_folder_that_this_user_may_not_open_is_named(self) -> None:
@@ -1673,7 +1720,8 @@ class TheCommand(Fixture):
         self.card("Brightwell", names.TO_DRAFT)
         said = self.fields()
         self.assertEqual(
-            sorted(said), ["ai", "board", "last_run", "next_run", "ok", "problems", "stopped_commands", "watcher"]
+            sorted(said),
+            ["ai", "all_notes_read", "board", "last_run", "next_run", "ok", "problems", "stopped_commands", "watcher"],
         )
         self.assertEqual((said["ok"], said["board"], said["watcher"]), (True, {"To draft": 1}, "running"))
         for at, meant in ((said["last_run"], "2026-12-24T07:04:00"), (said["next_run"], "2026-12-25T07:00:00")):

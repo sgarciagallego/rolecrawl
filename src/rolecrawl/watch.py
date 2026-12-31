@@ -231,9 +231,15 @@ def failed(out: draft.Outcome) -> str:
     return f"{FAILED}. The first: {first}" if isinstance(first, Plain) else FAILED
 
 
-def why_skipped(e: Exception) -> str:
-    """Why nothing can be done with a card: its note or another is no text, what refused a file, or else a bug."""
-    return e.summary if isinstance(e, files.NotTextError) else bugs.said(e)  # it names the note
+def why_skipped(e: Exception, note: Path) -> str:
+    """Why nothing can be done with the card of this note: it or another is no text, what refused a file, or else a bug."""
+    if isinstance(e, files.NotTextError):  # it names the note
+        return e.summary
+    if (
+        isinstance(e, OSError) and e.errno and not e.filename
+    ):  # a note that could be opened, and then not read, is named by nothing
+        e = OSError(e.errno, e.strerror, str(note)).with_traceback(e.__traceback__)
+    return bugs.said(e)
 
 
 def failed_in_short(out: draft.Outcome) -> str:
@@ -282,7 +288,7 @@ class Watcher:
         cut = watch_state().get("cut_drafts")
         self.cut_drafts = {str(name) for name in cut} if isinstance(cut, list) else set()
         self.waits = {kind: Wait() for kind in STEPS}
-        self.unreadable: set[str] = set()  # cards already reported as unreadable, so each is reported once
+        self.unreadable: dict[str, set[str]] = {}  # why each card is skipped, as you were told until it can be read
         # Roles whose archive waits for a file another program holds, logged once each, with when it was first refused
         # by self.clock; and those already alerted, once each, until the role is archived or leaves Not applying. Kept
         # in memory only, as self.busy is: a restarted watcher waits HELD_LIMIT afresh.
@@ -422,15 +428,13 @@ class Watcher:
         for index in roles.index_notes(self.cfg):
             try:
                 self.card(index, now)
-                self.unreadable.discard(roles.name_of(index))
+                self.unreadable.pop(roles.name_of(index), None)
             except FileNotFoundError:
                 continue  # moved or archived since the folder was listed
             except Exception as e:  # noqa: BLE001 - one card never stops the others, and its reason is told
                 clean = False
-                name = roles.name_of(index)
-                if name not in self.unreadable:
-                    self.unreadable.add(name)
-                    why = why_skipped(e)
+                name, why = roles.name_of(index), why_skipped(e, index)
+                if self.is_new(name, why):
                     log.error("cannot act on %s, and every other card is still handled. %s", name, why)
                     notify.send(self.cfg, names.ALERT + names.SKIPPING, short(why))
         self.tell_left_alone()
@@ -452,6 +456,17 @@ class Watcher:
         self.empty_bin()
         self.show()
         return clean
+
+    def is_new(self, name: str, why: str) -> bool:
+        """Whether you were not told yet that this card is skipped for this reason.
+
+        Each is told once until the card can be read. So one that comes and goes, as a drive's can, is not told each time.
+        """
+        told = self.unreadable.setdefault(name, set())
+        if why in told:
+            return False
+        told.add(str(why))
+        return True
 
     @property
     def read_all(self) -> bool:
@@ -1444,13 +1459,12 @@ class Watcher:
         for stub in roles.stubs(self.cfg, cloud, slips):
             try:
                 self.stub_card(stub, seen)
-                self.unreadable.discard(stub.name)
+                self.unreadable.pop(stub.name, None)
             except FileNotFoundError:
                 continue  # renamed or deleted since the folder was listed: seen afresh at its new name
             except Exception as e:  # noqa: BLE001 - as for a role
-                if stub.name not in self.unreadable:
-                    self.unreadable.add(stub.name)
-                    log.error("cannot act on %s, a card you added. %s", stub.name, why_skipped(e))
+                if self.is_new(stub.name, why := why_skipped(e, stub)):
+                    log.error("cannot act on %s, a card you added. %s", stub.name, why)
         for note in cloud:
             self.only_in_cloud(note)
         for note in slips:
@@ -2244,6 +2258,9 @@ def options() -> argparse.Namespace:
     return ap.parse_args()
 
 
+LOG_END = "The end of watch.log"  # where an alert sends you when Status.md cannot be written
+
+
 def settings_alert(why: str, says: str = "Status.md says why.") -> tuple[str, str]:
     """The alert that your settings cannot be used, by the short form of the reason or else by the file's name."""
     folder = "the data folder" if f"{ui.short(files.user_dir() / 'data')} cannot" in why else "config.toml"
@@ -2263,7 +2280,8 @@ def cannot_start(mistakes: dict[str, str]) -> None:
         (cfg, noted), wrong = run.settings_to_tell_by(), settings_mistake()
     if cfg:
         until = f"Nothing acts on your cards{', and no run starts,' if args.runs else ''} until then."
-        tell_no_start(cfg, partial(tell_mistaken_lists, cfg, mistakes, until), mistakes if noted else {}, wrong)
+        alert = partial(tell_mistaken_lists, cfg, mistakes, until, where="Status.md" if noted else LOG_END)
+        tell_no_start(cfg, alert, mistakes if noted else {}, wrong)
 
 
 def cannot_start_with(why: str) -> None:
@@ -2273,7 +2291,7 @@ def cannot_start_with(why: str) -> None:
     """
     cfg, noted = run.settings_to_tell_by()
     if cfg and why:
-        alert = settings_alert(why, *(() if noted else ("The end of watch.log says why.",)))
+        alert = settings_alert(why, *(() if noted else (f"{LOG_END} says why.",)))
         mistake = {"config": str(why)}
         tell_no_start(cfg, partial(tell_once, cfg, "settings", mistake, lambda _: alert), mistake if noted else {}, why)
 
