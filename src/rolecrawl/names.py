@@ -252,7 +252,7 @@ VAULT_AWAY, EVIDENCE, SETTINGS, NOT_SET_UP = "vault-away", "evidence", "settings
 YOUR_COPY, DAMAGED, OLDER_DATA = "your-copy", "damaged-file", "older-data"
 NO_NETWORK, NO_ADVERTS, TOO_LONG = "no-network", "no-adverts", "too-long"
 DISK_FULL, DISK_ERROR, NOT_WRITABLE, NOTE_CHANGED = "disk-full", "disk-error", "not-writable", "note-changed"
-# Every name but those of an AI's failures, which of_ai makes, with what it is for.
+# Every name but those of an AI's failures, which of_ai makes, with what it is for. docs/commands.md has them from here
 CAUSES: dict[str, str] = {
     STOPPED: "any stop that has no name of its own",
     CRASHED: "a fault in rolecrawl, with a crash report",
@@ -263,12 +263,12 @@ CAUSES: dict[str, str] = {
     RUN_GOING: "a run is going on",
     WATCHER_GOING: "the board is being watched already",
     SEARCH_GOING: "a search for new companies is going on",
-    CALL_LIMIT: "the day's calls reached max_calls_per_day",
-    MONTH_BUDGET: "the month's cost reached monthly_budget",
+    CALL_LIMIT: "the day's calls reached `max_calls_per_day`",
+    MONTH_BUDGET: "the month's cost reached `monthly_budget`",
     VAULT_AWAY: "the vault is not there, or cannot be used",
     EVIDENCE: "the evidence file is missing, or is still the template",
-    SETTINGS: "a mistake in config.toml",
-    NOT_SET_UP: "there is no config.toml",
+    SETTINGS: "a mistake in `config.toml`",
+    NOT_SET_UP: "there is no `config.toml`",
     YOUR_COPY: "a mistake in your own copy of a prompt or a list",
     DAMAGED: "a file that rolecrawl saved is damaged",
     OLDER_DATA: "what an older version saved has to be moved or converted first",

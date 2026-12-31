@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild the files made from the code's tables: config.example.toml and config.schema.json from
-settings.py, the sections Names and Short options of docs/commands.md from names.py, and the section
-"Linux, macOS and Windows" of docs/files.md from systems.py. The Checklists section of
-docs/development/workflow.md comes from scripts/areas.toml.
+settings.py, the sections Causes, Names and Short options of docs/commands.md from names.py and
+ai.py, and the section "Linux, macOS and Windows" of docs/files.md from systems.py. The Checklists
+section of docs/development/workflow.md comes from scripts/areas.toml.
 
 Run it after adding or changing a setting, a name or an area, from the project folder:
 
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 PACKAGE = ROOT / "src" / "rolecrawl"
 
-from rolecrawl import files, names, settings, systems  # noqa: E402 - after the path is set
+from rolecrawl import ai, files, names, settings, systems  # noqa: E402 - after the path is set
 
 COMMANDS = ROOT / "docs" / "commands.md"
 FILES = ROOT / "docs" / "files.md"
@@ -32,6 +32,11 @@ AREAS_HEADING = "Checklists"
 AREAS_INTRO = (
     "Every file in the repository belongs to one area or more. Each area follows a recognised standard, and its "
     "checklist holds a change to it. [The map](../../scripts/areas.toml) lists the files of each."
+)
+CAUSES_HEADING = "Causes"
+CAUSES_INTRO = (
+    "Each way to stop has a short name, for a script to read. It is `cause` in the JSON of `status`, and stands in "
+    "brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too."
 )
 NAMES_HEADING = "Names"
 INTRO = "Each action has one name on the board and on the command line, so the words you learn on one route find you the other."
@@ -65,6 +70,37 @@ def example_text() -> str:
 
 def schema_text() -> str:
     return json.dumps(settings.schema(), indent=2, ensure_ascii=False) + "\n"
+
+
+def causes_section() -> str:
+    """The Causes section's body: a row for each of names.CAUSES, and a folded one for each ai.Fault."""
+
+    def rows(causes: dict[str, str]) -> list[str]:
+        return [f"| `{name}` | {what[0].upper()}{what[1:]} |" for name, what in causes.items()]
+
+    return "\n".join(
+        [
+            "",
+            "<!-- Written from names.py and ai.py by scripts/build_reference.py: change it there, then run that. -->",
+            "",
+            CAUSES_INTRO,
+            "",
+            "| Cause | What happened |",
+            "|---|---|",
+            *rows(names.CAUSES),
+            "",
+            "<details>",
+            "<summary>What are the causes of an AI's failure?</summary>",
+            "",
+            "| Cause | Why the AI gave no answer |",
+            "|---|---|",
+            *rows({names.of_ai(fault.name): fault.value for fault in ai.Fault}),
+            "",
+            "</details>",
+            "",
+            "",
+        ]
+    )
 
 
 def names_section() -> str:
@@ -179,8 +215,9 @@ def with_section(text: str, heading: str, body: str) -> str:
 
 
 def commands_text() -> str:
-    """docs/commands.md as it should be: as it is, with its sections Names and Short options written."""
-    text = with_section(COMMANDS.read_text(encoding="utf-8"), NAMES_HEADING, names_section())
+    """docs/commands.md as it should be: as it is, with its sections Causes, Names and Short options written."""
+    text = with_section(COMMANDS.read_text(encoding="utf-8"), CAUSES_HEADING, causes_section())
+    text = with_section(text, NAMES_HEADING, names_section())
     return with_section(text, SHORT_HEADING, short_section())
 
 
@@ -201,8 +238,8 @@ def main() -> None:
     FILES.write_text(files_text(), encoding="utf-8", newline="\n")
     WORKFLOW.write_text(workflow_text(), encoding="utf-8", newline="\n")
     print(
-        "Rebuilt config.example.toml, config.schema.json, the sections Names and Short options of docs/commands.md, "
-        '"Linux, macOS and Windows" of docs/files.md, and the Checklists section of docs/development/workflow.md'
+        "Rebuilt config.example.toml, config.schema.json, the sections Causes, Names and Short options of "
+        'docs/commands.md, "Linux, macOS and Windows" of docs/files.md, and the Checklists section of docs/development/workflow.md'
     )
 
 

@@ -56,7 +56,7 @@ A command has a line for its start and one for its end, each with the time and i
 2026-12-29 18:00:41+00:00 ERROR rolecrawl: run stopped (no-network), exit code 1: No network: …
 ```
 
-The end says why the command stopped, after a name for the cause in brackets. A start with no end belongs to a command that is still at work, or that was killed, as when the computer went off.
+The end says why the command stopped, after a name for [the cause](commands.md#causes) in brackets. A start with no end belongs to a command that is still at work, or that was killed, as when the computer went off.
 
 <a id="setup-and-settings"></a>
 

@@ -11,7 +11,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 |---|---|
 | A command | [To start with](#commands-to-start-with) · [For every day](#commands-for-every-day) · [For when you need them](#commands-for-when-you-need-them) · [That start by themselves](#commands-that-start-by-themselves) |
 | What to type | [Options for every command](#options-for-every-command) · [Short options](#short-options) · [Names](#names) |
-| What comes back | [Output and exit codes](#output-and-exit-codes) · [In a script](#in-a-script) · [The status as JSON](#the-status-as-json) |
+| What comes back | [Output and exit codes](#output-and-exit-codes) · [In a script](#in-a-script) · [The status as JSON](#the-status-as-json) · [Causes](#causes) |
 | What else counts | [Environment variables](#environment-variables) · [Deprecated commands](#deprecated-commands) |
 
 <a id="commands-to-start-with"></a>
@@ -454,7 +454,7 @@ The words of a message and the lines of a log can change in any version. Never s
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
 | `ai` | The AI and its calls, below |
 
-A `cause` is a short name, such as `no-network` or `ai-signed-out`. `stopped` is any stop without a name of its own, and a problem that is not a stop can have `null`.
+A `cause` is one of [these names](#causes), such as `no-network`. A problem that is not a stop can have `null`.
 
 A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without settings, or with a mistake in them, `problems` says so and every field from `last_run` on is `null`.
 
@@ -463,6 +463,85 @@ A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without set
 | `review`, `research`, `drafts` | The `provider` and `model` of each. `research` is `null` when its AI does none on the web |
 | `calls_today`, `calls_limit` | Today's calls, and the most that a day may have |
 | `cost_this_month`, `monthly_budget` | In US dollars. `null` for an AI that is not paid by use |
+
+<a id="causes"></a>
+
+## Causes
+
+<!-- Written from names.py and ai.py by scripts/build_reference.py: change it there, then run that. -->
+
+Each way to stop has a short name, for a script to read. It is `cause` in the JSON of `status`, and stands in brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too.
+
+| Cause | What happened |
+|---|---|
+| `stopped` | Any stop that has no name of its own |
+| `crash` | A fault in rolecrawl, with a crash report |
+| `interrupted` | You stopped it, with Ctrl+C or Ctrl+D |
+| `wrong-option` | An option, a word or a file that the command does not take |
+| `output-closed` | The program that read its output closed it |
+| `busy` | Another part of rolecrawl kept the shared files for too long |
+| `run-going` | A run is going on |
+| `watcher-going` | The board is being watched already |
+| `search-going` | A search for new companies is going on |
+| `call-limit` | The day's calls reached `max_calls_per_day` |
+| `month-budget` | The month's cost reached `monthly_budget` |
+| `vault-away` | The vault is not there, or cannot be used |
+| `evidence` | The evidence file is missing, or is still the template |
+| `settings` | A mistake in `config.toml` |
+| `not-set-up` | There is no `config.toml` |
+| `your-copy` | A mistake in your own copy of a prompt or a list |
+| `damaged-file` | A file that rolecrawl saved is damaged |
+| `older-data` | What an older version saved has to be moved or converted first |
+| `no-network` | No job board could be reached |
+| `no-adverts` | No job board gave an advert |
+| `too-long` | The run went on for too long, so the watcher stopped it |
+| `disk-full` | The disk is full |
+| `disk-error` | The disk gave an error |
+| `not-writable` | A file or folder that cannot be written to |
+| `note-changed` | A note was moved or changed meanwhile |
+
+<details>
+<summary>What are the causes of an AI's failure?</summary>
+
+| Cause | Why the AI gave no answer |
+|---|---|
+| `ai-off` | Calls are switched off |
+| `ai-missing` | Its program or package is not here |
+| `ai-no-key` | None of its keys is set |
+| `ai-blocked` | Something has to be put right first |
+| `ai-unreached` | Nothing answers at its address, or there is no network |
+| `ai-signed-out` | The sign-in, key or token was refused |
+| `ai-way-in` | A cloud provider, a gateway or an organisation in between refused it |
+| `ai-not-allowed` | The account is not accepted |
+| `ai-no-access` | The account has no access, or its sign-in was taken back |
+| `ai-not-enabled` | The organisation does not have it turned on, or something on the way refused it |
+| `ai-blocked-by-organisation` | The organisation does not allow this program on its plan |
+| `ai-no-usable-plan` | The plan has ended or is not paid, or gives this account no seat |
+| `ai-request-not-allowed` | It refused the request, and its answer does not say why |
+| `ai-key-required` | The organisation wants an API key in place of a sign-in |
+| `ai-organisation-sign-in` | The sign-in to the organisation has ended |
+| `ai-organisation-settings` | The settings that the organisation requires did not load |
+| `ai-blocked-by-network` | A rule of the network stopped it on the way |
+| `ai-version-too-old` | Its program is older than the organisation allows |
+| `ai-no-credit` | The account is out of money |
+| `ai-spent` | A limit on spending is reached, which someone has to raise |
+| `ai-limit` | The plan is at its limit, which resets by itself |
+| `ai-busy` | Its servers are busy, whatever your plan is |
+| `ai-too-many` | Too many requests, and nothing says whose limit it is |
+| `ai-no-model` | It does not have this model, or the account cannot use it |
+| `ai-model-not-allowed` | The organisation does not allow this model |
+| `ai-data-retention` | The model needs data retention, which the organisation does not have |
+| `ai-refused` | It declined this one |
+| `ai-cut-short` | It ran out of turns or tokens |
+| `ai-slow` | It took too long |
+| `ai-overloaded` | Its servers failed, or had no room |
+| `ai-dropped` | The connection was lost before the answer was whole |
+| `ai-unreadable` | An empty answer, or one in another form |
+| `ai-used-tools` | It tried a tool where it may use none |
+| `ai-no-search` | Research without a search, or from a site rolecrawl never reads |
+| `ai-broken` | Any other failure |
+
+</details>
 
 <a id="names"></a>
 

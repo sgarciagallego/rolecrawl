@@ -1087,7 +1087,7 @@ class OneNameForEachAction(unittest.TestCase):
                 self.assertIn(verb, cli.COMMANDS)
                 self.assertTrue(any(s.lower().startswith(verb) for s in names.STATUSES), names.STATUSES)
 
-    def test_the_names_and_systems_sections_are_written_from_their_tables(self) -> None:
+    def test_the_sections_of_causes_names_and_systems_are_written_from_their_tables(self) -> None:
         build = build_reference()
         for page, text in ((COMMANDS_PAGE, build.commands_text()), (DOCS / "files.md", build.files_text())):
             self.assertEqual(page.read_text(encoding="utf-8"), text, "run python3 scripts/build_reference.py")
@@ -1095,6 +1095,9 @@ class OneNameForEachAction(unittest.TestCase):
             self.assertTrue(build.commands_with(option), option)
         for row in build.names.NAMES:
             self.assertIn(row.command, command_options())
+        causes = section(COMMANDS_PAGE.read_text(encoding="utf-8"), "Causes")
+        for name in (*build.names.CAUSES, *(build.names.of_ai(fault.name) for fault in build.ai.Fault)):
+            self.assertIn(f"| `{name}` | ", causes)
 
     def test_every_label_result_word_and_alert_is_in_reference_in_that_form(self) -> None:
         from rolecrawl import names
