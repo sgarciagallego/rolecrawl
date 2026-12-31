@@ -614,7 +614,7 @@ def write_note(job: Job, cfg: Config, status: str = names.SHORTLISTED) -> Path |
     if kept:
         log.warning(
             "%s had notes but no Index. The notes were kept as they are, and its card starts in %s, as any column it "
-            "was in before went with the Index. Move it if that is wrong.",
+            "was in before went with the Index. If that is wrong, move it.",
             name,
             status,
         )
@@ -835,11 +835,11 @@ def coverage_lines(stats: dict[str, Any]) -> list[str]:
 
         lines += [
             (
-                f"Of the {total} role{'s' if total != 1 else ''} that passed the rules today, {seen_direct} "
-                f"({seen_direct * 100 // total}%) {were(seen_direct)} on an employer's own job board the pipeline reads "
-                f"({c['employer']} found there, {c['board_and_direct']} found on a job board and then matched), and "
-                f"{c['board_only']} {were(c['board_only'])} only on job boards. A falling share means employers are "
-                "posting where the pipeline cannot look."
+                f"{ui.counted(total, 'role')} passed the rules today, and {seen_direct} ({seen_direct * 100 // total}%) "
+                f"{were(seen_direct)} on an employer's own job board that rolecrawl reads. Of those, {c['employer']} "
+                f"{were(c['employer'])} found there, and {c['board_and_direct']} {were(c['board_and_direct'])} found on "
+                f"a job board and then matched. {c['board_only']} {were(c['board_only'])} only on job boards. A "
+                "falling share means that employers are posting where rolecrawl cannot look."
             ),
             "",
         ]
@@ -851,8 +851,8 @@ def coverage_lines(stats: dict[str, Any]) -> list[str]:
             "**Only seen on job boards, in the last 30 days:**",
             "",
             (
-                "Find where these employers post. If it's a careers page, add it to `watchlist`; if it's a platform "
-                "the pipeline has no reader for, it's a candidate for a new one."
+                "Find where these employers post. If it is a careers page, add it to `watchlist`. If it is a platform "
+                "that rolecrawl has no reader for, it is a candidate for a new one."
             ),
             "",
         ]
@@ -871,7 +871,7 @@ def coverage_lines(stats: dict[str, Any]) -> list[str]:
         if counts:
             lines += [
                 "",
-                "Platforms the pipeline has no reader for yet, by employers seen on them: "
+                "Platforms that rolecrawl has no reader for yet, by employers seen on them: "
                 + ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
                 + ".",
             ]
@@ -1082,7 +1082,7 @@ def worth_knowing(
         n, so = ("1 advert fits", "it is") if one else (f"{len(borderline)} adverts fit", "they are")
         points.append(
             f"**{n} on paper but lean{'s' if one else ''} on gaps,** so {so} not added: "
-            f"{in_line([advert_link(j) for j in borderline])}. Add one by hand if it appeals."
+            f"{in_line([advert_link(j) for j in borderline])}. If {'it' if one else 'one'} appeals, add it by hand."
         )
     points += pages_by_hand(cfg)
     if wrong := [md_text(t) for t in settings.corrections(cfg) if t.startswith("watchlist:")]:

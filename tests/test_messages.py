@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+import ast
 import contextlib
+import functools
+import importlib
 import io
+import itertools
 import os
 import re
 import unittest
+from collections.abc import Iterator
+from types import FunctionType
+from typing import Any, NamedTuple
 from unittest import mock
 
-from rolecrawl import ai, cli, names, ui
+from rolecrawl import ai, cli, files, index_note, names, settings, ui
+
+from .test_documentation import SENTENCE_WORDS, sentences, words
 
 
 class AStop(unittest.TestCase):
@@ -97,3 +106,337 @@ class AStop(unittest.TestCase):
         ):
             cli.main(["--quiet", "tracker"])
         self.assertEqual((stop.exception.code, err.getvalue()), (130, "\nStopped.\n"))
+
+
+# ---------- the words of every message, as the code has them ----------
+
+PACKAGE = {file.stem: ast.parse(file.read_text(encoding="utf-8")) for file in sorted(files.SHIPPED.glob("*.py"))}
+FILLED_IN = "\ufffc"  # what stands for a part of a message that is known only when it is said: it counts as one word
+Function = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+class Text(NamedTuple):
+    """Words in the code: the module and the name at its top that they belong to, and whether they describe a command."""
+
+    where: str
+    line: int
+    text: str
+    describes: bool = False
+
+
+def literal(node: ast.AST) -> str | None:
+    """The text that this code writes, with FILLED_IN for what is not in the code. None when it is no text."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else None
+    if isinstance(node, ast.JoinedStr):
+        return "".join(str(part.value) if isinstance(part, ast.Constant) else FILLED_IN for part in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        both = literal(node.left), literal(node.right)
+        return None if both == (None, None) else "".join(FILLED_IN if part is None else part for part in both)
+    return None
+
+
+def left_open(node: ast.AST) -> Iterator[ast.AST]:
+    """The parts of this text that FILLED_IN stands for, as they can hold texts of their own."""
+    if isinstance(node, ast.JoinedStr):
+        yield from (part.value for part in node.values if isinstance(part, ast.FormattedValue))
+    elif isinstance(node, ast.BinOp):
+        for part in (node.left, node.right):
+            yield from left_open(part) if literal(part) is not None else [part]
+
+
+def texts_in(module: str, tree: ast.Module) -> list[Text]:
+    """Every text of a module that is no docstring, and the first paragraph of its docstring where --help shows that."""
+    found: list[Text] = []
+
+    def look(node: ast.AST, where: str, describes: bool) -> None:
+        if isinstance(node, (ast.Module, ast.ClassDef, *Function)) and ast.get_docstring(node) is not None:
+            inside: list[ast.AST] = [*node.body[1:]]
+        else:
+            inside = [*ast.iter_child_nodes(node)]
+        if (text := literal(node)) is not None:
+            found.append(Text(where, getattr(node, "lineno", 0), text, describes))
+            inside = [*left_open(node)]
+        help_text = isinstance(node, ast.Call) and ast.unparse(node.func).endswith("ui.parser")
+        for part in inside:
+            look(part, where, describes or help_text or (isinstance(part, ast.keyword) and part.arg == "help"))
+
+    for node in tree.body[ast.get_docstring(tree) is not None :]:
+        named = getattr(node, "name", "") or next((ast.unparse(at) for at in assigned_in(node)), "")
+        look(node, f"{module}.{named}", describes=False)
+    if "__doc__" in {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}:
+        found.append(Text(f"{module}.__doc__", 1, str(ast.get_docstring(tree)).split("\n\n")[0], describes=True))
+    return [said for said in found if words(said.text.replace(FILLED_IN, "X")) > 2]  # fewer is a key, a sign or a name
+
+
+def assigned_in(node: ast.AST) -> list[ast.expr]:
+    """What an assignment gives a value to."""
+    return node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+
+
+CONTRACTION = re.compile(
+    r"\b(?:\w+n['’]t|(?:I|you|we|they|it|that|there|here|what|who|where|let|he|she|how|when)['’](?:s|re|ve|ll|d|m))\b",
+    re.IGNORECASE,
+)
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+CODE_NAME = re.compile(r"(?<![\w.<{(/%&?-])[a-z]+(?:_[a-z0-9]+)+(?![\w.(/=}%&])")
+# Every name with "_" that a person can find for themselves: in config.toml, in a note, or in another program's settings.
+KNOWN = {*settings.SETTINGS, *settings.OLD, *index_note.PROPERTIES, "careers_url", "skills_fit", "agentic_job_scout"}
+KNOWN |= {"cli_auth_credentials_store"}
+
+
+def faults(said: Text) -> list[str]:
+    """What is wrong with the words of a message, of all that can be counted."""
+    text = re.sub(r"https?://\S*[^\s.,;:)]", "link", said.text)  # so that a full stop after it ends the sentence
+    if said.where == "settings.SETTINGS":  # a description in parts, each of which is read alone
+        text = text.replace("; ", ".\n")
+    found = []
+    for sentence in sentences(text.replace(FILLED_IN, "X")):
+        most = 20 if ui.parts(sentence.strip()).happened == "" and not said.describes else SENTENCE_WORDS
+        if words(sentence) > most:
+            found.append(f"{words(sentence)} words, and may have {most}: {sentence}")
+    found += [f'"{short[0]}" is short for two words' for short in CONTRACTION.finditer(text)]
+    found += [f"a control character: {found!r}" for found in CONTROL.findall(said.text)]
+    found += [f"{name} is a name that only the code has" for name in CODE_NAME.findall(text) if name not in KNOWN]
+    return found
+
+
+FOR_THE_AI = "It is what the AI is asked, and no person reads it. A change there needs a golden run."
+SIGNS = "It has the signs that move the cursor of a terminal or ask for its colours."
+NO_WORDS = "It is a pattern, a list of words or a formula that the code reads, and no message."
+IN_NOTES = "It is a sentence of the notes that people have already, and the code finds it there by its words."
+# What the rules are not for, by the name at the top of its module, and why.
+LET_OFF = {
+    "colours.ASKED": SIGNS,
+    "cv.STREET": NO_WORDS,
+    "draft.BLOCKS": NO_WORDS,
+    "draft.COMMON": NO_WORDS,
+    "one_advert.CAME_FROM": NO_WORDS,
+    "read_back.INLINE": NO_WORDS,
+    "reformat._MARKET": NO_WORDS,
+    "reformat.ask": FOR_THE_AI,
+    "reformat.faults": FOR_THE_AI,
+    "research.CELL": FOR_THE_AI,
+    "research.FINDINGS": FOR_THE_AI,
+    "research.LIGHT_SCHEMA": FOR_THE_AI,
+    "research.light": FOR_THE_AI,
+    "restructure.RESEARCH_FORM": IN_NOTES,
+    "restructure.split_research": IN_NOTES,
+    "review.review_one": FOR_THE_AI,
+    "roles.EARLIER_RESEARCHED": IN_NOTES,
+    "roles.RESEARCHED": IN_NOTES,
+    "schedule.WATCH_KEY_FOR_API_ONLY": "It is a unit of an older version, which the code knows by its exact words.",
+    "screen.Screen": SIGNS,
+    "settings.SECTIONS": "It is a heading of config.example.toml, in the words of docs/configuration.md.",
+    "tracker.NOTICE": NO_WORDS,
+    "verify_claims.NEGATED": NO_WORDS,
+}
+
+
+class Words(unittest.TestCase):
+    """What can be counted in every message (decision 0093): the length of a sentence, contractions, and signs that are no text.
+
+    It reads the texts in the modules, so it finds a new message by itself. It cannot see the words that are put together
+    from parts, or that come from a file in data/, from another program or from the system. Nor can it tell whether a
+    message is clear: docs/development/checklists/terminal-output.md asks that of a person.
+    """
+
+    def test_every_message_keeps_to_what_can_be_counted(self) -> None:
+        for module, tree in PACKAGE.items():
+            for said in texts_in(module, tree):
+                if said.where not in LET_OFF:
+                    with self.subTest(f"{module}.py, line {said.line}"):
+                        self.assertEqual(faults(said), [], said.text)
+
+    def test_it_finds_each_fault_wherever_a_module_says_something(self) -> None:
+        long = "word " * 25
+        for code, fault in (
+            (f'def f(): ui.say("Open the note, {long}.")', "words, and may have 20"),
+            (f'def f(): ui.say("The note was open, {long}.")', "words, and may have 25"),
+            ("SAID = {1: ['The note can\\'t be read.']}", "is short for two words"),
+            ("def f(): log.error(f'{x} is here, and it\u2019s open.')", "is short for two words"),
+            ("def f(): return 'A note: ' + (x or 'one with a bell \\a in it')", "a control character"),
+            ("class A:\n def f(self): raise E('The roles_dir cannot be read.')", "a name that only the code has"),
+        ):
+            with self.subTest(code):
+                found = [each for said in texts_in("new", ast.parse(code)) for each in faults(said)]
+                self.assertIn(fault, "\n".join(found))
+
+    def test_what_is_let_off_still_needs_it(self) -> None:
+        broken = {t.where for module, tree in PACKAGE.items() for t in texts_in(module, tree) if faults(t)}
+        self.assertEqual(sorted(LET_OFF.keys() - broken), [], "take it out of LET_OFF")
+
+
+# ---------- each stop, as the code writes it ----------
+
+STOPS: tuple[str, ...] = (
+    "SystemExit",
+    "exit",
+    "InCloud",
+    "PathTooLong",
+    "SaidStop",
+    "AlreadyRunning",
+    "AIStopped",
+    "ConfigError",
+)
+STOPS += ("DraftError", "ExportError", "RenderError", "SlowError", "UnreadableError", "NoPopplerError", "BinError")
+JOINED = ("with_more", "and_said")  # what puts one sentence after another
+AS_IT_IS = ("Reason", "with_details", "rstrip", "strip", "format", "without_details", "sentence")
+
+
+class Stop(NamedTuple):
+    """One way that a command can stop: where in the code, and the words, with FILLED_IN for what cannot be seen."""
+
+    where: str
+    line: int
+    text: str
+
+
+class Module:
+    """A module of the package, to follow a name in it to the words that it stands for."""
+
+    def __init__(self, name: str) -> None:
+        self.name, self.tree = name, PACKAGE[name]
+        self.values = vars(importlib.import_module(f"rolecrawl.{name}"))
+        self.functions = {node.name: node for node in self.tree.body if isinstance(node, Function)}
+
+    def stops(self) -> list[Stop]:
+        """Every stop of this module, once for each way that its words can turn out."""
+        return [
+            Stop(f"{self.name}.{getattr(top, 'name', '')}", call.lineno, text)
+            for top in self.tree.body
+            for call in ast.walk(top)
+            if isinstance(call, ast.Call) and call.args and ast.unparse(call.func).split(".")[-1] in STOPS
+            if not (isinstance(call.args[0], ast.Constant) and not isinstance(call.args[0].value, str))  # an exit code
+            for text in self.said(call.args[0], top)
+        ]
+
+    def said(self, node: ast.AST | None, top: ast.AST, deep: int = 6) -> list[str]:
+        """What an expression inside `top` can say. FILLED_IN alone when the code does not show it."""
+        ways: list[str] = []
+        if deep == 0 or node is None:
+            pass
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            ways = [node.value]
+        elif isinstance(node, ast.JoinedStr):
+            ways = self.joined([self.said(part, top, deep) for part in node.values], "")
+        elif isinstance(node, ast.FormattedValue):
+            ways = self.said(node.value, top, deep - 1)
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            ways = self.joined([self.said(node.left, top, deep), self.said(node.right, top, deep)], "")
+        elif isinstance(node, ast.IfExp):
+            ways = self.said(node.body, top, deep) + self.said(node.orelse, top, deep)
+        elif isinstance(node, (ast.Name, ast.Attribute)):
+            ways = self.named(node, top, deep)
+        elif isinstance(node, ast.Call):
+            ways = self.called(node, top, deep)
+        return [*dict.fromkeys(ways)][:60] or [FILLED_IN]
+
+    def joined(self, parts: list[list[str]], between: str) -> list[str]:
+        return [between.join(way) for way in itertools.islice(itertools.product(*parts), 60)]
+
+    def value(self, node: ast.AST) -> Any:
+        """What a name at the top of this module, or of one that it imports, stands for. None when it is none of these."""
+        if isinstance(node, ast.Name):
+            return self.values.get(node.id)
+        return getattr(self.value(node.value), node.attr, None) if isinstance(node, ast.Attribute) else None
+
+    def named(self, node: ast.Name | ast.Attribute, top: ast.AST, deep: int) -> list[str]:
+        """What a name says: what this function gives it, or what it is at the top of a module."""
+        name, ways = ast.unparse(node), []
+        for at in ast.walk(top):
+            if isinstance(at, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and at.value:
+                to = at.targets if isinstance(at, ast.Assign) else [at.target]
+                more = any(ast.unparse(part) == name for part in ast.walk(at.value) if isinstance(part, ast.Name))
+                if name in map(ast.unparse, to) and not more:  # "why = with_more(why, …)" only adds to it
+                    ways += self.said(at.value, top, deep - 1)
+        found = self.value(node)
+        return [way for way in ways if way] or ([str(found)] if isinstance(found, str) else [])
+
+    def called(self, node: ast.Call, top: ast.AST, deep: int) -> list[str]:
+        """What a call gives back: of what joins sentences, or of a function of the package, by what it returns."""
+        name = ast.unparse(node.func).split(".")[-1]
+        if name in JOINED:
+            return [re.sub(r"\s+", " ", way) for way in self.joined([self.said(a, top, deep) for a in node.args], " ")]
+        if name in AS_IT_IS:
+            words_of = (
+                node.func.value if isinstance(node.func, ast.Attribute) and name in AS_IT_IS[2:5] else node.args[0]
+            )
+            return self.said(words_of, top, deep)
+        found = self.value(node.func)
+        if not isinstance(found, FunctionType) or not found.__module__.startswith("rolecrawl."):
+            return []
+        its = MODULES(found.__module__.removeprefix("rolecrawl."))
+        if (function := its.functions.get(found.__name__)) is None:
+            return []
+        gives = [at.value for at in ast.walk(function) if isinstance(at, ast.Return)]
+        return [way for given in gives for way in its.said(given, function, deep - 1) if way]
+
+
+MODULES = functools.cache(Module)
+# Where the words of another message stand in a stop: at its start or its end, or as a sentence of their own.
+ANOTHER = re.compile(rf"(?:^|[:.] |\n){FILLED_IN}(?:$| [A-Z{FILLED_IN}]|\n|\.$)")
+
+
+def every_stop() -> list[Stop]:
+    """The stops of every module whose words the code shows, in part at least."""
+    found = [stop for name in PACKAGE if name != "__main__" for stop in MODULES(name).stops()]
+    return [stop for stop in found if stop.text.strip(f"{FILLED_IN}~ ")]
+
+
+def filled(text: str) -> str:
+    """The words of a stop with something in each place that is filled in when it is said."""
+    return re.sub(rf"{FILLED_IN}(?= [A-Z])", "It was.", text).replace(FILLED_IN, "X").strip()
+
+
+# Stops that say no next step, and why that is well.
+NO_STEP = {
+    "add.main": "The message above it has the reason and what to do.",
+    "draft.main": "That work is going on already, and it says when it ends.",
+    "roles.read_notes": "It is caught, and what lists the role says what to do.",
+}
+
+
+class Stops(unittest.TestCase):
+    """Each stop in the code says what to do, and shows its parts in the order of decision 0093.
+
+    It follows the words of a stop through names, choices and calls inside the package, and tries each way that they can
+    turn out. Where words come from an error that was caught or from another program, it sees none: that message is held
+    to this where it is written, or it cannot be tested here. So a stop that ends with such words is let through.
+    """
+
+    def test_each_stop_says_what_to_do(self) -> None:
+        for stop in every_stop():
+            if stop.where not in NO_STEP and not ANOTHER.search(stop.text):
+                with self.subTest(f"{stop.where}, line {stop.line}"):
+                    self.assertTrue(
+                        ui.parts(filled(stop.text)).to_do,
+                        f"{stop.text!r} has no next step. If it has one, add the word that it begins with to _VERBS in ui.py",
+                    )
+
+    def test_each_stop_shows_its_parts_in_order_each_on_a_line(self) -> None:
+        for stop in every_stop():
+            said = filled(stop.text)
+            parts = ui.parts(said)
+            with self.subTest(f"{stop.where}, line {stop.line}"):
+                details = f"Details: {parts.details}" if parts.details else ""
+                in_order = "\n".join(part for part in (f"Error: {parts.happened}", parts.to_do, details) if part)
+                self.assertEqual(AStop().shown(said).rstrip("\n"), in_order)
+
+    def test_it_follows_the_words_of_a_stop_to_where_they_are(self) -> None:
+        code = """
+def f(x):
+    why = "It is gone." if x else NOWHERE
+    raise SystemExit(names.Reason(f"{why} Nothing was changed.", cause=x))
+"""
+        module = Module("ui")
+        module.tree, module.values = ast.parse(code), module.values | {"NOWHERE": "It never was."}
+        said = [stop.text for stop in module.stops()]
+        self.assertEqual(said, ["It is gone. Nothing was changed.", "It never was. Nothing was changed."])
+
+    def test_it_reads_the_stops_and_not_a_few_of_them(self) -> None:
+        self.assertGreater(len({(stop.where, stop.line) for stop in every_stop()}), 150)
+
+    def test_what_needs_no_step_has_none(self) -> None:
+        without = {stop.where for stop in every_stop() if not ui.parts(filled(stop.text)).to_do}
+        self.assertEqual(sorted(NO_STEP.keys() - without), [], "take it out of NO_STEP")

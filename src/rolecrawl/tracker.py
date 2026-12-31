@@ -170,8 +170,8 @@ EARLIER_VALUES = "Status values.md"  # its name before 5.18.0, until write_value
 # types.json stays on this computer when the sync tool leaves .obsidian out, and VALUES does not. In the words of
 # Obsidian's menu, whose other choice, Automatic (Text), sets nothing.
 ELSEWHERE = (
-    "On a device that does not sync .obsidian, do this before you use the board there: open any role's Index, click the "
-    "icon beside status, and choose Property type, then Text."
+    "Some devices do not sync .obsidian. On those, do this before you use the board: open any role's Index, and click the "
+    "icon beside status. Choose Property type, then Text."
 )
 VALUES_SAYS = "Obsidian offers a value for `status` once a note in the vault has it. This note has every one."
 
@@ -302,7 +302,8 @@ def say_unused(cfg: Config) -> None:
     """Name a second base file or note of statuses, for you to delete: rolecrawl deletes nothing in the vault."""
     if old := unused_base(cfg):
         ui.warn(
-            f"{ui.short(old)} is not used", f"{BASE} is the tracker. Delete the other in Obsidian if you do not want it"
+            f"{ui.short(old)} is not used",
+            f"{BASE} is the tracker. If you do not want the other, delete it in Obsidian",
         )
     with suppress(OSError, SystemExit):  # one that cannot be read harms nothing beside the note in use
         if values_state(cfg) == "current" and (second := earlier_values(cfg)):

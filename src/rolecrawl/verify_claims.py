@@ -286,13 +286,13 @@ def number_problems(s: str, own: set[str], known: set[str], about_you: bool, sig
     for n, sure in sorted(theirs.items()):
         if about_you and sure:
             fails.append(
-                f"number {n} comes only from the advert, so it is the employer's, not yours: "
-                "remove it or use a figure from your evidence, or quote the employer without I, me or my: "
+                f"number {n} comes only from the advert, so it is the employer's, not yours. "
+                "Remove it, or use a figure from your evidence. To quote the employer, leave out I, me and my: "
                 f'"{s[:110]}"'
             )
         else:
             warns.append(
-                f"number {n} comes only from the advert: reread that this sentence quotes the employer "
+                f"number {n} comes only from the advert. Check that this sentence quotes the employer "
                 f'and claims nothing for you: "{s[:110]}"'
             )
     return fails, warns
@@ -721,8 +721,8 @@ def lacks(letter: list[str]) -> list[str]:
         start = max(0, found.start() - 30)
         quote = ("…" if start else "") + s[start : found.end() + 60].strip(" .")
         warns.append(
-            f'says what you lack: "{quote}". Leave it out, unless the advert or your notes ask for it, or the law needs '
-            "it for this job"
+            f'says what you lack: "{quote}". Unless the advert or your notes ask for it, or the law needs it for this job, '
+            "leave it out"
         )
     return warns
 
@@ -776,8 +776,8 @@ def check_file(
         opening = page_text.letter_paragraphs(path.read_text(encoding="utf-8"))[:1]
         if s := one_job_long(" ".join(" ".join(opening).split()), letter, supported):
             fails.append(
-                "the opening says how long one job lasted, which can make a career look that short: say what you did "
-                f'there, and give your total experience if your evidence states it: "{s[:110]}"'
+                "the opening says how long one job lasted, which can make a career look that short. Say what you did "
+                f'there. If your evidence states your total experience, give that: "{s[:110]}"'
             )
     return sorted(set(fails)), sorted(set(warns))
 

@@ -537,7 +537,7 @@ def country(answer: str) -> str:
         *others, last = map(the, homes)
         raise ValueError(f"{name} could be in {', '.join(others)} or {last}. Type the country.")
     if plain == "georgia":  # in no list: a state, and a country with no entry of its own
-        raise ValueError("Georgia is a state of the United States and a country. Type United States if you live there.")
+        raise ValueError("Georgia is a state of the United States and a country. For the state, type United States.")
     if uncovered := next((name for name in places.ELSEWHERE if name.lower() == plain), ""):
         raise ValueError(
             f"rolecrawl does not cover {uncovered} yet. Ask for it at {ui.ISSUES}/new, or add it yourself in one file: "
@@ -560,7 +560,7 @@ def country(answer: str) -> str:
     close = [name for name in turned if name in known] or difflib.get_close_matches(plain, known, n=1, cutoff=0.81)
     near = f" Did you mean {known[close[0]]}?" if close and plain not in NO_SLIPS else ""
     raise ValueError(
-        f"There's no entry for {answer!r}.{near} Type the country itself, from the list. If yours is not there, stop "
+        f"There is no entry for {answer!r}.{near} Type the country itself, from the list. If yours is not there, stop "
         f"with Ctrl+C and add it first: {files.page('customising.md#reference-lists')}"
     )
 
@@ -850,7 +850,7 @@ def existing_files(answer: str) -> list[str]:
     """Paths of files that are there, separated by commas, or nothing."""
     found = [] if _empty(answer) else [path(p) for p in answer.split(",") if p.strip()]
     if missing := [p for p in found if not looked_up(p).is_file()]:
-        raise ValueError(f"There's no file at {', '.join(missing)}. Correct the path, or leave it out for now.")
+        raise ValueError(f"There is no file at {', '.join(missing)}. Correct the path, or leave it out for now.")
     return found
 
 

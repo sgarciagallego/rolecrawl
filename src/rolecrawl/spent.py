@@ -159,7 +159,9 @@ def _stop_if_away(cfg: Config) -> None:
     """
     docs = Path(cfg["apps_dir"]) if cfg.get("apps_dir") else None
     if docs and not (docs.is_dir() and (any(docs.iterdir()) or not _any_drafted(cfg))):
-        raise binned.BinError(f"documents_dir, {ui.short(docs)}, is not there, or its drive is not. {binned.STAYED}")
+        raise binned.BinError(
+            f"documents_dir, {ui.short(docs)}, is not there, or its drive is not. {binned.STAYED} Connect the drive."
+        )
 
 
 def _any_drafted(cfg: Config) -> bool:

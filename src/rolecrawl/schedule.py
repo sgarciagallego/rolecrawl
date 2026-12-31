@@ -621,8 +621,8 @@ def install(cfg: Config, python: str) -> str:
     if refused := [" ".join(step) for step in steps if not systemctl(*step)]:
         off = "so the runs, the board watcher or both may be off"
         return names.Reason(
-            f"systemd refused part of the schedule, {off}: see the warnings above. The unit files are written. Put right "
-            f"what systemd says, then run {files.program()} schedule again.",
+            f"systemd refused part of the schedule, {off}. The warnings above say why. The unit files are written. Put "
+            f"that right, then run {files.program()} schedule again.",
             log=f"systemd refused {ui.joined(refused)}, {off}. The unit files are written. Run {files.program()} schedule "
             "again, and put right what systemd says.",
         )
@@ -700,7 +700,7 @@ def main() -> None:
     if args.off:
         if not shutil.which("systemctl"):  # no timer here to turn off: a cron line is yours to remove
             ui.say(
-                "No systemd here, so there's no timer to turn off. Remove rolecrawl's lines with crontab -e instead."
+                "There is no systemd here, so there is no timer to turn off. Remove rolecrawl's lines with crontab -e instead."
             )
             return
         stop_for(off())
@@ -798,7 +798,7 @@ def not_watched(way_on: str) -> None:
 
 
 def not_answering() -> None:
-    ui.warn(f"The watcher is not answering: see {ui.short(LOGS / 'watch.log')}")
+    ui.warn("The watcher is not answering", f"to see why, read {ui.short(LOGS / 'watch.log')}")
 
 
 def runs_not_known(restart: str) -> None:
@@ -1066,10 +1066,10 @@ def launchd_install(cfg: Config) -> str:
     if not launchctl("bootstrap", domain(), str(target)):
         what = f"launchd did not load {ui.short(target)}"
         fix = (
-            f"Run {files.program()} schedule from a terminal on the Mac you are logged in at, as it cannot load an agent "
-            "over SSH. If rolecrawl is turned off under System Settings, General, Login Items, turn it on there first."
+            f"It cannot do that over SSH. On the Mac itself, run {files.program()} schedule in a terminal. "
+            "If rolecrawl is turned off under System Settings, General, Login Items, turn it on there first."
         )
-        return names.Reason(f"{what}: see the warning above. {fix}", log=f"{what}. {fix}")
+        return names.Reason(f"{what}. The warning above says why. {fix}", log=f"{what}. {fix}")
     ui.ok(
         "The board is being watched, and the watcher starts each run",
         f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "
@@ -1232,7 +1232,10 @@ def task_install(cfg: Config) -> str:
     if not register_task(task_xml(pythonw, task_user())):
         what = f"Task Scheduler did not register {TASK}"
         again = f"Run {files.program()} schedule again to see what it says."
-        return names.Reason(f"{what}: see the warning above. Nothing was changed.", log=f"{what}. {again}")
+        return names.Reason(
+            f"{what}. The warning above says why. {names.UNCHANGED} Put that right, then run {files.program()} schedule again.",
+            log=f"{what}. {again}",
+        )
     schtasks("/end", "/tn", TASK, quiet=True)  # so the watcher starts again on this code; none may be running
     ui.ok(f"Registered the task {TASK}", "it starts the watcher when you log on, and starts it again if it fails")
     if not schtasks("/run", "/tn", TASK):
@@ -1240,7 +1243,7 @@ def task_install(cfg: Config) -> str:
             f"Task Scheduler registered {TASK} but did not start it, so nothing watches the board until you next log on"
         )
         again = f"To start it now, run {files.program()} schedule again."
-        return names.Reason(f"{what}: see the warning above. {again}", log=f"{what}. {again}")
+        return names.Reason(f"{what}. The warning above says why. {again}", log=f"{what}. {again}")
     ui.ok(
         "The board is being watched, and the watcher starts each run",
         f"cards you add in {names.TO_ADD}, move into {names.TO_DRAFT} or {names.NOT_APPLYING}, or move back are acted on; "
@@ -1270,7 +1273,7 @@ def task_off(name: str = TASK) -> str:
     if r.returncode and task_is_on(name):  # refused, rather than not there
         return (
             f"Task Scheduler did not delete {name}, so it still starts at logon. It said: {reason(r)} "
-            f"Run: schtasks /delete /tn {name} /f"
+            f"To delete it, run schtasks /delete /tn {name} /f"
         )
     say_off()
     return ""

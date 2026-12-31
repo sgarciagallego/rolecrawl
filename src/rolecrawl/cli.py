@@ -122,9 +122,9 @@ GUESSES: dict[tuple[str, ...], str] = {
     ("apply", "cv", "letter"): '{me} draft "<Company>" writes the CV and cover letter. You send them yourself.',
     ("theme", "themes", "look", "style", "print"): "{me} preview shows your CV and a sample letter as they will look, "
     "and {me} preview --all shows every theme.",
-    ("undo", "archive", "bin", "remove", "delete", "rm"): "Move the role's card on the board: back to "
-    f"{names.SHORTLISTED} to undo a draft, or to {names.NOT_APPLYING} to archive the role. "
-    '{me} restore "<Company>" brings an archived one back. {docs}applications.md#moving-a-card-back has the rest.',
+    ("undo", "archive", "bin", "remove", "delete", "rm"): "Move the role's card on the board. "
+    f"To undo a draft, move it back to {names.SHORTLISTED}. To archive the role, move it to {names.NOT_APPLYING}. "
+    'To bring an archived one back, run {me} restore "<Company>". {docs}applications.md#moving-a-card-back has the rest.',
     ("cost", "usage", "spend"): "Only an AI that you reach with a key charges by use. {me} status shows this "
     "month's cost, and today's calls to any AI. {docs}how-it-works.md#spend has the rest.",
     ("model",): "The AI model for each job is set by review_model, research_model and draft_model in {settings}. "

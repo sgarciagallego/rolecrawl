@@ -1465,14 +1465,17 @@ class EveryAnswerIsChecked(unittest.TestCase):
             ai_claude_code.ask(ai.PROVIDERS["claude-code"], question)
         self.assertIs(stop.exception.fault, ai.Fault.UNREADABLE)
 
-    def test_one_that_does_not_fit_twice_fails_with_what_is_wrong(self) -> None:
+    def test_one_that_does_not_fit_twice_fails_and_the_log_alone_says_what_is_wrong(self) -> None:
+        kept = saved_files.LOGS / "ai-error.log"  # as it names the parts of the form, which only rolecrawl knows
         for wrong, why in self.WRONG:
             with self.subTest(why):
                 found, prompts = self.asked(wrong, wrong, self.GOOD)
                 self.assertEqual(len(prompts), 2)
                 self.assertIs(type(found), llm.ClaudeError)
                 self.assertIs(found.fault, ai.Fault.UNREADABLE)
-                self.assertEqual(str(found), f"Claude's answer did not have the form rolecrawl asked for: {why}.")
+                said = "Claude's answer did not have the form that rolecrawl asked for."
+                self.assertEqual(str(found), f"{said} Details: {ui.short(kept)}")
+                self.assertIn(f"The answer cannot be used: {why}.", kept.read_text(encoding="utf-8").splitlines()[-1])
 
     def test_a_choice_in_other_letters_is_taken_as_the_form_spells_it(self) -> None:
         found, prompts = self.asked(self.GOOD | {"fit": " not STATED\n"})
@@ -2778,8 +2781,8 @@ class DailyCallLimit(unittest.TestCase):
         self.assertIsInstance(stop.exception, llm.BudgetError)  # every caller already stops or pauses on it
         self.assertEqual(
             str(stop.exception),
-            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local time, "
-            "or raise max_calls_per_day in config.toml.",
+            "today's limit of 2 calls to the AI is reached. Calls start again at midnight, local "
+            "time. To go on now, raise max_calls_per_day in config.toml.",
         )
 
     def test_every_kind_of_call_counts_once_on_both_backends(self) -> None:
@@ -3078,7 +3081,7 @@ class DailyCallLimit(unittest.TestCase):
             for _ in range(3):
                 with self.assertRaises(llm.ClaudeError) as failed:
                     llm.verdict("rules", "advert", {"type": "object"}, by=ON_THE_API)
-                self.assertIn("correct that address, or unset it. Details: ", str(failed.exception))
+                self.assertIn("Correct that address, or unset it. Details: ", str(failed.exception))
                 self.assertNotIn("SECRET", str(failed.exception))
         self.assertEqual(self.counted(), 0)
 

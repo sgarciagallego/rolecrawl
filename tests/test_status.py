@@ -269,7 +269,7 @@ class WhatNeedsYou(Fixture):
         evidence = self.root / "Evidence.md"
         self.cfg["evidence_file"] = evidence
         self.save_config(f"evidence_file = {json.dumps(str(evidence))}")
-        self.assertIn("there's no file there", " ".join(self.screen().split()))
+        self.assertIn("there is no file there", " ".join(self.screen().split()))
         evidence.write_bytes(b"caf\xe9")
         self.assertIn("is saved in another encoding", " ".join(self.screen().split()))
         files.write_text(evidence, files.find("templates/Evidence.md").read_text(encoding="utf-8"))

@@ -492,8 +492,8 @@ DETAILS = names.DETAILS
 # begins with another verb fails Stops in tests/test_messages.py, which says to add it here.
 _VERBS = (
     "add|allow|answer|ask|build|change|check|choose|clear|close|connect|copy|correct|create|delete|download|edit|fill|find"
-    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|press|put|remove|rename|report|restart"
-    "|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
+    "|fix|free|give|install|keep|leave|let|load|look|make|move|name|open|paste|pick|point|press|put|read|remove|rename|report"
+    "|restart|run|save|see|select|set|sign|start|stop|take|try|turn|type|unset|update|use|wait|write"
 )
 _BEFORE_IT = "after|before|for|from|if|in|on|once|otherwise|to|until|when|while|with|without"
 _NEXT_STEP = re.compile(

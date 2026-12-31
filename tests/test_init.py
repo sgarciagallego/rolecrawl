@@ -254,7 +254,7 @@ class PathsInAnOlderFile(unittest.TestCase):
             found = init.copy_templates({"evidence_file": str(evidence), "master_cv_path": master})
             self.assertFalse(master.exists())
         self.assertEqual(found, ["the master CV", "Evidence.md"])
-        self.assertIn("correct master_cv in config.toml", " ".join(said.getvalue().split()))
+        self.assertIn("Correct master_cv in config.toml", " ".join(said.getvalue().split()))
 
 
 class FromYourCv(unittest.TestCase):
@@ -1494,7 +1494,7 @@ class SetupSteps(Steps):
         self.assertEqual(
             s.trace.events[at + 1 : at + 4],
             [
-                f"print   x ~/afile/Applications  cannot be created ({under_a_file}): check the path in config.toml",
+                f"print   x ~/afile/Applications  cannot be created ({under_a_file}). Check the path in config.toml",
                 "print   ok Created ~/Notes/Evidence.md  fill this in before the first run",
                 (
                     f"print   x Could not create ~/bfile/Master CV.html ({a_file})  make its folder writable, "
@@ -1507,7 +1507,7 @@ class SetupSteps(Steps):
         s = self.setup("--only", "jobs", interactive=False)
         assert s.stop is not None
         self.assertRegex(
-            str(s.stop.code), r"nothing was changed\. Run rolecrawl init --only jobs in one, or change .+config\.toml"
+            str(s.stop.code), r"Nothing was changed\. Run rolecrawl init --only jobs in one, or change .+config\.toml"
         )
 
     def test_setup_with_no_terminal_and_no_defaults_stops_before_doing_anything(self) -> None:
@@ -1515,7 +1515,7 @@ class SetupSteps(Steps):
         assert s.stop is not None
         self.assertEqual(
             s.stop.code,
-            "There's no terminal to answer questions on. Run rolecrawl init --defaults to take every default.",
+            "There is no terminal to answer questions on. To take every default, run rolecrawl init --defaults.",
         )
         self.assertEqual(s.trace.events, ["call interactive"])
         self.assertEqual(s.made(), [])
@@ -1589,7 +1589,7 @@ class SetupSteps(Steps):
         self.assertEqual([e for e in s.trace.events if "Created" in e], [])
         self.assertFalse([e for e in s.trace.events if "Master CV" in e])
         self.assertIn(
-            "print   4. Make the list yours once you have seen it: rolecrawl init --only jobs asks about",
+            "print   4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about",
             s.trace.events,
         )
 
@@ -1788,8 +1788,8 @@ WHEN = [
     "print   Runs every day at 07:00. Change the days and times in config.toml.",
 ]
 ELSEWHERE = [  # tracker.ELSEWHERE, as it is wrapped
-    "print   On a device that does not sync .obsidian, do this before you use the board there: open",
-    "print   any role's Index, click the icon beside status, and choose Property type, then Text.",
+    "print   Some devices do not sync .obsidian. On those, do this before you use the board: open",
+    "print   any role's Index, and click the icon beside status. Choose Property type, then Text.",
 ]
 NEXT = [
     "call doctor",
@@ -1801,8 +1801,8 @@ NEXT = [
     "print      writes their notes.",
     "print   3. Open Tracker.base in Obsidian, and turn on the job-tracker snippet under Settings,",
     "print      Appearance.",
-    "print   4. Make the list yours once you have seen it: rolecrawl init --only jobs asks about",
-    "print      pay and what to leave out, and rolecrawl init --only skills about your skills.",
+    "print   4. Once you have seen the list, make it yours. rolecrawl init --only jobs asks about",
+    "print      pay and what to leave out. rolecrawl init --only skills asks about your skills.",
     "print   5. Before the first draft, fill in ~/Career/Master CV.html, which each CV is chosen",
     "print      from. Also fill in elevator_pitch, personal_values and personal_interests in",
     "print      config.toml, so that a letter sounds like you. docs/configuration.md describes",
@@ -2734,7 +2734,7 @@ class VaultAway(unittest.TestCase):
         saved_files.save_state("seen.json", ["https://example.com/1"])
         self.assertIn("folders were not made again, so the setup stopped here. If you moved it, change ", self.stops())
         self.assertIn(f"Your vault is not at {self.vault}, and rolecrawl has used it before", self.said)
-        self.assertIn(f"say yes in {files.program()} init at a terminal.", self.stops(d=True))
+        self.assertIn(f"run {files.program()} init at a terminal and answer yes.", self.stops(d=True))
         self.assertEqual(self.stops(answer=True), "")
         self.assertFalse(self.vault.exists())
 

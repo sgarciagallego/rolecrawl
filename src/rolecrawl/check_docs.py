@@ -120,7 +120,7 @@ def __getattr__(name: str) -> Any:
 
 
 # The failure for a PDF whose pages cannot be counted: about the file, so a draft is not written again for it.
-UNCOUNTED = "cannot count the pages of the PDF: re-render it, or install poppler for pdfinfo"
+UNCOUNTED = "the pages of the PDF cannot be counted. Print the PDF again, or install poppler"
 
 
 def from_html_warning() -> str:
@@ -182,7 +182,7 @@ def own_rules(label: str, text: str, right_to_work: str = "") -> tuple[list[str]
                 if ASKS_LOGISTICS.search(s):
                     bad.append(f"asks about location or logistics; leave that for the interview: {quote}")
                 else:
-                    warn.append(f"may ask about location or logistics: read it again: {quote}")
+                    warn.append(f"may ask about location or logistics. Read it again: {quote}")
     if label == "CV" and right_to_work and not states_right_to_work(text, right_to_work):
         warn.append(
             "may leave out your right to work: it has neither the words of right_to_work in config.toml nor a term from them"
@@ -220,7 +220,7 @@ def find(name: str) -> Path:
     if not found:  # with no documents_dir, a role's folder is there before it has any documents
         stop_if_not_drafted(name)
     if APPS is None or not there:
-        raise SystemExit(f"There's no folder at {APPS}: check vault, tracker_folder and documents_dir in config.toml")
+        raise SystemExit(f"There is no folder at {APPS}. Check vault, tracker_folder and documents_dir in config.toml.")
     found = found or hits
     if found and (exact or len(found) == 1):
         return found[0]
@@ -357,7 +357,11 @@ def check_pdf(
     warn: list[str] = []
     if source_html.exists() and source_html.stat().st_mtime > p.stat().st_mtime:
         bad.append(
-            plain(label, "the HTML is newer than the PDF, so re-render it", short="the PDF of {what} is out of date")
+            plain(
+                label,
+                "the HTML is newer than the PDF, so the PDF does not show your last change. Save the HTML again",
+                short="the PDF of {what} is out of date",
+            )
         )
     pages, text = pdf_pages.pdf(str(p))
     bad += placeholder_fails(label, source_html, text)
@@ -367,7 +371,9 @@ def check_pdf(
         few = "{what} has {} pages, and may have {}"
         bad.append(plain(label, "{} pages, expected at most {}", pages, most, short=few))
     elif pages > 1 and (used := pdf_pages.last_page_used(str(p))) is not None and used < pdf_pages.LAST_PAGE_LEAST:
-        warn.append(plain(label, "the last page is only {}% full: shorten it to end on the page before", used))
+        warn.append(
+            plain(label, "the last page is only {}% full. Shorten the text, so that it ends on the page before", used)
+        )
     return text, bad, warn
 
 
@@ -455,8 +461,8 @@ def main() -> None:
     ap.add_argument(
         names.CLAIMS_OPTION,
         action="store_true",
-        help="only the claim check: every number and tool against your evidence file, years given to "
-        "one skill, how a letter's opening gives your years, and the claim_rules",
+        help="only the claim check: every number and tool against your evidence file, and the claim_rules. It also "
+        "looks at the years given to one skill, and in a letter's opening",
     )
     args = ap.parse_args()
     if args.claims:

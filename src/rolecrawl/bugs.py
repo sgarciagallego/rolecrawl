@@ -177,7 +177,7 @@ def not_readable(path: Path) -> names.Reason | None:
     except (FileNotFoundError, NotADirectoryError):
         return None
     except OSError as e:
-        why, refused = e.strerror or type(e).__name__, e.errno in REFUSED
+        why, refused = e.strerror or names.NO_REASON, e.errno in REFUSED
     shut = next((folder for folder in reversed(path.parents) if not _opens(folder)), None)
     what, it = (
         (f"{ui.short(shut)} cannot be opened", "that folder") if shut else (f"{ui.short(path)} cannot be read", "it")

@@ -893,7 +893,7 @@ class AdvertNumbers(unittest.TestCase):
         fails, warns = self.check(f"<p>{sentence}</p>")
         self.assertEqual(len(fails), 1, fails)
         self.assertTrue(fails[0].startswith(f"number {number} comes only from the advert"), fails)
-        self.assertIn("remove it or use a figure from your evidence", fails[0])
+        self.assertIn("Remove it, or use a figure from your evidence", fails[0])
         self.assertEqual([w for w in warns if "number" in w], [])
 
     def assert_warns(self, sentence: str, number: str) -> None:
@@ -931,7 +931,7 @@ class AdvertNumbers(unittest.TestCase):
     def test_the_warning_quotes_only_the_number_and_the_drafts_own_sentence(self) -> None:
         _, warns = self.check("<p>Your team of 300 engineers is growing fast.</p>")
         expected = (
-            "number 300 comes only from the advert: reread that this sentence quotes the employer "
+            "number 300 comes only from the advert. Check that this sentence quotes the employer "
             'and claims nothing for you: "Your team of 300 engineers is growing fast."'
         )
         self.assertEqual(warns, [expected])
@@ -996,7 +996,7 @@ class LengthOfOneJob(unittest.TestCase):
                 found = self.fails(text)
                 self.assertEqual(len(found), 1, found)
                 self.assertIn("the opening says how long one job lasted", found[0])
-                self.assertIn("give your total experience if your evidence states it", found[0])
+                self.assertIn("If your evidence states your total experience, give that", found[0])
 
     def test_a_longer_count_of_your_years_anywhere_in_the_letter_passes(self) -> None:
         for longer in (
@@ -1147,7 +1147,7 @@ class WhatALetterSaysYouLack(unittest.TestCase):
         ):
             with self.subTest(advert):
                 self.assertEqual(len(self.said(sentence, advert)[1]), 1)
-        self.assertIn("unless the advert or your notes ask for it", self.said(self.LACKS[0])[1][0])
+        self.assertIn("Unless the advert or your notes ask for it", self.said(self.LACKS[0])[1][0])
 
 
 class Command(unittest.TestCase):

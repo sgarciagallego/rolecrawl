@@ -216,7 +216,7 @@ class ResearchThatClaudeCannotDo(unittest.TestCase):
     def test_it_stops_with_the_reason_and_what_to_do_instead_of_a_crash_report(self) -> None:
         for error, says in (
             (llm.SignInError("not signed in. Run `claude`"), "not signed in. Run `claude`."),
-            (llm.ClaudeError("Claude took longer than 25 minutes to answer."), "25 minutes to answer. Run it again."),
+            (llm.ClaudeError("Claude took longer than 25 minutes to answer."), "25 minutes to answer. Run this again."),
         ):
             with (
                 self.subTest(says),

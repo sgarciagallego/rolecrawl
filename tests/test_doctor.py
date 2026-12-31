@@ -688,7 +688,7 @@ class DraftThem(Fixture):
         self.assertEqual(printed.call_args.kwargs["limit"], doctor.TRY)
 
     def test_a_browser_that_prints_nothing_is_a_failure_and_a_slow_one_is_not(self) -> None:
-        failed = render.RenderError("the browser made no PDF of try.html. Try again. The last it said: no space")
+        failed = render.RenderError("the browser made no PDF of try.html. The last it said: no space. Try again.")
         with mock.patch.object(render, "to_pdf", side_effect=failed):
             found = self.the_one(WRONG)
         self.assertEqual(found.text, "the browser makes no PDF")
@@ -817,7 +817,7 @@ class EveryDay(Fixture):
         said = " ".join(fixes.values())
         self.assertIn("deployment.md#cannot-be-written-to", said)
         self.assertIn("Put the token in .env on the server", said)
-        self.assertIn("build or download the image again", said)
+        self.assertIn("Build or download the image again", said)
         for nobody_can in ("Run claude to see", "CHROME_PATH", "Let your account"):
             self.assertNotIn(nobody_can, said)
 

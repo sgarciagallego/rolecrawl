@@ -241,6 +241,7 @@ def short(why: object, otherwise: str = "") -> str:
 
 
 UNCHANGED = "Nothing was changed."  # in a stop, before what to do. status leaves it out of what it shows
+NO_REASON = "the system gave no reason"  # of an error that comes without its own words
 DETAILS = " Details: "  # what stands before the path that ends a message, when a file has more
 KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
 

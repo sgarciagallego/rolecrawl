@@ -268,6 +268,8 @@ def in_two(said: str) -> tuple[str, str]:
     if rest.startswith(files.NOTICED):
         noticed, _, rest = rest.partition(". ")
         first = f"{first}. {noticed}"
+    if rest == files.MEND:  # what shows the two apart says where to correct it, or what waits for that
+        rest = ""
     return first.rstrip(".") + ".", rest
 
 
@@ -437,7 +439,7 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
             write_status(cfg, when, problem=why)
         except (OSError, ValueError, saved_files.StateBusyError) as e:
             # publish.log, as this function was there: a line in the log keeps the name it had
-            publish.log.error("could not write in the status note that a run goes on for too long. %s", bugs.said(e))
+            publish.log.error("could not write in Status.md that a run goes on for too long. %s", bugs.said(e))
     return bool(why)
 
 
@@ -1298,9 +1300,7 @@ def why_unread(note: Path, e: Exception) -> names.Reason | None:
         return files.NotTextError(note).summary
     if why := bugs.not_readable(note):
         return why
-    said = (
-        f"{ui.shown(note.parent)}/{ui.shown(note)} cannot be read: {getattr(e, 'strerror', '') or type(e).__name__}. "
-    )
+    said = f"{ui.shown(note.parent)}/{ui.shown(note)} cannot be read: {getattr(e, 'strerror', '') or names.NO_REASON}. "
     return names.Reason(f"{said}Check the drive that it is on.", cause=names.DISK_ERROR) if note.exists() else None
 
 

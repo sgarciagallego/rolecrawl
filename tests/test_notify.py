@@ -211,7 +211,7 @@ class Alerts(unittest.TestCase):
         self.assertEqual(CFG["notify_about"], ["problems", "new roles", "drafts"])
         raw = files.read_toml(TEST_CONFIG) | {"notify_about": ["drafts", "interviews"]}
         [problem] = settings.problems(raw)
-        self.assertIn("notify_about: 'interviews' is not an option; use any of: problems, new roles, drafts", problem)
+        self.assertIn("notify_about: 'interviews' is not an option. Use any of: problems, new roles, drafts", problem)
         self.assertEqual(settings.problems(raw | {"notify_about": []}), [])
 
     def test_the_heartbeat_is_sent_whatever_you_want_to_hear_about(self) -> None:

@@ -1232,10 +1232,15 @@ class ALongLog(OlderRoles):
         )
 
     def test_each_check_that_failed_is_a_point_at_the_top_also_one_with_a_semicolon(self) -> None:
-        came_to = reformat._last_draft(LONG_LOG.split("- 2026-12-01: your edit")[0], "")
-        assert came_to is not None
-        self.assertEqual([said.split(":")[0] for said in came_to.bad], ["CV", "Cover letter"])
-        self.assertIn("never mentions; it is in the advert", came_to.bad[0])
+        log = LONG_LOG.split("- 2026-12-01: your edit")[0]
+        self.assertIn(draft.NEXT_STEP, log)
+        before = "Edit the HTML and save it to have it checked again, or move the card into To draft for a new draft."
+        for ends in (draft.NEXT_STEP, before):  # as it is said now, and up to 5.21
+            with self.subTest(ends):
+                came_to = reformat._last_draft(log.replace(draft.NEXT_STEP, ends), "")
+                assert came_to is not None
+                self.assertEqual([said.split(":")[0] for said in came_to.bad], ["CV", "Cover letter"])
+                self.assertIn("never mentions; it is in the advert", came_to.bad[0])
 
 
 class TheWatcherAfterwards(Board):

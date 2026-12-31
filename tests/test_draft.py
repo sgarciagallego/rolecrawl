@@ -247,7 +247,8 @@ class TheCommandStops(DraftCase):
         before = {p: p.read_bytes() for p in self.folder.iterdir()}
         said = self.command(AssertionError("the AI was asked"))
         self.assertIn(
-            f"Nothing was drafted: {ui.short(cv)} is still the template. Fill in your master CV there, then try again.",
+            f"Nothing was drafted: {ui.short(cv)} is still the template. The card stays in Drafting. Fill in your "
+            "master CV there, then try again.",
             said,
         )
         self.assertNotIn("Drafting Acme", said)
@@ -278,7 +279,7 @@ class TheCommandStops(DraftCase):
         """The command says this, asks no AI, and leaves the card and the Log as they were."""
         before = {p: p.read_bytes() for p in self.folder.iterdir()}
         said = self.command(AssertionError("the AI was asked"))
-        self.assertIn(f"Nothing was drafted: {why} The card stays in Drafting.", said)
+        self.assertIn(ui.and_said(f"Nothing was drafted: {why}", "The card stays in Drafting."), said)
         self.assertNotIn("Drafting Acme", said)
         self.assertNotIn("bug", said)
         self.assertEqual({p: p.read_bytes() for p in self.folder.iterdir()}, before)
@@ -351,7 +352,9 @@ class TheCommandStops(DraftCase):
     def test_a_refusal_of_the_ai_says_why_and_ends_with_the_file_that_has_more(self) -> None:
         tells_of_the_block(self, self.command(blocked_by_organisation()), "The card waits in To draft.")
         self.reachable.side_effect = blocked_by_organisation()
-        tells_of_the_block(self, self.command(AssertionError("it was asked")), "The card stays in To draft.")
+        said, stays = self.command(AssertionError("it was asked")), " The card stays in To draft."
+        self.assertIn(stays, said)
+        tells_of_the_block(self, said.replace(stays, ""))
 
     def test_a_failure_of_one_draft_ends_with_the_file_too(self) -> None:
         (self.folder / "Application.md").unlink()
@@ -496,17 +499,21 @@ class TheVaultGoes(DraftCase):
 class WholeDraft(DraftCase):
     """One role drafted start to finish."""
 
-    def test_a_letter_with_a_part_missing_fails_with_its_name_and_not_as_a_bug(self) -> None:
+    def test_a_letter_with_a_part_missing_fails_and_the_log_alone_names_the_part(self) -> None:
         own_state_folder(self)
         letter = json.dumps({k: v for k, v in LETTER.items() if k != "greeting"})
         with mock.patch.object(ai, "ask", return_value=ai.Answer(text=letter)) as asked:
             out = draft.generate(self.cfg, self.folder)
-        self.assertEqual(out.bad, ["Claude's answer did not have the form rolecrawl asked for: it has no greeting."])
-        self.assertIn(out.bad[0], self.logged())
+        kept = saved_files.LOGS / "ai-error.log"
+        self.assertEqual(
+            out.bad, [f"Claude's answer did not have the form that rolecrawl asked for. Details: {ui.short(kept)}"]
+        )
+        self.assertIn("The answer cannot be used: it has no greeting.", kept.read_text(encoding="utf-8"))
+        self.assertIn(ai.without_details(out.bad[0]), self.logged())
         self.assertEqual(asked.call_count, 2)
 
     def test_a_passing_draft_is_saved_recorded_and_moved_to_ready(self) -> None:
-        out = self.run_draft([([], ["Cover letter: may ask about location or logistics: read it again"])])
+        out = self.run_draft([([], ["Cover letter: may ask about location or logistics. Read it again"])])
         self.assertTrue(out.ok)
         letter = (self.folder / "Alex Example - Cover letter (Acme).html").read_text(encoding="utf-8")
         cv = (self.folder / "Alex Example - Acme.html").read_text(encoding="utf-8")
@@ -667,12 +674,12 @@ class WholeDraft(DraftCase):
         self.assertTrue((self.folder / "Alex Example - Acme.html").exists())  # kept, to fix by hand
 
     def test_an_error_mid_draft_is_written_where_you_will_see_it(self) -> None:
-        with mock.patch.object(draft, "draft", side_effect=draft.DraftError("no Chromium found")):
+        with mock.patch.object(draft, "draft", side_effect=draft.DraftError("no Chromium was found")):
             out = draft.generate(self.cfg, self.folder)
-        self.assertEqual(out.bad, ["no Chromium found"])  # the message, without a Python class name in front
+        self.assertEqual(out.bad, ["no Chromium was found"])  # the message, without a Python class name in front
         self.assertIn('status: "Draft failed"', self.index.read_text(encoding="utf-8"))
         log = (self.folder / "Application.md").read_text(encoding="utf-8")
-        self.assertIn("the draft stopped: no Chromium found. Move the card into To draft to try again", log)
+        self.assertIn("the draft stopped: no Chromium was found. Move the card into To draft to try again", log)
 
     def test_a_stop_raised_as_an_exit_is_still_a_failed_draft_not_a_dead_watcher(self) -> None:
         # research.deep stops with SystemExit when a role has no advert; in a watcher thread that must not escape.
@@ -1662,7 +1669,7 @@ class WhereToSeeYourWork(unittest.TestCase):
             ("See [my work](https://you.example/work?key=[password]).", "https://www.you.example/Work/ and [password]"),
         ):
             with self.subTest(given):
-                says = "Cover letter: does not say where to see your work: add {}, as your master CV gives {} beside it"
+                says = "Cover letter: does not say where to see your work. Add {}, as your master CV gives {} beside it"
                 said = says.format(missing, "https://www.you.example/Work/ with [password]")
                 self.assertEqual(self.fails(self.BESIDE, given), [said])
 
@@ -1732,7 +1739,7 @@ class WhereToSeeYourWork(unittest.TestCase):
             with self.subTest(tool):
                 self.assertEqual(self.fails(contact, "See https://shop.example (login: [login])."), [])
                 fails = self.fails(contact, f"I built a shop in {tool} (login: [login]).")
-                self.assertEqual([f.split(": ", 2)[2].split(", as ")[0] for f in fails], ["add https://shop.example"])
+                self.assertEqual([f.split(". ", 1)[1].split(", as ")[0] for f in fails], ["Add https://shop.example"])
 
     def test_a_second_private_word_is_measured_from_the_first(self) -> None:
         contact = "you.example/work (username: [portfolio_username], password: [password])"
@@ -1743,7 +1750,7 @@ class WhereToSeeYourWork(unittest.TestCase):
         ):
             with self.subTest(given):
                 fails = self.fails(contact, given)
-                self.assertEqual([f.split(": add ")[1].split(", as ")[0] for f in fails], missing)
+                self.assertEqual([f.split(". Add ")[1].split(", as ")[0] for f in fails], missing)
 
     def test_a_private_word_inside_the_link_belongs_to_the_link_s_address(self) -> None:
         for link in ("Portfolio (password: [password])", "you.example (password: [password])"):
@@ -1751,7 +1758,7 @@ class WhereToSeeYourWork(unittest.TestCase):
             with self.subTest(link):
                 fails = self.fails(contact, "Thank you for reading.")
                 self.assertEqual(len(fails), 1)
-                self.assertIn("add https://you.example/work and [password]", fails[0])
+                self.assertIn("Add https://you.example/work and [password]", fails[0])
                 self.assertEqual(self.fails(contact, "See https://you.example/work (password: [password])."), [])
 
     def test_a_link_that_shows_a_shorter_address_asks_for_the_whole_one(self) -> None:
@@ -1786,7 +1793,7 @@ class WhereToSeeYourWork(unittest.TestCase):
             "shop.example (login: [login], password: [password]) • www.you.example/work/ (password: [password])"
         )
         fails = self.fails(contact, "See https://you.example/work and shop.example (login: [login]).")
-        self.assertEqual([f.split(": ", 2)[2].split(", as ")[0] for f in fails], ["add [password]", "add [password]"])
+        self.assertEqual([f.split(". ", 1)[1].split(", as ")[0] for f in fails], ["Add [password]", "Add [password]"])
         self.assertIn("gives https://you.example/work with [password]", fails[0])
         self.assertIn("gives shop.example with [password]", fails[1])
         self.assertEqual(len(self.fails(contact, "Thank you for reading.")), 3)
@@ -1819,7 +1826,7 @@ class WorkLeftOut(WholeDraft):
         out = self.run_draft([([], []), ([], [])])
         self.assertTrue(out.ok, out.bad)
         self.assertEqual([a.split(":")[0] for a in self.asked], ["letter", "cv", "coverage", "letter", "coverage"])
-        self.assertIn("add you.example/work and [password]", self.asked[3].split("failed these checks:")[1])
+        self.assertIn("Add you.example/work and [password]", self.asked[3].split("failed these checks:")[1])
         self.assertFalse(any("hunter2" in a for a in self.asked))
 
     def test_a_letter_that_never_gives_it_goes_to_draft_failed_and_the_log_says_what_to_add(self) -> None:
@@ -1827,7 +1834,7 @@ class WorkLeftOut(WholeDraft):
         self.assertFalse(self.run_draft([([], [])] * draft.ATTEMPTS).ok)
         self.assertIn('status: "Draft failed"', self.index.read_text(encoding="utf-8"))
         log = (self.folder / "Application.md").read_text(encoding="utf-8").split("## Log")[1]
-        self.assertIn("add you.example/work and [password]", log)
+        self.assertIn("Add you.example/work and [password]", log)
         self.assertNotIn("hunter2", log)
 
     def test_your_edit_may_leave_it_out(self) -> None:
@@ -2884,8 +2891,8 @@ class WithNoBrowser(DraftCase):
     """A draft needs a browser, unless it was asked for as pages alone, as the demo does without one."""
 
     def test_a_draft_stops_without_a_browser_and_one_not_to_be_printed_does_not(self) -> None:
-        with mock.patch.object(render, "browser", side_effect=render.RenderError("no Chrome found")):
-            with self.assertRaisesRegex(draft.DraftError, "no Chrome found"):
+        with mock.patch.object(render, "browser", side_effect=render.RenderError("no Chrome was found")):
+            with self.assertRaisesRegex(draft.DraftError, "no Chrome was found"):
                 draft.preflight(self.cfg)
             draft.preflight(self.cfg, printed=False)
 

@@ -167,8 +167,8 @@ SHORTLISTED = names.SHORTLISTED
 # What a stub's why_failed says, in fixed words that quote nothing from the advert or from the AI.
 # The short form of each is what an alert says after the card's name.
 NO_LINK = Reason(
-    f"Paste the advert's link into {names.ADVERT.label}. Paste its text below if the page cannot be read.",
-    f"it has no link. Paste the advert's address into {names.ADVERT.label}, then move the card back into {TO_ADD}.",
+    f"Paste the advert's link into {names.ADVERT.label}. If the page cannot be read, paste its text below.",
+    f"it has no link. Paste the advert's link into {names.ADVERT.label}, then move the card back into {TO_ADD}.",
 )
 UNEXPECTED = Reason(
     undo.UNEXPECTED, f"something in rolecrawl went wrong. Move the card back into {TO_ADD} to try again."
@@ -213,8 +213,8 @@ LEFT_ALONE = Reason(  # in fixed words, as no property can hold the name
     "the role is there already, in a folder whose name is not UTF-8 text. Rename that folder.",
 )
 BUSY_TOO_LONG = Reason(
-    "Another rolecrawl process held the shared files for too long, three times in a row. Check for a run that "
-    f"has hung, and that the state folder is on a local disk, not a network drive. Then move the card back into {TO_ADD}.",
+    "Another part of rolecrawl kept its shared files busy for too long, three times in a row. Check for a run that has "
+    f"hung. Check also that the state folder is on a local disk, not a network drive. Then move the card back into {TO_ADD}.",
     "another part of rolecrawl was busy for too long. The card says what to check.",
 )
 
@@ -1825,7 +1825,7 @@ class Watcher:
         try:
             write_status(self.cfg, datetime.now().strftime("%Y-%m-%d %H:%M"), problem=why)
         except (OSError, ValueError, StateBusyError) as e:
-            log.error("cannot write in the status note that the run was stopped. %s", bugs.said(e))
+            log.error("cannot write in Status.md that the run was stopped. %s", bugs.said(e))
 
     def in_their_minute(self) -> set[str]:
         """The cards whose move back, day applied or place in the bin waits for a minute by this watcher's own clock."""
@@ -2376,7 +2376,7 @@ def say_left(watcher: Watcher, too_new: set[str]) -> None:
 
 def what_failed(e: BaseException) -> Reason:
     """What stopped a look at the board, for `status`. It names no card, as the words about a file can."""
-    why = Reason(f"{e.strerror or type(e).__name__}.") if isinstance(e, OSError) else bugs.said(e)
+    why = Reason(f"{e.strerror or names.NO_REASON}.") if isinstance(e, OSError) else bugs.said(e)
     return Reason(f"The look at the board failed: {why}", cause=names.cause(why))
 
 
@@ -2423,7 +2423,13 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             if watcher.for_init:  # typed by hand, so a stop that says what to run, not a wait
                 sys.exit(watcher.for_init)
             if failed_with:
-                sys.exit(Reason("The look at the board failed. The lines above say why.", cause=brief.cause, log=brief))
+                sys.exit(
+                    Reason(
+                        "The look at the board failed. The lines above say why. Put that right, then run this again.",
+                        cause=brief.cause,
+                        log=brief,
+                    )
+                )
             say_left(watcher, too_new or set())
             return
         # Alive means the board is being read: a watcher that fails every look must show as unhealthy.

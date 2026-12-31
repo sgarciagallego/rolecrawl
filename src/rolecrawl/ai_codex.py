@@ -67,7 +67,7 @@ NO_TOOL = ("agent_message", "reasoning", "error")
 IN_KEYRING = (
     "Codex keeps your sign-in in the system keyring, where rolecrawl cannot use it. "
     'Add cli_auth_credentials_store = "file" to config.toml in Codex\'s own folder (~/.codex, unless CODEX_HOME names '
-    "another), then run `codex login` again."
+    "another). Then run `codex login` again."
 )
 # What Codex says when it fails (protocol/src/error.rs and codex-api/src/api_bridge.rs in 0.180.0). The plan's limit is
 # first, as its text can speak of credits too, and what is about one advert is before what stops a run.
@@ -172,8 +172,8 @@ def share_sign_in(home: Path) -> None:
 def own_sign_in(home: Path) -> str:
     """How to sign in for rolecrawl alone, where your own Codex's sign-in cannot be linked."""
     return (
-        "This computer does not let rolecrawl link to your own Codex's sign-in. Sign in once for rolecrawl alone: set "
-        f"CODEX_HOME to {home} in a terminal, and run `codex login` there."
+        "This computer does not let rolecrawl link to your own Codex's sign-in. Sign in once for rolecrawl alone. "
+        f"In a terminal, set CODEX_HOME to {home}, and run `codex login` there."
     )
 
 

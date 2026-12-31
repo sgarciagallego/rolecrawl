@@ -81,7 +81,7 @@ def ask_currency(s: Setup) -> None:
 def ask_floor(s: Setup) -> None:
     code = now(s, "currency") or s.country["currency"]
     s.have["salary_floor"] = asking.ask(
-        f"What's the lowest yearly salary you'd take, in {code}?",
+        f"What is the lowest yearly salary you would take, in {code}?",
         str(now(s, "salary_floor")),
         lambda typed: answers.salary(typed, code),
         hint=f"Before tax, such as {'3.5 lakh' if code == 'INR' else '60000 or 60k'}. 0 means any salary. An advert that "
@@ -169,7 +169,7 @@ def companies(typed: str) -> list[dict[str, Any]]:
     for company in found:
         if not company["careers_url"]:
             company["careers_url"] = asking.ask(
-                f"What's the careers page of {company['name']}?",
+                f"What is the careers page of {company['name']}?",
                 "",
                 lambda given: given and answers.page(given),
                 "optional",
@@ -240,7 +240,7 @@ def claims(typed: str) -> list[dict[str, Any]]:
         # Not \b, which finds no edge after the last sign of C++ or before the dot of .NET.
         {
             "pattern": rf"(?<!\w){re.escape(tool)}(?!\w)",
-            "message": f"claims {tool}, which you've only tried",
+            "message": f"claims {tool}, which you have only tried",
             "skip_if_gap": True,
         }
         for tool in answers.names_or_none(typed)

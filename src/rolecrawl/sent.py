@@ -157,7 +157,9 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
     adverts = binned.adverts_of(item)
     for top in (cfg["roles_dir"], roles.archive_dir(cfg)):
         if (its := top / item.parent.name) not in homes and its.is_dir() and binned.is_of(cfg, item, its):
-            raise binned.BinError(f"the Index note in {binned.where(cfg, its)}, where they were, cannot be read.")
+            raise binned.BinError(
+                f"the Index note in {binned.where(cfg, its)}, where they were, cannot be read. Check that it is there."
+            )
     every = {home: [r for r in those if cards.advert_in(r.text) in adverts] for home, those in homes.items()}
     same = {home: those for home, those in every.items() if binned.is_of(cfg, item, home)}
     for among in (same, every):  # two roles can have one advert, as when you added it again
@@ -172,8 +174,8 @@ def _whose(cfg: Config, item: Path, homes: Mapping[Path, Sequence[Role]]) -> tup
             if len(places) == 1:
                 return places[0], list(theirs.values())
     raise binned.BinError(
-        "it is not certain which role they are of, or its note cannot be read. They are not deleted, so move them out if "
-        "you want them."
+        "it is not certain which role they are of, or its note cannot be read. They are not deleted. If you want them, "
+        "move them out."
     )
 
 
@@ -298,7 +300,7 @@ def _log_of(role: Role) -> str:
     """The note with the role's Log, or "" when there is none. Raises BinError when it cannot be read or written."""
     note = role.index.with_name(f"{roles.APPLICATION}.md")
     if files.in_cloud(note):
-        raise binned.BinError(f"{note.name} is only in the cloud.")
+        raise binned.BinError(f"{note.name} is only in the cloud. Open it, so that it is downloaded.")
     binned.stop_if_it_cannot_say(note)
     return files.note_text(note) if note.is_file() else ""
 

@@ -31,13 +31,14 @@ field = "[Your field, such as: mobile development]"
 # What makes a cover letter sound like you, so write these yourself. The AI uses them to find what
 # you share with a company, and the pitch as a sample of your voice. Any of them can stay empty.
 
-# Who you are in two or three sentences, as you'd say it; also a sample of your voice for letters.
+# Who you are in two or three sentences, as you would say it; also a sample of your voice for
+# letters.
 # elevator_pitch = ""
 
 # What matters to you in work, such as 'mentoring' or 'open source'.
 # personal_values = []
 
-# Interests outside work you'd happily talk about, such as 'climbing'.
+# Interests outside work that you would happily talk about, such as 'climbing'.
 # personal_interests = []
 
 # Your right to work, as your CV should state it, without nationality; empty to leave it out.
@@ -55,7 +56,7 @@ field = "[Your field, such as: mobile development]"
 # Where you live, as a town or area, such as 'Lyon'; for hybrid and office roles.
 # home = ""
 
-# The kinds of work you'd take: any of remote, hybrid and on-site.
+# The kinds of work you would take: any of remote, hybrid and on-site.
 # work_setup = ["remote"]
 
 # Places you could reach for office days; hybrid and on-site roles must be in one.
@@ -65,20 +66,20 @@ field = "[Your field, such as: mobile development]"
 # empty means only in them.
 # commute_distance = ""
 
-# For hybrid roles, the most office days a week you'd do, 1 to 5.
+# For hybrid roles, the most office days a week you would do, 1 to 5.
 # office_days_max = 5
 
 # Currency for pay; empty means your country's own.
 # currency = ""
 
-# The lowest yearly pay you'd take, in your currency; 0 for no floor.
+# The lowest yearly pay you would take, in your currency; 0 for no floor.
 # salary_floor = 0
 
-# The kinds of employment you'd take: any of permanent, fixed-term, contract, part-time and
+# The kinds of employment you would take: any of permanent, fixed-term, contract, part-time and
 # internship.
 # employment_types = ["permanent"]
 
-# The hours you'd work: full-time, part-time or either; empty means full-time, or either with
+# The hours you would work: full-time, part-time or either; empty means full-time, or either with
 # part-time in employment_types.
 # hours = ""
 
@@ -120,10 +121,10 @@ search_terms = ["[What to search job sites for, such as: software engineer]"]
 # Adverts mentioning more of these are reviewed first.
 # boost_keywords = []
 
-# Skills you're missing: required in an advert, they're a hard gap.
+# Skills you are missing: required in an advert, they are a hard gap.
 # off_stack_must_haves = []
 
-# How many of those an advert may require before it's dropped.
+# How many of those an advert may require before it is dropped.
 # max_off_stack_terms = 1
 
 # Adverts open longer than this go to the back of the queue.

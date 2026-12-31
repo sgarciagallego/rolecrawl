@@ -216,13 +216,11 @@ class StubCards(StubBoard):
         self.assertEqual(self.status_calls(stub), [("Add failed", "To add", {"why_failed": watch.NO_LINK})])
         self.assertEqual(
             watch.NO_LINK,
-            "Paste the advert's link into Advert link. Paste its text below if the page cannot be read.",
+            "Paste the advert's link into Advert link. If the page cannot be read, paste its text below.",
         )
         self.send.assert_called_once_with(self.cfg, "rolecrawl: an advert could not be added", self.HAS_NO_LINK)
 
-    HAS_NO_LINK = (
-        "Acme: it has no link. Paste the advert's address into Advert link, then move the card back into To add."
-    )
+    HAS_NO_LINK = "Acme: it has no link. Paste the advert's link into Advert link, then move the card back into To add."
 
     def test_five_cards_that_meet_one_outage_make_one_alert_with_how_many_and_why(self) -> None:
         for n in range(5):

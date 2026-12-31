@@ -59,6 +59,7 @@ _LIST, _FOLDER = "Files:", "Folder: "
 _SINCE = "The days count from "  # and a line after those, for one that finish() came late to
 _DAY = timedelta(days=1)
 STAYED = "The files stayed where they were."
+YOURS = "Check that you may write there."
 DISK_FULL = "The disk is full, so the files stayed where they were. Free some space first."
 # What MARK says. It counts by being there, whatever is in it, so one that a full disk left empty does too.
 MARKED = """You may have applied for this role, so the employer may have its CV and cover letter.
@@ -226,7 +227,7 @@ def adverts_of(item: Path) -> set[str]:
     """
     stop_if_held([item / UNFINISHED])
     if not os.access(item, os.W_OK):
-        raise BinError(f"{ui.short(item)} cannot be written to.")
+        raise BinError(f"{ui.short(item)} cannot be written to. {YOURS}")
     return set(_left(item).adverts)
 
 
@@ -264,7 +265,7 @@ def take_back(item: Path, home: Path) -> None:
             if _is_there(item / name):
                 p.parent.mkdir(parents=True, exist_ok=True)
     except OSError as e:
-        raise BinError(f"{ui.short(home)} cannot be written to: {e.strerror or e}.") from e
+        raise BinError(f"{ui.short(home)} cannot be written to: {e.strerror or e}. {YOURS}") from e
     if stuck := _put_back(item, called):
         raise BinError(f"{stuck} is in {ui.short(item)} now, and could not be moved back. Move it first.")
     if all(_is_there(p) for p in called):
@@ -385,11 +386,11 @@ def stop_if_it_cannot_say(note: Path) -> None:
             files.note_text(note)
             stop_if_held([note])
         if not os.access(note if there else note.parent, os.W_OK):
-            raise BinError(f"{ui.shown(note)} cannot be written to, so it could not say where they are.")
+            raise BinError(f"{ui.shown(note)} cannot be written to, so it could not say where they are. {YOURS}")
     except files.NotTextError as e:
         raise BinError(e.summary) from e
     except OSError as e:
-        raise BinError(f"{ui.shown(note)} could not be read: {e.strerror or e}.") from e
+        raise BinError(f"{ui.shown(note)} could not be read: {e.strerror or e}. {files.to_open(e, 'that file')}") from e
 
 
 def stop_if_refused(cfg: Config, home: Path, to_bin: bool, to_keep: bool) -> None:
@@ -515,11 +516,13 @@ def _new_folder(parents: Sequence[Path], name: str) -> Path:
             continue
         except OSError as e:
             raise BinError(
-                DISK_FULL if files.disk_full(e) else f"{ui.short(item)} could not be made: {e.strerror}. {STAYED}"
+                DISK_FULL
+                if files.disk_full(e)
+                else f"{ui.short(item)} could not be made: {e.strerror}. {STAYED} {YOURS}"
             ) from e
         else:
             return item
-    raise BinError(f"No folder called {name} could be made in {ui.short(parents[-1])}. {STAYED}")
+    raise BinError(f"No folder called {name} could be made in {ui.short(parents[-1])}. {STAYED} {YOURS}")
 
 
 def _make_real(parent: Path) -> None:
@@ -532,7 +535,7 @@ def _stop_unless_real(parent: Path) -> None:
     """Raise BinError when a link or a file has the place of one of the bin's own folders: nothing moves through one."""
     if parent.is_symlink() or parent.is_junction() or parent.is_file():
         raise BinError(
-            f"{ui.short(parent)} is a link or a file, and rolecrawl needs a folder there. Rename it first. {STAYED}"
+            f"{ui.short(parent)} is a link or a file, and rolecrawl needs a folder there. {STAYED} Rename it first."
         )
 
 
@@ -610,7 +613,7 @@ def _why(e: OSError, name: str) -> str:
     """Why a move failed, and what to do about it."""
     if isinstance(e, PermissionError) and files.held_here():
         return f"{name} is open in another program, so the files stayed where they were. Close it first."
-    return DISK_FULL if files.disk_full(e) else f"{name} could not be moved: {e.strerror or e}. {STAYED}"
+    return DISK_FULL if files.disk_full(e) else f"{name} could not be moved: {e.strerror or e}. {STAYED} {YOURS}"
 
 
 # ---------- emptying it ----------

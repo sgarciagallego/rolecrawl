@@ -195,7 +195,7 @@ def pdf_printer(cfg: Config) -> Check:
     except render.RenderError as e:
         fix = to_install("browser")
         if given := os.environ.get("CHROME_PATH"):
-            fix = f"{str(e)[0].upper()}{str(e)[1:]}."
+            fix = str(e)
             if systems.in_image():
                 fix = f"CHROME_PATH is {given}, which is not a file in the container. {OUT_OF_ENV}"
         return Check(WRONG, "there is no browser to make PDFs with", fix)
@@ -207,7 +207,8 @@ def pdf_printer(cfg: Config) -> Check:
     except render.SlowError:
         return NO_PDF_YET
     except (OSError, render.RenderError) as e:
-        last = str(e).partition("Try again. ")[2] or f"It failed with: {e}"
+        said = str(e).partition(". ")[2].removesuffix(" Try again.") if isinstance(e, render.RenderError) else ""
+        last = said or f"It failed: {getattr(e, 'strerror', '') or e}"
         other = to_install("browser") if systems.in_image() else "To use another browser, put its path in CHROME_PATH."
         fix = f"{last.rstrip('.')}. {other}"
         return Check(WRONG, "the browser makes no PDF", fix, f"{ui.short(program)} makes no PDF")
@@ -217,7 +218,7 @@ def pdf_printer(cfg: Config) -> Check:
 def to_install(program: str) -> str:
     """How to install a program, as a sentence. The container has each of them in its image."""
     if systems.in_image():
-        return "The image has it: build or download the image again, outside the container."
+        return "The image has it. Build or download the image again, outside the container."
     return f"To install it: {systems.hint(program)}."
 
 

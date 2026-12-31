@@ -148,7 +148,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="only show the changes, as it does without --apply")
     args = ap.parse_args()
     if args.apply and args.dry_run:
-        ap.error("--apply and --dry-run ask for opposite things: use one")
+        ap.error("--apply and --dry-run ask for opposite things. Use one of them")
     cfg = config()
     roles.stop_without_vault(cfg, preview=not args.apply)  # it would say that every role has its own folder
     moves = plan(cfg)

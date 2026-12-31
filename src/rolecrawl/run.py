@@ -558,7 +558,7 @@ def report_other_run(why: str) -> None:
         if alerts.wanted(cfg, names.PROBLEMS):
             alerts.leave_word()  # another run is going, which is no failure of this one
     except (Exception, SystemExit) as e:  # noqa: BLE001 - the stop itself is what matters
-        log.error("could not write in the status note that the run stopped. %s", bugs.said(e))
+        log.error("could not write in Status.md that the run stopped. %s", bugs.said(e))
 
 
 def tell_of_stop(cfg: Config, why: str) -> None:
@@ -655,7 +655,7 @@ def run(args: argparse.Namespace) -> None:
         whole_run(args)
         return
     if (work := start_work_soon("run")) is None:  # both would review the same adverts, and pay for them
-        raise AlreadyRunning(f"{ALREADY_GOING}, so this one stopped. Try again when it has ended.")
+        raise AlreadyRunning(f"{ALREADY_GOING}, so this one stopped. When it has ended, run this again.")
     try:
         whole_run(args)
     finally:
@@ -833,8 +833,8 @@ def stop_for_flat_notes(cfg: Config) -> None:
     if flat := roles.flat_notes(cfg):
         # Unmoved notes are invisible to the pipeline, so a run would add every one of those roles again.
         why = names.Reason(
-            f"{len(flat)} role note{'s' if len(flat) != 1 else ''} in {cfg['roles_dir']} use{'s' if len(flat) == 1 else ''} the older one-file layout. Move them into "
-            f"folders first: {files.program()} migrate (to preview), then add --apply. Nothing was changed.",
+            f"{len(flat)} role note{'s' if len(flat) != 1 else ''} in {cfg['roles_dir']} use{'s' if len(flat) == 1 else ''} the older one-file layout. {names.UNCHANGED} "
+            f"Move them into folders first. To see the move, run {files.program()} migrate. To make it, add --apply to that.",
             f"{len(flat)} role note{'s use' if len(flat) != 1 else ' uses'} the older layout. "
             f"Run {files.program()} migrate to see the move, then add --apply.",
             cause=names.OLDER_DATA,
@@ -851,7 +851,7 @@ def stop_without_network(preview: bool) -> None:
 def show_would_review(batch: list[Job]) -> None:
     """The listings the AI would review, best match first, for a run with --no-review."""
     if not batch:
-        ui.say("No advert passed the rules today, so there's nothing to review.")
+        ui.say("No advert passed the rules today, so there is nothing to review.")
         return
     ui.say(f"The AI would review {ui.counted(len(batch), 'advert')}, best match first:")
     ui.out(f"  {'Match':>5}  {'Company':24} {'Role':52} {'Days open':>9}  Skills you lack")  # the result: stdout

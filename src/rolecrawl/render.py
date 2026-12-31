@@ -115,7 +115,7 @@ def browser() -> str:
     if given := os.environ.get("CHROME_PATH"):
         if Path(given).is_file():
             return given
-        raise RenderError(f"CHROME_PATH is {given}, which is not a file: point it at the browser, or unset it")
+        raise RenderError(f"CHROME_PATH is {given}, which is not a file. Point it at the browser, or unset it.")
     if systems.system() != "win32":
         for name in BROWSERS:
             if found := shutil.which(name):
@@ -127,7 +127,7 @@ def browser() -> str:
         if cached := sorted(cache.glob(PLAYWRIGHT[systems.system()])):
             return str(cached[-1])
     names = "Chromium or Chrome" if systems.system() == "linux" else "Chrome, Chromium or Edge"
-    raise RenderError(f"no {names} found to make PDFs: install one ({systems.hint('browser')})")
+    raise RenderError(f"no {names} was found to make PDFs with. Install one ({systems.hint('browser')}).")
 
 
 def secrets(cfg: Config) -> dict[str, str]:
@@ -406,11 +406,14 @@ def to_pdf(source: Path, cfg: Config, limit: float = 120) -> Path:
             )
         except subprocess.TimeoutExpired:
             raise SlowError(
-                f"the browser took longer than {limit:.0f} seconds to print {ui.shown(source)} and was stopped"
+                f"the browser took longer than {limit:.0f} seconds to print {ui.shown(source)}, and was stopped. "
+                "The computer may be busy. Try again in a minute."
             ) from None
         if not out.is_file() or out.stat().st_size == 0:
-            last = f"The last it said: {end}" if (end := r.stderr.strip()[-200:]) else "It did not say why."
-            raise RenderError(f"the browser made no PDF of {ui.shown(source)}. Try again. {last}")
+            last = (
+                f"The last it said: {end}." if (end := r.stderr.strip()[-200:].rstrip(".")) else "It did not say why."
+            )
+            raise RenderError(f"the browser made no PDF of {ui.shown(source)}. {last} Try again.")
         if not pdf_properties.finish(out, str(cfg.get("applicant_name") or ""), pdf_properties.follows(text)):
             logger.debug("%s is as the browser made it: its properties could not be read", pdf.name)
         shutil.copyfile(out, pdf)

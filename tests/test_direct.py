@@ -50,7 +50,7 @@ class DirectPostings(unittest.TestCase):
         self.assertEqual(cov, {"employer": 1, "board_and_direct": 1, "board_only": 1})
         text = "\n".join(coverage_lines({"coverage": cov, "board_only_history": store["board_only.json"]}))
         self.assertIn("2 (66%) were on", text)
-        self.assertIn("and 1 was only on job boards", text)
+        self.assertIn("matched. 1 was only on job boards.", text)
         self.assertIn("**Acme**, 1 day;", text)
         self.assertIn("Join 1", text)
         self.assertEqual(coverage_lines({"coverage": None}), [])  # a rerun from saved adverts measures nothing

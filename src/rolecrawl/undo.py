@@ -627,7 +627,7 @@ def _differs(cfg: Config, folder: Path, index: str, found: dict[str, Any]) -> st
         said += f" It rates their values {rates}, and `values` in this role's Index is {has or 'empty'}."
     if found.get("open_to_home") == "No":
         said += (
-            f" It found the role closed to someone living in {places.country(cfg)['name']}: see "
+            f" It found the role closed to someone living in {places.country(cfg)['name']}. To read why, see "
             f"{layout.closed_to_you_in(folder)}."
         )
     return said

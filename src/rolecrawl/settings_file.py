@@ -78,8 +78,8 @@ def read_config(ref: dict[str, Any] | None = None) -> Config:
         if LEGACY_CONFIG.exists():
             raise SystemExit(
                 names.Reason(
-                    f"Your settings are still in {ui.short(LEGACY_CONFIG)}: run {files.program()} init to move them to "
-                    f"{ui.short(path)}",
+                    f"Your settings are still in {ui.short(LEGACY_CONFIG)}. Run {files.program()} init to move them to "
+                    f"{ui.short(path)}.",
                     cause=names.OLDER_DATA,
                 )
             )
@@ -167,7 +167,7 @@ def say_one_day(cfg: Config, chosen: bool = False) -> None:
             ui.warn(
                 f"Runs start on {days[0]} only",
                 'if you chose that, there is nothing to do, and this is said once. Setup used to read "Monday to Friday" '
-                'as its first day alone: if that was your answer, set run_days = "weekdays" in config.toml, then run '
+                'as its first day alone. If that was your answer, set run_days = "weekdays" in config.toml, then run '
                 + restart,
             )
 

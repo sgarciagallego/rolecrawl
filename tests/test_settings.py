@@ -48,9 +48,9 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
     ("salary_floor", -1, ["salary_floor: must be 0 or more"]),
     ("salary_floor", "60k", ["salary_floor: should be a whole number without quotes, not '60k'"]),
     ("tracker_min_fit", "Medium", []),
-    ("tracker_min_fit", "medium", ["tracker_min_fit: 'medium' is not an option; did you mean 'Medium'?"]),
-    ("tracker_min_fit", "zzz", ["tracker_min_fit: 'zzz' is not an option; use one of: 'High', 'Medium'"]),
-    ("claude_backend", 7, ["claude_backend: 7 is not an option; use one of: 'claude-code', 'api'"]),
+    ("tracker_min_fit", "medium", ["tracker_min_fit: 'medium' is not an option. Did you mean 'Medium'?"]),
+    ("tracker_min_fit", "zzz", ["tracker_min_fit: 'zzz' is not an option. Use one of: 'High', 'Medium'"]),
+    ("claude_backend", 7, ["claude_backend: 7 is not an option. Use one of: 'claude-code', 'api'"]),
     ("work_setup", ["remote"], []),
     ("work_setup", "remote", ['work_setup: should be a list of text in square brackets, such as ["one", "two"]']),
     ("work_setup", [], ["work_setup: needs at least one entry"]),
@@ -58,7 +58,7 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
     (
         "work_setup",
         ["remote", "moon", "mars"],
-        ["work_setup: 'moon', 'mars' is not an option; use any of: remote, hybrid, on-site"],
+        ["work_setup: 'moon', 'mars' is not an option. Use any of: remote, hybrid, on-site"],
     ),
     ("locations_ok", "Leeds", ['locations_ok: should be a list of text in square brackets, such as ["one", "two"]']),
     (
@@ -106,7 +106,7 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
     ("text_size", "11", ["text_size: '11' should be one of 10, 10.5, 11, 11.5, 12, without quotes"]),
     ("text_size", True, ["text_size: True should be one of 10, 10.5, 11, 11.5, 12, without quotes"]),
     ("letter_parts", [], []),
-    ("letter_parts", ["dates"], ["letter_parts: 'dates' is not an option; use any of: date, company, subject"]),
+    ("letter_parts", ["dates"], ["letter_parts: 'dates' is not an option. Use any of: date, company, subject"]),
     ("run_times", ["07:00", "23:59"], []),
     ("run_times", [], ['run_times: should be a list of times, such as ["07:00"]']),
     ("run_times", "07:00", ['run_times: should be a list of times, such as ["07:00"]']),
@@ -127,8 +127,8 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
         "run_days",
         ["mon", "Tuesday", "xyz", 3],
         [
-            "run_days: 'xyz' is not a day: use Mon, Tue, Wed, Thu, Fri, Sat, Sun",
-            "run_days: 3 is not a day: use Mon, Tue, Wed, Thu, Fri, Sat, Sun",
+            "run_days: 'xyz' is not a day. Use any of: Mon, Tue, Wed, Thu, Fri, Sat, Sun",
+            "run_days: 3 is not a day. Use any of: Mon, Tue, Wed, Thu, Fri, Sat, Sun",
         ],
     ),
     ("claim_rules", {}, ["claim_rules: should be a list of rules"]),
@@ -214,17 +214,17 @@ CHECKS: list[tuple[str, Any, list[str]]] = [
         "fx_to_usd",
         {"XYZ": 1, "EUR": 0, "GBP": True, "JPY": "1"},
         [
-            "fx_to_usd: 'XYZ' is an unknown currency: use one of GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD",
+            "fx_to_usd: 'XYZ' is not a currency that rolecrawl knows. Use one of: GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD",
             "fx_to_usd: the rate for EUR should be a positive number",
             "fx_to_usd: the rate for GBP should be a positive number",
-            "fx_to_usd: 'JPY' is an unknown currency: use one of GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD",
+            "fx_to_usd: 'JPY' is not a currency that rolecrawl knows. Use one of: GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD",
         ],
     ),
     (
         "fx_to_usd",
         {"EUR": 1.1, "XYZ": -1},
         [
-            "fx_to_usd: 'XYZ' is an unknown currency: use one of GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD"
+            "fx_to_usd: 'XYZ' is not a currency that rolecrawl knows. Use one of: GBP, EUR, USD, CAD, AUD, NZD, CHF, SEK, NOK, DKK, PLN, INR, SGD"
         ],
     ),
 ]
@@ -342,12 +342,12 @@ class Settings(unittest.TestCase):
         good = files.read_toml(TEST_CONFIG)
         self.assertEqual(settings.problems(good), [])
         cases: list[tuple[str, Callable[[dict[str, Any]], object], str]] = [
-            ("salary_flor", lambda c: c.update(salary_flor=1), "did you mean 'salary_floor'"),
+            ("salary_flor", lambda c: c.update(salary_flor=1), "Did you mean 'salary_floor'"),
             ("salary_floor", lambda c: c.update(salary_floor="60k"), "whole number"),
             ("job_titles", lambda c: c.update(job_titles=[]), "at least one"),
             ("title_exclude", lambda c: c.update(title_exclude=["re:(unclosed"]), "is not a valid pattern"),
             ("advert_must_mention", lambda c: c.update(advert_must_mention=["re:.*"]), "matches everything"),
-            ("tracker_min_fit", lambda c: c.update(tracker_min_fit="medium"), "did you mean 'Medium'"),
+            ("tracker_min_fit", lambda c: c.update(tracker_min_fit="medium"), "Did you mean 'Medium'"),
             ("run_times", lambda c: c.update(run_times=["7am"]), "24-hour"),
             ("claim_rules", lambda c: c.update(claim_rules=[{"pattern": "x"}]), "no message"),
             ("evidence_file", lambda c: c.pop("evidence_file"), "missing"),
@@ -371,7 +371,7 @@ class Settings(unittest.TestCase):
 
         with self.assertRaises(settings.ConfigError) as stop:
             settings.upgrade({"roles_folder": "Work/Jobs", "runs_folder": "Work/Runs"})
-        self.assertIn("Rename that folder to 'Work/Roles'", str(stop.exception))
+        self.assertIn("In Obsidian, rename that folder to 'Work/Roles'", str(stop.exception))
         self.assertIn("roles_folder", stop.exception.summary)
         self.assertNotIn("Work", stop.exception.summary)  # a log has no value of yours
 
@@ -469,14 +469,14 @@ class Settings(unittest.TestCase):
         for name in ("roles_folder", "runs_folder", "career_dir", "applications_folder"):
             with (
                 self.subTest(name),
-                self.assertRaisesRegex(settings.ConfigError, f"{name} in your config must be text"),
+                self.assertRaisesRegex(settings.ConfigError, f"{name} in config.toml must be text"),
             ):
                 settings.upgrade({name: 3})
 
     def test_employment_types_names_the_choices_and_needs_a_kind_of_contract(self) -> None:
         self.assertEqual(settings.SETTINGS["employment_types"].default, ["permanent"])
         for value, said in (
-            (["temp"], "use any of: permanent, fixed-term, contract, part-time, internship"),
+            (["temp"], "Use any of: permanent, fixed-term, contract, part-time, internship"),
             ([], "needs at least one entry"),
             (["part-time"], "Add the kind of contract too"),
         ):
@@ -488,11 +488,11 @@ class Settings(unittest.TestCase):
         self.assertEqual(settings.SETTINGS["hours"].default, "")
         both = {"employment_types": ["permanent", "part-time"]}
         for more, said in (
-            ({"hours": "part time"}, "did you mean 'part-time'?"),
-            ({"hours": "20"}, "use one of: 'full-time', 'part-time', 'either'"),
+            ({"hours": "part time"}, "Did you mean 'part-time'?"),
+            ({"hours": "20"}, "Use one of: 'full-time', 'part-time', 'either'"),
             ({"hours": ["part-time"]}, "It takes one, without the brackets: hours = 'part-time'"),
             ({"hours": ["part-time", "full-time"]}, "is not an option"),
-            ({"hours": 20}, "use one of: 'full-time', 'part-time', 'either'"),
+            ({"hours": 20}, "Use one of: 'full-time', 'part-time', 'either'"),
             (both | {"hours": "full-time"}, 'Take that out, or use "either"'),
         ):
             with self.subTest(more):
@@ -1012,7 +1012,7 @@ class CsvCopySetting(unittest.TestCase):
             [
                 (
                     "tracker_csv_file: give a full path, such as ~/Documents/roles.csv. "
-                    "A timed run starts in a folder you do not choose."
+                    "A scheduled run starts in a folder that you do not choose."
                 )
             ],
         )

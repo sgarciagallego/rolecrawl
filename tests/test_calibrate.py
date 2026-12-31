@@ -191,7 +191,7 @@ REPORT = (
     "\n"
     "- No exclusions yet.\n"
     "\n"
-    "A skill near the top that you'd like to learn is worth adding to `Evidence.md` once you have proof of it.\n"
+    "A skill near the top that you want to learn is worth adding to `Evidence.md` once you have proof of it.\n"
     "\n"
     "## Roles you added by hand\n"
     "\n"

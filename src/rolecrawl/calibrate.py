@@ -145,7 +145,7 @@ def blockers(verdicts: list[dict[str, Any]], outside_field: list[str]) -> list[s
     return [
         *lines,
         "",
-        "A skill near the top that you'd like to learn is worth adding to `Evidence.md` once you have proof of it.",
+        "A skill near the top that you want to learn is worth adding to `Evidence.md` once you have proof of it.",
         "",
     ]
 
@@ -211,8 +211,8 @@ def main() -> None:
     folder: Path = cfg["tracker_dir"]
     if not folder.is_dir():  # a report on no roles would hide that the settings name the wrong folder
         sys.exit(
-            f"There's no tracker at {ui.short(folder)}. Check vault and tracker_folder in config.toml, "
-            f"or run {files.program()} tracker to make it."
+            f"There is no tracker at {ui.short(folder)}. Check vault and tracker_folder in config.toml. "
+            f"If you have none yet, run {files.program()} tracker to make it."
         )
     ui.out(report(cfg).rstrip("\n"))  # the result: stdout
 

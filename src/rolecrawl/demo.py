@@ -359,8 +359,8 @@ def say_what_next(folder: Path, where: str) -> None:
     ui.say("rolecrawl never applies for you. You read the CV and the letter, change them, and send them yourself.")
     ui.say()
     ui.say(
-        f"See the board in Obsidian (free, from obsidian.md): choose Open folder as vault, pick {ui.short(folder)}, "
-        "and open Start here, which shows you round. Without Obsidian, every note is a text file in that folder."
+        f"See the board in Obsidian (free, from obsidian.md). Choose Open folder as vault, and pick {ui.short(folder)}. "
+        "Then open Start here, which shows you round. Without Obsidian, every note is a text file in that folder."
     )
     if where:
         ui.say(where)

@@ -149,7 +149,7 @@ class WithoutSystemd(unittest.TestCase):
                     watcher_at_work() if at_work else contextlib.nullcontext(),
                 ):
                     out = self.really_show(crontab, root)
-                    self.assertEqual("The watcher is not answering: see" in out, at_work)
+                    self.assertEqual("The watcher is not answering" in out, at_work)
                     self.assertNotIn("The board is being watched", out)
                     if at_work:
                         self.assertIn(said, out)
@@ -230,7 +230,7 @@ class InTheImage(unittest.TestCase):
                 self.assertEqual(self.schedule(["--show"], alive), (said, ""))
 
     def test_show_says_that_a_watcher_at_work_which_has_gone_quiet_is_not_answering(self) -> None:
-        for at_work, said in ((True, "The watcher is not answering: see"), (False, "Not running.")):
+        for at_work, said in ((True, "The watcher is not answering"), (False, "Not running.")):
             with self.subTest(at_work=at_work):
                 out, _ = self.schedule(["--show"], "2026-12-23T10:00:00\nruns=yes\n", quiet=True, at_work=at_work)
                 self.assertIn(said, out)
@@ -1087,7 +1087,7 @@ class LaunchAgent(unittest.TestCase):
     def test_show_reports_on_stdout_when_it_runs_next_and_whether_the_watcher_answers(self) -> None:
         self.schedule()
         self.tools.codes = {}  # loaded
-        for alive, said in ((None, "The watcher is not answering: see"), (0, "The board is being watched")):
+        for alive, said in ((None, "The watcher is not answering"), (0, "The board is being watched")):
             self.out, self.err = io.StringIO(), io.StringIO()
             if alive is not None:
                 (self.root / "logs" / "watch.alive").write_text("now\nruns=yes\nlooked=then\n", encoding="utf-8")
