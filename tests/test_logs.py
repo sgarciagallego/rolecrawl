@@ -354,6 +354,32 @@ class AStopHalfway(ALog):
                     logs.cut(self.log)
                 self.assert_whole(news)
 
+    def test_a_line_that_is_half_written_as_the_log_is_filled_again_leaves_no_empty_line(self) -> None:
+        news, real, looks = entry("2026-12-30", "in two halves"), logs.whole_lines, itertools.count()
+
+        def half_then_the_rest(log: Path) -> bool:
+            if (now := next(looks)) < 2:
+                with log.open("a", encoding="utf-8", newline="") as out:
+                    out.write(news[20:] if now else news[:20])
+            return real(log)
+
+        self.write(entry(OLD, "goes"), *self.stays)
+        with mock.patch.object(logs, "whole_lines", half_then_the_rest):
+            self.assertEqual(self.cut(), news + "".join(self.stays))
+
+    def test_an_entry_after_a_line_that_nobody_ended_starts_on_a_new_line(self) -> None:
+        torn = entry(KEPT, "the power went").rstrip("\n")
+        with mock.patch.object(time, "sleep") as slept:
+            for before, waits in ((torn, logs.LOOKS), (f"{torn}\n", 0), ("", 0)):
+                with self.subTest(before=before):
+                    self.write(before)
+                    slept.reset_mock()
+                    self.assertTrue(logs.add(self.log, "the next"))
+                    first, *more = self.text().removeprefix(torn).lstrip("\n").splitlines()
+                    self.assertTrue(first.endswith(" INFO rolecrawl: the next"), first)
+                    self.assertEqual((more, slept.call_count), ([], waits))
+                    self.assertEqual(self.text().count("\n"), 2 if before else 1)
+
     def test_a_line_that_nobody_ends_does_not_hold_the_cut_up(self) -> None:
         self.write(entry(OLD, "goes"), *self.stays, "2026-12-30 18:00:03+00:00 INFO rolecrawl.run: the power went")
         read, reads, clock = logs.read_on, itertools.count(1), itertools.count(0, logs.HALF_A_LINE / 4)

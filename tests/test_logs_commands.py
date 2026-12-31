@@ -292,6 +292,14 @@ class AWatcherThatIsStartedAgain(Command):
         self.assertEqual(self.rows(), [self.STARTED, "ERROR rolecrawl: watch stopped"])
         self.assertEqual(last_failures.read()["commands"]["watch"].words, "It is shut.")
 
+    def test_its_start_is_on_a_new_line_after_a_stop_that_was_written_in_part(self) -> None:
+        self.watch(by=SystemExit("It is shut."))
+        log = self.folder / "watch.log"
+        log.write_bytes(log.read_bytes().partition(b", exit")[0])
+        self.watch(by=SystemExit("It is gone."))
+        stop = "ERROR rolecrawl: watch stopped"
+        self.assertEqual(self.rows(), [self.STARTED, stop, self.STARTED, stop])
+
     def test_a_line_that_each_of_them_writes_is_not_repeated_either(self) -> None:
         for _ in range(3):
             self.watch("the key file can be read by others", by=SystemExit("It is shut."))
