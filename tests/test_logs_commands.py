@@ -7,6 +7,7 @@ import contextlib
 import errno
 import functools
 import io
+import itertools
 import logging
 import os
 import re
@@ -535,7 +536,7 @@ class WhatIsKeptOut(Command):
             home / ".config/rolecrawl/config.toml": "",
             saved_files.CACHE / "listings/2026-12-30_listings.json": "",
             home / "Notes": "[vault]",
-            tracker / "Roles": "[vault]/[tracker_folder]/Roles",
+            tracker / "Roles": str(Path("[vault]/[tracker_folder]/Roles")),
             home / "Documents": "[documents_dir]",
             saved_files.STATE: "",
             **dict.fromkeys((home, *home.parents[:-1]), ""),
@@ -599,10 +600,13 @@ class WhatIsKeptOut(Command):
                     note = home / "Notes/Job Search/Roles" / folder / "Index.md"
                     self.stops(FileNotFoundError(errno.ENOENT, "No such file", str(note)), "draft", typed)
                     rest = "was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again."
-                    said = f"Roles/{folder.replace(typed, '[what you typed]')}/Index.md {rest}"
-                    self.assertEqual(self.log()[-1].partition("exit code 1: ")[2], f"[vault]/[tracker_folder]/{said}")
+                    named = Path("Roles", folder.replace(typed, "[what you typed]"), "Index.md")
+                    self.assertEqual(
+                        self.log()[-1].partition("exit code 1: ")[2],
+                        f"{Path('[vault]/[tracker_folder]', named)} {rest}",
+                    )
                     kept = last_failures.read()["commands"]["draft"].words
-                    self.assertEqual(kept, f"~/Notes/Job Search/{said}")
+                    self.assertEqual(kept, f"{Path('~/Notes/Job Search', named)} {rest}")
 
     def test_a_role_with_a_slash_in_its_name_hides_none_of_the_words_around_it(self) -> None:
         home = self.at_home()
@@ -619,11 +623,22 @@ class WhatIsKeptOut(Command):
             ("/a/b.txt, and it stopped", ", and it stopped"),
             (" is full", " is full"),
         ):
-            for quote in ("", '"', "'"):
-                words = f"{quote}{home}/secret{below}" if not quote else f"{quote}{home}/secret/a{quote}{stays}"
+            # With the slash of the other system too: a path on Windows can have both
+            for quote, slash in itertools.product(("", '"', "'"), "/\\"):
+                words = f"{home}{slash}secret{below}" if not quote else f"{quote}{home}{slash}secret/a{quote}{stays}"
                 with self.subTest(words), contextlib.chdir(home):
                     log, kept = self.said(words, "export", "-o", "secret/roles.csv")
                     self.assertEqual((log, kept), (f"{quote}[what you typed]{quote}{stays}",) * 2)
+
+    def test_a_path_is_known_with_the_slashes_of_either_system_or_both(self) -> None:
+        for kept in (r"C:\Users\me\Notes", "C:/Users/me/Notes", "/home/me/Notes"):
+            mixed = kept[:-6] + ("/" if "\\" in kept else "\\") + kept[-5:]
+            for way in (kept, kept.replace("\\", "/"), kept.replace("\\", "\\\\"), mixed):
+                words = f"The folder {way!s} is full, and so is '{way!s}/more'."
+                with self.subTest(kept=kept, way=way):
+                    said = logs.clean(words, [], {kept: "[vault]"})
+                    self.assertEqual(said, "The folder [vault] is full, and so is '[vault]/more'.")
+                    self.assertEqual(logs.clean(words, [], {kept: kept}), words)  # what stays does so as it was written
 
     def test_each_text_that_a_command_takes_is_a_path_a_link_or_words_and_the_parser_says_which(self) -> None:
         for command, parser in PARSERS().items():
