@@ -35,7 +35,7 @@ Your home folder is `C:\Users\<your name>` on Windows, and has your name on Linu
 
 The next run rates its adverts against what you wrote. Those already rated stay as they are.
 
-After `rolecrawl init --defaults`, the file is a form with [square brackets] to replace. To start it from your CV, run `rolecrawl init --from <your CV>`. It takes a Word, OpenDocument, PDF, HTML or text file.
+After `rolecrawl init --defaults`, the file is a form with [square brackets] to replace. To start it from your CV, run `rolecrawl init --from <your CV>`. It takes a Word, OpenDocument, PDF, HTML or text file, and [a `.doc` or `.rtf` file where it can be converted](commands.md#more-on-init---from).
 
 ### What good evidence looks like
 

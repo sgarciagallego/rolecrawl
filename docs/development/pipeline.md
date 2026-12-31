@@ -424,6 +424,7 @@ rolecrawl/                 a clone of the repository
     pages.py          the kinds of page that a question can have: a line, a list and check boxes
     answers.py        reads and checks each answer to init
     cv.py             reads the CV you have, for init --from
+    convert.py        converts a .doc or .rtf CV with another program, then has cv.py read it
     evidence_file.py  reads your evidence file, or stops and says what it lacks
     relocate.py, rename.py   init's moves of files and statuses from older versions
     after_update.py   what an update left for init to do, which stops the other commands
@@ -474,7 +475,7 @@ rolecrawl/                 a clone of the repository
     draft.py          stage 7: the CV and cover letter; render.py prints them to PDF
     binned.py         the bin: where what is taken away waits, and what empties it
     safe_html.py      what a draft's HTML may hold
-    scratch.py        temporary folders, and removing those a stopped print left
+    scratch.py        temporary folders, and removing those a stopped command left
     check_docs.py     stage 8; verify_claims.py is its claim check
     theme.py          the look that your settings give a CV and letter; typefaces.py finds the fonts they name
     master_cv.py      your master CV as a page: its folder, its HTML, and where your part of a draft ends

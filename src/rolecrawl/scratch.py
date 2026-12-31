@@ -22,10 +22,10 @@ from pathlib import Path
 from . import saved_files
 
 logger = logging.getLogger(__name__)
-# A page being printed, a letter being read by the prose check, and what an AI's program starts in.
-PRINT, CHECK, AI = "print", "check", "ai"
+# A page being printed, a letter being read by the prose check, what an AI's program starts in, and a CV being converted.
+PRINT, CHECK, AI, CV = "print", "check", "ai", "cv"
 # mkdtemp's own names: these and nothing else that starts with rolecrawl-, which could be a folder of yours.
-OURS = re.compile(rf"rolecrawl-(?:{PRINT}|{CHECK}|{AI})-[a-z0-9_]{{8}}")
+OURS = re.compile(rf"rolecrawl-(?:{PRINT}|{CHECK}|{AI}|{CV})-[a-z0-9_]{{8}}")
 # Up to version 5.1.1 a page was printed in a folder with this name and no lock. A print stops after two minutes.
 UNLOCKED = re.compile(r"rolecrawl-render-[a-z0-9_]{8}")
 UNLOCKED_AGE = 3600.0  # seconds
@@ -55,8 +55,9 @@ def _lock(path: Path, make: bool) -> int:
 def folder(kind: str) -> Iterator[Path]:
     """A new, private (0700) temporary folder, locked while in use and removed after."""
     while True:
-        # An AI's answer is worth more than a folder that something still holds: sweep() removes that one later.
-        made = tempfile.TemporaryDirectory(prefix=f"rolecrawl-{kind}-", ignore_cleanup_errors=kind == AI)
+        # A result is worth more than a folder that something still holds, such as a program just stopped on Windows:
+        # sweep() removes that one later.
+        made = tempfile.TemporaryDirectory(prefix=f"rolecrawl-{kind}-", ignore_cleanup_errors=kind in (AI, CV))
         try:
             fd = _lock(Path(made.name), make=True)
             break
@@ -114,5 +115,5 @@ def sweep() -> int:
                 shutil.rmtree(path)
                 removed += 1
     if removed:
-        logger.info("removed %d temporary folders a stopped print or check left behind", removed)
+        logger.info("removed %d temporary folders a stopped command left behind", removed)
     return removed

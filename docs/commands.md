@@ -97,6 +97,8 @@ Setup asks this way without the option too: on Windows, with the variable [`ACCE
 
 It reads a Word (`.docx`), OpenDocument (`.odt`), PDF, HTML or text file, without the AI. Word reads best. A PDF needs `pdftotext`, and one in two columns can come out in an odd order.
 
+It also reads `.doc` and `.rtf` files, where [LibreOffice](https://www.libreoffice.org/) is installed to convert them. A Flatpak or Snap install is not used. LibreOffice opens a copy, has one minute, and gets no AI keys.
+
 It leaves out what looks like your email address, phone number and street, so read the file before a run. An `Evidence.md` that you have filled in stays as it is, and the text goes to `Evidence from your CV.md` beside it. Once you are set up, `--from` does only this.
 
 In a container, put the file in `profile/` first, and give its name alone.

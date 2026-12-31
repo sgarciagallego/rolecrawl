@@ -44,7 +44,7 @@ rolecrawl gives neither program your own setup of it. Claude Code still sends yo
 
 ## What stays on your computer
 
-Your settings, keys, CV, notes, drafts and logs are plain files in [folders of your own](files.md). When setup starts `Evidence.md` from your CV, it reads the CV there, without an AI.
+Your settings, keys, CV, notes, drafts and logs are plain files in [folders of your own](files.md). When setup starts `Evidence.md` from your CV, it reads the CV there, without an AI. A `.doc` or `.rtf` CV is first converted there, by [LibreOffice on your computer](commands.md#more-on-init---from).
 
 - **Role notes can name other people,** such as a recruiter whom the advert gave. Keep them for your own job search.
 - **The PDFs can hold something private,** such as your home address or a password. Send them only with the application itself.

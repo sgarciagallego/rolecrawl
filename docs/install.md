@@ -249,11 +249,12 @@ To change the code, go on with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Optional extras
 
-rolecrawl works without these, and `rolecrawl doctor` says which of them you lack.
+rolecrawl works without these.
 
 | Extra | What it adds |
 |---|---|
 | poppler | Setup can read a CV that is a PDF, and the checks can read [your drafts as a program would](checks.md#what-a-program-reads) |
+| [LibreOffice](commands.md#more-on-init---from) | Setup can read `.doc` and `.rtf` CVs |
 | `notify-send`, on Linux | A notification after a run. macOS has this built in |
 | [Node.js and a plugin](configuration.md#checks-on-your-cv-and-cover-letter) | One more check on the wording of your letters |
 
