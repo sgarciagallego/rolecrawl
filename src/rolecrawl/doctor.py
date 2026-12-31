@@ -21,6 +21,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import suppress
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
@@ -34,6 +35,7 @@ from . import (
     draft,
     evidence_file,
     files,
+    last_failures,
     llm,
     render,
     research,
@@ -153,6 +155,20 @@ def the_ai(by: llm.Chosen) -> Check:
     if row.renewed and os.environ.get(row.renewed):
         return Check(FINE, f"there is a token for {name}", unasked=True)
     return no_word(by)
+
+
+def last_refusal(cfg: Config, by: llm.Chosen, now: Check) -> Check:
+    """This check of an AI, or that it refused a request and has not answered since: only a call can say more.
+
+    It never says that your account was refused, as something on the way to the AI can be the cause.
+    """
+    last = llm.last_failed()[last_failures.REFUSALS].get(by.provider.name)
+    if now.mark == WRONG or not last:
+        return now
+    text, (what, fix) = f"{choose_ai.title(by.provider)} last refused a request", in_two(last.words)
+    again = status.asks_again(cfg, by.provider.name)
+    said = f"{text}, {status.on(last.at, datetime.now())}. {what}"
+    return Check(WRONG, text, ai.with_more(fix, again), said.rstrip("."))
 
 
 def server(by: llm.Chosen) -> Check:
@@ -469,8 +485,10 @@ def look(cfg: Config | None, problems: list[status.Problem]) -> list[Group]:
         return [(FIND, [*setup(problems), network(), *own_files()])]
     drafts = bool(cfg.get("master_cv_path"))
     raters, writers = ais(cfg, "review", "research"), ais(cfg, "drafts") if drafts else {}
-    asked = {name: tries.start(asking(by), no_word(by)) for name, by in (writers | raters).items()}
+    used = writers | raters
+    tried = {name: tries.start(asking(by), no_word(by)) for name, by in used.items()}
     evidence = tries.start(lambda: your_evidence(cfg), NO_EVIDENCE_YET)
+    asked = {name: partial(ready, cfg, by, tried[name]) for name, by in used.items()}
     vault = tries.start(status.Vault(cfg).read_in_time, status.Vault(cfg))
     system = tries.start(status.ask_system, status.System(None, None))
     twice = tries.start(runs_twice, late=False)
@@ -500,15 +518,14 @@ def asking(by: llm.Chosen) -> Callable[[], Check]:
     return lambda: the_ai(by)
 
 
+def ready(cfg: Config, by: llm.Chosen, answer: Callable[[], Check]) -> Check:
+    return last_refusal(cfg, by, answer())
+
+
 def about() -> str:
     """This rolecrawl and what it runs on, as a bug report needs it."""
-    from .cli import version  # here: it starts this module
-
     kind = "the container" if systems.in_image() else "a clone" if (files.ROOT / "rolecrawl").is_file() else "installed"
-    system = {"darwin": f"macOS {platform.mac_ver()[0]}", "win32": f"Windows {platform.version()}"}.get(sys.platform)
-    here = systems.linux()
-    system = system or " ".join(filter(None, (here.get("NAME", platform.system()), here.get("VERSION_ID"))))
-    return f"rolecrawl {version()} ({kind}), {system}, Python {platform.python_version()}"
+    return f"rolecrawl {files.version()} ({kind}), {systems.described()}, Python {platform.python_version()}"
 
 
 SHOWN: dict[str, Callable[[str, str], None]] = {FINE: ui.ok, WRONG: ui.fail, LOOK: ui.warn, ASIDE: ui.aside}
@@ -528,6 +545,20 @@ def show(groups: list[Group], report: bool = False) -> None:
             SHOWN[c.mark](f"{title}: {c.text if report else c.said or c.text}{'.' if fix else ''}", fix)
             for mistake in () if report else c.each:
                 ui.item(mistake)
+
+
+def failures() -> list[str]:
+    """The last failure of each command and AI, for a report: its name and its cause's, and none of its words."""
+    (commands, ais, refusals), titles = (
+        last_failures.read().values(),
+        {k: choose_ai.title(v) for k, v in ai.PROVIDERS.items()},
+    )
+    # A refusal is a line of its own when that AI has failed for something else since
+    refused = {
+        f"{titles.get(k, k)}, which refused a request": v for k, v in refusals.items() if ais.get(k, v).cause != v.cause
+    }
+    found = commands | {titles.get(k, k): v for k, v in ais.items()} | refused
+    return [f"{name}: {last.cause}, {last_failures.in_full(last.at)}" for name, last in found.items()]
 
 
 def unasked(groups: list[Group]) -> bool:
@@ -579,6 +610,11 @@ def main() -> None:
         ui.say(ui.paint(about(), ui.BOLD))
         ui.say()
         show(groups, args.report)
+        if args.report and (last := failures()):
+            ui.say()
+            ui.say("Last failures, each until it works again:")
+            for line in last:
+                ui.item(line)
         ui.say()
         if unasked(groups):
             only = "The AI was asked nothing, and only a question shows whether your account may use it."

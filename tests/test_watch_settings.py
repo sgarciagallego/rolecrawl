@@ -48,7 +48,7 @@ class SettingsThatChange(Board):
         super().setUp()
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.file, self.key_file = home / "config.toml", home / "env"
-        self.shipped = settings_file.config_path().read_text(encoding="utf-8")  # the tests' own
+        self.shipped = files.config_path().read_text(encoding="utf-8")  # the tests' own
         self.change("")
         clean = {k: v for k, v in os.environ.items() if k not in files.ENV_NAMES}
         self.enterContext(mock.patch.dict(os.environ, clean | {"ROLECRAWL_CONFIG": str(self.file)}, clear=True))

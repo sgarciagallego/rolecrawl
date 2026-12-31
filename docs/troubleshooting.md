@@ -23,11 +23,13 @@ Most messages say what to do, so this page has only what needs more room than a 
 ## Start here
 
 1. **Read the last message to its end.** It names the setting, the file or the command to look at.
-2. **If there was no message, run `rolecrawl status`.** It says what needs you, and how to put it right.
-3. **If nothing needs you, read the end of the logs.** `pipeline.log` is about runs, and `watch.log` about cards you moved.
+2. **If the message is gone, run `rolecrawl status`.** It says what needs you, how to put it right, and which commands failed lately.
+3. **If that does not say enough, read the end of a log.** `pipeline.log` is about runs, `watch.log` about cards, and `commands.log` about other commands.
 4. **Try each part of your setup with `rolecrawl doctor`.** It changes nothing, and names what puts right each part that does not work.
 
-An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again. On your phone, `Status.md` beside the tracker says the same as `rolecrawl status`.
+An advert, a role or a draft is not lost when something stops. The next run does what was left, or the watcher does it once you move the card again.
+
+On your phone, `Status.md` beside the tracker says what needs you. It keeps a run that stopped until the next one works. For a command that failed, run `rolecrawl status` on that computer.
 
 ### Read the end of a log
 
@@ -36,6 +38,7 @@ On Linux and macOS:
 ```sh
 tail -50 ~/.local/state/rolecrawl/logs/pipeline.log
 tail -50 ~/.local/state/rolecrawl/logs/watch.log
+tail -50 ~/.local/state/rolecrawl/logs/commands.log
 ```
 
 On Windows, in PowerShell:
@@ -43,7 +46,17 @@ On Windows, in PowerShell:
 ```powershell
 Get-Content -Tail 50 $env:LOCALAPPDATA\rolecrawl\state\logs\pipeline.log
 Get-Content -Tail 50 $env:LOCALAPPDATA\rolecrawl\state\logs\watch.log
+Get-Content -Tail 50 $env:LOCALAPPDATA\rolecrawl\state\logs\commands.log
 ```
+
+A command has a line for its start and one for its end, each with the time and its offset from UTC:
+
+```text
+2026-12-29 18:00:03+00:00 INFO rolecrawl: run started with no option. rolecrawl 5.21.0, Python 3.12.3, Ubuntu 24.04
+2026-12-29 18:00:41+00:00 ERROR rolecrawl: run stopped (no-network), exit code 1: No network: …
+```
+
+The end says why the command stopped, after a name for [the cause](commands.md#causes) in brackets. A start with no end belongs to a command that is still at work, or that was killed, as when the computer went off.
 
 <a id="setup-and-settings"></a>
 
@@ -182,7 +195,7 @@ You can also have [an advert reviewed again](add-an-advert.md#review-a-role-agai
 1. Run `rolecrawl status`. If the last run stopped, it says why.
 2. Run `rolecrawl schedule --show`. If nothing is scheduled, run `rolecrawl schedule`.
 3. If the computer was off or asleep, the run starts once it wakes. On macOS and Windows, that is on the same day only.
-4. If none of these explains it, the run was cut off. Read the end of `pipeline.log`.
+4. If none of these explains it, read the end of `pipeline.log`. A run that was cut off has a start there, and no end.
 
 [Schedule it](operations.md#schedule-it) says what you can miss while the computer is off.
 
@@ -347,6 +360,8 @@ When your evidence has the number in another form, such as "1,000" for "1.000", 
 ## Report a problem
 
 If nothing here helps, open an issue with the bug report form on the [issues page](https://github.com/sgarciagallego/rolecrawl/issues). Say what you typed, what you expected and what the message said, and paste what `rolecrawl doctor --report` prints. Leave out your settings, your CV and anything else personal.
+
+When a program that rolecrawl uses may be at fault, type the command again with `--debug`. It then shows the name of each program that it starts, and how that ended.
 
 When rolecrawl says "That's a bug, not something you did", it names a crash report. [Read it first](../CONTRIBUTING.md#read-a-crash-report), take out what is personal, and paste the rest in the issue.
 

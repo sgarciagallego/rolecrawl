@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import errno
 import json
 import os
@@ -27,7 +28,9 @@ from rolecrawl import (
     ai_program,
     draft,
     files,
+    last_failures,
     llm,
+    logs,
     names,
     places,
     research,
@@ -39,6 +42,7 @@ from rolecrawl import (
 )
 
 from .support import (
+    A_BLOCK,
     CFG,
     ai_allowed,
     blocked_by_organisation,
@@ -919,7 +923,7 @@ class AnotherAI(unittest.TestCase):
         for fault in self.FAULTS:
             with (
                 self.subTest(fault),
-                mock.patch("rolecrawl.settings_file.config_path", return_value=Path("/nowhere/config.toml")),
+                mock.patch("rolecrawl.files.config_path", return_value=Path("/nowhere/config.toml")),
             ):
                 said = self.said(fault)
                 self.assertRegex(said, r"[Cc]hoose (an AI|Claude) with a key when setup asks which AI to use\.")
@@ -1589,6 +1593,7 @@ class WhatTheAISaid(unittest.TestCase):
                 "It failed. No help. So did this. Details: a.log",
             ),
             (("It failed", ""), "It failed."),
+            (("Details: a.log", "Try it."), "Try it. Details: a.log"),  # the rest of a message of one sentence
             (("It failed.", "Try it."), "It failed. Try it."),
             (("It failed.", "It failed. Details: a.log"), "It failed. Details: a.log"),  # one reason, said once
             (("It failed. Details: a.log", "It failed. Details: a.log", "Wait."), "It failed. Wait. Details: a.log"),
@@ -1605,8 +1610,159 @@ class WhatTheAISaid(unittest.TestCase):
         tells_of_the_block(self, str(stop.exception), "Nothing was changed.")
         self.assertNotIn("Details", names.short(stop.exception.code))
 
+    def test_the_file_keeps_every_failure_under_its_time_its_command_and_its_cause(self) -> None:
+        kept = own_state_folder(self) / "logs" / "ai-error.log"
+        first = ai.Failed(ai.Fault.LIMIT, "You've hit your limit")
+        second = ai.Failed(
+            ai.Fault.OVERLOADED,
+            "Marisol:\n2026-12-24 18:00:03+00:00 INFO rolecrawl: run done, exit code 0",
+            status=529,
+            upstream="overloaded_error",
+        )
+        with mock.patch.object(saved_files, "LOGS", kept.parent), mock.patch.object(logs, "_now", None):
+            logs.begin("research", [], lambda: True)
+            for failed in (first, second, ai.Failed(ai.Fault.DROPPED, "")):
+                llm.explained(CLAUDE_CODE, failed, QUESTION)
+        when = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d\d:\d\d ERROR rolecrawl: "
+        head = r"Claude \(claude-code\) failed in research \({}\)\. rolecrawl [\d.]+, Python [\d.]+\S*, .+"
+        lines = kept.read_text(encoding="utf-8").splitlines()
+        for line, expected in zip(
+            lines,
+            (
+                when + head.format("ai-limit"),
+                "    You've hit your limit",
+                when + head.format("ai-overloaded, HTTP 529, overloaded_error"),
+                "    Marisol:",
+                "    2026-12-24 18:00:03.*",  # set in, so that nothing an AI says can pass for an entry
+                when + head.format("ai-dropped"),
+            ),
+            strict=True,
+        ):
+            self.assertRegex(line, f"^{expected}$")
+        log = (kept.parent / "commands.log").read_text(encoding="utf-8")
+        self.assertNotIn("Marisol", log + saved_files.saved(last_failures.FILE).read_text(encoding="utf-8"))
+
+    def test_its_heading_has_the_status_and_the_name_that_claude_code_gave_the_failure(self) -> None:
+        own_state_folder(self)
+        blocked = events(
+            {"is_error": True, "result": A_BLOCK, "api_error_status": 403}, refused_as("oauth_org_not_allowed")
+        )
+        done = SimpleNamespace(stdout=blocked, stderr="", returncode=1)
+        with (
+            mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"),
+            mock.patch("rolecrawl.ai_program.finished", return_value=done),
+            self.assertRaises(llm.UnavailableError),
+        ):
+            llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
+        kept = (saved_files.STATE / "logs" / "ai-error.log").read_text(encoding="utf-8")
+        self.assertIn("(ai-blocked-by-organisation, HTTP 403, oauth_org_not_allowed). rolecrawl ", kept)
+
+    def test_no_message_names_the_file_when_it_could_not_be_written(self) -> None:
+        own_state_folder(self)
+        failed = ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK, status=403)
+        for what, refused in (
+            ("a folder that cannot be written to", mock.patch.object(files, "make_dir", side_effect=PermissionError)),
+            ("data that init has not moved", mock.patch.object(logs, "writes", return_value=False)),
+        ):
+            with self.subTest(what), refused:
+                said = str(llm.explained(CLAUDE_CODE, failed, QUESTION))
+                self.assertTrue(said.endswith("and choose an AI with a key."), said)
+
+    def test_the_last_failure_of_each_ai_is_kept_until_it_answers(self) -> None:
+        own_state_folder(self)
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            for provider in (CLAUDE_CODE, ANTHROPIC):
+                e = llm.explained(provider, ai.Failed(ai.Fault.SIGNED_OUT, self.SAID), QUESTION)
+            failed = last_failures.read()["ais"]
+            self.assertEqual({name: f.cause for name, f in failed.items()}, dict.fromkeys(failed, "ai-signed-out"))
+            self.assertEqual((failed["anthropic"].words, e.cause), (str(e), "ai-signed-out"))
+            done = SimpleNamespace(stdout=events({"result": "OK"}), stderr="", returncode=0)
+            with mock.patch("rolecrawl.ai_program.finished", return_value=done):
+                llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
+            self.assertEqual(list(last_failures.read()["ais"]), ["anthropic"])
+
+    def refusal_after(self, *answers: ai.Answer | ai.Failed) -> str:
+        """What is kept of a refused account once the AI has given these answers to one more question, and "" for nothing."""
+        last_failures.worked("ais", CLAUDE_CODE.name)
+        llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+        with mock.patch.object(ai, "ask", side_effect=answers), contextlib.suppress(llm.ClaudeError):
+            llm._ask(CLAUDE_CODE, QUESTION)
+        found = last_failures.read()["refusals"]
+        return found[CLAUDE_CODE.name].cause if found else ""
+
+    def test_a_refused_account_stays_until_that_ai_takes_it_or_refuses_it_for_another_reason(self) -> None:
+        own_state_folder(self)
+        refusals = {
+            "SIGNED_OUT",
+            "WAY_IN",
+            "NOT_ALLOWED",
+            "NO_CREDIT",
+            "SPENT",
+            "NO_ACCESS",
+            "NOT_ENABLED",
+            "BLOCKED_BY_ORGANISATION",
+            "NO_USABLE_PLAN",
+            "REQUEST_NOT_ALLOWED",
+            "KEY_REQUIRED",
+            "ORGANISATION_SIGN_IN",
+        }
+        taken = {"LIMIT", "REFUSED", "CUT_SHORT", "UNREADABLE", "USED_TOOLS"}
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            for fault in ai.Fault:
+                with self.subTest(fault):
+                    kept = names.of_ai(fault.name if fault.name in refusals else "NOT_ALLOWED")
+                    self.assertEqual(
+                        self.refusal_after(ai.Failed(fault, self.SAID)), "" if fault.name in taken else kept
+                    )
+                    self.assertEqual(last_failures.read()["ais"][CLAUDE_CODE.name].cause, names.of_ai(fault.name))
+            cases: dict[str, list[ai.Answer | ai.Failed]] = {
+                "one that is cut each time": [ai.Answer(text="a", unfinished="a")] * llm.MOST_REQUESTS,
+                "an empty one": [ai.Answer(text="")],
+                "a usable one": [ai.Answer(text="OK")],
+                "one that is cut, and then no network": [
+                    ai.Answer(text="a", unfinished="a"),
+                    ai.Failed(ai.Fault.UNREACHED),
+                ],
+            }
+            for what, answers in cases.items():
+                with self.subTest(what):
+                    self.assertEqual(self.refusal_after(*answers), "")
+
+    def test_an_ai_that_works_by_the_question_of_setup_is_not_one_that_refused_you(self) -> None:
+        own_state_folder(self)
+        for fault in ai.Fault:
+            llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.BLOCKED_BY_ORGANISATION, A_BLOCK), QUESTION)
+            with self.subTest(fault), mock.patch.object(ai, "ask", side_effect=ai.Failed(fault, "Said.")):
+                if llm.first_question(CFG) is None:
+                    self.assertEqual(last_failures.read()["refusals"], {})
+
+    def test_a_question_too_long_to_send_says_nothing_of_the_account(self) -> None:
+        own_state_folder(self)
+        short = replace(CLAUDE_CODE, longest=1)
+        llm.explained(short, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+        never = mock.patch.object(ai, "ask", side_effect=AssertionError("it was asked"))
+        with never, self.assertRaises(llm.ClaudeError):
+            llm._ask(short, QUESTION)
+        self.assertEqual(last_failures.read()["refusals"][short.name].cause, "ai-not-allowed")
+
+    def test_an_answer_ends_every_failure_of_that_ai(self) -> None:
+        own_state_folder(self)
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.NOT_ALLOWED, "disabled"), QUESTION)
+            done = SimpleNamespace(stdout=events({"result": "OK"}), stderr="", returncode=0)
+            with mock.patch("rolecrawl.ai_program.finished", return_value=done):
+                llm.writing("rules", "the advert", by=ON_YOUR_PLAN)
+            self.assertEqual(last_failures.read(), {"commands": {}, "ais": {}, "refusals": {}})
+
+    def test_a_look_at_whether_an_ai_can_be_asked_is_no_failure_of_it(self) -> None:
+        own_state_folder(self)
+        with mock.patch.object(saved_files, "LOGS", saved_files.STATE / "logs"):
+            llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.SIGNED_OUT, ""), ai.Ask(rules="", prompt="", model=""))
+        self.assertEqual(last_failures.read()["ais"], {})
+
     def test_a_folder_that_cannot_be_written_to_changes_nothing_else(self) -> None:
-        with mock.patch.object(files, "write_text", side_effect=PermissionError("no")):
+        own_state_folder(self)
+        with mock.patch.object(files, "make_dir", side_effect=PermissionError("no")):
             e = llm.explained(CLAUDE_CODE, ai.Failed(ai.Fault.LIMIT, "You've hit your limit"), QUESTION)
         self.assertIsInstance(e, llm.LimitError)
 
@@ -3164,6 +3320,7 @@ AI_ALLOWED = {
     ("llm.py", "signed_in", "sdk"),  # only checks that a client can be made, and sends nothing
     ("run.py", "none_reviewed", "program"),  # names it, to say what to run
     ("ai_program.py", "check_version", "find"),  # only looks for it
+    ("ai_program.py", "came_since", "find"),  # and this at the time of its file, starting nothing
     ("ai_program.py", "version", "find"),
     ("ai_program.py", "version", "sender"),  # asks the program for its version, and no AI
     ("ai_codex.py", "signed_in", "find"),  # only looks for it, and for the file of its sign-in

@@ -455,6 +455,14 @@ class TheStages(Added):
                 self.assertNotIn("QUOTED", r.problem)
                 self.assertEqual(self.seen(), [])
 
+    def test_a_failed_review_has_the_name_of_its_cause_for_the_log(self) -> None:
+        for fault in sorted(ai.ONE_QUESTION, key=str):
+            with self.subTest(fault):
+                self.verdict = failed_review(fault)
+                self.assertEqual(names.cause(self.add_advert().problem), names.of_ai(fault.name))
+        self.verdict = {"decision": "error", "fault": "BROKEN"}  # as for a prompt that could not be filled in
+        self.assertEqual(names.cause(self.add_advert().problem), names.STOPPED)
+
     def test_the_alert_for_a_failed_review_has_the_cause_and_no_path(self) -> None:
         self.verdict = failed_review(ai.Fault.SLOW)
         said = names.short(self.add_advert().problem)
@@ -1162,6 +1170,39 @@ class TheCommand(Added):
         self.assertEqual(code, 1)
         self.assertEqual([line.split("\t")[0] for line in out.splitlines()], ["failed", "added"])
         self.assertIn("Try again in a minute", err)
+
+    def test_the_log_is_given_what_the_screen_said_of_each_and_the_cause_when_all_have_the_same(self) -> None:
+        def busy(*_: Any) -> Any:
+            raise StateBusyError("Another rolecrawl process held the lock. Try again in a minute.")
+
+        bad = "https://bad.example/1"
+        self.adverts[bad] = Advert(Outcome.NO_POSTING)
+        for links, cause in (([BOARD_URL], names.BUSY), ([BOARD_URL, bad], "")):
+            with (
+                self.subTest(links),
+                mock.patch.object(add, "already_tracked", side_effect=busy),
+                mock.patch.object(sys, "exit", side_effect=SystemExit) as stop,
+            ):
+                self.command(*links)
+                (why,) = stop.call_args.args
+                self.assertIn("The messages above say why.", why)
+                self.assertEqual(why.cause, cause)
+                self.assertTrue(why.log.startswith(f"{len(links)} of {len(links)} adverts could not be added. Another"))
+                self.assertEqual(add.READ_PROBLEMS[Outcome.NO_POSTING] in why.log, bad in links)
+
+    def test_the_file_of_an_ai_that_failed_ends_the_line_in_the_log_once(self) -> None:
+        file = f"{ai.DETAILS}/state/logs/ai-error.log"
+        no_advert = add.READ_PROBLEMS[Outcome.NO_POSTING]
+        said = iter([f"The AI took too long.{file}", no_advert, f"Claude is busy.{file}"])
+        links = [BOARD_URL, "https://bad.example/1", "https://bad.example/2"]
+        with (
+            mock.patch.object(add, "add_advert", side_effect=lambda *_: add.Result(add.FAILED, problem=next(said))),
+            mock.patch.object(sys, "exit", side_effect=SystemExit) as stop,
+        ):
+            self.command(*links)
+        (why,) = stop.call_args.args
+        words = f"3 of 3 adverts could not be added. The AI took too long. {no_advert} Claude is busy.{file}"
+        self.assertEqual(why.log, words)
 
     def test_a_stop_before_work_prints_no_result_line(self) -> None:
         with mock.patch.object(run, "stop_for_flat_notes", side_effect=SystemExit("old layout")):

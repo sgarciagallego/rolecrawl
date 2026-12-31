@@ -28,6 +28,7 @@ from rolecrawl import (
     doctor,
     draft,
     files,
+    last_failures,
     llm,
     names,
     render,
@@ -37,7 +38,6 @@ from rolecrawl import (
     saved_files,
     schedule,
     settings,
-    settings_file,
     status,
     systems,
     tracker,
@@ -263,7 +263,7 @@ class TheScreen(Fixture):
 
 class FindJobs(Fixture):
     def test_with_no_settings_it_names_init_and_tries_the_network(self) -> None:
-        with mock.patch.object(settings_file, "config_path", return_value=self.root / "none.toml"):
+        with mock.patch.object(files, "config_path", return_value=self.root / "none.toml"):
             said, code = self.doctor(trouble=status.trouble())
             with mock.patch.object(run, "reachable", return_value=False):
                 offline, _ = self.doctor(trouble=status.trouble())
@@ -283,7 +283,7 @@ class FindJobs(Fixture):
 
     def test_a_step_from_an_older_version_without_settings_is_no_new_setup(self) -> None:
         step = status.Problem("Setup", "Your settings are in config.json.", "Run rolecrawl init.")
-        with mock.patch.object(settings_file, "config_path", return_value=self.root / "none.toml"):
+        with mock.patch.object(files, "config_path", return_value=self.root / "none.toml"):
             self.assertEqual(doctor.look(None, [step])[0][1][0].text, "an update left a step for init")
 
     def test_a_step_that_init_has_left_is_a_failure(self) -> None:
@@ -502,6 +502,147 @@ class RateThem(Fixture):
         self.assertIn("prompts/research-deep.md is no longer read", found.text)
         self.assertIn("prompts/research-web.md and prompts/research-writing.md", found.fix)
         self.assertEqual(old.read_text(encoding="utf-8"), "My old deep prompt.\n")
+
+
+class LastRefused(Fixture):
+    """An AI that refused a request fails until it answers one, although nothing is asked of it here."""
+
+    WORDS = "Claude is signed out. Run `claude`, then /login."
+    AT = last_failures.in_full(NOW.replace(hour=15, minute=50, second=3))
+
+    def refused(self, fault: ai.Fault = ai.Fault.SIGNED_OUT, name: str = "claude-code", words: str = WORDS) -> None:
+        with mock.patch.object(last_failures, "now", return_value=self.AT):
+            llm.keep_last(name, fault, words)
+
+    def test_it_says_when_and_that_init_asks_it_again_and_exits_1(self) -> None:
+        self.refused()
+        at = last_failures.read()["refusals"]["claude-code"].at
+        found = self.the_one(WRONG)
+        self.assertEqual(found.said, f"Claude Code last refused a request, today at {at:%H:%M}. Claude is signed out")
+        self.assertEqual(found.fix, "Run `claude`, then /login. rolecrawl init --only ai tests it again.")
+        self.assertEqual(found.first, "")  # it stops no setup
+        said, code = self.doctor()
+        self.assertEqual(code, 1)
+        self.assertIn("Rate them: Claude Code last refused a request, today", " ".join(said.split()))
+        self.assertNotIn("ai-signed-out", said)
+
+    def test_the_file_with_the_details_stays_last(self) -> None:
+        self.refused(words=f"{self.WORDS} Details: ~/ai-error.log")
+        self.assertEqual(
+            self.the_one(WRONG).fix,
+            "Run `claude`, then /login. rolecrawl init --only ai tests it again. Details: ~/ai-error.log",
+        )
+
+    def test_its_next_answer_ends_it(self) -> None:
+        self.refused()
+        last_failures.worked(last_failures.AIS, "claude-code")
+        self.assertEqual({c.mark for c in self.checks()}, {FINE})
+
+    def test_each_way_to_refuse_an_account_counts_and_nothing_else_does(self) -> None:
+        refusals = {
+            "SIGNED_OUT",
+            "WAY_IN",
+            "NOT_ALLOWED",
+            "NO_CREDIT",
+            "SPENT",
+            "NO_ACCESS",
+            "NOT_ENABLED",
+            "BLOCKED_BY_ORGANISATION",
+            "NO_USABLE_PLAN",
+            "REQUEST_NOT_ALLOWED",
+            "KEY_REQUIRED",
+            "ORGANISATION_SIGN_IN",
+        }
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
+                self.refused(fault)
+                marks = {c.mark for c in self.checks()}
+                self.assertEqual(marks, {FINE, WRONG} if fault.name in refusals else {FINE})
+
+    def test_a_failure_that_says_nothing_of_the_account_does_not_end_it(self) -> None:
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
+                self.refused(ai.Fault.NOT_ALLOWED)
+                self.refused(fault)
+                self.assertIn("last refused a request", self.the_one(WRONG).text)
+
+    def test_it_never_says_that_your_account_was_refused_as_a_proxy_or_a_firewall_can_be_the_cause(self) -> None:
+        for fault in ai.Fault:
+            with self.subTest(fault):
+                last_failures.worked(last_failures.AIS, "claude-code")
+                self.refused(fault, words="Words.")
+                self.assertNotRegex(self.doctor()[0] + self.doctor("--report")[0], "refused you|your account:")
+
+    def test_what_a_first_setup_kept_names_the_command_once_it_has_ended(self) -> None:
+        row, asked, led = ai.PROVIDERS["claude-code"], ai.Ask(rules="", prompt="Hello", model="sonnet"), 0
+        for fault in ai.Fault:
+            last_failures.worked(last_failures.AIS, "claude-code")
+            with (
+                mock.patch("rolecrawl.files.config_path", return_value=self.root / "none.toml"),
+                mock.patch.object(llm, "config", return_value=CFG),
+            ):
+                led += llm.IN_SETUP in str(llm.explained(row, ai.Failed(fault), asked))
+            with self.subTest(fault):
+                said = " ".join(self.doctor()[0].split())
+                self.assertNotIn(llm.IN_SETUP, said)
+                if llm.IN_SETUP in last_failures.read()["ais"]["claude-code"].words and fault in llm.REFUSES_YOU:
+                    self.assertRegex(said, r"init --only ai`, and choose (an AI|Claude) with a key\.")
+        self.assertGreater(led, 2)  # or this tests nothing
+
+    def test_what_asks_it_again_depends_on_what_it_does_for_you(self) -> None:
+        self.cfg |= {"research_provider": "openai", "draft_provider": "gemini"}
+        for name, again in (
+            ("claude-code", "rolecrawl init --only ai tests it again."),
+            ("openai", "rolecrawl research <role> asks it again."),
+            ("gemini", "rolecrawl draft <role> asks it again."),
+        ):
+            with (
+                self.subTest(name),
+                mock.patch.object(doctor, "the_ai", return_value=doctor.Check(FINE, "it is ready")),
+            ):
+                self.refused(name=name)
+                self.assertTrue(self.the_one(WRONG).fix.endswith(again), self.the_one(WRONG).fix)
+                last_failures.worked(last_failures.AIS, name)
+
+    def test_one_that_your_settings_do_not_use_does_not_count(self) -> None:
+        self.refused(name="codex")
+        self.assertEqual({c.mark for c in self.checks()}, {FINE})
+        self.cfg["draft_provider"] = "codex"
+        with mock.patch.object(doctor, "the_ai", return_value=doctor.Check(FINE, "it is ready")):
+            self.assertEqual([c.text for c in self.checks() if c.mark == WRONG], ["Codex last refused a request"])
+
+    def test_what_is_wrong_with_it_now_is_said_alone(self) -> None:
+        self.refused()
+        self.claude_says('{"loggedIn": false}')
+        self.assertEqual(self.the_one(WRONG).text, "Claude Code is signed out")
+
+    def test_a_report_has_the_name_of_each_last_failure_and_none_of_its_words(self) -> None:
+        self.refused(words="Marisol is signed out. See Halyard.")
+        added = last_failures.in_full(NOW.replace(hour=15, minute=40))
+        with mock.patch.object(last_failures, "now", return_value=added):
+            last_failures.failed("commands", "add", "no-network", "Brightwater gave no answer.")
+        self.refused(ai.Fault.UNREACHED)
+        said, code = self.doctor("--report")
+        self.assertEqual(code, 1)
+        self.assertIn("Rate them: Claude Code last refused a request", said)
+        lines = [line.strip() for line in said.splitlines()]
+        begins = lines.index("Last failures, each until it works again:")
+        self.assertEqual(
+            lines[begins + 1 : begins + 4],
+            [
+                f"- add: no-network, {added}",
+                f"- Claude Code: ai-unreached, {self.AT}",
+                f"- Claude Code, which refused a request: ai-signed-out, {self.AT}",
+            ],
+        )
+        for private in PRIVATE:
+            self.assertNotIn(private.lower(), said.lower())
+        self.assertNotIn("Last failures", self.doctor()[0])  # your screen has `status` for them
+
+    def test_with_none_a_report_says_nothing_of_failures(self) -> None:
+        self.assertNotIn("Last failures", self.doctor("--report")[0])
 
 
 class DraftThem(Fixture):
@@ -901,7 +1042,7 @@ class NamedByStatus(unittest.TestCase):
         for problems, named in (([status.Problem("Setup", "Not set up.", "Run init.")], True), ([], False)):
             out = io.StringIO()
             with self.subTest(named), contextlib.redirect_stdout(out), ui.result():
-                status.show(None, None, problems)
+                status.show(None, None, problems, [])
             self.assertEqual("doctor" in out.getvalue(), named)
 
 

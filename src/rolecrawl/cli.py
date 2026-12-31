@@ -10,9 +10,11 @@ import codecs
 import errno
 import importlib
 import io
+import logging
 import os
 import string
 import sys
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import NoReturn
@@ -94,7 +96,10 @@ REMOVED: dict[str, str] = {
 GUESSES: dict[tuple[str, ...], str] = {
     ("update", "upgrade"): "To update, {update} and then run {me} init. {docs}upgrading.md#upgrade has the rest.",
     ("config", "settings", "edit"): "Your settings are in {settings}. After a change, {me} init checks them.",
-    ("log", "logs"): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board.",
+    (
+        "log",
+        "logs",
+    ): "The logs are in {logs}: pipeline.log for the runs, watch.log for the board, commands.log for the rest.",
     ("start", "restart"): "{me} schedule sets up the scheduled runs, and the watcher that acts on the board.",
     (
         "stop",
@@ -167,18 +172,6 @@ def program() -> str:
     return files.program()
 
 
-def version() -> str:
-    """This version: from pyproject.toml in a clone (release-please bumps it there), else the installed one."""
-    from . import files
-
-    pyproject = files.ROOT / "pyproject.toml"
-    if pyproject.is_file():
-        return str(files.read_toml(pyproject)["project"]["version"])
-    from importlib.metadata import version as installed
-
-    return installed("rolecrawl")
-
-
 # Options for every command, taken from anywhere on the line (clig.dev: "make arguments, flags and
 # subcommands order-independent"), each passed on as an environment variable so any process it
 # starts, and argparse's own help, honours it too.
@@ -186,6 +179,7 @@ GLOBAL_OPTIONS: dict[str, tuple[str, str]] = {
     "--no-color": ("NO_COLOR", "no colour, as NO_COLOR=1 does"),
     "--no-input": ("ROLECRAWL_NO_INPUT", "never ask: take defaults, or stop and say which option to use"),
     "--quiet": ("ROLECRAWL_QUIET", "only warnings, errors and results"),
+    "--debug": ("ROLECRAWL_DEBUG", "also show each program it starts, how that ended, and what a stop is called"),
 }
 
 
@@ -201,7 +195,7 @@ def usage() -> str:
         for heading, group in GROUPS.items()
     )
     options = [(names.with_letter(f), about) for f, (_, about) in GLOBAL_OPTIONS.items()]
-    typed = f"{me} [--no-color] [--no-input] [-q] <command> [options]"
+    typed = f"{me} [--no-color] [--no-input] [-q] [-g] <command> [options]"
     more = f"{me} <command> --help (or {names.SHORT['--help']}) shows a command's options and examples."
     return (
         f"{ui.beside(ui.paint('usage:', ui.BOLD) + ' ', typed)}\n"
@@ -218,15 +212,18 @@ def main(argv: list[str] | None = None) -> None:
     replace_missing()
     replace_unshowable()
     try:
-        carry_out(take_global_options(sys.argv[1:] if argv is None else argv))
+        typed = sys.argv[1:] if argv is None else argv
+        carry_out(take_global_options(typed), typed)
     except ui.ReaderGoneError:  # nobody is there to read a message
         raise SystemExit(1) from None
     finally:
         ui.let_go()
 
 
-def carry_out(args: list[str]) -> None:
-    """Do what was typed after the options that every command takes. Each stop that is no bug says what to do."""
+def carry_out(args: list[str], typed: list[str]) -> None:
+    """Do what was `typed`, which `args` is without the options that every command takes."""
+    if args and args[0] in COMMANDS and not asks_for_help(args[1:]):
+        open_log(args[0], typed)  # before anything is said, so that each line has its time in a scheduler's log
     if not args or args[0] not in ALONE:
         load_env()  # before any command is imported, so everything it starts finds the keys
     if not args or args[0] in ("-h", "--help", "help"):
@@ -234,7 +231,9 @@ def carry_out(args: list[str]) -> None:
             ui.out(usage())
         return
     if args[0] in ("-V", "--version", "version"):  # name and version on stdout, as the GNU coding standards ask
-        ui.out(f"rolecrawl {version()}")
+        from . import files
+
+        ui.out(f"rolecrawl {files.version()}")
         return
     name, rest = args[0], args[1:]
     if name not in COMMANDS:
@@ -242,75 +241,138 @@ def carry_out(args: list[str]) -> None:
     module, function, _ = COMMANDS[name]
     if name in DEPRECATED and not asks_for_help(rest):  # stderr only, so a script reading stdout sees no change
         ui.warn(deprecation(name))
+    perform(name, module, function, rest)
+
+
+def open_log(name: str, typed: list[str]) -> None:
+    """Log that a command starts, and show under --debug each program that it starts."""
+    if os.environ.get("ROLECRAWL_DEBUG"):
+        from . import log_lines
+
+        log_lines.show_programs()
+    if name in ALONE:  # it has to choose its folders before anything looks up yours
+        return
+    from . import logs, relocate
+
+    at = typed.index(name)
+    # Nothing is written while older data has to move, as a new file there would block that
+    logs.begin(name, typed[:at] + typed[at + 1 :], ready=lambda: not relocate.pending())
+
+
+def perform(name: str, module: str, function: str, rest: list[str]) -> None:
+    """Run one command, and say and log how it ended. Each stop that is no bug says what to do."""
     try:
         run(name, module, function, rest)
     except SystemExit as e:
         if isinstance(e.code, str):  # a message for the user: shown as an error, last on screen (clig.dev)
             # Off a terminal it goes to a log or the journal, so settings errors name the setting, not your value.
-            ui.error(e.code if ui.watched(sys.stderr) else getattr(e, "summary", e.code))
-            raise SystemExit(1) from None
+            summary = str(getattr(e, "summary", "")) or e.code
+            stop(e.code if ui.watched(sys.stderr) else summary, names.cause(e), getattr(e.code, "log", "") or summary)
+        if isinstance(e, names.SaidStop):
+            logs_end("stopped", 1, e.cause, e.summary)
+        ended(int(e.code or 0))
         raise
     except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+D at a prompt: stop quietly, as a person asked
         print(file=sys.stderr)
-        ui.error("Stopped.")
-        raise SystemExit(130) from None
+        stop("Stopped.", names.INTERRUPTED, code=130)
     except Exception as e:  # a bug: a short message for the person, the whole traceback for whoever fixes it
         # Here: loaded by then, as the command that raised it read the state.
         from . import files
         from .saved_files import DamagedError, StateBusyError
 
-        if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
-            ui.error(str(e))
-            raise SystemExit(1) from None
-        if files.disk_full(e):  # not a bug either
-            ui.error(files.DISK_FULL)
-            raise SystemExit(1) from None
-        if os.environ.get("ROLECRAWL_DEBUG") or isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
+        if isinstance(e, ui.ReaderGoneError):  # main() stops quietly for it
+            logs_end("ended", 1, names.OUTPUT_CLOSED, level=logging.INFO)
             raise
+        if isinstance(e, (StateBusyError, DamagedError)):  # not a bug, and it says what to do
+            stop(str(e), names.cause(e), str(getattr(e, "summary", "")))
+        if files.disk_full(e):  # not a bug either
+            stop(files.DISK_FULL, names.cause(files.DISK_FULL))
         if said := outside_fault(e):
-            ui.error(said)
-            raise SystemExit(1) from None
+            stop(said, names.cause(said))
         report = crash_report(name)
-        ui.error(
+        if os.environ.get("ROLECRAWL_DEBUG"):
+            traceback.print_exc()
+        stop(
             f"Something went wrong in {program()} {name}, and it stopped. That's a bug, not something you did. "
-            f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}"
+            f"The details are in {ui.short(report)}: please report it, with that file, at {bug_report(name)}",
+            names.CRASHED,
+            f"{type(e).__name__} {place_of(e)}. The details are in {report.name}.",
+            how="crashed",
         )
-        raise SystemExit(1) from None
+    ended(0)
+
+
+def stop(said: str, cause: str, logged: str = "", *, how: str = "stopped", code: int = 1) -> NoReturn:
+    """End the command with a message, in its log first. Under a scheduler stderr is that log, so it is said once."""
+    kept = logs_end(how, code, cause, logged or said)
+    if not kept:
+        ui.error(said)
+    raise SystemExit(code) from None
+
+
+def ended(code: int) -> None:
+    """Log the end of a command that said by itself what there was to say."""
+    if not code:
+        logs_end("done", 0, level=logging.INFO)
+    elif code == 2:  # the parser's own words quote what was typed
+        logs_end("stopped", 2, names.USAGE)
+    else:  # as when check finds something to correct
+        logs_end("ended", code, level=logging.INFO)
+
+
+def logs_end(how: str, code: int, cause: str = "", words: str = "", level: int = logging.ERROR) -> bool:
+    """Log how the command ended, and show what it is called under --debug. Whether stderr has it now, as that log."""
+    from . import logs
+
+    if cause:
+        ui.debug(f"cause: {cause}")
+    level = logging.WARNING if cause == names.INTERRUPTED else level
+    return logs.end(how, code, cause=cause, words=words, level=level) and logs.is_the_log(sys.stderr)
 
 
 def outside_fault(e: Exception) -> str:
-    """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other."""
-    from . import files, settings_file
+    """What to say of an error that the disk gave, or that a note gave by moving or refusing a write. "" for any other.
+
+    With the name of its cause (names.Reason).
+    """
+    from . import files
 
     if not isinstance(e, OSError) or not e.filename:
         return ""
     if folder := refused_folder(e):
-        return (
+        return names.Reason(
             f"{folder} cannot be written to, so rolecrawl cannot save there. Give it back to the user rolecrawl "
-            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}"
+            f"runs as, or make it writable, then try again. In a container, see {files.page('deployment.md#folders')}",
+            cause=names.NOT_WRITABLE,
         )
     path = Path(os.fsdecode(e.filename))
     if e.errno == errno.EIO:
-        return (
-            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again."
+        return names.Reason(
+            f"The disk gave an error at {ui.short(path)}, so this stopped. Check that disk or drive, then run it again.",
+            cause=names.DISK_ERROR,
         )
     try:
-        vault = Path(str(files.read_toml(settings_file.config_path()).get("vault") or "")).expanduser()
+        vault = Path(str(files.read_toml(files.config_path()).get("vault") or "")).expanduser()
     except (OSError, SystemExit, RuntimeError):
         return ""
     if not vault.is_absolute() or vault not in path.parents:
         return ""
     if isinstance(e, FileNotFoundError):
-        return f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again."
+        return names.Reason(
+            f"{ui.short(path)} was moved, renamed or deleted while rolecrawl was using it, so this stopped. Run it again.",
+            cause=names.NOTE_CHANGED,
+        )
     if e.errno == errno.EBUSY:  # vault_files.NoteChangedError, or a write that was cut off and is not finished yet
-        return (
+        return names.Reason(
             f"{ui.short(path)} was being changed by another program, so it was left as it is and this stopped. "
-            "Wait a moment, then run it again."
+            "Wait a moment, then run it again.",
+            cause=names.NOTE_CHANGED,
         )
     if e.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
-        return (
+        return names.Reason(
             f"{ui.short(path)} cannot be written to, so this stopped. Another program may have it open, or it belongs to "
-            "another user. Close it there or make it writable, then run this again."
+            "another user. Close it there or make it writable, then run this again.",
+            cause=names.NOT_WRITABLE,
         )
     return ""
 
@@ -365,14 +427,14 @@ def places() -> dict[str, Callable[[], str]]:
         return UPDATES[files.installed_with()].format(root=ui.short(files.ROOT), python=python)
 
     def cfg() -> settings_file.Config:
-        path = settings_file.config_path()  # not config(), which also warns about settings that disagree
+        path = files.config_path()  # not config(), which also warns about settings that disagree
         return settings.load(files.read_toml(path), str(path))
 
     return {
         "me": program,
         "docs": lambda: files.page(""),
         "update": update,
-        "settings": lambda: ui.short(settings_file.config_path()),
+        "settings": lambda: ui.short(files.config_path()),
         "tracker": lambda: ui.short(tracker.base_path(cfg())),
         "logs": lambda: ui.short(saved_files.LOGS),
         # In the container, a folder of the server: a file written anywhere else goes with the container.
@@ -382,14 +444,15 @@ def places() -> dict[str, Callable[[], str]]:
 
 def answer(word: str) -> str:
     """What to say to a command typed by guess, with the paths and the steps of this computer, or nothing."""
+    from . import files
+
     if word.startswith(("http://", "https://")):
         return f'To add an advert, run {program()} add "<link>", with its link between the quotes.'
-    from . import settings_file
 
     tables = (GUESSES_IN_IMAGE, GUESSES) if systems.in_image() else (GUESSES,)
     said = next((said for table in tables for words, said in table.items() if word in words), "")
     held = [field for _, field, _, _ in string.Formatter().parse(said) if field]
-    path = settings_file.config_path()
+    path = files.config_path()
     if not path.is_file() and {"settings", "tracker"}.intersection(held):
         return f"rolecrawl is not set up here yet. {program()} init does that."
     this = places()
@@ -465,15 +528,22 @@ def bug_report(command: str) -> str:
     """
     from urllib.parse import urlencode
 
+    from . import files
+
     query = urlencode(
-        {"template": "bug-report.yml", "version": f"rolecrawl {version()}", "command": f"{program()} {command}"}
+        {"template": "bug-report.yml", "version": f"rolecrawl {files.version()}", "command": f"{program()} {command}"}
     )
     return f"{ISSUES}/new?{query}"
 
 
+def place_of(e: Exception) -> str:
+    """Where in rolecrawl a bug is: the last line of its own that led to it, as in "at line 12 of watch.py"."""
+    ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).parent]
+    return f"at line {ours[-1].lineno} of {Path(ours[-1].filename).name}"  # perform's own is always one of them
+
+
 def crash_report(command: str) -> Path:
     """Write the traceback of the exception being handled to the logs folder, and return the file."""
-    import traceback
     from datetime import datetime
 
     from . import files
@@ -481,7 +551,7 @@ def crash_report(command: str) -> Path:
 
     files.make_dir(LOGS)
     report = LOGS / f"crash-{datetime.now():%Y-%m-%d-%H%M%S}.log"
-    files.write_text(report, f"{program()} {command}, version {version()}\n\n{traceback.format_exc()}")
+    files.write_text(report, f"{program()} {command}, version {files.version()}\n\n{traceback.format_exc()}")
     return report
 
 
@@ -503,13 +573,13 @@ def run(name: str, module: str, function: str, rest: list[str]) -> None:
     # What was loaded with a list that ships in place of yours never gets to its work: a run would pay for the wrong rules
     if name in SCHEDULED and (mistakes := files.put_back_lists()):
         command.cannot_start(mistakes)  # which ends here for --help and a wrong option
-        sys.exit("\n".join(mistakes.values()))
+        sys.exit(names.Reason("\n".join(mistakes.values()), cause=names.YOUR_COPY))
     getattr(command, function)()
 
 
 def stop_for(step: tuple[str, str] | None) -> None:
     if step:
-        sys.exit(f"{step[0]}\n{step[1]} Nothing was changed.")
+        sys.exit(names.Reason(f"{step[0]}\n{step[1]} Nothing was changed.", cause=names.OLDER_DATA))
 
 
 def make_ready(name: str, rest: list[str]) -> None:

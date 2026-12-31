@@ -200,6 +200,55 @@ class Reasons(unittest.TestCase):
             self.assertEqual((names.short(why, "See the log."), names.short(why)), ("See the log.", "It stopped."))
 
 
+class TheNamesOfCauses(unittest.TestCase):
+    """Each cause has one name, in one table, for a program to go by."""
+
+    def test_every_one_that_the_code_gives_is_in_the_table(self) -> None:
+        given = set()
+        for path in files.SHIPPED.glob("*.py"):
+            source = path.read_text(encoding="utf-8")
+            given |= set(re.findall(r'\bcause(?:: str)? ?= ?"([^"]+)"', source))
+            given |= {getattr(names, name) for name in re.findall(r"\bcause(?:: str)? ?= ?names\.([A-Z_]+)\b", source)}
+        self.assertGreater(len(given), 15)
+        self.assertEqual(given - names.CAUSES.keys(), set())
+
+    def test_a_name_is_lower_case_words_and_never_one_of_an_ai_s(self) -> None:
+        for cause, meaning in names.CAUSES.items():
+            with self.subTest(cause):
+                self.assertRegex(cause, r"^[a-z]+(-[a-z]+)*$")
+                self.assertFalse(cause.startswith(names.OF_AN_AI))
+                self.assertTrue(meaning)
+        self.assertLess(names.END_BY_THEMSELVES, names.CAUSES.keys())
+
+    def test_none_that_a_script_may_read_is_renamed_or_removed(self) -> None:
+        promised = """
+        ai-blocked ai-blocked-by-network ai-blocked-by-organisation ai-broken ai-busy ai-cut-short
+        ai-data-retention ai-dropped ai-key-required ai-limit ai-missing ai-model-not-allowed ai-no-access
+        ai-no-credit ai-no-key ai-no-model ai-no-search ai-no-usable-plan ai-not-allowed ai-not-enabled
+        ai-off ai-organisation-settings ai-organisation-sign-in ai-overloaded ai-refused
+        ai-request-not-allowed ai-signed-out ai-slow ai-spent ai-too-many ai-unreached ai-unreadable
+        ai-used-tools ai-version-too-old ai-way-in busy call-limit crash damaged-file disk-error disk-full
+        evidence interrupted month-budget no-adverts no-network not-set-up not-writable note-changed
+        older-data output-closed run-going search-going settings stopped too-long vault-away watcher-going
+        wrong-option your-copy
+        """
+        now = names.CAUSES.keys() | {names.of_ai(fault.name) for fault in ai.Fault}
+        self.assertEqual(set(promised.split()) - now, set())
+        self.assertEqual(
+            now - set(promised.split()), set(), "add a new cause to the list, as scripts may read it from now on"
+        )
+
+    def test_an_ai_s_failure_is_called_by_its_member_so_that_one_more_needs_nothing_here(self) -> None:
+        self.assertEqual(names.of_ai("SIGNED_OUT"), "ai-signed-out")
+        for fault in ai.Fault:
+            self.assertEqual(names.cause(llm.ClaudeError("Words.", fault)), names.of_ai(fault.name))
+
+    def test_what_has_no_name_of_its_own_is_called_stopped(self) -> None:
+        self.assertEqual(names.cause(SystemExit("Any stop.")), "stopped")
+        self.assertEqual(names.cause("Any reason."), "stopped")
+        self.assertEqual(names.cause(SystemExit(names.Reason("Words.", cause=names.BUSY))), "busy")
+
+
 class WhatAUserSees(unittest.TestCase):
     """The base file, the CSS, the help, the result lines and the alerts are as they were pinned."""
 

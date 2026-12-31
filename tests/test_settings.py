@@ -372,6 +372,8 @@ class Settings(unittest.TestCase):
         with self.assertRaises(settings.ConfigError) as stop:
             settings.upgrade({"roles_folder": "Work/Jobs", "runs_folder": "Work/Runs"})
         self.assertIn("Rename that folder to 'Work/Roles'", str(stop.exception))
+        self.assertIn("roles_folder", stop.exception.summary)
+        self.assertNotIn("Work", stop.exception.summary)  # a log has no value of yours
 
     def test_a_plain_string_word_list_is_one_entry(self) -> None:
         from rolecrawl.settings import each_regex

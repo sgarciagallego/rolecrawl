@@ -596,7 +596,8 @@ def main() -> None:
         application = deep(role)
     except llm.ClaudeError as e:  # raised before anything is written; out of reach already says what to do
         again = "" if isinstance(e, llm.UnavailableError) else "Run it again."
-        sys.exit(ai.with_more(f"The research stopped, and no note was changed: {e}", again))
+        why = ai.with_more(f"The research stopped, and no note was changed: {e}", again)
+        sys.exit(names.Reason(why, cause=e.cause))
     except binned.BinError as e:
         sys.exit(str(e))
     ui.out(str(application))  # the Application note's path, on stdout

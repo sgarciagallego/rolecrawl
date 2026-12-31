@@ -33,7 +33,7 @@ from urllib.parse import quote, unquote
 from . import cards, files, names, ui, yaml_text
 from .listings import Job
 from .saved_files import saved, today
-from .settings_file import Config, config_path
+from .settings_file import Config
 
 INDEX, AD, COMPANY, APPLICATION, PREPARATION = "Index", "Ad", "Company", "Application", "Preparation"
 NOTES = (INDEX, AD, COMPANY, APPLICATION, PREPARATION)
@@ -362,6 +362,7 @@ class VaultAwayError(OSError):
     """
 
     is_new = there = False
+    cause = names.VAULT_AWAY
 
     def __init__(self, what: str, plain: str, check: str, moved: str = "", also: str = "", short: str = ""):
         super().__init__(what)
@@ -370,7 +371,7 @@ class VaultAwayError(OSError):
 
     def says(self, so: str, then: str = ", then run this again", *, paths: bool = True) -> str:
         """What is wrong and what to do about it: `so` is what came of it, and `then` what follows the check."""
-        settings_file = ui.short(config_path()) if paths else "config.toml"
+        settings_file = ui.short(files.config_path()) if paths else "config.toml"
         moved = f" {self.moved} in {settings_file}." if self.moved else ""
         return f"{self.what if paths else self.plain}, so {so}. {self.check}{then}.{moved}{self.also}"
 
@@ -381,9 +382,11 @@ class VaultAwayStop(SystemExit):
     `then` ends the alert, for a run that has something else to say than that the next one makes up for it.
     """
 
+    cause = names.VAULT_AWAY
+
     def __init__(self, away: VaultAwayError, so: str = "nothing was done", then: str = names.ONCE_FIXED) -> None:
         super().__init__(away.says(so))
-        self.summary = names.Reason(away.says(so, paths=False), f"{away.short} {then}")
+        self.summary = names.Reason(away.says(so, paths=False), f"{away.short} {then}", cause=self.cause)
 
 
 def board_is_there(cfg: Config) -> bool:

@@ -115,13 +115,16 @@ In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can 
 
 ### Logs
 
+What is older than 30 days is removed, crash reports included. [`keep_logs_days`](configuration.md#housekeeping) changes that. [Fixing problems](troubleshooting.md#read-the-end-of-a-log) says how to read them.
+
 | File in `logs/` | What it is |
 |---|---|
 | `pipeline.log` | What each run did |
 | `watch.log` | What the watcher did with your cards |
 | `discover.log` | What each search for new companies did |
+| `commands.log` | When every other command started and ended, and why it stopped. `status`, `doctor`, `why` and `demo` leave no line there |
 | `crash-<date>-<time>.log` | The details of a crash, for [a bug report](troubleshooting.md#read-a-crash-report) |
-| `ai-error.log` | What the AI said when a call last failed. Messages name it after "Details". It can quote your CV |
+| `ai-error.log` | What the AI said each time a call failed. Messages name it after "Details". It can quote your CV |
 | `watch.alive` | When the watcher last read the board ([When the heartbeat is old](development/board-and-watcher.md#when-the-heartbeat-is-old)) |
 
 ### What rolecrawl remembers
@@ -133,6 +136,7 @@ None of these needs you. Never delete `state.lock` or `working/`, and the others
 | `seen.json` | Every advert already reviewed. To have one reviewed again, [add it](add-an-advert.md#review-a-role-again) |
 | `usage.json` | What your AI cost each month, and this month's calls by day |
 | `cv.json` | Where the CV is that you gave `rolecrawl init` |
+| `last-failures.json` | Why each command and each AI last failed, until it works again. `rolecrawl status` reads it |
 | `state.lock` | An empty file, by which a run and the watcher take turns |
 | `working/` | Which drafts, watcher and run are going on now |
 
@@ -190,7 +194,7 @@ In the folder that `tracker_folder` names:
 | File or folder | What it is |
 |---|---|
 | `Tracker.base` | The board and its tables. In an older tracker it can be [`Job search tracker.base`](upgrading.md#rename-the-board) |
-| `Status.md` | What needs you, then the runs, the watcher and the AI: what `rolecrawl status` says |
+| `Status.md` | What needs you, the runs, the watcher and the AI. `rolecrawl status` also has commands that failed on that computer |
 | `rolecrawl status values.md` | A note that makes Obsidian offer you every status. Its warning about a property's type is expected |
 | `Roles/` | A folder for each role, with [its five notes](board-reference.md#role-notes), its CV and its letter |
 | `Archive/` | The roles you moved to Not applying |

@@ -29,6 +29,7 @@ from rolecrawl import (
     layout,
     llm,
     look,
+    names,
     notify,
     read_back,
     render,
@@ -216,7 +217,9 @@ class DraftCase(unittest.TestCase):
             self.assertRaises(SystemExit) as stop,
         ):
             draft.main()
-        return " ".join(f"{err.getvalue()} {stop.exception.code}".split())
+        return names.Reason(
+            " ".join(f"{err.getvalue()} {stop.exception.code}".split()), cause=names.cause(stop.exception)
+        )
 
     def logged(self) -> str:
         """The last line of the role's Log."""
@@ -355,6 +358,7 @@ class TheCommandStops(DraftCase):
         unknown = llm.explained(ai.PROVIDERS["claude-code"], ai.Failed(ai.Fault.BROKEN, "New words"), question)
         with mock.patch.object(research, "deep", side_effect=unknown):
             said = self.command(AssertionError("the letter was asked for"))
+        self.assertEqual(names.cause(said), "ai-broken")
         self.assertIn("rolecrawl does not know. The card is in Draft failed.", said)
         self.assertTrue(said.endswith(f"Details: {ui.short(saved_files.LOGS / 'ai-error.log')}"), said)
 

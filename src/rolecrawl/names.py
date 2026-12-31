@@ -7,7 +7,7 @@ section of docs/commands.md. A rename here reaches every place below:
 - tracker.py builds the base file's columns, filters and card labels from it;
 - roles.py, watch.py, add.py, draft.py and publish.py read statuses, fields, alerts and result words from it;
 - ui.py gives each option its short form from SHORT, and cli.py reads joined ones with it;
-- scripts/build_reference.py writes the Names and Short options sections of docs/commands.md;
+- scripts/build_reference.py writes the Names, Short options and Causes sections of docs/commands.md;
 - tests/test_documentation.py holds the CSS snippet, the help, every command's options and the
   pages of the reference to it.
 
@@ -220,19 +220,92 @@ class Reason(str):
     (decision 0059). It holds no text from the settings, no path to the vault and none of an AI's own words. An f-string,
     a str method and JSON give back the long text alone. So make what is built from a reason a Reason again, and save
     `short` beside a text that an alert may need later.
+
+    `cause` is the name of the cause, from CAUSES or from an AI's failure. `log` is what the log says in place of the
+    text, for one that sends you to what is on the screen alone.
     """
 
     short: str
+    cause: str
+    log: str
 
-    def __new__(cls, text: str, short: str = "") -> Self:
+    def __new__(cls, text: str, short: str = "", *, cause: str = "", log: str = "") -> Self:
         self = super().__new__(cls, text)
-        self.short = short
+        self.short, self.cause, self.log = short, cause, log
         return self
 
 
 def short(why: object, otherwise: str = "") -> str:
     """What an alert says of a reason or an error: its short form, or `otherwise`, or, with neither, its own text."""
     return str(getattr(why, "short", "") or otherwise or why)
+
+
+KEEP_LOGS_DAYS = 30  # the default of keep_logs_days, here as a log is cut before the settings are loaded
+
+# ---------- What a stop is called, for a program to go by and for a search in a log (decision 0093) ----------
+
+STOPPED = "stopped"  # any stop that has no name of its own
+CRASHED, INTERRUPTED, USAGE, OUTPUT_CLOSED = "crash", "interrupted", "wrong-option", "output-closed"
+BUSY, RUN_GOING, WATCHER_GOING, SEARCH_GOING = "busy", "run-going", "watcher-going", "search-going"
+CALL_LIMIT, MONTH_BUDGET = "call-limit", "month-budget"
+VAULT_AWAY, EVIDENCE, SETTINGS, NOT_SET_UP = "vault-away", "evidence", "settings", "not-set-up"
+YOUR_COPY, DAMAGED, OLDER_DATA = "your-copy", "damaged-file", "older-data"
+NO_NETWORK, NO_ADVERTS, TOO_LONG = "no-network", "no-adverts", "too-long"
+DISK_FULL, DISK_ERROR, NOT_WRITABLE, NOTE_CHANGED = "disk-full", "disk-error", "not-writable", "note-changed"
+# Every name but those of an AI's failures, which of_ai makes, with what it is for. docs/commands.md has them from here
+CAUSES: dict[str, str] = {
+    STOPPED: "any stop that has no name of its own",
+    CRASHED: "a fault in rolecrawl, with a crash report",
+    INTERRUPTED: "you stopped it, with Ctrl+C or Ctrl+D",
+    USAGE: "an option, a word or a file that the command does not take",
+    OUTPUT_CLOSED: "the program that read its output closed it",
+    BUSY: "another part of rolecrawl kept the shared files for too long",
+    RUN_GOING: "a run is going on",
+    WATCHER_GOING: "the board is being watched already",
+    SEARCH_GOING: "a search for new companies is going on",
+    CALL_LIMIT: "the day's calls reached `max_calls_per_day`",
+    MONTH_BUDGET: "the month's cost reached `monthly_budget`",
+    VAULT_AWAY: "the vault is not there, or cannot be used",
+    EVIDENCE: "the evidence file is missing, or is still the template",
+    SETTINGS: "a mistake in `config.toml`",
+    NOT_SET_UP: "there is no `config.toml`",
+    YOUR_COPY: "a mistake in your own copy of a prompt or a list",
+    DAMAGED: "a file that rolecrawl saved is damaged",
+    OLDER_DATA: "what an older version saved has to be moved or converted first",
+    NO_NETWORK: "no job board could be reached",
+    NO_ADVERTS: "no job board gave an advert",
+    TOO_LONG: "the run went on for too long, so the watcher stopped it",
+    DISK_FULL: "the disk is full",
+    DISK_ERROR: "the disk gave an error",
+    NOT_WRITABLE: "a file or folder that cannot be written to",
+    NOTE_CHANGED: "a note was moved or changed meanwhile",
+}
+# These end by themselves, so nothing waits for you. llm.PASSES has an AI's own.
+END_BY_THEMSELVES = frozenset({BUSY, RUN_GOING, WATCHER_GOING, SEARCH_GOING, CALL_LIMIT})
+OF_AN_AI = "ai-"
+
+
+def of_ai(fault: str) -> str:
+    """What an AI's failure is called, by the name of its ai.Fault: SIGNED_OUT is ai-signed-out."""
+    return OF_AN_AI + fault.lower().replace("_", "-")
+
+
+class SaidStop(SystemExit):
+    """A stop with exit code 1 that has said on the screen by itself what is wrong. `why` is for the log."""
+
+    def __init__(self, why: Reason) -> None:
+        super().__init__(1)
+        self.summary, self.cause = why, why.cause
+
+
+def cause(stop: object) -> str:
+    """The name of what stopped something, from its error, its SystemExit or its reason."""
+    return str(getattr(stop, "cause", "") or getattr(getattr(stop, "code", None), "cause", "") or STOPPED)
+
+
+def first_line(why: str) -> Reason:
+    """The first line of why something stopped, with the name of its cause, as Status.md keeps it."""
+    return Reason(why.splitlines()[0], getattr(why, "short", ""), cause=getattr(why, "cause", ""))
 
 
 class Plain(Reason):
@@ -351,6 +424,7 @@ SHORT: dict[str, str] = {
     "--help": "-h",
     "--version": "-V",
     "--quiet": "-q",
+    "--debug": "-g",
     DRY_RUN: "-n",
     "--force": "-f",
     "--output": "-o",
@@ -378,7 +452,7 @@ SHORT: dict[str, str] = {
 }
 
 # The options every command takes: --help from argparse, the rest from cli.GLOBAL_OPTIONS.
-EVERY_COMMAND = ("--help", "--no-color", "--no-input", "--quiet")
+EVERY_COMMAND = ("--help", "--no-color", "--no-input", "--quiet", "--debug")
 
 # The options whose short form is followed by a value: what comes after the letter is the value, not more letters.
 WITH_VALUE = ("--output", "--folder", "--from", "--only", "--limit", TEXT_OPTION, COMPANY_OPTION, "--theme")
@@ -391,6 +465,12 @@ NO_SHORT: dict[str, str] = {
     "--no-discover": "The same",
     "--no-open": "The same",
 }
+
+
+def options_of(command: str) -> tuple[str, ...]:
+    """The long name of every option that a command takes."""
+    own = (row.option for row in NAMES if row.command == command and row.option.startswith("--"))
+    return (*own, *COMMAND_LINE_ONLY.get(command, ()), *EVERY_COMMAND)
 
 
 def with_letter(option: str) -> str:

@@ -17,9 +17,12 @@ from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager, suppress
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from . import files, listings, ui
+from . import files, names, ui
+
+if TYPE_CHECKING:  # it loads your lists, and a command opens its log before it says what is wrong with one
+    from . import listings
 
 _log = logging.getLogger(__name__)
 
@@ -37,7 +40,7 @@ STATE = files.app_dir("state")
 CACHE = files.app_dir("cache")
 REVIEWS = DATA / "reviews"  # <date>_reviewed.json: the AI's verdicts, kept for calibration
 BACKUPS = DATA / "backups"
-LOGS = STATE / "logs"  # pipeline.log and discover.log
+LOGS = STATE / "logs"  # which command writes which is in logs.py
 LISTINGS = CACHE / "listings"  # <date>_listings.json and _discards.jsonl, deleted after keep_run_files_days
 # Which folder each saved file belongs in; anything not named here is state.
 SAVED_IN = {
@@ -58,6 +61,8 @@ class DamagedError(ValueError):
     `where` is the place of the damage, or its cause, when that is known, such as " on line 3".
     """
 
+    cause = names.DAMAGED
+
     def __init__(self, path: Path, where: str = "") -> None:
         lost = LOST_WITHOUT.get(path.name, "rolecrawl makes a new one")
         self.what = f"{ui.short(path)} is damaged{where} and cannot be read"
@@ -76,8 +81,8 @@ LOST_WITHOUT = {
     "companies.json": "the job boards that your runs found are then looked for again",
 }
 
-# What a site said, and says again when it is asked
-FETCHED_AGAIN = frozenset({"market_pay.json", "registry.json", "rests.json", "robots.json"})
+# What a site said, and says again when it is asked. The last failures come again too, with the next one
+FETCHED_AGAIN = frozenset({"market_pay.json", "registry.json", "rests.json", "robots.json", "last-failures.json"})
 
 
 def load_state(name: str, default: Any) -> Any:
@@ -157,6 +162,7 @@ SHARED_STATE = frozenset(
         "bin.json",
         "cards.json",
         "notices.json",
+        "last-failures.json",
     }
 )
 # Every file that rolecrawl saves in those folders. Any other there is yours, such as a copy that you made of one.
@@ -182,6 +188,8 @@ OURS = frozenset(
 
 class StateBusyError(Exception):
     """Another process held the state lock for LOCK_WAIT seconds, so this piece of work stopped."""
+
+    cause = names.BUSY
 
 
 def _os_lock(system: str = os.name) -> tuple[Callable[[int], None], Callable[[int], None]]:

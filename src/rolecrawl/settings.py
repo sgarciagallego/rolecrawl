@@ -310,6 +310,11 @@ SETTINGS: dict[str, Setting] = {
         "a monitoring address fetched after each run, with /fail added when a run stops, such as a Healthchecks.io check",
     ),
     "keep_run_files_days": S("number", 7, "days to keep each run's raw adverts"),
+    "keep_logs_days": S(
+        "number",
+        names.KEEP_LOGS_DAYS,
+        "days to keep what the logs say, and each crash report, before they are deleted; 0 keeps them",
+    ),
     "keep_binned_days": S(
         "number", 30, "days that what rolecrawl takes away waits in the bin, before it is deleted for good; 0 keeps it"
     ),
@@ -407,6 +412,8 @@ class ConfigError(SystemExit):
     The message can quote what you typed, which is fine on your own screen. `summary` names
     only the settings and where to look, for a log, the journal or heartbeat_url, and its short form is for an alert.
     """
+
+    cause = names.SETTINGS
 
     def __init__(self, message: str, summary: str = "") -> None:
         super().__init__(message)
@@ -1107,25 +1114,29 @@ def resolve(c: dict[str, Any]) -> dict[str, Any]:
     return c
 
 
+def summary(found: list[str], raw: dict[str, Any], where: str = "config.toml") -> names.Reason:
+    """What `problems` found, for a log and an alert: the names of the settings alone, as each problem quotes a value."""
+    named = sorted({k for k in [*SETTINGS, *raw, *OLD] if any(p.startswith(f"{k}:") for p in found)})
+    if any(k in OLD for k in raw):
+        named.append("old setting names")
+    more = f" and {len(named) - NAMED_IN_ALERT} more" if len(named) > NAMED_IN_ALERT else ""
+    return names.Reason(
+        f"{where} needs fixing before the pipeline can run, in: {', '.join(named) or 'its settings'}. "
+        f"Run {files.program()} init at a terminal to see what is wrong with each.",
+        f"Your last change to config.toml has a mistake, in: {', '.join(named[:NAMED_IN_ALERT]) or 'its settings'}{more}. "
+        f"No run starts until it is right. {files.program()} init says what is wrong.",
+        cause=names.SETTINGS,
+    )
+
+
 def load(raw: dict[str, Any], where: str = "config.toml", ref: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check a config and return it with defaults and paths, or stop with every mistake listed."""
-    found = problems(raw, ref)
-    if found:
-        # Built from setting names alone, never from the problems' text, which quotes the values.
-        named = sorted({k for k in [*SETTINGS, *raw, *OLD] if any(p.startswith(f"{k}:") for p in found)})
-        if any(k in OLD for k in raw):
-            named.append("old setting names")
-        more = f" and {len(named) - NAMED_IN_ALERT} more" if len(named) > NAMED_IN_ALERT else ""
+    if found := problems(raw, ref):
         raise ConfigError(
             f"{where} needs fixing before the pipeline can run:\n"
             + "\n".join(f"  - {p}" for p in found)
             + f"\nEvery setting is described in {files.page('configuration.md')}.",
-            summary=names.Reason(
-                f"{where} needs fixing before the pipeline can run, in: {', '.join(named) or 'its settings'}. "
-                f"Run {files.program()} init at a terminal to see what is wrong with each.",
-                f"Your last change to config.toml has a mistake, in: {', '.join(named[:NAMED_IN_ALERT]) or 'its settings'}{more}. "
-                f"No run starts until it is right. {files.program()} init says what is wrong.",
-            ),
+            summary=summary(found, raw, where),
         )
     c = resolve(with_defaults(keep_old_tracker(raw)))
     # Until the file has employment_types, its own words on employment go to the AI alone (review.employment_terms).
@@ -1353,7 +1364,9 @@ def tracker_from_old_names(c: dict[str, Any]) -> list[str]:
             raise ConfigError(
                 f"Your role notes are in '{roles}', but the tracker now expects a folder called Roles. "
                 f"Rename that folder to '{parent + '/' if parent else ''}Roles' in Obsidian (so links update), "
-                f"change roles_folder in your config to match, then run {files.program()} init again."
+                f"change roles_folder in your config to match, then run {files.program()} init again.",
+                f"roles_folder in config.toml names a folder that is not called Roles. Run {files.program()} init at a "
+                "terminal to see what to rename.",
             )
         c["tracker_folder"] = parent
         notes.append(f"roles_folder and runs_folder are now tracker_folder ('{parent}', with Roles/ and Runs/ in it)")
@@ -1368,7 +1381,9 @@ def tracker_from_old_names(c: dict[str, Any]) -> list[str]:
             raise ConfigError(
                 f"runs_folder in your config is an old setting, and which folder replaces it depends on where your "
                 f"roles are. They are looked for in your vault, {vault}, which is not there. Connect or sync it, or "
-                f"correct vault, then run {files.program()} init again."
+                f"correct vault, then run {files.program()} init again.",
+                "runs_folder in config.toml is an old setting, and which folder replaces it is not known while your vault "
+                f"is not there. Connect or sync it, or correct vault, then run {files.program()} init again.",
             )
         beside = bool(c.get("vault")) and (vault / parent / "Roles").is_dir()
         if last == "Runs" and "tracker_folder" not in c and beside and not (vault / tracker / "Roles").is_dir():

@@ -214,6 +214,13 @@ def linux() -> dict[str, str]:
     return {}
 
 
+def described() -> str:
+    """This system and its version, as a log and a bug report need it."""
+    named = {"darwin": f"macOS {platform.mac_ver()[0]}", "win32": f"Windows {platform.version()}"}.get(sys.platform)
+    here = linux()
+    return named or " ".join(filter(None, (here.get("NAME", platform.system()), here.get("VERSION_ID"))))
+
+
 def in_image() -> bool:
     """Whether this is rolecrawl's own container, where watch --runs starts the runs and nothing can be installed.
 

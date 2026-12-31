@@ -35,7 +35,6 @@ from . import (
     saved_files,
     scratch,
     settings,
-    settings_file,
     theme,
     ui,
 )
@@ -63,7 +62,7 @@ class Shown(NamedTuple):
 
 def chosen() -> tuple[Config, str]:
     """The settings to print with, and why the CV is an invented person's: "" when it is yours."""
-    path = settings_file.config_path()
+    path = files.config_path()
     if path.is_file():
         cfg = settings.load(files.read_toml(path), str(path))
     else:
@@ -225,8 +224,8 @@ def show(cfg: Config, why: str, name: str = "", every: bool = False) -> tuple[li
 
 def after(cfg: Config, why: str, name: str, every: bool, own: bool) -> list[str]:
     """What to do next: how to keep a theme that was tried, or how to change what is there."""
-    config, who = ui.short(settings_file.config_path()), Path(cfg["master_cv_path"]).name
-    if not settings_file.config_path().is_file():
+    config, who = ui.short(files.config_path()), Path(cfg["master_cv_path"]).name
+    if not files.config_path().is_file():
         return [f"{files.program()} init sets up your own."]
     if every or name:
         lines = [f"To use {'one' if every else 'it'}, put this line in {config}:", f'  theme = "{name or "classic"}"']
@@ -273,7 +272,7 @@ def _start(command: Sequence[str]) -> None:
 
 def looked_at(cfg: Config | None) -> dict[Path, tuple[int, int]]:
     """When each file that shapes the preview was last changed, and its size."""
-    paths = [settings_file.config_path()]
+    paths = [files.config_path()]
     if cfg:
         folder = master_cv.cv_folder(cfg)
         named = [folder / at for name in ("logo", "photo") if (at := theme.image(cfg, name))]

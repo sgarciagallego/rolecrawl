@@ -26,7 +26,7 @@ class NoSettings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             gone = Path(tmp) / "config.toml"
             with (
-                mock.patch.object(settings_file, "config_path", return_value=gone),
+                mock.patch.object(files, "config_path", return_value=gone),
                 self.assertRaises(SystemExit) as stop,
             ):
                 settings_file.config()
@@ -41,7 +41,7 @@ class NoSettings(unittest.TestCase):
             new, old = Path(tmp) / "config.toml", Path(tmp) / "config.json"
             files.write_text(old, "{}")
             with (
-                mock.patch.object(settings_file, "config_path", return_value=new),
+                mock.patch.object(files, "config_path", return_value=new),
                 mock.patch.object(settings_file, "LEGACY_CONFIG", old),
                 self.assertRaises(SystemExit) as stop,
             ):
@@ -56,7 +56,7 @@ class OneSetOfSettings(unittest.TestCase):
     """A command that takes minutes, with config.toml changed while it works."""
 
     def setUp(self) -> None:
-        self.shipped = settings_file.config_path().read_text(encoding="utf-8")  # the tests' own
+        self.shipped = files.config_path().read_text(encoding="utf-8")  # the tests' own
         self.file = Path(self.enterContext(tempfile.TemporaryDirectory())) / "config.toml"
         self.enterContext(mock.patch.dict(os.environ, {"ROLECRAWL_CONFIG": str(self.file)}))
         self.addCleanup(settings_file.keep_settings, None)

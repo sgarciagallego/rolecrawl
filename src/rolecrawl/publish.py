@@ -726,6 +726,11 @@ def failure_told(job: Job) -> str:
     return str((job.get("verdict") or {}).get("told") or "")
 
 
+def failure_cause(job: Job) -> str:
+    """What that failure is called (names.cause), or "" when it was not the AI's."""
+    return names.of_ai(str(job["verdict"].get("fault"))) if failure_told(job) else ""
+
+
 def adverts(n: int) -> str:
     """ "1 advert", "2 adverts"."""
     return f"{n:,} advert{'s' if n != 1 else ''}"

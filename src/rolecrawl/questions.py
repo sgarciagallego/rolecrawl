@@ -32,7 +32,6 @@ from . import (
     places,
     saved_files,
     settings,
-    settings_file,
     systems,
     towns,
     ui,
@@ -47,7 +46,7 @@ CV_FILE = "cv.json"  # where your CV is, in the state folder: its path, and neve
 BY_HAND = (
     *("home", "elevator_pitch", "personal_values", "personal_interests", "right_to_work", "doc_bans", "locale"),
     *("writing_guides", "tracker_folder", "evidence_file", "master_cv", "documents_dir", "run_days", "run_times"),
-    "max_calls_per_day",
+    *("max_calls_per_day", "keep_logs_days"),
 )
 
 
@@ -944,7 +943,7 @@ def gaps(s: Setup) -> list[Step]:
 def again(s: Setup) -> None:
     """The page to check, for someone who is set up already."""
     more = f"{files.program()} init --only jobs asks about pay and what to leave out, --only skills about your skills"
-    check(s, PAGE, f"The other settings are in {ui.short(settings_file.config_path())}. {more}.")
+    check(s, PAGE, f"The other settings are in {ui.short(files.config_path())}. {more}.")
 
 
 # ---------- what follows from the answers ----------
@@ -1081,7 +1080,7 @@ def filled_in(raw: dict[str, Any]) -> dict[str, Any]:
         if not raw.get("home"):
             sys.exit(
                 f"{' and '.join(sorted(office)).capitalize()} roles need a place you could get to. Add commutable to "
-                f'{ui.short(settings_file.config_path())}, such as commutable = ["Leeds"], or run {files.program()} init '
+                f'{ui.short(files.config_path())}, such as commutable = ["Leeds"], or run {files.program()} init '
                 "without --defaults to be asked."
             )
         out["commutable"] = answers.towns(answers.nearby(raw["home"]))

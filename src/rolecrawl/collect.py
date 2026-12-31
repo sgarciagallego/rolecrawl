@@ -262,7 +262,9 @@ def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]]) -> str:
         "job boards and feeds" if any(name.split(":")[0] in job_feeds.JOB_FEEDS for name in health) else "job boards"
     )
     none = f"{down:,} of {asked:,} {boards} gave no answer. Check your internet connection"
-    return names.Reason(f"{came}: {none}, then run this again.", f"{none}. The next run tries again.")
+    return names.Reason(
+        f"{came}: {none}, then run this again.", f"{none}. The next run tries again.", cause=names.NO_NETWORK
+    )
 
 
 def none_came_in(health: dict[str, dict[str, Any]]) -> names.Reason:
@@ -276,6 +278,7 @@ def none_came_in(health: dict[str, dict[str, Any]]) -> names.Reason:
         return names.Reason(
             "No advert came in, though the job boards and feeds were reached. Nothing was changed. Try again later.",
             "No job board gave an advert, which is unusual. The next run tries again.",
+            cause=names.NO_ADVERTS,
         )
     did = {"refused to answer": len(refused), "gave no answer": silent, "asked rolecrawl to wait": len(resting)}
     (what, n), *more = [(what, n) for what, n in did.items() if n]
@@ -286,6 +289,7 @@ def none_came_in(health: dict[str, dict[str, Any]]) -> names.Reason:
     return names.Reason(
         f"No advert came in: {asked}{by}. Nothing was changed. Run this again {'then' if until else 'later'}.",
         f"{asked}. The next run tries again.",
+        cause=names.NO_ADVERTS,
     )
 
 

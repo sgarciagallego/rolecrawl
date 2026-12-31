@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, llm, settings, ui
+from rolecrawl import ai, ai_claude_code, ai_program, asking, choose_ai, files, last_failures, llm, settings, ui
 
 from .support import (
     CFG,
@@ -26,8 +26,10 @@ from .support import (
     ai_allowed,
     blocked_by_organisation,
     closed_port,
+    events,
     in_the_container,
     nested,
+    own_state_folder,
     posix_only,
     replaying,
 )
@@ -166,7 +168,7 @@ class Choosing(unittest.TestCase):
         command = f"run {files.program()} init --only ai"
         for there in (True, False):
             path = TEST_CONFIG if there else Path("/nowhere/config.toml")
-            with self.subTest(there=there), mock.patch("rolecrawl.settings_file.config_path", return_value=path):
+            with self.subTest(there=there), mock.patch("rolecrawl.files.config_path", return_value=path):
                 for picked, keys in (("gemini", (KEY,)), ("gemini", ("",)), ("claude-code", ())):
                     self.out.return_value = picked == "claude-code"
                     said = self.choose(picked, keys=keys, faults=(offline,) * 2, have={"ai_provider": "openai"})[1]
@@ -244,6 +246,21 @@ class Choosing(unittest.TestCase):
             ):
                 why = choose_ai.try_out(files.read_toml(TEST_CONFIG) | {"ai_provider": "claude-code"})
                 self.assertEqual(choose_ai.answer(why), "was not tested")
+
+    def test_a_good_answer_in_setup_ends_a_refusal_that_a_command_was_given(self) -> None:
+        own_state_folder(self)
+        llm.keep_last("claude-code", ai.Fault.BLOCKED_BY_ORGANISATION, "Your organisation does not allow it.")
+        self.assertEqual(list(last_failures.read()["refusals"]), ["claude-code"])
+        good = subprocess.CompletedProcess(["claude"], 0, events({"result": "OK"}), "")
+        with (
+            ai_allowed(),
+            mock.patch.object(ai_program, "find", return_value="/bin/claude"),
+            mock.patch.object(ai_program, "finished", side_effect=[good]),
+            mock.patch.dict(choose_ai.tried, clear=True),
+        ):
+            why = choose_ai.try_out(files.read_toml(TEST_CONFIG) | {"ai_provider": "claude-code"})
+        self.assertEqual(choose_ai.answer(why), "works")
+        self.assertEqual(last_failures.read(), {"commands": {}, "ais": {}, "refusals": {}})
 
     def test_the_list_never_calls_an_ai_ready_that_has_just_failed(self) -> None:
         row = ai.PROVIDERS["claude-code"]

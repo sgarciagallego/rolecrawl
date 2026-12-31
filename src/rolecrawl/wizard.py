@@ -15,7 +15,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import ai, answers, choose_ai, colours, files, heron, llm, places, questions, settings_file, systems, ui
+from . import ai, answers, choose_ai, colours, files, heron, llm, places, questions, systems, ui
 from .asking import BackError
 from .pages import INDENT, DoubtError, Line, Option, Page, Pick, Tick, indented
 from .questions import Setup, Step
@@ -571,7 +571,7 @@ def fill_gaps(s: Setup) -> None:
 
 def again(s: Setup) -> None:
     """Your answers as a list, for someone who is set up already, until nothing more is to be changed."""
-    at, config = "", ui.short(settings_file.config_path())
+    at, config = "", ui.short(files.config_path())
     done = "Every other setting is in {}."
     with Screen() as screen:
         while True:

@@ -75,8 +75,10 @@ from . import (
     evidence_file,
     figures,
     files,
+    last_failures,
     listings,
     llm,
+    logs,
     names,
     notify,
     pace,
@@ -101,8 +103,10 @@ from .names import Plain, Reason, short
 from .one_advert import Outcome, text_helps
 from .saved_files import LOGS, DamagedError, StateBusyError, load_state, note_lock, save_state
 from .schedule import day_list, slots
-from .settings_file import Config, config, config_path, keep_settings, read_config
+from .settings_file import Config, config, keep_settings, read_config
 from .status import (
+    ASKED_WITHIN,
+    ends_by_itself,
     no_column_why,
     tell_hung_run,
     tell_mistaken_lists,
@@ -132,7 +136,7 @@ ARCHIVE_AFTER = (
     60.0  # a card stays in Not applying this long before its role is archived, so a slip can be dragged back
 )
 TELL_BY = 10 * 60.0  # seconds after which you are told of cards that could not be added, though others still are
-PAUSE = 30 * 60  # seconds to hold new drafts and adds after the AI couldn't be reached, before asking it again
+PAUSE = ASKED_WITHIN * 60  # seconds to hold new drafts and adds after the AI could not be reached
 QUOTED = re.compile(r" \(.*\)", re.DOTALL)  # in a reason: when a limit resets, which changes, or the name of a command
 # The work that waits for the AI, each kind apart, and the steps it goes through, for the models it asks (llm.chosen).
 # Claude's plans have limits for one family of models: with Opus at its limit, a card is still added with Sonnet.
@@ -491,7 +495,7 @@ class Watcher:
         self.run_ended()
 
     def empty_bin(self) -> None:
-        """Put what you sent long ago in the bin, and delete what is past its date there, once a day.
+        """Put what you sent long ago in the bin, and delete what is past its date there and in the logs, once a day.
 
         Both settings are read again first: you may have raised one, or set it to 0, since the watcher started. While
         the settings cannot be read, nothing is moved or deleted.
@@ -499,6 +503,8 @@ class Watcher:
         if self.emptied == (day := binned.now().date()):
             return
         self.emptied = day
+        logs.cut(LOGS / logs.LOG_OF["watch"])  # the others are cut by whatever opens them
+        logs.remove_crash_reports()
         try:
             now = read_config()
             days, sent_days = now["keep_binned_days"], now.get("keep_sent_days", 0)
@@ -1374,7 +1380,10 @@ class Watcher:
         held = {kind: wait.why for kind, wait in self.waits.items() if wait.why and (now < wait.until or wait.asked)}
         drafts, adds = held.keys() & {DRAFTS, FIRST}, held.keys() & {ADDS, AGAIN}
         what = names.WAITING if drafts and adds else names.DRAFT_WAITING if drafts else names.ADD_WAITING
-        return what, ai.with_more(*dict.fromkeys(held.values())) if held else ""
+        # With two of them, the cause is that of one that waits for you
+        causes = sorted(map(names.cause, held.values()), key=ends_by_itself)
+        why = ai.with_more(*dict.fromkeys(held.values())) if held else ""
+        return what, Reason(why, cause=next(iter(causes), ""))
 
     def out_of_reach(self, kind: str) -> bool:
         """Whether a card has to wait for the AI: during a pause, and after it until a short question is answered.
@@ -1757,8 +1766,7 @@ class Watcher:
             cmd, env = files.command("run")
             env.pop("ROLECRAWL_QUIET", None)  # pipeline.log is a record: -q on the watcher never thins it
             log.info("starting the run for %s", slot)
-            files.make_dir(LOGS)
-            with (LOGS / "pipeline.log").open("ab") as out:
+            with logs.open_for("run", env) as out:
                 self.run = subprocess.Popen(cmd, env=env, stdout=out, stderr=subprocess.STDOUT)
             self.run_began = self.clock()
 
@@ -1788,11 +1796,13 @@ class Watcher:
 
     def tell_run_stopped(self) -> None:
         """Say that a run went on past RUN_LIMIT, every way a run says that it stopped. It cannot say so itself."""
-        why = (
+        why = Reason(
             f"The run was still going after {RUN_LIMIT // 60} minutes, so it was stopped. The next run reads the "
-            "adverts it did not finish. pipeline.log shows how far it came."
+            "adverts it did not finish. pipeline.log shows how far it came.",
+            cause=names.TOO_LONG,
         )
         log.error("%s", why)
+        last_failures.failed(last_failures.COMMANDS, "run", why.cause, why)
         told = f"It was still going after {RUN_LIMIT // 60} minutes. The next run reads what it missed."
         notify.send(self.cfg, names.ALERT + names.RUN_STOPPED, told)
         notify.heartbeat(self.cfg, ok=False, detail=why)
@@ -1892,7 +1902,7 @@ class SettingsFiles:
         """The time and size of each, or None for one that is not there."""
         found: list[tuple[int, int] | None] = []
         lists = (files.user_dir() / "data" / f"{name}.toml" for name in LISTS)
-        for path in (config_path(), *lists, files.env_file()):
+        for path in (files.config_path(), *lists, files.env_file()):
             try:
                 st = path.stat()
             except OSError:
@@ -2036,12 +2046,13 @@ def calls_resume_at() -> float | None:
         return None
 
 
-def day_limit_reached() -> str:
+def day_limit_reached() -> Reason:
     """The stop for today's limit of calls, in its fixed words, as the status note shows it."""
     try:
-        return str(llm.CallLimitError(llm.calls_limit()))
+        return llm.CallLimitError(llm.calls_limit()).why
     except (OSError, ValueError, SystemExit):
-        return "today's limit of calls to the AI is reached. Calls start again at midnight, local time."
+        words = "today's limit of calls to the AI is reached. Calls start again at midnight, local time."
+        return Reason(words, cause=names.CALL_LIMIT)
 
 
 # How an add ended, besides the statuses a stub can reach.
@@ -2252,9 +2263,12 @@ def main() -> None:
     cfg = config()
     if (work := start_work_soon("watcher")) is None:
         sys.exit(
-            f"The board is already being watched on this computer, by the watcher that {files.program()} schedule "
-            "started or by one in another terminal. There is nothing to do: it acts on every card. To watch from here "
-            "instead, stop that one first."
+            Reason(
+                f"The board is already being watched on this computer, by the watcher that {files.program()} schedule "
+                "started or by one in another terminal. There is nothing to do: it acts on every card. To watch from "
+                "here instead, stop that one first.",
+                cause=names.WATCHER_GOING,
+            )
         )
     keep_settings(cfg)
     try:
@@ -2291,6 +2305,12 @@ def say_left(watcher: Watcher, too_new: set[str]) -> None:
             log.info("%s. %s", cards_left(names_left, why), then)
 
 
+def what_failed(e: BaseException) -> Reason:
+    """What stopped a look at the board, for the log and `status`. It names no card, as an error of Python's can."""
+    said = str(e) if isinstance(e, (DamagedError, SystemExit)) else getattr(e, "strerror", "") or type(e).__name__
+    return Reason(f"The look at the board failed: {said.rstrip('.')}.", cause=names.cause(e))
+
+
 def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None) -> None:
     """Look at the board every POLL seconds, for good, or with `once` until the work that starts has ended."""
     files.make_dir(LOGS)
@@ -2298,9 +2318,10 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
     watcher.recover_owed = True
     watcher.seen_to_end = once and sys.stderr.isatty()
     stop = "" if once or not sys.stderr.isatty() else ". Press Ctrl+C to stop"
+    logs.goes_on()
     log.info("watching your board in %s%s", ui.short(cfg["tracker_dir"]), stop)
     too_new: set[str] | None = None
-    last_beat, beat_refused, failed_with = 0.0, False, ""
+    last_beat, beat_refused, failed_with, brief = 0.0, False, "", Reason("")
     away: roles.VaultAwayError | None = None
     while True:
         try:
@@ -2320,12 +2341,12 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             if repr(e) != failed_with:  # said once, as every look fails while a vault or a disk is away
                 trace = not isinstance(e, DamagedError)  # that one says what to do
                 log.error("a look at the board failed; trying again%s", "" if trace else f": {e}", exc_info=trace)
-            clean, failed_with = False, repr(e)
+            clean, failed_with, brief = False, repr(e), what_failed(e)
         if once and watcher.idle():
             if watcher.for_init:  # typed by hand, so a stop that says what to run, not a wait
                 sys.exit(watcher.for_init)
             if failed_with:
-                sys.exit("The look at the board failed. The lines above say why.")
+                sys.exit(Reason("The look at the board failed. The lines above say why.", cause=brief.cause, log=brief))
             say_left(watcher, too_new or set())
             return
         # Alive means the board is being read: a watcher that fails every look must show as unhealthy.
@@ -2333,6 +2354,7 @@ def watch(cfg: Config, runs: bool, once: bool, read: SettingsFiles | None = None
             try:
                 beat(runs, looked=time.time() if watcher.read_all else 0.0)
                 last_beat, beat_refused = time.time(), False
+                last_failures.worked(last_failures.COMMANDS, "watch")  # it seldom ends, so its first good look says it
             except OSError as e:  # a full disk above all: the cards are still acted on, and the next look tries again
                 if not beat_refused:
                     log.warning("cannot write watch.alive, so the watcher seems not to answer; trying again: %s", e)

@@ -11,7 +11,7 @@ Type `rolecrawl <command>` in a terminal, in any folder. [In a clone](install.md
 |---|---|
 | A command | [To start with](#commands-to-start-with) · [For every day](#commands-for-every-day) · [For when you need them](#commands-for-when-you-need-them) · [That start by themselves](#commands-that-start-by-themselves) |
 | What to type | [Options for every command](#options-for-every-command) · [Short options](#short-options) · [Names](#names) |
-| What comes back | [Output and exit codes](#output-and-exit-codes) · [In a script](#in-a-script) · [The status as JSON](#the-status-as-json) |
+| What comes back | [Output and exit codes](#output-and-exit-codes) · [In a script](#in-a-script) · [The status as JSON](#the-status-as-json) · [Causes](#causes) |
 | What else counts | [Environment variables](#environment-variables) · [Deprecated commands](#deprecated-commands) |
 
 <a id="commands-to-start-with"></a>
@@ -75,7 +75,7 @@ Setup asks your AI one short question, which holds nothing of yours. It asks aga
 | "… could not be reached" | No answer came. Check your connection, or try again later |
 | "… was not tested" | Nothing could be asked, or the error is one that rolecrawl does not know |
 
-If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. To test the AI again once setup has ended, run `rolecrawl init --only ai`.
+If the AI does not work, you can choose it all the same. Setup then saves your answers, and does not search. Its last page starts with the command that tests the AI again, `rolecrawl init --only ai`.
 
 With no key for the AI you choose there, setup tests the one from before. If that does not work either, your choice is saved, and no job is rated until the AI has its key.
 
@@ -158,13 +158,36 @@ Any other command stops when it needs such a list. A run or a watcher that the s
 
 On Linux it reads the timer's files, so it does not see a timer that is enabled but stopped. `rolecrawl doctor` does.
 
+<a id="what-status-says-of-a-failure"></a>
+
+### What status says of a failure
+
+A failure is named until it is put right:
+
+| What failed | It is over once |
+|---|---|
+| A run | The next one works |
+| An AI that refused a request | It answers, or says that a limit was reached |
+| An AI whose key is missing | The key is in [the key file](files.md#the-key-file) |
+| An AI's program that is missing or too old | A newer one is installed |
+| A model that an AI refused | No setting names it |
+| Any other command | It works, or a week has passed. It leaves `ok` true in the JSON |
+
+What the AI stopped, such as a run, is over with it. Cards that wait for the AI then start again within 30 minutes.
+
+What passes by itself, such as a limit of your plan, needs nobody. A failure of the network does not end a refusal.
+
 <a id="more-on-doctor"></a>
 
 ### doctor in detail
 
 `status` reads what has happened, and `doctor` finds out what works now. It takes ten seconds at most, as it asks each program and connection side by side. `rolecrawl init` ends with the same checks.
 
-It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left. To test that, run `rolecrawl init --only ai`.
+It changes none of your files and asks the AI nothing. So it sees a sign-in or a key, but not whether the AI accepts it, or whether your plan has calls left.
+
+An AI that refused a request needs fixing until it answers one. To test the one that reviews adverts, run `rolecrawl init --only ai`. To test any other, draft or research a role.
+
+With `--report`, it also has the time and the cause's name of each last failure.
 
 The exit code is 1 when something you have set up cannot work, and 0 otherwise. A program that rolecrawl can do without, and a schedule you never set up, get a `-` and count as fine.
 
@@ -289,6 +312,7 @@ Put these before or after the command.
 | Option | What it does |
 |---|---|
 | `-q`, `--quiet` | Prints only warnings, errors and results |
+| `-g`, `--debug` | Also shows each program that it starts, the name of a stop's cause, and the details of a crash |
 | `--no-input` | Never asks. `init` takes every default, and any other command says which option gives the answer it needs |
 | `--no-color` | Prints without colour, as [`NO_COLOR=1`](https://no-color.org/) does for many tools |
 
@@ -305,6 +329,7 @@ Every option can also be typed as one letter, except those that start with `--no
 | `--help` | `-h` | Every command |
 | `--version` | `-V` | `rolecrawl` alone |
 | `--quiet` | `-q` | Every command |
+| `--debug` | `-g` | Every command |
 | `--dry-run` | `-n` | `add`, `run`, `discover`, `migrate`, `tracker` |
 | `--force` | `-f` | `init` |
 | `--output` | `-o` | `export` |
@@ -400,40 +425,125 @@ Use an option's full name there, as it explains itself.
 | Never wait for an answer | Add `--no-input` |
 | Set up, and change older notes too | `rolecrawl init --defaults --force` |
 | Tell success from failure | Read the exit code. For `status`, read `ok` in its JSON |
+| Tell why a run stopped | Read `cause` in [the JSON of `status`](#the-status-as-json) |
 
-A script can rely on these from one minor version to the next:
+These stay the same until a new major version, so a script may rely on them:
 
-- the exit codes, and whether something goes to stdout or stderr
+- the exit codes, and what goes to stdout and stderr
 - the full names of commands and options
-- the fields of `status --json`
-- the names of [the logs](files.md#logs)
+- the fields of the status as JSON
+- the names of [the logs](files.md#logs).
 
-The words of a message and the lines of a log can change in any version, so do not search for them.
+The words of a message and the lines of a log can change in any version. Never search them for a word.
 
 <a id="the-status-as-json"></a>
 <a id="fields-of-the-status-as-json"></a>
 
 ## The status as JSON
 
-`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. New ones may come, so let a script pass over what it does not know.
+`rolecrawl status --json` prints one object, whose fields stay from one minor version to the next. A cause keeps its name as long. New fields and causes may come, so let a script pass over what it does not know.
 
 | Field | What it holds |
 |---|---|
 | `ok` | `true` when nothing needs you |
-| `problems` | A list, each with `what` happened and the `fix`. It can name a role or a file |
+| `problems` | A list, each with `what` happened, the `fix` and its `cause`. It can name a role or a file |
+| `stopped_commands` | Other commands that [failed in the last week](#what-status-says-of-a-failure), each with `command`, `at`, `what`, `fix` and `cause` |
 | `last_run` | When the last run finished, to the minute. `null` when there was none, or `Status.md` cannot be read |
 | `next_run` | When the next run starts. `null` when none is planned, or it cannot be told |
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
 | `ai` | The AI and its calls, below |
 
-A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without settings, or with a mistake in them, `problems` says so and every field after it is `null`.
+A `cause` is one of [these names](#causes), such as `no-network`. A problem that is not a stop can have `null`.
+
+A time has its offset from UTC, such as `2026-12-24T18:00:00+01:00`. Without settings, or with a mistake in them, `problems` says so and every field from `last_run` on is `null`.
 
 | In `ai` | What it holds |
 |---|---|
 | `review`, `research`, `drafts` | The `provider` and `model` of each. `research` is `null` when its AI does none on the web |
 | `calls_today`, `calls_limit` | Today's calls, and the most that a day may have |
 | `cost_this_month`, `monthly_budget` | In US dollars. `null` for an AI that is not paid by use |
+
+<a id="causes"></a>
+
+## Causes
+
+<!-- Written from names.py and ai.py by scripts/build_reference.py: change it there, then run that. -->
+
+Each way to stop has a short name, for a script to read. It is `cause` in the JSON of `status`, and stands in brackets where a log says that a command stopped. `--debug` and `doctor --report` show it too.
+
+A log has no brackets for `stopped` and `crash`, as its words say that already. `status` leaves out `interrupted`, `wrong-option` and `output-closed`, as nothing failed.
+
+| Cause | What happened |
+|---|---|
+| `stopped` | Any stop that has no name of its own |
+| `crash` | A fault in rolecrawl, with a crash report |
+| `interrupted` | You stopped it, with Ctrl+C or Ctrl+D |
+| `wrong-option` | An option, a word or a file that the command does not take |
+| `output-closed` | The program that read its output closed it |
+| `busy` | Another part of rolecrawl kept the shared files for too long |
+| `run-going` | A run is going on |
+| `watcher-going` | The board is being watched already |
+| `search-going` | A search for new companies is going on |
+| `call-limit` | The day's calls reached `max_calls_per_day` |
+| `month-budget` | The month's cost reached `monthly_budget` |
+| `vault-away` | The vault is not there, or cannot be used |
+| `evidence` | The evidence file is missing, or is still the template |
+| `settings` | A mistake in `config.toml` |
+| `not-set-up` | There is no `config.toml` |
+| `your-copy` | A mistake in your own copy of a prompt or a list |
+| `damaged-file` | A file that rolecrawl saved is damaged |
+| `older-data` | What an older version saved has to be moved or converted first |
+| `no-network` | No job board could be reached |
+| `no-adverts` | No job board gave an advert |
+| `too-long` | The run went on for too long, so the watcher stopped it |
+| `disk-full` | The disk is full |
+| `disk-error` | The disk gave an error |
+| `not-writable` | A file or folder that cannot be written to |
+| `note-changed` | A note was moved or changed meanwhile |
+
+<details>
+<summary>What are the causes of an AI's failure?</summary>
+
+| Cause | Why the AI gave no answer |
+|---|---|
+| `ai-off` | Calls are switched off |
+| `ai-missing` | Its program or package is not here |
+| `ai-no-key` | None of its keys is set |
+| `ai-blocked` | Something has to be put right first |
+| `ai-unreached` | Nothing answers at its address, or there is no network |
+| `ai-signed-out` | The sign-in, key or token was refused |
+| `ai-way-in` | A cloud provider, a gateway or an organisation in between refused it |
+| `ai-not-allowed` | The account is not accepted |
+| `ai-no-access` | The account has no access, or its sign-in was taken back |
+| `ai-not-enabled` | The organisation does not have it turned on, or something on the way refused it |
+| `ai-blocked-by-organisation` | The organisation does not allow this program on its plan |
+| `ai-no-usable-plan` | The plan has ended or is not paid, or gives this account no seat |
+| `ai-request-not-allowed` | It refused the request, and its answer does not say why |
+| `ai-key-required` | The organisation wants an API key in place of a sign-in |
+| `ai-organisation-sign-in` | The sign-in to the organisation has ended |
+| `ai-organisation-settings` | The settings that the organisation requires did not load |
+| `ai-blocked-by-network` | A rule of the network stopped it on the way |
+| `ai-version-too-old` | Its program is older than the organisation allows |
+| `ai-no-credit` | The account is out of money |
+| `ai-spent` | A limit on spending is reached, which someone has to raise |
+| `ai-limit` | The plan is at its limit, which resets by itself |
+| `ai-busy` | Its servers are busy, whatever your plan is |
+| `ai-too-many` | Too many requests, and nothing says whose limit it is |
+| `ai-no-model` | It does not have this model, or the account cannot use it |
+| `ai-model-not-allowed` | The organisation does not allow this model |
+| `ai-data-retention` | The model needs data retention, which the organisation does not have |
+| `ai-refused` | It declined this one |
+| `ai-cut-short` | It ran out of turns or tokens |
+| `ai-slow` | It took too long |
+| `ai-overloaded` | Its servers failed, or had no room |
+| `ai-dropped` | The connection was lost before the answer was whole |
+| `ai-unreadable` | An empty answer, or one in another form |
+| `ai-used-tools` | It tried a tool where it may use none |
+| `ai-no-search` | Research without a search, or from a site rolecrawl never reads |
+| `ai-broken` | Any other failure |
+
+</details>
 
 <a id="names"></a>
 
@@ -484,8 +594,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `NO_COLOR`, `FORCE_COLOR` | Turns colour off, or keeps it on in a pipe or a file. `TERM=dumb` turns it off too |
 | `ROLECRAWL_NO_COLOR` | Any value: no colour from rolecrawl, whatever other tools do |
 | `ACCESSIBLE` | Any value but `0`, `false` or `no`: `init` asks as with `--plain`. `TERM=dumb` does the same |
-| `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET` | Any value: the same as `--no-input` and `--quiet` |
-| `ROLECRAWL_DEBUG` | Any value: a crash shows its details on screen, and no crash report is written |
+| `ROLECRAWL_NO_INPUT`, `ROLECRAWL_QUIET`, `ROLECRAWL_DEBUG` | Any value: the same as `--no-input`, `--quiet` and `--debug` |
 | `COLUMNS` | The width for messages in a pipe or a file, up to 88 |
 | `PYTHONIOENCODING` | `utf-8` keeps every symbol |
 
@@ -516,7 +625,7 @@ rolecrawl needs one only for the AI that you chose. Export it, or put it in [the
 | `http_proxy`, `https_proxy` | Used for the AI, `notify_url`, `heartbeat_url` and the list of companies. Adverts and pay are always read directly |
 | `ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS` | For a gateway to Claude. The key file cannot set them ([Which account Claude Code uses](development/ai-calls.md#which-account-claude-code-uses)) |
 
-rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `ROLECRAWL_TOLD` for the programs it starts, so leave those alone. It gives Codex no `CODEX_API_KEY`, and Claude Code no `CLAUDE_CODE_PLUGIN_DIRS`.
+rolecrawl sets `ROLECRAWL_HEADLESS`, `ROLECRAWL_LOG_CUT`, `ROLECRAWL_PROG`, `ROLECRAWL_PROGRAM` and `ROLECRAWL_TOLD` for the programs it starts, so leave those alone. It gives Codex no `CODEX_API_KEY`, and Claude Code no `CLAUDE_CODE_PLUGIN_DIRS`.
 
 <a id="deprecated-commands"></a>
 

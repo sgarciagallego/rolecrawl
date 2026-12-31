@@ -819,6 +819,12 @@
       "description": "Days to keep each run's raw adverts.",
       "default": 7
     },
+    "keep_logs_days": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Days to keep what the logs say, and each crash report, before they are deleted; 0 keeps them.",
+      "default": 30
+    },
     "keep_binned_days": {
       "type": "integer",
       "minimum": 0,

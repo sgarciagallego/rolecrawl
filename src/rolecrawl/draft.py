@@ -1235,7 +1235,7 @@ def generate(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     except (Exception, SystemExit) as e:  # noqa: BLE001 - whatever stopped it is written where you'll see it
         if gone := no_note_left(cfg, folder):
             return gone
-        why = said(e)  # once, as an error that nobody foresaw is logged there
+        why = names.Reason(said(e), cause=names.cause(e))  # once, as an error that nobody foresaw is logged there
         out = Outcome(bad=[why])
         say_stopped(cfg, folder, why, still_there(cfg, folder, before))
     else:
@@ -1266,13 +1266,12 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
     after writing it.
     """
     if out.paused:
-        sys.exit(
-            ai.with_more(
-                f"No draft was written: {out.paused}",
-                f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again. Without the "
-                "watcher, run this again then.",
-            )
+        why = ai.with_more(
+            f"No draft was written: {out.paused}",
+            f"The card waits in {names.TO_DRAFT}. The watcher drafts it once the AI answers again. Without the "
+            "watcher, run this again then.",
         )
+        sys.exit(names.Reason(why, cause=names.cause(out.paused)))
     if out.away:
         raise roles.VaultAwayStop(
             out.away, f"the draft of {folder.name} stopped, and its card is still in {names.DRAFTING}"
@@ -1284,7 +1283,8 @@ def report(cfg: Config, folder: Path, out: Outcome, before: dict[Path, int]) -> 
             f"The card is in {names.DRAFT_FAILED}. To try again, run this again, or move the card into "
             f"{names.TO_DRAFT}.{still_there(cfg, folder, before)}"
         )
-        sys.exit(ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then))
+        why = ai.with_more(f"Nothing was drafted: {out.bad[0]}", *out.bad[1:], then)
+        sys.exit(names.Reason(why, cause=names.cause(out.bad[0])))
     with ui.result():  # the report below is what was asked for: stdout
         ui.heading(folder.name)
         for b in out.bad:
@@ -1326,7 +1326,8 @@ def main() -> None:
     try:
         stop_if_it_cannot_start(cfg, folder, text)
     except (DraftError, llm.ClaudeError, SystemExit) as e:
-        sys.exit(ai.with_more(f"Nothing was drafted: {said(e)}", f"The card stays in {was}." if was else ""))
+        why = ai.with_more(f"Nothing was drafted: {said(e)}", f"The card stays in {was}." if was else "")
+        sys.exit(names.Reason(why, cause=names.cause(e)))
     if (work := start_work_soon(work_name(folder))) is None:
         if was == names.ADDING:
             sys.exit(f"{folder.name} is being researched again. Its card leaves {names.ADDING} when that ends.")

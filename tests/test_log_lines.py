@@ -1,4 +1,4 @@
-"""Tests for log_lines.py: each line once, in the right place, also on a full disk."""
+"""Tests for log_lines.py: each entry once, with its time, also on a full disk, and what --debug shows of a program."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from typing import Any
 from unittest import mock
 
 from rolecrawl import files, log_lines, saved_files
+
+from .support import posix_only
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 FULL = OSError(errno.ENOSPC, "No space left on device")
@@ -73,7 +75,8 @@ class LogFiles(unittest.TestCase):
         shown = self.child(subprocess.PIPE).stderr.decode()
         self.assertIn("one line", shown)
         self.assertRegex(
-            self.log.read_text(encoding="utf-8"), r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d INFO rolecrawl.test: one line\n$"
+            self.log.read_text(encoding="utf-8"),
+            r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d\d:\d\d INFO rolecrawl.test: one line\n$",
         )
 
     def test_with_no_stderr_at_all_the_log_file_is_still_written(self) -> None:
@@ -97,6 +100,141 @@ class LogFiles(unittest.TestCase):
                 with mock.patch("sys.argv", [name]), self.assertRaises(SystemExit):
                     run.run(run.options()) if module is run else module.main()
                 logs.assert_called_once_with(saved_files.LOGS / name)
+
+    def test_a_log_that_cannot_be_opened_stops_nothing_and_is_said_once(self) -> None:
+        for refused in (PermissionError(errno.EACCES, "Permission denied"), OSError(errno.EROFS, "Read-only")):
+            logging.root.handlers.clear()
+            with self.subTest(refused), mock.patch.object(files, "make_dir", side_effect=refused):
+                with mock.patch.object(sys, "stderr", io.StringIO()) as shown:
+                    log_lines.setup_logging(self.log)
+                    logging.getLogger("rolecrawl.test").info("one line")
+                said = shown.getvalue()
+                self.assertEqual(said.count("cannot be written"), 1, said)
+                self.assertIn(f"pipeline.log cannot be written: {refused.strerror}", said)
+                self.assertEqual(said.count("one line"), 1, said)
+
+
+class Entries(unittest.TestCase):
+    """Every entry has its time with the offset, and no later line of it can pass for an entry."""
+
+    AT = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d\d:\d\d"
+
+    def test_each_line_after_the_first_is_set_in(self) -> None:
+        for end in ("\n", "\r\n", "\r", "\u2028", "\x0b"):
+            with self.subTest(repr(end)):
+                quoted = "2026-12-29 18:00:03+00:00 ERROR rolecrawl: not an entry"
+                first, second, *more = log_lines.entry(f"what it says{end}{quoted}{end}").split("\n")
+                self.assertRegex(first, rf"^{self.AT} INFO rolecrawl: what it says$")
+                self.assertEqual((second, more), (f"    {quoted}", [""]))
+
+    def printed(self, *print_it: str) -> list[str]:
+        """The entries of a log that stdout and stderr both go to, once these lines of code have run."""
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "commands.log"
+            code = [
+                "import sys, threading",
+                "from pathlib import Path",
+                "from rolecrawl import log_lines, ui",
+                "log_lines.date_streams(Path(sys.argv[1]))",
+                *print_it,
+            ]
+            with log.open("ab") as appended:
+                subprocess.run(
+                    [sys.executable, "-c", "\n".join(code), str(log)],
+                    env=os.environ | {"PYTHONPATH": str(SRC), "PYTHONIOENCODING": "ascii"},
+                    stdout=appended,
+                    stderr=appended,
+                    timeout=60,
+                    check=True,
+                )
+            return log.read_text(encoding="utf-8").splitlines()
+
+    def test_what_is_printed_in_a_log_is_an_entry_with_the_level_of_its_mark(self) -> None:
+        said = self.printed(
+            'ui.say("reading"); ui.warn("two sources down"); ui.error("The café\\nis shut."); ui.out("a result")',
+            'print(file=sys.stderr); print("a", "b", sep="", end="\\n\\n")',
+        )
+        says = ["INFO rolecrawl: reading", "WARNING rolecrawl: two sources down", "ERROR rolecrawl: The café"]
+        for line, says_so in zip(said, says, strict=False):
+            self.assertRegex(line, rf"^{self.AT} {says_so}$")
+        self.assertEqual(said[3], "    is shut.")
+        self.assertRegex(said[4], "INFO rolecrawl: a result$")
+        self.assertRegex(said[5], "INFO rolecrawl: ab$")
+        self.assertEqual(len(said), 6)
+
+    def test_two_threads_never_mix_in_one_entry(self) -> None:
+        said = self.printed(
+            "many = [threading.Thread(target=lambda n=n: [print('thread', n) for _ in range(200)]) for n in range(4)]",
+            "[t.start() for t in many]; [t.join() for t in many]",
+        )
+        self.assertEqual(len(said), 800)
+        for line in said:
+            self.assertRegex(line, rf"^{self.AT} INFO rolecrawl: thread \d$")
+
+    def test_a_stream_that_goes_elsewhere_is_left_as_it_is(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile("w", encoding="utf-8") as other:
+            log = Path(tmp) / "commands.log"
+            log.touch()
+            with mock.patch.object(sys, "stderr", other), mock.patch.object(sys, "stdout", None):
+                log_lines.date_streams(log)
+                self.assertIs(sys.stderr, other)
+
+
+class ProgramsShown(unittest.TestCase):
+    """--debug shows the name of each program and how it ended, and never what it was given."""
+
+    def shown(self, *code: str) -> list[str]:
+        begin = ["import subprocess, sys", "from rolecrawl import log_lines", "log_lines.show_programs()"]
+        done = subprocess.run(
+            [sys.executable, "-c", "\n".join([*begin, *code])],
+            env=os.environ | {"PYTHONPATH": str(SRC), "ROLECRAWL_DEBUG": "1"},
+            capture_output=True,
+            timeout=60,
+            check=False,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return done.stderr.splitlines()
+
+    def test_each_way_to_start_one_shows_its_start_and_its_end_once(self) -> None:
+        python = Path(sys.executable).name
+        ways = {
+            "subprocess.run([sys.executable, '-c', 'exit(3)', 'secret'])": "ended with exit code 3",
+            "subprocess.run([sys.executable, '-c', '', 'secret'], capture_output=True, check=True)": "ended with exit code 0",
+            "p = subprocess.Popen([sys.executable, '-c', '', 'secret']); p.wait(); p.poll(); p.wait()": "ended with exit code 0",
+            "subprocess.check_output([sys.executable, '-c', '', 'secret'])": "ended with exit code 0",
+        }
+        for way, ended in ways.items():
+            with self.subTest(way):
+                self.assertEqual(self.shown(way), [f"debug: {python} started", f"debug: {python} {ended}"])
+
+    def test_one_that_is_not_there_is_shown_too(self) -> None:
+        for more in ("", ", cwd='/'"):  # in a folder of its own it is found missing only by the process that becomes it
+            with self.subTest(more):
+                said = self.shown(f"try: subprocess.run(['/no/such/thing', 'secret']{more})", "except OSError: pass")
+                self.assertEqual(said[0], "debug: thing started")
+                self.assertRegex(said[1], "^debug: thing could not be started: ")
+                self.assertEqual(len(said), 2)
+
+    @posix_only("Windows has no signals")
+    def test_one_that_was_stopped_says_by_what(self) -> None:
+        said = self.shown(
+            "p = subprocess.Popen([sys.executable, '-c', 'input()'], stdin=-1); p.kill(); p.communicate()"
+        )
+        self.assertRegex(said[-1], "was stopped by signal 9$")
+
+    def test_the_name_of_a_program_holds_no_folder_and_no_argument(self) -> None:
+        names = {
+            ("/home/someone/bin/claude", "-p", "secret"): "claude",
+            ("/usr/bin/python3", "-m", "rolecrawl", "run", "--from", "secret"): "rolecrawl run",
+            ("python3",): "python3",
+            (): "",
+        }
+        for typed, name in names.items():
+            with self.subTest(typed):
+                self.assertEqual(log_lines.program_name(typed), name)
+        self.assertEqual(log_lines.program_name("sh -c secret"), "sh")
+        self.assertEqual(log_lines.program_name(Path("/bin/claude")), "claude")
 
 
 class ALogOnAFullDisk(unittest.TestCase):
@@ -123,7 +261,8 @@ class ALogOnAFullDisk(unittest.TestCase):
                     except Exception:  # noqa: BLE001 - the two above
                         record = logging.LogRecord("x", logging.ERROR, "x.py", 1, "not told", None, sys.exc_info())
                     said = formatter.format(record)
-                    self.assertIn("not told\n" + says, said)
+                    indent = "" if isinstance(formatter, log_lines.TerminalFormatter) else log_lines.INDENT
+                    self.assertIn(f"not told\n{indent}{says}", said)
                     self.assertEqual("Traceback" in said, says == "Traceback")
 
     def test_any_other_error_is_shown_as_python_shows_it(self) -> None:

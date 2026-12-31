@@ -33,13 +33,25 @@ import re
 import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import ai, ai_anthropic, ai_claude_code, ai_program, files, names, saved_files, settings_file, systems, ui
+from . import (
+    ai,
+    ai_anthropic,
+    ai_claude_code,
+    ai_program,
+    files,
+    last_failures,
+    logs,
+    names,
+    saved_files,
+    systems,
+    ui,
+)
 from .saved_files import StateBusyError, load_state, update_state
 from .settings import SETTINGS
 from .settings_file import Config, config
@@ -66,7 +78,8 @@ class ClaudeError(RuntimeError):
     def __init__(self, words: str, fault: ai.Fault = ai.Fault.BROKEN, said: str = "", reached: bool = True) -> None:
         super().__init__(words)
         self.fault, self.said, self.reached = fault, said, reached
-        self.why = names.Reason(words, names.short(words, COULD_NOT))
+        self.cause = getattr(words, "cause", "") or names.of_ai(fault.name)
+        self.why = names.Reason(words, names.short(words, COULD_NOT), cause=self.cause)
 
     def next_run(self, partway: bool = False) -> str:
         """How the alert of a run that this stopped ends. It promises the next run only when nothing is needed first."""
@@ -95,7 +108,9 @@ class CallLimitError(BudgetError):
             f"today's limit of {limit} calls to the AI is reached. Calls start again at midnight, local time, "
             "or raise max_calls_per_day in config.toml."
         )
-        super().__init__(names.Reason(words, f"Today's limit of {limit} calls to the AI is reached."))
+        super().__init__(
+            names.Reason(words, f"Today's limit of {limit} calls to the AI is reached.", cause=names.CALL_LIMIT)
+        )
 
     def next_run(self, partway: bool = False) -> str:
         return f"The first run after midnight {DOES[partway]}."
@@ -201,6 +216,7 @@ WORDS: dict[ai.Fault, str] = {
     "away.",
     Fault.BROKEN: "{ai} reported an error that rolecrawl does not know.",
 }
+logs.pages_of_ais |= logs.pages_in(WORDS.values())
 # The same for an alert (names.Reason): what happened, and one next step when there is one. Whoever sends it says what
 # comes of it (ClaudeError.next_run). It never names your model, which can hold the number of an account.
 # A fault that is not here, or is about one question alone, has the words of COULD_NOT.
@@ -279,7 +295,7 @@ def another_ai(provider: ai.Provider, one: str = "an AI with a key", name: str =
     ai_provider alone, so a setting that chose this AI for the research or the drafts is named. `name` is what to write
     there, when there is one answer.
     """
-    if not settings_file.config_path().exists():
+    if not files.config_path().exists():
         return f"Choose {one} {IN_SETUP}."
     cfg = config()
     by = [ai.named(cfg, step)[0] for step in ai.STEPS if chosen(cfg, step).provider.name == provider.name]
@@ -294,16 +310,27 @@ def another_ai(provider: ai.Provider, one: str = "an AI with a key", name: str =
 
 def once_set_up(words: str) -> str:
     """What a first setup said of its AI, for when it has ended: its question is a command from then on."""
-    return re.sub(rf"Choose (an AI|Claude) with a key {IN_SETUP}\.", lambda m: with_init(f"{m[1]} with a key"), words)
+    return re.sub(rf"Choose ([^.]+) {IN_SETUP}\.", lambda m: with_init(m[1]), words)
+
+
+def last_failed() -> dict[str, dict[str, last_failures.Failure]]:
+    """The last failures, in words that help now: some were kept by a first setup that has ended since."""
+    found = last_failures.read()
+    if not files.config_path().exists():
+        return found
+    return {
+        kind: {name: failure._replace(words=once_set_up(failure.words)) for name, failure in failures.items()}
+        for kind, failures in found.items()
+    }
 
 
 def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> ClaudeError:
     """The error for a fault, in rolecrawl's own words."""
     said = failed.said
     when = RESETS.search(said)
-    file = keep(provider, said)
+    kept = keep(provider, failed)
     correct = correct_model(provider, question.model) if failed.fault is Fault.NO_MODEL else ""
-    of_a_model = failed.fault in (Fault.MODEL_NOT_ALLOWED, Fault.DATA_RETENTION)
+    of_a_model = failed.fault in OF_A_MODEL - {Fault.NO_MODEL}
     settings = " and ".join(named_in(question.model) or [to_fill_in(provider)]) if of_a_model else ""
     words = WORDS[failed.fault].format(
         ai=provider.label,
@@ -328,12 +355,33 @@ def explained(provider: ai.Provider, failed: ai.Failed, question: ai.Ask) -> Cla
         settings=settings,
     )
     words = ai.with_more(words, failed.then) if failed.then else words
-    if said:
-        words = f"{words.rstrip()}{ai.DETAILS}{ui.short(file)}"
+    if said and kept:
+        words = f"{words.rstrip()}{ai.DETAILS}{ui.short(kept)}"
     ordinary = ClaudeError if failed.fault in ai.ONE_QUESTION else UnavailableError
+    if question.prompt:  # a question that was asked, and no look at whether one can be
+        keep_last(provider.name, failed.fault, words)
     short = in_short(provider, failed.fault, f" ({when[0]})" if when else "", names.short(correct), settings)
     why = names.Reason(words, short)
     return KINDS_OF_STOP.get(failed.fault, ordinary)(why, failed.fault, said, failed.reached)
+
+
+# An AI, or something on the way to it, refused a request as yours. That a program or a key is missing is seen without
+# asking, a limit passes by itself, and an organisation's settings often do not load because of the network
+REFUSES_YOU = KINDS_OF_STOP.keys() - PASSES - {Fault.MISSING, Fault.NO_KEY, Fault.ORGANISATION_SETTINGS}
+
+# What an AI says of one model, and WORDS name it. An answer of another model says nothing of that one
+OF_A_MODEL = {Fault.NO_MODEL, Fault.MODEL_NOT_ALLOWED, Fault.DATA_RETENTION}
+
+# An AI that says one of these answered the question, though its answer is of no use
+ANSWERED = {Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS}
+# and with one of these it has taken your account
+TAKES_YOU = {Fault.LIMIT, *ANSWERED}
+
+
+def keep_last(name: str, fault: ai.Fault, words: str) -> None:
+    """Keep this as the last failure of an AI. One of REFUSES_YOU is kept beside it, until that AI takes your account."""
+    for kind in (last_failures.AIS, *((last_failures.REFUSALS,) if fault in REFUSES_YOU else ())):
+        last_failures.failed(kind, name, names.of_ai(fault.name), words)
 
 
 def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, settings: str) -> str:
@@ -364,17 +412,14 @@ def in_short(provider: ai.Provider, fault: ai.Fault, when: str, correct: str, se
     )
 
 
-def keep(provider: ai.Provider, said: str) -> Path:
-    """Write what the AI said to a file of its own, over what it said the time before, and return the file.
+def keep(provider: ai.Provider, failed: ai.Failed) -> Path | None:
+    """Add a failure to a log of its own, with what the AI said of it. The file, or None when it could not be written.
 
-    It can quote anything, so nothing else repeats it. It is there for an error that rolecrawl does not know.
+    That can quote anything, so nothing else repeats it. A message names the file, for whoever wants to read more.
     """
-    file = saved_files.LOGS / "ai-error.log"
-    if said:
-        with suppress(OSError):  # the message that this is part of matters more
-            files.make_dir(saved_files.LOGS)
-            files.write_text(file, f"{datetime.now():%Y-%m-%d %H:%M}, {provider.label} ({provider.name}):\n\n{said}\n")
-    return file
+    known = (names.of_ai(failed.fault.name), f"HTTP {failed.status}" if failed.status else "", failed.upstream)
+    written = logs.ai_failed(f"{provider.label} ({provider.name})", known, failed.said)
+    return saved_files.LOGS / logs.AI_ERRORS if written else None
 
 
 def month() -> str:
@@ -429,7 +474,7 @@ def stop_without_prices(name: str) -> None:
         prices(name)
     except (OSError, SystemExit) as e:
         short = f"Your own copy of the prices has a mistake. {files.program()} doctor names it."
-        raise UnavailableError(names.Reason(f"{e}", short)) from None
+        raise UnavailableError(names.Reason(f"{e}", short, cause=names.YOUR_COPY)) from None
 
 
 DATED = re.compile(r"-\d{4}-?\d\d-?\d\d$")  # the day of a version, at the end of a model's name
@@ -545,8 +590,11 @@ def calls_resume_at() -> float:
 def unreadable() -> UnavailableError:
     """The stop for a usage.json that cannot be read, so no call can be counted. Names no folder of yours."""
     return UnavailableError(
-        "usage.json in the state folder is damaged and cannot be read, so calls to the AI cannot be counted. "
-        "Move the file aside, and a new one is started."
+        names.Reason(
+            "usage.json in the state folder is damaged and cannot be read, so calls to the AI cannot be counted. "
+            "Move the file aside, and a new one is started.",
+            cause=names.DAMAGED,
+        )
     )
 
 
@@ -592,6 +640,7 @@ def count_call() -> bool:
                     "the AI cannot be counted. Check that rolecrawl may write to that folder, and that the disk has "
                     "room.",
                     files.DISK_FULL.short if files.disk_full(e) else short,
+                    cause=names.DISK_FULL if files.disk_full(e) else names.NOT_WRITABLE,
                 )
             ) from e
         raise
@@ -631,8 +680,11 @@ def busy_call(limit: int, day: date, e: StateBusyError) -> None:
             raise CallLimitError(limit) from e
         if _uncounted["calls"] >= UNCOUNTED_LIMIT:
             raise UnavailableError(
-                f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
-                "as another rolecrawl process held the shared files. Try again in a minute."
+                names.Reason(
+                    f"calls to the AI stopped: {UNCOUNTED_LIMIT} calls could not be counted against max_calls_per_day, "
+                    "as another rolecrawl process held the shared files. Try again in a minute.",
+                    cause=names.BUSY,
+                )
             ) from e
         _uncounted["calls"] += 1
         owed = _uncounted["calls"]
@@ -802,7 +854,7 @@ def within_budget() -> None:
             "or raise monthly_budget in config.toml."
         )
         told = f"This month's budget of ${budget:.2f} is spent. Raise monthly_budget, or wait for next month."
-        raise MonthError(names.Reason(words, told))
+        raise MonthError(names.Reason(words, told, cause=names.MONTH_BUDGET))
 
 
 def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
@@ -830,14 +882,19 @@ def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
                 answer = ai.ask(provider, asked)
             record(answer.usage, provider.name)
             if answer.unfinished is None:
-                return usable(answer.text, question.schema)
+                found = usable(answer.text, question.schema)
+                last_failures.worked(last_failures.AIS, provider.name)
+                return found
         except ai.Failed as e:
             record(e.usage, provider.name)
+            if e.fault in TAKES_YOU:
+                last_failures.worked(last_failures.REFUSALS, provider.name)
             if e.fault is not Fault.UNREADABLE or not question.schema or asked.prompt != question.prompt:
                 raise explained(provider, e, question) from None  # a log would show the AI's words with it
             asked = replace(question, prompt=f"{question.prompt}\n\n{ONCE_MORE.format(wrong_with(e))}")
             count_again()
         else:
+            last_failures.worked(last_failures.REFUSALS, provider.name)
             asked = replace(asked, so_far=answer.unfinished)
     raise explained(provider, ai.Failed(Fault.CUT_SHORT), question)
 
@@ -970,8 +1027,8 @@ def signed_out(cfg: Config, steps: Iterable[str]) -> UnavailableError | None:
 def stop_if_signed_out(cfg: Config, *steps: str) -> None:
     """Stop a command that needs the AI before it fetches or changes anything, when the AI cannot be reached as you."""
     if stop := signed_out(cfg, steps):
-        told = ai.with_more(str(stop), "Nothing was changed.")
-        sys.exit(names.Reason(told, f"{names.short(stop.why)} {stop.next_run()}".strip()))
+        told = f"{names.short(stop.why)} {stop.next_run()}".strip()
+        sys.exit(names.Reason(ai.with_more(str(stop), "Nothing was changed."), told, cause=stop.cause))
 
 
 SHORT_QUESTION = ("Answer with the word OK, and nothing else.", "Do you answer?")
@@ -982,7 +1039,7 @@ def first_question(cfg: Config) -> ClaudeError | None:
     try:
         writing(*SHORT_QUESTION, by=chosen(cfg, "review"), max_tokens=64, timeout=60)
     except ClaudeError as e:
-        return None if e.fault in (Fault.REFUSED, Fault.CUT_SHORT, Fault.UNREADABLE, Fault.USED_TOOLS) else e
+        return None if e.fault in ANSWERED else e
     return None
 
 

@@ -101,6 +101,7 @@ defines = [
     "files.NEEDED",
     "files._in_table",
     "files.app_dir",
+    "files.config_path",
     "files.keep_copy",
     "files.reference",
     "files.set_toml",
@@ -147,6 +148,8 @@ paths = [
     "src/rolecrawl/choose_ai.py",
     "src/rolecrawl/evidence_file.py",
     "src/rolecrawl/export.py",
+    "src/rolecrawl/last_failures.py",
+    "src/rolecrawl/logs.py",
     "src/rolecrawl/notify.py",
     "src/rolecrawl/sent.py",
     "src/rolecrawl/scratch.py",
@@ -175,7 +178,9 @@ defines = [
     "llm.research",
     "llm.verdict",
     "llm.writing",
+    "log_lines.program_name",
     "log_lines.setup_logging",
+    "log_lines.show_programs",
     "names.SENT", # whose CV and letter never go to the bin
     "render.asked_for",
     "render.fill*",
@@ -414,7 +419,7 @@ calls = [
     "*log.error",
     "*log.exception",
 ]
-defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.hint"]
+defines = ["files.page", "log_lines.TerminalFormatter", "systems.HINTS", "systems.PACKAGES", "systems.described", "systems.hint"]
 sentences = true
 sentences_elsewhere = ["src/rolecrawl/publish.py", "src/rolecrawl/systems.py"]
 

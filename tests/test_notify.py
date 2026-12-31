@@ -1117,10 +1117,10 @@ class EveryAlert(unittest.TestCase):
     def test_every_alert_fits_a_lock_screen_and_holds_nothing_of_yours(self) -> None:
         tries, made, plain = self.try_each(), set[tuple[str, int]](), Reason.__new__
 
-        def noted(cls: type[Reason], text: str, short: str = "") -> Reason:
+        def noted(cls: type[Reason], text: str, short: str = "", **more: str) -> Reason:
             caller = sys._getframe(1)
             made.add((Path(caller.f_code.co_filename).stem, caller.f_lineno))
-            return plain(cls, text, short)
+            return plain(cls, text, short, **more)
 
         self.assertEqual(set(tries), senders(), "each function that sends an alert is tried here, with all it can say")
         told = {("systemd", *each) for each in self.of_the_unit()}

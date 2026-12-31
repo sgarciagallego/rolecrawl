@@ -24,6 +24,7 @@ from rolecrawl import (
     cli,
     files,
     gate,
+    last_failures,
     llm,
     names,
     publish,
@@ -54,6 +55,10 @@ from .support import (
 NOW = datetime(2026, 12, 24, 16, 50)  # a Thursday
 SIGNED_OUT = "Claude is signed out. Run `claude`, then /login."
 WAITING = status.WAITS[names.WAITING]
+BLOCKED = (
+    "Your organisation does not allow Claude Code on its Claude subscription. Ask its admin to turn on Claude Code."
+)
+BLOCKED_CAUSE = "ai-blocked-by-organisation"
 DETAILS = f"{ai.DETAILS}~/.local/state/rolecrawl/logs/ai-error.log"
 AT_LIMIT = "Claude's usage limit is reached for now (resets at 18:00). Calls will work again when it resets."
 
@@ -1145,6 +1150,390 @@ class YourOwnLists(Fixture):
         self.assertIn("tools.toml has tools as one value", said)
 
 
+class TheNameOfACause(Fixture):
+    """A stop is judged by the name of its cause, which Status.md keeps where Obsidian hides it, or else by its words."""
+
+    def note(self) -> str:
+        return status.status_file(self.cfg).read_text(encoding="utf-8")
+
+    def stopped(self, why: str) -> dict[str, str]:
+        """The lines of Status.md once a run that nobody watched has stopped for this."""
+        status.write_status(self.cfg, "2026-12-24 07:01", None, problem=why)
+        self.lines = status.status_lines(status.status_file(self.cfg)) | self.lines
+        return self.lines
+
+    def test_it_is_hidden_beside_the_code_of_the_computer_and_no_message_shows_it(self) -> None:
+        why = names.Reason(f"{ui.short(files.user_dir() / 'data/tools.toml')} has a mistake.", cause=names.YOUR_COPY)
+        self.stopped(why)
+        code = status.own_words()["computer"]
+        self.assertIn(f" %%computer cause your-copy%% %%computer {code}%%\n", self.note())
+        self.assertEqual(self.lines[status.cause_of(status.LAST_ATTEMPT)], "your-copy")
+        self.assertEqual(self.lines[status.LAST_ATTEMPT], f"2026-12-24 07:01, stopped: {why}")
+
+    def test_an_earlier_version_reads_the_line_as_it_did(self) -> None:
+        # Its two patterns, as 5.21.0 has them: it cuts the message at the first, and finds the code with the second
+        mark = r"\s*%\\?%\s*computer\b"
+        for code in ("", " %%computer 12ab34%%"):
+            line = f"2026-12-24 07:01, stopped: Out. %%computer cause no-network%%{code}"
+            self.assertEqual(re.split(mark, line, maxsplit=1)[0], "2026-12-24 07:01, stopped: Out.")
+            found = re.search(mark + r"\s+([0-9a-f]{6})\s*%\\?%\s*$", line)
+            self.assertEqual(found[1] if found else "", code[-8:-2])
+
+    def test_a_stop_with_no_name_of_its_own_leaves_none_in_the_note(self) -> None:
+        self.stopped("Something odd happened. Look at it.")
+        self.assertNotIn("cause", self.note())
+        self.assertEqual(self.problem().cause, names.STOPPED)
+
+    def test_it_counts_before_the_words(self) -> None:
+        for cause, needs_you in (
+            *((cause, False) for cause in names.END_BY_THEMSELVES),
+            *((names.of_ai(fault.name), False) for fault in llm.PASSES),
+            *((cause, True) for cause in (names.NO_NETWORK, names.MONTH_BUDGET, names.CRASHED, "ai-signed-out")),
+        ):
+            for words in (AT_LIMIT, "Words that no version of rolecrawl has had. Do this."):
+                with self.subTest(cause, words=words):
+                    self.lines = {status.LAST_RUN: "2026-12-24 07:04, 4 roles added"}
+                    self.stopped(names.Reason(words, cause=cause))
+                    self.assertEqual([p.cause for p in self.standing().problems], [cause] if needs_you else [])
+
+    def test_a_line_with_no_name_is_still_judged_by_its_words(self) -> None:
+        for why, needs_you in (
+            (AT_LIMIT, False),
+            (f"{work_marks.ALREADY_GOING}, so it stopped.", False),
+            (SIGNED_OUT, True),
+        ):
+            with self.subTest(why):
+                self.lines[status.LAST_ATTEMPT] = f"2026-12-24 07:01, stopped: {why}"
+                self.assertEqual(bool(self.standing().problems), needs_you)
+
+    def test_an_ai_that_is_busy_for_a_minute_is_judged_by_its_words_whatever_it_is_called(self) -> None:
+        for words, needs_you in (("It is busy. That is over in a minute.", False), ("It has no way in. Do x.", True)):
+            self.stopped(names.Reason(words, cause="ai-blocked"))
+            self.assertEqual(bool(self.standing().problems), needs_you)
+            self.lines = {status.LAST_RUN: "2026-12-24 07:04, 4 roles added"}
+
+    def test_what_the_cards_wait_for_has_its_name_too(self) -> None:
+        for cause, needs_you in (("ai-limit", False), ("ai-signed-out", True)):
+            with self.subTest(cause):
+                why = names.Reason("Words of no version.", cause=cause)
+                path = status.write_watcher_status(self.cfg, "2026-12-24 16:40", [], why)
+                self.lines |= status.status_lines(path)
+                self.assertEqual([p.cause for p in self.standing().problems], [cause] if needs_you else [])
+        status.write_watcher_status(self.cfg, "2026-12-24 16:50", [])
+        self.assertNotIn("cause", self.note())
+
+    def test_a_run_that_ends_well_takes_it_away(self) -> None:
+        self.stopped(names.Reason("Out.", cause=names.NO_NETWORK))
+        status.write_status(self.cfg, "2026-12-24 08:04", 2)
+        self.assertNotIn("cause", self.note())
+
+
+class WhatFailedLast(Fixture):
+    """The last failure of a run by hand and of an AI needs you. That of any other command is told for a week."""
+
+    def failed(self, kind: str, name: str, why: str, cause: str, ago: timedelta = timedelta(hours=1)) -> None:
+        at = (self.now - ago).astimezone().isoformat(sep=" ", timespec="seconds")
+        with mock.patch.object(last_failures, "now", return_value=at):
+            last_failures.failed(kind, name, cause, why)
+
+    def test_a_run_that_you_started_and_that_stopped_needs_you_until_one_works(self) -> None:
+        self.failed("commands", "run", "No network: x gave no answer. Check it. Nothing was changed.", "no-network")
+        said = self.fields()
+        self.assertFalse(said["ok"])
+        self.assertEqual(
+            said["problems"],
+            [
+                {
+                    "what": "The run today at 15:50 stopped. No network: x gave no answer.",
+                    "fix": "Check it.",
+                    "cause": "no-network",
+                }
+            ],
+        )
+        self.assertIn("The run today at 15:50 stopped.", self.screen())
+        last_failures.worked("commands", "run")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_one_that_passes_by_itself_or_is_told_already_is_not_said_again(self) -> None:
+        self.failed("commands", "run", "A run is going on.", names.RUN_GOING)
+        self.assertEqual(self.fields()["problems"], [])
+        self.failed("commands", "run", "Odd.", names.CRASHED)
+        self.lines[status.LAST_ATTEMPT] = (
+            "2026-12-24 15:50, stopped: something unexpected. Odd. %%computer cause crash%%"
+        )
+        self.assertEqual(len(self.fields()["problems"]), 1)
+        self.failed("commands", "run", "Odd again.", names.CRASHED, ago=timedelta(minutes=5))
+        self.assertEqual(len(self.fields()["problems"]), 2)
+
+    def test_what_status_looks_at_itself_is_over_as_soon_as_it_is_right(self) -> None:
+        self.failed("commands", "run", "There is no evidence file.", names.EVIDENCE)
+        self.assertEqual(self.fields()["problems"], [])
+        self.evidence.unlink()
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [names.EVIDENCE])
+
+    def test_a_mistake_in_a_prompt_is_not_as_status_reads_none(self) -> None:
+        self.failed("commands", "run", "prompts/review.md uses x.", names.YOUR_COPY)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [names.YOUR_COPY])
+
+    def test_an_ai_that_refused_you_needs_you_until_it_answers(self) -> None:
+        self.failed("ais", "claude-code", SIGNED_OUT, "ai-signed-out")
+        [p] = self.fields()["problems"]
+        self.assertEqual(p["what"], "Claude is signed out. That was its answer today at 15:50.")
+        self.assertIn("init --only ai tests it again", p["fix"])
+        self.assertEqual(p["cause"], "ai-signed-out")
+        self.lines[status.LAST_ATTEMPT] = f"2026-12-24 15:50, stopped: {SIGNED_OUT} %%computer cause ai-signed-out%%"
+        self.assertEqual(len(self.fields()["problems"]), 1)
+        del self.lines[status.LAST_ATTEMPT]
+        last_failures.worked("ais", "claude-code")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_a_refusal_is_told_beside_a_later_failure_that_says_nothing_of_the_account(self) -> None:
+        self.failed("refusals", "claude-code", SIGNED_OUT, "ai-signed-out", timedelta(hours=2))
+        for fault in (*ai.ONE_QUESTION, *llm.PASSES, ai.Fault.UNREACHED, ai.Fault.OFF):
+            self.failed("ais", "claude-code", "Words.", names.of_ai(fault.name))
+            with self.subTest(fault):
+                self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out"])
+        self.failed("ais", "claude-code", "The model is not there. Name another.", "ai-no-model")
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out", "ai-no-model"])
+
+    def test_the_file_with_the_details_stays_last_whatever_is_said_after_a_failure(self) -> None:
+        self.failed("ais", "claude-code", SIGNED_OUT + DETAILS, "ai-signed-out")
+        self.failed(
+            "commands", "run", f"No model of that name. Name another. Nothing was changed.{DETAILS}", "ai-no-model"
+        )
+        run, refused = [p["fix"] for p in self.fields()["problems"]]
+        self.assertEqual(run, f"Name another.{DETAILS}")
+        self.assertRegex(refused, rf"^Run `claude`, then /login\. .* tests it again\.{re.escape(DETAILS)}$")
+
+    def test_a_refusal_that_stopped_a_run_and_a_command_is_told_once(self) -> None:
+        for kind, name in (("refusals", "claude-code"), ("commands", "run"), ("commands", "add")):
+            self.failed(kind, name, BLOCKED + DETAILS, BLOCKED_CAUSE)
+        screen = " ".join(self.screen().split())
+        self.assertEqual(screen.count("does not allow Claude Code"), 1, screen)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], [BLOCKED_CAUSE])
+        self.assertEqual([stop["command"] for stop in self.fields()["stopped_commands"]], ["add"])
+
+    def test_two_ais_that_refused_you_for_one_reason_are_both_told(self) -> None:
+        self.save_config('draft_provider = "gemini"')
+        for name in ("claude-code", "gemini"):
+            self.failed("refusals", name, f"The account of {name} has no credit. Add some.", "ai-no-credit")
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]].count("ai-no-credit"), 2)
+
+    def test_what_a_refusal_stopped_is_over_once_that_ai_answers(self) -> None:
+        def stopped(cause: str = BLOCKED_CAUSE) -> None:
+            for kind, name in (("refusals", "claude-code"), ("commands", "run"), ("commands", "draft")):
+                self.failed(kind, name, BLOCKED + DETAILS, cause)
+            self.lines[status.LAST_ATTEMPT] = f"2026-12-24 15:50, stopped: {BLOCKED} %%computer cause {cause}%%"
+
+        stopped()
+        self.assertFalse(self.fields()["ok"])
+        last_failures.worked("ais", "claude-code")
+        said = self.fields()
+        self.assertEqual((said["ok"], said["stopped_commands"]), (True, []))
+        self.assertIn("Nothing needs you.", self.screen())
+        for here in (True, False):  # a stop on another computer says nothing of the AI of this one
+            with self.subTest(an_older_one_here=here):
+                last_failures.worked("commands", "run")
+                if here:
+                    self.failed("commands", "run", BLOCKED, BLOCKED_CAUSE, ago=timedelta(hours=5))
+                self.assertEqual([p["cause"] for p in self.fields()["problems"]], [BLOCKED_CAUSE])
+
+    def test_what_a_first_setup_kept_names_the_command_once_it_has_ended(self) -> None:
+        row, asked, led = ai.PROVIDERS["claude-code"], ai.Ask(rules="", prompt="Hello", model="sonnet"), 0
+        for fault in ai.Fault:
+            last_failures.worked("ais", "claude-code")
+            with (
+                mock.patch("rolecrawl.files.config_path", return_value=self.root / "none.toml"),
+                mock.patch.object(llm, "config", return_value=CFG),
+            ):
+                stop = llm.explained(row, ai.Failed(fault), asked)
+                self.failed("commands", "init", str(stop), stop.why.cause)
+                self.assertEqual(llm.last_failed()["commands"]["init"].words, str(stop))  # setup has not ended
+            led += llm.IN_SETUP in str(stop)
+            with self.subTest(fault):
+                self.assertNotIn(llm.IN_SETUP, " ".join(self.screen().split()))
+                said = self.screen("--json")
+                self.assertNotIn(llm.IN_SETUP, said)
+                if llm.IN_SETUP in str(stop):
+                    self.assertRegex(said, r"init --only ai`, and choose (an AI|Claude) with a key\.")
+        self.assertGreater(led, 2)  # or this tests nothing
+
+    def told(self) -> list[str]:
+        """The cause of each thing that `status` says needs you, and of each command that failed."""
+        said = self.fields()
+        return [each["cause"] for kind in ("problems", "stopped_commands") for each in said[kind]]
+
+    def stops(self, fault: ai.Fault, words: str) -> str:
+        """A scheduled run, a draft and the cards on the board that an AI stopped for this. Returns the name of its cause."""
+        cause = names.of_ai(fault.name)
+        for command in ("run", "draft"):
+            self.failed("commands", command, words, cause)
+        self.lines[status.LAST_ATTEMPT] = f"2026-12-24 15:50, stopped: {words} %%computer cause {cause}%%"
+        self.lines[WAITING] = f"since 2026-12-24 15:50, {words} %%computer cause {cause}%%"
+        return cause
+
+    def test_whatever_an_ai_said_no_for_is_over_once_it_answers(self) -> None:
+        self.card("Brightwell", names.TO_DRAFT)
+        a_look_shows, of_a_model = {ai.Fault.MISSING, ai.Fault.NO_KEY}, llm.OF_A_MODEL
+        for fault in set(ai.Fault) - ai.ONE_QUESTION - llm.PASSES - a_look_shows - of_a_model:
+            llm.keep_last("claude-code", fault, "It said no. Do this.")
+            with self.subTest(fault):
+                cause = self.stops(fault, "It said no. Do this.")
+                self.assertEqual(set(self.told()), {cause})
+                self.failed("ais", "claude-code", "The connection was lost.", "ai-dropped")  # it is no answer
+                self.assertEqual(set(self.told()), {cause})
+                last_failures.worked("ais", "claude-code")
+                self.assertEqual(self.told(), [])
+                screen = " ".join(self.screen().split())
+                self.assertIn("Nothing needs you.", screen)
+                self.assertIn("1 To draft. What waits for the AI starts again within 30 minutes", screen)
+
+    def test_a_model_that_an_ai_refused_is_over_once_no_setting_names_it(self) -> None:
+        for fault in llm.OF_A_MODEL:
+            words = f"{llm.WORDS[fault].partition('. ')[0].format(ai='Claude', model='sonnet')}. Name another."
+            llm.keep_last("claude-code", fault, words)
+            with self.subTest(fault):
+                cause = self.stops(fault, words)
+                self.assertEqual(set(self.told()), {cause})
+                last_failures.worked("ais", "claude-code")  # another model answered, which says nothing of this one
+                self.assertEqual(set(self.told()), {cause})
+                llm.keep_last("claude-code", fault, words)
+                self.save_config('review_model = "opus"', 'research_model = "opus"', 'draft_model = "opus"')
+                self.assertEqual(self.told(), [])
+                self.save_config()
+
+    def test_what_a_look_at_the_ai_shows_is_over_once_the_look_finds_it_right(self) -> None:
+        row, looked = ai.PROVIDERS["codex"], ai.Ask(rules="", prompt="", model="")
+        self.save_config('ai_provider = "codex"', 'review_model = ""', 'draft_model = ""', 'research_model = ""')
+        program = self.root / "codex"
+        files.write_text(program, "")
+        self.enterContext(mock.patch.object(ai_program, "find", return_value=str(program)))
+        for fault in (ai.Fault.MISSING, ai.Fault.SIGNED_OUT, ai.Fault.BLOCKED):
+            stop = llm.explained(row, ai.Failed(fault, "Codex is missing where rolecrawl runs. Install it."), looked)
+            with self.subTest(fault):
+                cause, go_on = self.stops(fault, str(stop)), threading.Event()
+                del self.lines[WAITING]  # it would tell the cause by itself
+                with (
+                    mock.patch.object(llm, "signed_out", side_effect=lambda *_, go_on=go_on: wait_for(go_on)),
+                    mock.patch.object(status, "ANSWER_WITHIN", 0.05),
+                ):
+                    self.assertEqual(set(self.told()), {cause})  # nobody knows yet
+                go_on.set()
+                with mock.patch.object(llm, "signed_out", return_value=stop):
+                    self.assertEqual(set(self.told()), {cause})
+                self.assertEqual(self.told(), [])
+
+    def test_a_program_that_was_here_already_is_not_what_a_scheduled_run_missed(self) -> None:
+        program = self.root / "claude"
+        files.write_text(program, "")
+        self.enterContext(mock.patch.object(ai_program, "find", return_value=str(program)))
+        for cause, missing in (
+            ("ai-missing", str(ai_program.missing(ai.PROVIDERS["claude-code"]))),
+            (
+                "ai-missing",
+                "The Claude Code here is 1.0, and rolecrawl needs 2.0 or later. Update Claude Code, then try again.",
+            ),
+            ("ai-version-too-old", llm.WORDS[ai.Fault.VERSION_TOO_OLD].partition(" {")[0]),
+        ):
+            for of_now, over in ((datetime(2026, 12, 24, 16, 50), True), (datetime(2199, 12, 24, 16, 50), False)):
+                self.now = of_now  # the program came after the first, and long before the second
+                self.failed("commands", "run", missing, cause)
+                self.failed("ais", "claude-code", missing, cause)
+                with self.subTest(missing=missing, over=over):
+                    self.assertEqual(self.told().count(cause), 0 if over else 1)
+
+    def test_a_key_counts_once_it_is_where_a_scheduled_run_reads_it(self) -> None:
+        self.save_config('ai_provider = "gemini"', 'review_model = ""', 'draft_model = ""', 'research_model = ""')
+        env = self.root / "env"
+        self.enterContext(mock.patch.object(files, "env_file", return_value=env))
+        self.enterContext(mock.patch.dict(os.environ, {"GEMINI_API_KEY": "of-this-shell"}))
+        stop = llm.explained(ai.PROVIDERS["gemini"], ai.Failed(ai.Fault.NO_KEY), ai.Ask(rules="", prompt="", model=""))
+        cause = self.stops(ai.Fault.NO_KEY, str(stop))
+        self.assertEqual(set(self.told()), {cause})
+        files.write_text(env, "GEMINI_API_KEY=mine\n")
+        self.assertEqual(self.told(), [])
+
+    def test_cards_that_wait_for_an_ai_of_another_computer_are_still_told(self) -> None:
+        self.card("Brightwell", names.TO_DRAFT)
+        self.stop_watcher(NOW - timedelta(days=2))
+        self.lines |= {
+            WAITING: f"since 2026-12-24 15:50, {BLOCKED} %%computer cause {BLOCKED_CAUSE}%%",
+            status.WATCHER: "last checked the board at 2026-12-24 16:49",
+        }
+        self.assertEqual(self.told(), [BLOCKED_CAUSE])
+
+    def test_a_refusal_is_told_once_although_it_is_the_last_failure_too(self) -> None:
+        llm.keep_last("claude-code", ai.Fault.SIGNED_OUT, SIGNED_OUT)
+        self.assertEqual([p["cause"] for p in self.fields()["problems"]], ["ai-signed-out"])
+
+    def test_it_says_what_asks_the_ai_again_by_what_that_ai_does_for_you(self) -> None:
+        self.save_config('research_provider = "openai"', 'draft_provider = "gemini"')
+        for name, again in (
+            ("claude-code", "init --only ai tests it again."),
+            ("openai", "research <role> asks it again."),
+            ("gemini", "draft <role> asks it again."),
+        ):
+            with self.subTest(name):
+                self.failed("refusals", name, "It is signed out. Sign in.", "ai-signed-out")
+                [fix] = [p["fix"] for p in self.fields()["problems"] if p["cause"] == "ai-signed-out"]
+                self.assertTrue(fix.endswith(again), fix)
+                last_failures.worked("ais", name)
+
+    def test_one_question_a_limit_the_network_and_an_ai_that_does_nothing_here_need_nobody(self) -> None:
+        for fault in (*ai.ONE_QUESTION, *llm.PASSES, ai.Fault.UNREACHED, ai.Fault.OFF):
+            self.failed("ais", "claude-code", "Words.", names.of_ai(fault.name))
+            with self.subTest(fault):
+                self.assertEqual(self.fields()["problems"], [])
+        self.failed("ais", "claude-code", "Words.", "ai-of-a-later-version")
+        self.failed("ais", "gemini", "Words.", "ai-signed-out")
+        self.assertTrue(self.fields()["ok"])
+
+    def test_any_other_command_is_told_for_a_week_and_leaves_ok_as_it_is(self) -> None:
+        self.failed("commands", "add", "1 of 1 adverts could not be added. Its page is gone.", "stopped")
+        self.failed("commands", "draft", "Your vault is not there. Connect it.", "vault-away", timedelta(days=2))
+        self.failed("commands", "export", "Old.", "stopped", timedelta(days=7, minutes=1))
+        self.failed("commands", "watch", "It is watched.", names.WATCHER_GOING)
+        said = self.fields()
+        self.assertTrue(said["ok"])
+        self.assertEqual(said["problems"], [])
+        self.assertEqual([stop["command"] for stop in said["stopped_commands"]], ["add", "draft"])
+        self.assertRegex(said["stopped_commands"][0].pop("at"), r"^2026-12-24T15:50:00[+-]\d\d:\d\d$")
+        self.assertEqual(
+            said["stopped_commands"][0],
+            {
+                "command": "add",
+                "what": "1 of 1 adverts could not be added.",
+                "fix": "Its page is gone.",
+                "cause": "stopped",
+            },
+        )
+        screen = " ".join(self.screen().split())
+        self.assertIn("Nothing needs you.", screen)
+        self.assertIn("add, today at 15:50: 1 of 1 adverts could not be added. Its page is gone.", screen)
+
+    def test_those_that_failed_for_one_reason_are_told_of_together(self) -> None:
+        for n, command in enumerate(("tracker", "add", "check")):
+            self.failed(
+                "commands", command, "Your vault is not there. Connect it.", "vault-away", timedelta(hours=3 - n)
+            )
+        self.failed("commands", "draft", "Odd.", "stopped", timedelta(hours=5))
+        screen = " ".join(self.screen().split())
+        self.assertIn("- check, add and tracker, last today at 15:50: Your vault is not there. Connect it.", screen)
+        self.assertIn("- draft, today at 11:50: Odd.", screen)
+        self.assertEqual(len(self.fields()["stopped_commands"]), 4)
+
+    def test_status_md_tells_of_none_of_them_as_other_computers_share_it(self) -> None:
+        self.failed("commands", "run", "Odd.", names.CRASHED)
+        self.failed("ais", "claude-code", SIGNED_OUT, "ai-signed-out")
+        status.write_status(self.cfg, "2026-12-24 07:04", 4)
+        path = status.write_watcher_status(self.cfg, "2026-12-24 16:40", [])
+        self.assertIn("Nothing needs you.", path.read_text(encoding="utf-8"))
+
+    def test_a_damaged_file_of_them_stops_nothing(self) -> None:
+        files.write_text(saved_files.saved(last_failures.FILE), "{")
+        self.assertTrue(self.fields()["ok"])
+
+
 class DamagedFiles(Fixture):
     """A saved file that stops a run is named before one stops for it, and so is a job board that no run can read."""
 
@@ -1207,14 +1596,16 @@ class TheCommand(Fixture):
         for columns in (80, 50):
             with self.subTest(columns=columns):
                 said = self.screen(columns=columns, terminal=True)
-                paths = (ui.short(self.vault), ui.short(self.logs), ui.short(settings_file.config_path()))
+                paths = (ui.short(self.vault), ui.short(self.logs), ui.short(files.config_path()))
                 long = [x for x in said.splitlines() if len(x) > columns and not any(p in x for p in paths)]
                 self.assertEqual(long, [])
 
     def test_a_script_gets_each_field(self) -> None:
         self.card("Brightwell", names.TO_DRAFT)
         said = self.fields()
-        self.assertEqual(sorted(said), ["ai", "board", "last_run", "next_run", "ok", "problems", "watcher"])
+        self.assertEqual(
+            sorted(said), ["ai", "board", "last_run", "next_run", "ok", "problems", "stopped_commands", "watcher"]
+        )
         self.assertEqual((said["ok"], said["board"], said["watcher"]), (True, {"To draft": 1}, "running"))
         for at, meant in ((said["last_run"], "2026-12-24T07:04:00"), (said["next_run"], "2026-12-25T07:00:00")):
             self.assertRegex(at, re.escape(meant) + r"[+-]\d\d:\d\d$")

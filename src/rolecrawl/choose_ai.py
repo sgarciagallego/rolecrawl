@@ -46,7 +46,7 @@ SERVER = "host.docker.internal"  # the name compose.yaml gives the server, insid
 
 def later() -> str:
     """How to come back to the question on the AI, to follow "to use another AI,". A first setup has to end before that."""
-    first = "" if settings_file.config_path().exists() else "finish setup, and "
+    first = "" if files.config_path().exists() else "finish setup, and "
     return f"{first}run {files.program()} {AGAIN}"
 
 

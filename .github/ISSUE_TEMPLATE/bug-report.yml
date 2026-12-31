@@ -33,8 +33,9 @@ body:
     attributes:
       label: Log lines
       description: >-
-        The relevant lines from pipeline.log in your logs folder. That is ~/.local/state/rolecrawl/logs/ on
-        Linux and macOS, and %LOCALAPPDATA%\rolecrawl\state\logs\ on Windows.
+        The lines about it from its log: pipeline.log for a run, watch.log for a card, commands.log for any
+        other command. The logs folder is ~/.local/state/rolecrawl/logs/ on Linux and macOS, and
+        %LOCALAPPDATA%\rolecrawl\state\logs\ on Windows.
       render: text
   - type: textarea
     id: crash_report

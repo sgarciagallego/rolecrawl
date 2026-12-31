@@ -387,7 +387,7 @@ class Streams(unittest.TestCase):
                         log_lines.setup_logging(log)
                         logging.getLogger("rolecrawl.run").info("collected 5 adverts")
                     for handler in root.handlers:
-                        handler.flush()
+                        handler.close()
                 finally:
                     root.setLevel(before[0])
                     root.handlers[:] = before[1]
@@ -801,7 +801,7 @@ class Help(unittest.TestCase):
         url = urlparse(cli.bug_report("run"))
         query = parse_qs(url.query)
         self.assertEqual(query["template"], ["bug-report.yml"])
-        self.assertEqual(query["version"], [f"rolecrawl {cli.version()}"])
+        self.assertEqual(query["version"], [f"rolecrawl {files.version()}"])
         self.assertTrue(query["command"][0].endswith(" run"))
         form = (files.ROOT / ".github/ISSUE_TEMPLATE/bug-report.yml").read_text(encoding="utf-8")
         for field in ("version", "command"):  # the ids GitHub fills from the query
@@ -881,21 +881,27 @@ class Bugs(unittest.TestCase):
 
         from rolecrawl import cli, saved_files
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(saved_files, "LOGS", Path(tmp)):
-            err = io.StringIO()
+        for debug in ("", "1"):
             with (
-                mock.patch.object(cli, "run", side_effect=KeyError("types")),
-                mock.patch.dict(os.environ, {"ROLECRAWL_DEBUG": ""}),
-                redirect_stderr(err),
-                self.assertRaises(SystemExit) as stop,
+                self.subTest(debug=debug),
+                tempfile.TemporaryDirectory() as tmp,
+                mock.patch.object(saved_files, "LOGS", Path(tmp)),
             ):
-                cli.main(["tracker"])
-            reports = list(Path(tmp).glob("crash-*.log"))
-            self.assertEqual(len(reports), 1)
-            self.assertIn("KeyError: 'types'", reports[0].read_text(encoding="utf-8"))
-        self.assertEqual(stop.exception.code, 1)
-        self.assertIn("That's a bug, not something you did", err.getvalue())
-        self.assertNotIn("Traceback", err.getvalue())
+                err = io.StringIO()
+                with (
+                    mock.patch.object(cli, "run", side_effect=KeyError("types")),
+                    mock.patch.dict(os.environ, {"ROLECRAWL_DEBUG": debug}),
+                    redirect_stderr(err),
+                    self.assertRaises(SystemExit) as stop,
+                ):
+                    cli.main(["tracker"])
+                reports = list(Path(tmp).glob("crash-*.log"))
+                self.assertEqual(len(reports), 1)
+                self.assertIn("KeyError: 'types'", reports[0].read_text(encoding="utf-8"))
+                self.assertEqual(stop.exception.code, 1)
+                self.assertIn("That's a bug, not something you did", err.getvalue().splitlines()[-1])
+                self.assertEqual("Traceback" in err.getvalue(), bool(debug))
+                self.assertEqual("debug: cause: crash" in err.getvalue(), bool(debug))
 
 
 class FullDisk(unittest.TestCase):
