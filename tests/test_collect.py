@@ -39,6 +39,7 @@ from .support import (
     GOLDEN,
     answered,
     ld_json,
+    on_a_screen,
     own_state_folder,
     seconds,
     wait_for,
@@ -113,6 +114,103 @@ class SecondTry(unittest.TestCase):
                     self.assertEqual(len(jobs), 2)
                     self.assertEqual(health[f"{ats}:acme"], {"count": 2, "ok": True})
                     slept.assert_called_once_with(120)
+
+    def told(self, answers: dict[str, list[Any]], **how: Any) -> tuple[list[str], list[str]]:
+        """What a person at a terminal reads of such a run, and what the log has."""
+        with self.assertLogs("rolecrawl", "INFO") as logs:
+            self.collected(answers, **how)
+        return on_a_screen(logs.records), [record.getMessage() for record in logs.records]
+
+    def test_many_job_boards_that_fail_for_one_reason_are_one_line_and_the_log_has_each(self) -> None:
+        away, private = web.Refusal.NO_ANSWER, web.Refusal.NOT_PUBLIC
+        silent = {f"lever:quiet{n}": [away, away] for n in range(12)}
+        within = {f"personio:near{n}": [private] for n in range(30)}
+        screen, log = self.told(silent | within, more=1900)
+        self.assertEqual(
+            screen,
+            [
+                "Reading 1,942 job boards. This takes a few minutes.",
+                "12 job boards could not be read. rolecrawl asks them once more now.",
+                "None of them answered this time either.",
+                (
+                    "Warning: 30 job boards were not asked, as their addresses are not public, or are on your own "
+                    "network."
+                ),
+                "12 job boards gave no answer.",
+            ],
+        )
+        for name in within:
+            self.assertIn(f"{name} was not read: not a public address", log)
+        for name in silent:
+            self.assertEqual(log.count(f"{name} was not read: no answer"), 2)  # at each try
+
+    def test_one_job_board_that_fails_is_named(self) -> None:
+        for name, why, says in (
+            ("lever:acme", web.Refusal.BUSY, "The job board acme on Lever asked for fewer requests."),
+            (
+                "careers:https://acme.example/jobs",
+                web.Refusal.NOT_PUBLIC,
+                (
+                    "Warning: The careers page https://acme.example/jobs was not asked, as its address is not public, "
+                    "or is on your own network."
+                ),
+            ),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.told({name: [why, why]})[0][-1], says)
+
+    def test_a_job_board_that_is_gone_or_closed_to_every_reader_is_for_the_run_note_alone(self) -> None:
+        for why in (web.Refusal.GONE, web.Refusal.ROBOTS):
+            with self.subTest(why):
+                screen, _ = self.told({"lever:acme": [why]})
+                self.assertEqual(screen, ["Reading 10 job boards. This takes a few minutes."])
+
+    def test_with_no_network_the_job_boards_are_told_by_what_ends_the_command_alone(self) -> None:
+        away = web.Refusal.UNREACHED
+        screen, log = self.told({f"lever:quiet{n}": [away, away] for n in range(40)}, more=0)
+        self.assertEqual(screen, ["Reading 40 job boards. This takes a few minutes."])
+        self.assertIn("lever:quiet7 was not read: not reached", log)
+
+    def test_the_second_try_is_said_for_every_count(self) -> None:
+        busy = web.Refusal.BUSY
+        for boards, answers, rest, says in (
+            (1, 1, 0, ["1 job board could not be read. rolecrawl asks it once more now.", "It answered this time."]),
+            (
+                3,
+                3,
+                170,
+                [
+                    (
+                        "3 job boards could not be read. rolecrawl asks them once more in 3 minutes, as some sites "
+                        "asked for fewer requests."
+                    ),
+                    "All of them answered this time.",
+                ],
+            ),
+            (
+                3,
+                2,
+                0,
+                [
+                    "3 job boards could not be read. rolecrawl asks them once more now.",
+                    "2 of them answered this time.",
+                    "The job board b2 on Lever asked for fewer requests.",
+                ],
+            ),
+        ):
+            with self.subTest(says):
+                each = {f"lever:b{n}": [busy, 1 if n < answers else busy] for n in range(boards)}
+                self.assertEqual(self.told(each, rest=rest)[0][1:], says)
+        self.assertEqual(collect.second_time(0, 1), "It gave no answer this time either.")
+
+    def test_how_far_a_reading_is_counts_job_boards_and_no_searches(self) -> None:
+        def read(task: Any) -> collect.Read:
+            n = task[1]
+            return f"jobicy:{n}" if n < 9 else f"lever:{n}", [], {}
+
+        with mock.patch.object(collect, "PROGRESS_EVERY", 0), self.assertLogs("rolecrawl.collect", "INFO") as logs:
+            collect.read_all([[(lambda _: [], n) for n in range(12)]], read, 4, "job boards and feeds", threads=1)
+        self.assertEqual(on_a_screen(logs.records)[-1], "Read 4 of 4 job boards and feeds.")
 
     def test_a_whole_platform_that_refuses_once_costs_no_advert(self) -> None:
         refused = {f"workable:{n}": [web.Refusal.BUSY, 3] for n in range(69)}
@@ -490,6 +588,13 @@ class OddAdverts(unittest.TestCase):
         for error in ("KeyError: 'jobs'", "SourceDownError", "TypeError"):
             self.assertIn(error, kept)
         self.assertEqual({h["why"] for n, h in health.items() if not n.startswith("lever")}, {web.Refusal.ODD})
+        [said] = on_a_screen(logged.records)  # one for them all, with the path of the report once
+        self.assertRegex(
+            said,
+            r"^Warning: 80 job boards \(Ashby and Greenhouse\) gave an answer that rolecrawl cannot read\. 40 adverts from "
+            r"40 job boards \(Lever\) were left out, as their title, link or another part was missing or could not be "
+            r"read\. Either the sites changed their answers, or rolecrawl has a fault\. .* Details: \S+crash-[\d-]+\.log$",
+        )
 
     def test_a_board_that_can_be_read_the_second_time_is_not_told_of(self) -> None:
         asked: list[str] = []
@@ -605,6 +710,17 @@ class OddAdverts(unittest.TestCase):
 
 
 class Command(unittest.TestCase):
+    def test_its_log_is_the_one_for_the_commands_with_no_file_of_their_own(self) -> None:
+        with (
+            mock.patch.object(collect, "collect", return_value=([{}], {"ashby:acme": {"count": 1, "ok": True}})),
+            mock.patch.object(collect, "setup_logging") as logged,
+            mock.patch("sys.argv", ["collect"]),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            collect.main()
+        logged.assert_called_once_with(saved_files.LOGS / "commands.log")
+
     def test_the_count_is_on_stdout_and_the_progress_on_stderr(self) -> None:
         out, err = io.StringIO(), io.StringIO()
         health = {"ashby:acme": {"count": 2, "ok": True}, "lever:gone": {"count": 0, "ok": False}}
@@ -618,7 +734,7 @@ class Command(unittest.TestCase):
         ):
             collect.main()
         self.assertEqual(out.getvalue(), "Found 2 adverts. 1 source could not be read.\n")
-        self.assertIn("Reading every job board", err.getvalue())
+        self.assertIn("The job feeds are not read", err.getvalue())
         self.assertNotIn("listings", err.getvalue())
 
     def test_a_count_with_no_network_is_a_stop_and_never_a_tick(self) -> None:

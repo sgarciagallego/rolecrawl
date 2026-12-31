@@ -128,7 +128,7 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `logs/pipeline.log` | What each run did, however it was started. [What an entry holds](#what-an-entry-of-a-log-holds) is the same in every log |
 | `logs/watch.log` | What the watcher did with your cards. On Linux the journal has the same log lines, and warnings about the key file too. On macOS the LaunchAgent adds anything else the watcher prints |
 | `logs/discover.log` | What each discovery sweep did. When a run starts the sweep, everything it prints goes here, results and messages alike, whether or not the run has `-q` |
-| `logs/commands.log` | The start and the end of every other command. `status`, `doctor`, `why` and `demo` write nothing there, as they only look (`logs.NO_LOG`) |
+| `logs/commands.log` | The start and the end of every other command, and each line that `collect` logs. `status`, `doctor`, `why` and `demo` write nothing there, as they only look (`logs.NO_LOG`) |
 | `logs/<name>.log.kept` | What stays of a log, for the moment in which it is cut. One that is left was cut halfway, and the next command that writes to that log finishes it |
 | `logs/watch.alive` | The time the watcher last read the board, every 30 seconds or so, and whether it starts the runs (`runs=yes` or `runs=no`). When it could read every card, `looked=` says when that was, for the next watcher. [When the heartbeat is old](board-and-watcher.md#when-the-heartbeat-is-old) says what reads it |
 | `logs/crash-<date>-<time>.log` | The details of a bug, for a report of it. It has the command, the names of its options, the system, the versions of rolecrawl and Python, and the traceback. A run that goes on after one writes it too, once for each place in the code (`bugs.report`). After answers of job boards that could not be read, it has one traceback for each platform (`sources.Unreadable`) |
@@ -146,6 +146,8 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 |---|---|
 | The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
 | Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets. A crash has the name of its error, the line and the file |
+
+Between the two is a line for each thing that happened, with the counts, seconds and reasons that find a fault. The screen can say it in other words, or leave it out ([A line of a log on the screen](terminal-output.md#a-line-of-a-log-on-the-screen)).
 
 Never log the value of a setting, a program's arguments, or anything that an AI said. An alert or a heartbeat that did not go out is logged with the reason. Its address is left out, as whoever has that can send there. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. What was typed is what the command's parser read (`ui.what_was_typed`). What the parser says of a mistake there is in no log. A mistake in the settings is logged by its `summary`, which names the setting alone.
 

@@ -51,6 +51,7 @@ from . import (
     files,
     layout,
     llm,
+    log_lines,
     look,
     master_cv,
     names,
@@ -856,7 +857,8 @@ def log_aside(cfg: Config, folder: Path, said_so: str, aside: binned.Item) -> No
     try:
         log(cfg, folder, line)
     except (OSError, ValueError, SystemExit) as e:
-        logger.warning("%s: %s The Log could not say so: %s", folder.name, line, e)
+        said = f"{ui.sentence(line)} The Log of {folder.name} could not say so."
+        logger.warning("%s: %s The Log could not say so: %s", folder.name, line, e, extra=log_lines.on_screen(said))
 
 
 def in_place(cfg: Config, folder: Path) -> dict[Path, int]:

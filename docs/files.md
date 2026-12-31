@@ -122,7 +122,7 @@ What is older than 30 days is removed, crash reports included. [`keep_logs_days`
 | `pipeline.log` | What each run did |
 | `watch.log` | What the watcher did with your cards |
 | `discover.log` | What each search for new companies did |
-| `commands.log` | When every other command started and ended, and why it stopped. `status`, `doctor`, `why` and `demo` leave no line there |
+| `commands.log` | When every other command started, how it ended, and what `collect` did. Nothing for `status`, `doctor`, `why` and `demo` |
 | `crash-<date>-<time>.log` | The details of a bug, or of a site's answer that rolecrawl could not read, for [a report](troubleshooting.md#read-a-crash-report) |
 | `ai-error.log` | What the AI said each time a call failed. Messages name it after "Details". It can quote your CV |
 | `watch.alive` | When the watcher last read the board ([When the heartbeat is old](development/board-and-watcher.md#when-the-heartbeat-is-old)) |

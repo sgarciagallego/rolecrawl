@@ -42,6 +42,7 @@ from rolecrawl import (
     saved_files,
     sent,
     settings,
+    sources,
     ui,
     web,
     work_marks,
@@ -56,6 +57,7 @@ from .support import (
     failed_review,
     fixture_vault,
     listing,
+    on_a_screen,
     own_state_folder,
     refused_as,
     second_writer_after,
@@ -162,6 +164,15 @@ VERDICTS = {
 }
 
 
+PAY = {
+    "pay_min": 50000,
+    "pay_max": 60000,
+    "pay_basis": "Advertised",
+    "pay_advertised": "€50k to €60k",
+    "detail": "€50,000 to €60,000 a year.",
+}
+
+
 class Pipeline:
     """run.run with every step it takes stood in for, recording each step, print and log line in order."""
 
@@ -240,7 +251,7 @@ class Pipeline:
             "gate": t.fake("gate", effect=gate),
             "known_roles": t.fake("known_roles", set()),
             "review": t.fake("review", effect=self.review),
-            "pay": t.fake("pay", {"pay_min": 50000, "pay_max": 60000, "pay_basis": "advert"}),
+            "pay": t.fake("pay", PAY),
             "save_verdicts": t.fake("save_verdicts"),
             "folder_of": t.fake("folder_of", effect=lambda j, cfg: cfg["roles_dir"] / j["co"]),
             "publish": t.fake("publish", effect=write),
@@ -307,11 +318,15 @@ START = ["call setup_logging", "call config", "call make_dir", "call make_dir", 
 GATE = ["call load_state", "call changes.load", "call changes.flag_edited", "call known_roles", "call gate"]
 REVIEW = ["call review", "call pay", "call pay", "call pay", "call save_verdicts"]
 INCLUDED = [
-    "info include High   Acme, Frontend Engineer: 50000 to 60000 (advert)",
-    "info include Medium Echo, Frontend Engineer: 50000 to 60000 (advert)",
+    "info include High   Acme, Frontend Engineer: 50000 to 60000 (Advertised)",
+    "info include Medium Echo, Frontend Engineer: 50000 to 60000 (Advertised)",
     "error Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know",
     "info the next run tries it again; the error for each is in <tmp>/reviews/2026-12-21_reviewed.json",
 ]
+UNREVIEWED = (
+    "warning Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl does not know. "
+    "The next run tries it again."
+)
 FINISH = [
     "call write_run_note",
     "call refresh_documents",
@@ -322,6 +337,7 @@ FINISH = [
     "call notify",
     "call write_status",
     "call alerts.heartbeat",
+    UNREVIEWED,
     "info added 1 role in 0s: now in Shortlisted on your board",
 ]
 
@@ -441,7 +457,7 @@ class PipelineSteps(unittest.TestCase):
             p.cfg, "2026-12-21 09:30", 1, failed=1, unresearched=["no answer for Echo"], rules=""
         )
         fakes["alerts.heartbeat"].assert_called_once_with(p.cfg, ok=True)
-        self.assertEqual(acme["pay_info"], {"pay_min": 50000, "pay_max": 60000, "pay_basis": "advert"})
+        self.assertEqual(acme["pay_info"], PAY)
         self.assertNotIn("pay_info", core)
 
     def test_a_dry_run_stops_after_the_verdicts_and_writes_no_notes(self) -> None:
@@ -458,6 +474,7 @@ class PipelineSteps(unittest.TestCase):
                 collected(5, "reviewing 5"),
                 *REVIEW,
                 *INCLUDED,
+                UNREVIEWED,
                 "info dry run: nothing written",
             ],
         )
@@ -527,7 +544,10 @@ class PipelineSteps(unittest.TestCase):
         p, _ = self.run_pipeline("--no-review", setup=lambda p: setattr(p, "passed", []))
         self.assertEqual(
             p.trace.events[-2:],
-            [collected(0, "would review 0"), "print No advert passed the rules today, so there is nothing to review."],
+            [
+                collected(0, "would review 0"),
+                "print No new one passes your rules today, so there is nothing to review.",
+            ],
         )
 
     def test_a_run_from_saved_listings_skips_the_network_discovery_and_board_checks(self) -> None:
@@ -1467,6 +1487,171 @@ class WatchlistBoards(unittest.TestCase):
         )
 
 
+class WhatARunSays(unittest.TestCase):
+    """A run at a terminal, for someone who does not know how rolecrawl works (issue 645). The log has more of each line."""
+
+    maxDiff = None
+
+    def said(self, *options: str, setup: Any = None, **cfg: object) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_of = Pipeline(tmp, **cfg)
+            if setup:
+                setup(self.run_of)
+            self.run_of.run(*options)
+        return self.run_of.trace.screen
+
+    def test_it_says_in_sentences_what_it_read_rated_and_added(self) -> None:
+        self.assertEqual(
+            self.said("--no-discover"),
+            [
+                "Read 5 adverts. All of them are new and pass your rules, and the AI now reviews those.",
+                "Acme, Frontend Engineer is rated High. The pay is €50,000 to €60,000 a year.",
+                "Echo, Frontend Engineer is rated Medium. The pay is €50,000 to €60,000 a year.",
+                "Warning: no answer for Echo.",
+                (
+                    "Warning: Dyno, Frontend Engineer could not be reviewed: the review ended in an error that rolecrawl "
+                    "does not know. The next run tries it again."
+                ),
+                "Added 1 role to Shortlisted on your board.",
+            ],
+        )
+
+    def test_the_log_has_the_counts_the_seconds_and_the_file_with_each_error(self) -> None:
+        self.said("--no-discover")
+        log = "\n".join(self.run_of.trace.events)
+        self.assertIn(collected(5, "reviewing 5"), log)
+        for line in INCLUDED:
+            self.assertIn(line, log)
+        self.assertIn("info added 1 role in 0s: now in Shortlisted on your board", log)
+
+    def test_many_reviews_that_fail_for_one_reason_are_one_line_with_their_number(self) -> None:
+        def setup(p: Pipeline) -> None:
+            p.passed = [ranked(f"Acme {n}") for n in range(14)]
+            p.verdicts = {j["co"]: VERDICTS["Dyno" if n < 12 else "Acme"] for n, j in enumerate(p.passed)}
+
+        said = self.said("--no-discover", setup=setup)
+        self.assertEqual(
+            [line for line in said if "could not be reviewed" in line],
+            [
+                (
+                    "Warning: 12 adverts could not be reviewed: the review ended in an error that rolecrawl does not know. "
+                    "The next run tries them again."
+                )
+            ],
+        )
+        self.assertEqual(said[-1], "No role was added to your board.")
+        each = [e for e in self.run_of.trace.events if e.startswith("error Acme ") and "could not be reviewed" in e]
+        self.assertEqual(len(each), 12)
+
+    def test_a_fault_of_its_own_is_told_once_with_the_file_of_its_details_at_the_end(self) -> None:
+        report = ui.short(saved_files.LOGS / "crash-2026-12-31-120000.log")
+        fault = (
+            "Something went wrong in rolecrawl itself, which is a bug. Please report it, with the file that has the "
+            f"details. Details: {report}"
+        )
+
+        def setup(p: Pipeline) -> None:
+            failed = {"decision": "error", "fault": names.CRASHED, "told": fault}
+            p.verdicts = {co: verdict if co == "Acme" else failed for co, verdict in VERDICTS.items()}
+
+        [failed] = [line for line in self.said("--no-discover", setup=setup) if "could not be reviewed" in line]
+        self.assertEqual(
+            failed,
+            "Warning: 4 adverts could not be reviewed. Something went wrong in rolecrawl itself, which is a bug. Please "
+            f"report it, with the file that has the details. The next run tries them again. Details: {report}",
+        )
+
+    def test_a_run_that_adds_nothing_says_so_last(self) -> None:
+        for passed, read, last in (
+            ([], "Read 5 adverts. No new one passes your rules today, so there is nothing to review.", ""),
+            (["Core"], "Read 5 adverts. 1 of them is new and passes your rules, and the AI now reviews it.", "none"),
+        ):
+            with self.subTest(passed):
+                said = self.said(
+                    "--no-discover", setup=lambda p, passed=passed: setattr(p, "passed", [ranked(co) for co in passed])
+                )
+                self.assertEqual(said[0], read)
+                none = "No new role fits your skills today, so none was added to your board."
+                self.assertEqual(said[-1], none if last else "No role was added to your board.")
+                logged = "info added 0 roles in 0s" + (": none fits your skills" if last else "")
+                self.assertIn(logged, self.run_of.trace.events)
+
+    def test_a_run_that_stops_partway_says_what_it_added_before_why_it_stopped(self) -> None:
+        said = self.said("--no-discover", setup=lambda p: setattr(p, "reviews", 2))
+        self.assertEqual(said[-1], "Added 1 role to Shortlisted on your board.")
+        assert self.run_of.stop is not None
+        self.assertTrue(str(self.run_of.stop.code).startswith("Stopped partway: 2 of 5 adverts were reviewed, "))
+
+    def test_the_search_for_new_companies_says_that_the_run_is_over_and_how_to_stop(self) -> None:
+        with (
+            mock.patch("sys.argv", ["rolecrawl run", "--discover"]),
+            mock.patch.object(subprocess, "Popen", side_effect=OSError(errno.ENOENT, "No such file or directory")),
+            self.assertLogs("rolecrawl.run", "INFO") as logs,
+        ):
+            run.look_for_companies(run.options(), time.monotonic())
+        self.assertEqual(
+            on_a_screen(logs.records),
+            [
+                (
+                    "The run is over. rolecrawl now looks for new companies for the next one, for up to 40 minutes. To stop "
+                    "that, press Ctrl+C. It keeps the companies that it has found."
+                ),
+                "Warning: rolecrawl could not look for new companies: No such file or directory.",
+            ],
+        )
+        self.assertIn("discover.log", logs.output[0])
+
+    def test_a_preview_says_that_nothing_was_added_and_keeps_its_table(self) -> None:
+        self.assertEqual(
+            self.said("--dry-run")[-1],
+            "No role was added to your board, as this was a dry run. The next run reviews these adverts again.",
+        )
+        said = self.said("--no-review")
+        self.assertEqual(
+            said[:2],
+            [
+                "Read 5 adverts. All of them are new and pass your rules.",
+                "The AI would review 5 adverts, best match first:",
+            ],
+        )
+        self.assertRegex(said[2], r"^Match  Company  Role  +Days open  Skills you lack$")
+        self.assertEqual(
+            self.said("--no-review", setup=lambda p: setattr(p, "passed", [])),
+            ["Read 5 adverts.", "No new one passes your rules today, so there is nothing to review."],
+        )
+
+    def test_how_many_adverts_pass_is_said_for_every_count(self) -> None:
+        new, changed = listing(), listing() | {"edited": True}
+        for read, passed, reviewed, says in (
+            (1, [new], 1, "Read 1 advert. It is new and passes your rules, and the AI now reviews it."),
+            (1, [], 0, "Read 1 advert. No new one passes your rules today, so there is nothing to review."),
+            (24310, [new] * 41, 41, ("Read 24,310 adverts. 41 of them are new and pass your rules, and the AI now "
+             "reviews those.")),
+            (24310, [new, changed], 2, ("Read 24,310 adverts. 2 of them are new or changed and pass your rules, and the "
+             "AI now reviews those.")),
+            (24310, [new] * 1200, 100, ("Read 24,310 adverts. 1,200 of them are new and pass your rules. The AI now "
+             "reviews the best 100, and the next run takes the rest.")),
+            (9, [new] * 2, 1, ("Read 9 adverts. 2 of them are new and pass your rules. The AI now reviews the best one, "
+             "and the next run takes the rest.")),
+        ):  # fmt: skip
+            with self.subTest(says):
+                self.assertEqual(run.what_passed(read, passed, reviewed, preview=False), says)
+
+    def test_the_last_line_says_how_many_where_and_how_long(self) -> None:
+        for added, seconds, says in (
+            (1, 0.4, "Added 1 role to Shortlisted on your board."),
+            (4, 1, "Added 4 roles to Shortlisted on your board, in 1 second."),
+            (1200, 251, "Added 1,200 roles to Shortlisted on your board, in 4 minutes."),
+            (0, 251, "No role was added to your board. The run took 4 minutes."),
+        ):
+            with self.subTest(says):
+                self.assertEqual(run.what_was_added(added, seconds, none_fit=False), says)
+        self.assertEqual(
+            run.what_was_added(0, 60, none_fit=True),
+            "No new role fits your skills today, so none was added to your board. The run took 1 minute.",
+        )
+
+
 class Output(unittest.TestCase):
     def run_main(self, *argv: str, stdin: str = "") -> tuple[str, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -1548,21 +1733,6 @@ class Output(unittest.TestCase):
             ):
                 self.assertEqual(run.collect_listings(CFG, "-"), ([], {}))
             self.assertEqual("Paste" in err.getvalue(), typed)
-
-    def test_it_says_it_is_reading_the_boards_before_it_does(self) -> None:
-        def collect(_boards: object) -> tuple[list[object], dict[str, object]]:
-            self.assertTrue(said.output)  # already said
-            return [], {}
-
-        with (
-            mock.patch.object(run, "collect", side_effect=collect),
-            mock.patch.object(run, "tracked_boards", return_value=[]),
-            mock.patch.object(run, "watchlist_boards", return_value=[]),
-            self.assertLogs("rolecrawl.run", "INFO") as said,
-            self.assertRaises(SystemExit),  # no listings: it stops, as it should with no network
-        ):
-            run.collect_listings(CFG, None)
-        self.assertIn("reading today's job boards", said.output[0])
 
     def test_a_stop_is_reported_every_way_that_still_works(self) -> None:
         full = OSError(errno.ENOSPC, "No space left on device")
@@ -1659,7 +1829,7 @@ class CsvCopyAfterARun(unittest.TestCase):
                 steps = FINISH.copy()
                 steps[steps.index("call refresh_documents") + 1 : steps.index("call refresh_documents") + 1] = [
                     "call export",
-                    f"warning could not write the CSV copy to /out/r.csv: {error}",
+                    f"warning the CSV copy could not be written to /out/r.csv: {error}",
                 ]
                 self.assertEqual(self.finish(p), steps)
 
@@ -1671,7 +1841,7 @@ class CsvCopyAfterARun(unittest.TestCase):
                 p.run("--no-discover")
         self.assertEqual(
             [e for e in p.trace.events if "CSV" in e],
-            ["warning left Broken Co, Engineer out of the CSV copy at /out/r.csv: its Index note could not be read"],
+            ["warning Broken Co, Engineer is not in the CSV copy at /out/r.csv, as its Index note could not be read"],
         )
 
     def test_a_run_whose_roles_did_not_change_leaves_the_file_untouched(self) -> None:
@@ -1889,9 +2059,10 @@ class SourceHealth(unittest.TestCase):
                 self.assertNotIn("not read.**", note)
 
     def test_every_reason_and_every_platform_has_its_words(self) -> None:
-        from rolecrawl import ats, names
+        from rolecrawl import ats, job_feeds
 
         never = {web.Refusal.NONE, web.Refusal.NOT_WEB, web.Refusal.NOT_PUBLIC, web.Refusal.TOO_LONG}
         self.assertEqual(set(publish.NOT_READ), set(web.Refusal) - never)
-        self.assertEqual(set(publish.BOARDS_DID), {str(why) for why in web.FOR_NOW})
+        self.assertEqual(set(sources.BOARDS_DID), {str(why) for why in web.FOR_NOW})
         self.assertEqual(set(names.PLATFORMS), {*ats.READERS, "careers"})
+        self.assertEqual(set(names.FEEDS), set(job_feeds.JOB_FEEDS))

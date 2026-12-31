@@ -19,7 +19,7 @@ from unittest import mock
 
 from rolecrawl import draft, files, names, notify, research, roles, saved_files, watch, work_marks, yaml_text
 
-from .support import PATIENCE, RoleBoard, own_state_folder, wait_for
+from .support import PATIENCE, RoleBoard, on_a_screen, own_state_folder, wait_for
 
 
 class DraftsReady(RoleBoard):
@@ -84,6 +84,26 @@ class DraftsReady(RoleBoard):
                 ("rolecrawl: 2 drafts ready", self.READ_THEM),
             ],
         )
+
+    def test_how_a_draft_goes_is_told_in_sentences(self) -> None:
+        for name in self.ends:
+            self.role(name, "To draft")
+        self.outcomes["Bolt"] = draft.Outcome(bad=[names.Plain("CV: 3 pages, expected at most 2")])
+        self.outcomes["Crux"] = draft.Outcome(paused="The usage limit is reached.")
+        w = self.watcher()
+        with self.assertLogs("rolecrawl.watch", "INFO") as logs:
+            w.look()
+            self.end(w, "Acme", "Bolt", "Crux")
+        for says in (
+            "Drafting Acme. This usually takes 5 to 15 minutes.",
+            "Acme is ready to apply.",
+            (
+                "Warning: The draft of Bolt did not pass its checks, or it stopped. Its Application note says what to "
+                "fix. The first: CV: 3 pages, expected at most 2."
+            ),
+            "Warning: Drafting is waiting for 30 minutes: The usage limit is reached.",
+        ):
+            self.assertIn(says, on_a_screen(logs.records))
 
     def test_a_pause_tells_you_of_the_draft_that_was_finished_before_it(self) -> None:
         self.role("Acme", "To draft")

@@ -432,7 +432,7 @@ class WatcherWaits(Vault):
             self.assertEqual(looked.call_count, 2)
         self.drafted.assert_not_called()
         self.assertEqual(vault_hashes(self.roles), roles)
-        waits = [line for line in logs.output if "waiting, acting on no card" in line]
+        waits = [line for line in logs.output if "acts on no card for now" in line]
         self.assertEqual(len(waits), 1)
         self.assertIn("rolecrawl init to rename the Generate column to To draft", waits[0])
         status = (self.cfg["tracker_dir"] / "Status.md").read_text(encoding="utf-8")

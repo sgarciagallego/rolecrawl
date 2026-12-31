@@ -227,6 +227,7 @@ rolecrawl carries on by itself after each of these:
 
 | The line | Why |
 |---|---|
+| "… gave no answer", with a number of job boards | They failed for the same reason, and are asked again by the next run. The log names each |
 | "asked for fewer requests, so it is left alone for now" | A site was busy. It is asked again, in this run or the next, once its time is over |
 | "Refused to connect to …", "Refused a redirect from …" or "A redirect from … leads to …" | A site led to a place rolecrawl never goes, such as an address on your own network |
 | "Stopped reading …" | An answer was too large or too slow. If every site is slow, check your own connection |

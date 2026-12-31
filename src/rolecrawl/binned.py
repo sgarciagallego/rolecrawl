@@ -587,7 +587,7 @@ def _put_back(item: Path, called: dict[Path, str]) -> str:
                 raise FileExistsError(errno.EEXIST, "a newer file has its place", str(p))
             _move(moved, p)
         except OSError as e:
-            log.warning("could not move %s back: %s", moved, e.strerror or e)
+            log.warning("%s could not be moved back: %s", moved, e.strerror or e)
             stuck = p.name
     return stuck
 

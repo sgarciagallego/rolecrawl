@@ -9,6 +9,7 @@ from unittest import mock
 from rolecrawl import figures, places
 from rolecrawl.gate import Rules, drop_reason
 from rolecrawl.pay import market_rate, pay
+from rolecrawl.pay import said as pay_said
 
 from .support import CFG, listing, own_state_folder
 
@@ -336,3 +337,58 @@ class MarketPayCache(unittest.TestCase):
             self.assertLogs("rolecrawl.pay", "WARNING"),
         ):
             self.assertEqual(module.itjobswatch("Frontend Developer")["median"], 70000)  # type: ignore[index]
+
+
+class PayOnTheScreen(unittest.TestCase):
+    """A run says the pay of each role with its currency and thousands, and whether the advert gives it."""
+
+    def told(self, *others: Any, country: str = "Germany", rates: dict[str, float] | None = None, **advert: str) -> str:
+        cfg: dict[str, Any] = {"country": country} | ({"fx_to_usd": rates} if rates else {})
+        with mock.patch("rolecrawl.pay.itjobswatch", return_value=None):
+            return pay_said(pay(listing(**advert), [listing(**other) for other in others], cfg), places.currency(cfg))
+
+    def test_the_pay_that_an_advert_gives_is_said_as_the_notes_say_it(self) -> None:
+        for given, says in (
+            ("€54,000 - €62,000", "The pay is €54,000 to €62,000 a year."),
+            ("up to €62k", "The pay is up to €62,000 a year."),
+            ("€600 - €700 per day", "The pay is €600 - €700 per day. That is at most €182,000 a year, for 260 days."),
+        ):
+            with self.subTest(given):
+                self.assertEqual(self.told(pay=given), says)
+
+    def test_pay_in_another_currency_says_what_the_advert_says_too(self) -> None:
+        self.assertEqual(
+            self.told(pay="£40,000 - £50,000", rates={"GBP": 1.25, "EUR": 1.0}),
+            "The pay is €50,000 to €62,500 a year, converted to EUR. The advert says £40,000 - £50,000.",
+        )
+
+    def test_a_dollar_that_the_advert_does_not_name_is_never_guessed(self) -> None:
+        for loc in ("Remote, Alberta", "Remote"):
+            with self.subTest(loc):
+                self.assertEqual(
+                    self.told(pay="$90,000 - $110,000", country="Canada", loc=loc),
+                    'The advert gives the pay as "$90,000 - $110,000".',
+                )
+        self.assertEqual(
+            self.told(pay="", text="We pay $80,000 to $100,000.", country="Canada", loc="Remote, Alberta"),
+            'The pay is CA$80,000 to CA$100,000 a year. The advert gives only "$", read as CAD because the role is in Canada.',
+        )
+
+    def test_an_estimate_is_never_taken_for_the_pay_of_the_advert(self) -> None:
+        theirs = {"title": "Backend Engineer", "url": "https://x.example/2", "pay": "€70,000 - €80,000"}
+        self.assertEqual(
+            self.told(theirs, pay=""),
+            "The advert gives no pay. An estimate from the company's other adverts is €70,000 to €80,000 a year.",
+        )
+        market = {"pay_min": 65000, "pay_max": 65000, "pay_basis": "Market rate", "pay_advertised": ""}
+        self.assertEqual(
+            pay_said(market | {"detail": "Not given. Similar"}, "GBP"),
+            "The advert gives no pay. An estimate from similar adverts is up to £65,000 a year.",
+        )
+
+    def test_no_pay_and_pay_that_cannot_be_read_are_told_apart(self) -> None:
+        self.assertEqual(self.told(pay="", text="No figure."), "The advert gives no pay.")
+        self.assertEqual(
+            self.told(pay="€50 - €60"),
+            'The advert says "€50 - €60", which rolecrawl could not read as a year\'s pay.',
+        )

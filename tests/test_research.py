@@ -21,6 +21,7 @@ from .support import (
     blocked_by_organisation,
     imported,
     made_up_ai,
+    on_a_screen,
     one_day,
     origin,
     own_state_folder,
@@ -375,6 +376,29 @@ class CallsWithWebTools(unittest.TestCase):
             self.assertIn(f"Company: {sent_as}\n", sent)
             self.assertIn("Acme Labs makes widgets.", sent)
             self.assertNotIn("Plumtree", sent)
+
+    def test_many_companies_that_fail_for_one_reason_are_one_line_and_the_log_has_each(self) -> None:
+        def fails(job: dict[str, Any], _cfg: Any) -> None:
+            raise llm.ClaudeError("The AI took too long." if job["co"] == "Acme" else "The answer was cut short.")
+
+        jobs = [{"co": co, "title": "Engineer"} for co in ("Acme", "Bolt", "Crux")]
+        with (
+            mock.patch.object(research, "research_one", side_effect=fails),
+            self.assertLogs("rolecrawl.research", "INFO") as logs,
+        ):
+            said = research.research_jobs(jobs, CFG)
+        self.assertEqual(
+            sorted(said),
+            [
+                "The companies of 2 new roles were not researched. The answer was cut short.",
+                "The company of Acme, Engineer was not researched. The AI took too long.",
+            ],
+        )
+        for name in ("Bolt", "Crux"):
+            self.assertIn(
+                f"the company of {name}, Engineer was not researched: The answer was cut", "".join(logs.output)
+            )
+        self.assertEqual(on_a_screen(logs.records), [])
 
     def test_text_you_pasted_is_not_sent_to_light_research(self) -> None:
         job = listings.job(

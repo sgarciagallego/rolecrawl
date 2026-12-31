@@ -69,7 +69,7 @@ class AFolderThatIsLeftAlone(Board):
             files.write_text(folder / "Portfolio.pdf", "yours")
 
         self.beside_a_good_one("Shortlisted", with_a_file_of_yours)
-        stats: dict[str, Any] = {"failed": [], "health": {}, "unresearched": []}
+        stats: dict[str, Any] = {"gated": 0, "reviewed": 0, "failed": [], "health": {}, "unresearched": []}
         with (
             mock.patch.object(run, "write_run_note"),
             mock.patch.object(run, "nothing_through", return_value=""),

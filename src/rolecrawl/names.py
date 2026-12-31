@@ -209,6 +209,16 @@ PLATFORMS = {
     "workable": "Workable",
     "workday": "Workday",
 }
+FEEDS = {  # the job feeds by their names, for the ones in job_feeds.JOB_FEEDS
+    "arbeitnow": "Arbeitnow",
+    "himalayas": "Himalayas",
+    "hn_hiring": "Who is hiring on Hacker News",
+    "jobicy": "Jobicy",
+    "remoteok": "RemoteOK",
+    "remotive": "Remotive",
+    "workable_search": "Workable's search",
+    "wwr": "We Work Remotely",
+}
 NEW_ROLES = "new roles"
 DRAFTS = "drafts"
 NOTIFY_ABOUT = (PROBLEMS, NEW_ROLES, DRAFTS)

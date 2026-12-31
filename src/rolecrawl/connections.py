@@ -14,6 +14,8 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from . import log_lines
+
 # Every read of another site connects only to public addresses, over http or https (decision 0008).
 # Addresses reach a fetch from adverts, careers pages, feeds and redirects, and rolecrawl runs on your home
 # network, so one of them could otherwise point a fetch at a router or a server there (OWASP SSRF cheat sheet).
@@ -115,7 +117,12 @@ class Limit(float):
         finally:
             self.left -= time.monotonic() - began
             if self.left <= 0:
-                _log.warning("Stopped reading %s: its answer took over %d seconds", host, ANSWER_SECONDS)
+                _log.warning(
+                    "Stopped reading %s: its answer took over %d seconds",
+                    host,
+                    ANSWER_SECONDS,
+                    extra=log_lines.of_one_site(),
+                )
                 raise TimeoutError
 
 
@@ -131,7 +138,12 @@ def connect_public(
     """
     host, port = address
     if port in REFUSED_PORTS or not 0 < port < 65536:  # a system can keep the low 16 bits, which make 65558 port 22
-        _log.warning("Refused to connect to %s: port %d belongs to a service other than the web", host, port)
+        _log.warning(
+            "Refused to connect to %s: port %d belongs to a service other than the web",
+            host,
+            port,
+            extra=log_lines.of_one_site(),
+        )
         raise OSError(f"port {port} of {host} belongs to a service other than the web")
     try:
         answers = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
@@ -140,7 +152,11 @@ def connect_public(
     if "%" in host or any(  # % comes before a network card of this computer
         to[1] != port or not is_public(str(to[0])) or is_at_home(family, to) for family, *_, to in answers
     ):
-        _log.warning("Refused to connect to %s: its address is not public, or is on your own network", host)
+        _log.warning(
+            "Refused to connect to %s: its address is not public, or is on your own network",
+            host,
+            extra=log_lines.of_one_site(),
+        )
         raise NotPublicError(host)
     last: OSError = OSError(f"{host} resolves to no address")
     for family, kind, proto, _, sockaddr in answers:
@@ -249,7 +265,12 @@ def in_time(r: http.client.HTTPResponse, url: str) -> Iterator[bytes]:
         yield piece
         if time.monotonic() > end:
             host = urllib.parse.urlsplit(url).hostname
-            _log.warning("Stopped reading %s: its answer took over %d seconds", host, ANSWER_SECONDS)
+            _log.warning(
+                "Stopped reading %s: its answer took over %d seconds",
+                host,
+                ANSWER_SECONDS,
+                extra=log_lines.of_one_site(),
+            )
             raise TimeoutError
     if r.length:  # what is still to come of the length that the site gave, which read1 says nothing of
         raise http.client.IncompleteRead(b"", r.length)
@@ -262,7 +283,10 @@ def read_capped(r: http.client.HTTPResponse, url: str) -> bytes | None:
         body += piece
         if len(body) > MAX_BODY:
             _log.warning(
-                "Stopped reading %s: its answer is over %d MB", urllib.parse.urlsplit(url).hostname, MAX_BODY >> 20
+                "Stopped reading %s: its answer is over %d MB",
+                urllib.parse.urlsplit(url).hostname,
+                MAX_BODY >> 20,
+                extra=log_lines.of_one_site(),
             )
             return None
     return bytes(body)

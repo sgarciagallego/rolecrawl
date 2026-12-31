@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import logging
 import math
 import os
 import subprocess
@@ -12,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -19,7 +21,7 @@ from unittest import mock
 from rolecrawl import discover, files, names, saved_files, ui, web, work_marks
 from rolecrawl.sources import SourceDownError
 from rolecrawl.web import Refusal
-from tests.support import CFG, PATIENCE, forget_sites, nested, own_state_folder, wait_for
+from tests.support import CFG, PATIENCE, forget_sites, nested, on_a_screen, own_state_folder, wait_for
 
 
 class ShippedJobBoards(unittest.TestCase):
@@ -502,6 +504,117 @@ class Sweeps(unittest.TestCase):
         self.assertEqual((said, asked), ({}, []))
 
 
+class WhatASearchSays(unittest.TestCase):
+    """A search at a terminal, for someone who does not know how rolecrawl works (issue 645)."""
+
+    maxDiff = None
+
+    def setUp(self) -> None:
+        own_state_folder(self)
+        self.addCleanup(forget_sites)
+
+    def told(
+        self, answers: dict[str, list[Any]], *, enough: Iterable[str] = (), seconds: float = 2400
+    ) -> tuple[list[str], str]:
+        """What a person reads of a search in which each platform's job boards answer so, and what the log has."""
+
+        def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            web._count_request()
+            said = answers[r["ats"]][int(r["slug"])]
+            if isinstance(said, Refusal):
+                raise SourceDownError("https://x.example", why=said)
+            return [{"title": title, "loc": "United Kingdom (Remote)"} for title in said]
+
+        rows = [{"ats": ats, "slug": str(n)} for ats, said in answers.items() for n in range(len(said))]
+        with (
+            mock.patch.object(discover, "config", return_value=CFG),
+            mock.patch.object(discover, "cached_registry", return_value=rows),
+            mock.patch.object(discover, "load_companies", return_value=[]),
+            mock.patch.object(discover, "had_enough", return_value=set(enough)),
+            mock.patch.object(discover, "light", light),
+            mock.patch.object(discover, "TIME_LIMIT", seconds),
+            self.assertLogs("rolecrawl.discover", "INFO") as logs,
+        ):
+            discover.search(dry=False)
+        return on_a_screen(logs.records), "\n".join(logs.output)
+
+    def test_it_says_in_sentences_what_it_looks_for_checked_and_added(self) -> None:
+        screen, log = self.told({"ashby": [["Frontend Engineer"], [], ["Frontend Engineer"]]})
+        self.assertEqual(
+            screen,
+            [
+                "Looking for companies with a role for you. This takes up to 40 minutes.",
+                "Checking 3 job boards that are not on your list yet.",
+                "Checked 3 job boards. 2 of them have a role for you.",
+                "Added 2 job boards to your list. The next run reads them.",
+            ],
+        )
+        self.assertIn("3 registry job boards not in companies.json; checking 3 (skipping 0 that gave no answer", log)
+        self.assertRegex(log, r"checked 3 of 3: 0 with no answer, 2 with a matching role \(\d+s\)")
+
+    def test_platforms_that_end_for_one_reason_are_one_line_with_their_names(self) -> None:
+        busy = [Refusal.BUSY] * 9
+        screen, log = self.told({"workable": busy, "lever": busy, "ashby": [[]]}, enough=["workday wd3"])
+        self.assertEqual(
+            screen[2:],
+            [
+                "Lever and Workable asked for fewer requests, so the rest of the job boards there wait for the next search.",
+                (
+                    "Checked 7 job boards. None of them has a role for you, and 6 gave no answer. The other 12 wait for the "
+                    "next search."
+                ),
+            ],
+        )
+        for platform in ("lever", "workable"):
+            self.assertIn(f"{platform} asked for fewer requests, so the rest wait for the next search", log)
+
+    def test_what_a_search_found_is_said_for_every_count(self) -> None:
+        for numbers, says in (
+            ((1, 1, 0, 0), "Checked 1 job board. It has a role for you."),
+            ((1, 0, 0, 0), "Checked 1 job board. It has no role for you."),
+            ((1, 0, 1, 0), "Checked 1 job board. It gave no answer."),
+            ((3, 1, 0, 0), "Checked 3 job boards. 1 of them has a role for you."),
+            (
+                (2310, 41, 120, 5810),
+                (
+                    "Checked 2,310 job boards. 41 of them have a role for you, and 120 gave no answer. The other 5,810 wait "
+                    "for the next search."
+                ),
+            ),
+            (
+                (9, 0, 0, 1),
+                "Checked 9 job boards. None of them has a role for you. The other 1 waits for the next search.",
+            ),
+            ((0, 0, 0, 8), "No job board was checked this time."),
+        ):
+            with self.subTest(numbers):
+                self.assertEqual(discover.what_was_found(*numbers), says)
+        self.assertEqual(self.told({})[0][1:], ["There is no new job board to check for now."])
+
+    def test_a_long_search_says_now_and_then_how_far_it_is(self) -> None:
+        slow = threading.Event()
+
+        def light(r: dict[str, str], _cfg: Any) -> list[dict[str, Any]]:
+            if r["slug"] == "1":
+                slow.wait(PATIENCE)
+            return []
+
+        class Told(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                if "of 2 job boards" in record.getMessage():
+                    slow.set()
+
+        with (
+            mock.patch.object(discover, "light", light),
+            mock.patch.object(discover, "PROGRESS_EVERY", 0),
+            self.assertLogs("rolecrawl.discover", "INFO") as logs,
+        ):
+            discover.log.addHandler(told := Told())
+            self.addCleanup(discover.log.removeHandler, told)
+            discover.Sweep(CFG, {}, math.inf).run([{"ats": "ashby", "slug": str(n)} for n in range(2)])
+        self.assertIn("Checked 1 of 2 job boards.", on_a_screen(logs.records))
+
+
 class Preview(unittest.TestCase):
     def setUp(self) -> None:
         own_state_folder(self)
@@ -535,7 +648,7 @@ class Preview(unittest.TestCase):
             self.assertEqual(out.getvalue(), "ashby\tacme\tFrontend Engineer\n")
             with mock.patch.object(ui, "watched", return_value=True):
                 discover.main()  # at a terminal
-        self.assertEqual(out.getvalue().splitlines()[1:], ["Would add acme, on ashby: Frontend Engineer"])
+        self.assertEqual(out.getvalue().splitlines()[1:], ["Would add acme, on Ashby: Frontend Engineer"])
         self.assertEqual(registry_read_after, [True, True])
         saved.assert_not_called()
         added.assert_not_called()

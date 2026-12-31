@@ -322,6 +322,21 @@ class Counts(unittest.TestCase):
         self.assertEqual(said, ["0 adverts", "1 advert", "2 adverts", "1,200 adverts"])
 
 
+class Times(unittest.TestCase):
+    def test_a_time_is_in_seconds_up_to_a_minute_and_then_in_whole_minutes(self) -> None:
+        for seconds, says in (
+            (1, "1 second"),
+            (59.4, "59 seconds"),
+            (59.6, "1 minute"),
+            (89, "1 minute"),
+            (90, "2 minutes"),
+            (251, "4 minutes"),
+            (4000, "67 minutes"),
+        ):
+            with self.subTest(seconds):
+                self.assertEqual(ui.lasting(seconds), says)
+
+
 class Streams(unittest.TestCase):
     """A command's result goes to stdout and everything else to stderr (clig.dev, The Basics)."""
 
@@ -487,9 +502,9 @@ class Streams(unittest.TestCase):
 
         # The work goes on after an error in a log too, so only a stop begins with "Error:"
         for level, said in (
-            (logging.INFO, "two sources down"),
-            (logging.WARNING, "Warning: two sources down"),
-            (logging.ERROR, "Warning: two sources down"),
+            (logging.INFO, "Two sources down."),
+            (logging.WARNING, "Warning: Two sources down."),
+            (logging.ERROR, "Warning: Two sources down."),
         ):
             line = logging.LogRecord("rolecrawl.run", level, "", 0, "two sources down", None, None)
             with self.subTest(level), mock.patch.dict(os.environ, {"NO_COLOR": "1", "TERM": "dumb"}):
@@ -773,7 +788,7 @@ class InOnePiece(unittest.TestCase):
         from rolecrawl import log_lines, ui
 
         path = ui.short(self.FOLDER)
-        text = f"the review of Acme was saved in {path}, and the next one starts in a minute or two from now"
+        text = f"the review of Acme was saved in {path}, and the next one starts in a minute or two from now."
         line = logging.LogRecord("rolecrawl.run", logging.WARNING, "", 0, "%s", (text,), None)
         for width in self.WIDTHS:
             shown = self.shown(width, lambda: print(log_lines.TerminalFormatter().format(line), file=sys.stderr), True)

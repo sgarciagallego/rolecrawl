@@ -364,7 +364,9 @@ class TriedAgain(SpentBoard):
                 before = len(self.in_bin())
                 with self.full(), self.assertLogs("rolecrawl", "WARNING") as logged:
                     self.looks(w)
-                self.assertEqual(len([x for x in logged.output if "cannot take the card" in x]), 1)
+                self.assertEqual(
+                    len([x for x in logged.output if "could not be moved to the bin yet, and is tried" in x]), 1
+                )
                 self.assertEqual((stub.read_text(encoding="utf-8"), len(self.in_bin())), (text, before))
                 self.assertIn("could not be moved to the bin yet. The disk is full", self.log_of())
                 w = self.watcher() if restart else w

@@ -19,6 +19,7 @@ from . import (
     ats_workable,
     ats_workday,
     careers_pages,
+    log_lines,
 )
 from .job_boards import slug_ok
 from .listings import Job
@@ -56,7 +57,7 @@ def board(entry: dict[str, str]) -> list[Job]:
         why = (
             f"its name holds characters no {ats} address can" if ats in READERS else "rolecrawl reads no such platform"
         )
-        log.warning("skipped the %s job board %r: %s", ats, s, why)
+        log.warning("skipped the %s job board %r: %s", ats, s, why, extra=log_lines.of_one_site())
         raise ValueError(f"{ats} job board {s!r} cannot be read: {why}")
     return READERS[ats](s)
 

@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
-from . import files, saved_files
+from . import files, log_lines, saved_files
 
 _log = logging.getLogger(__name__)
 HOSTS = files.reference("hosts")
@@ -323,7 +323,7 @@ def note_refusal(url: str, e: urllib.error.HTTPError) -> bool:
             _not_before[name] = max(until, _not_before.get(name, 0.0))
     _keep_rests(left, until)
     for name in left if not known else ():
-        _log.warning("%s asked for fewer requests, so it is left alone for now", name)
+        _log.warning("%s asked for fewer requests, so it is left alone for now", name, extra=log_lines.of_one_site())
     return False
 
 

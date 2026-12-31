@@ -24,6 +24,7 @@ from . import (
     ats,
     files,
     job_feeds,
+    logs,
     names,
     pace,
     sites,
@@ -36,8 +37,8 @@ from . import (
 from .connections import got_through
 from .job_boards import load_companies, readable
 from .listings import Job
-from .log_lines import setup_logging
-from .saved_files import load_state, save_state
+from .log_lines import LOG_ALONE, many_sites, on_screen, setup_logging
+from .saved_files import LOGS, load_state, save_state
 from .web import Refusal
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,8 @@ def collect(extra: Iterable[dict[str, str]] = (), feeds: bool = True) -> tuple[l
     """
     work = work_marks.start_work_soon(READING)  # None beside another reading, whose mark does for both
     try:
-        return read_sources(extra, feeds)
+        with many_sites():
+            return read_sources(extra, feeds)
     finally:
         if work is not None:
             work_marks.end_work(work)
@@ -73,12 +75,6 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
         # Job feeds publish how often they may be read (data/hosts.toml), so a second run the same day leaves them out.
         tasks += feed_tasks()
 
-    def name(t: Task) -> str:
-        a = t[1]
-        if isinstance(a, dict):
-            return f"{a['ats']}:{a['slug']}"
-        return f"{t[0].__name__ if hasattr(t[0], '__name__') and t[0].__name__ != '<lambda>' else 'himalayas'}:{a}"
-
     unreached: set[str] = set()  # each source whose site no connection was made to
     refused_by: dict[str, set[str]] = {}  # the hosts that could have refused, for each source that failed
     odd = sources.Unreadable()
@@ -91,6 +87,7 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
             out, ok, why = e.jobs, False, str(e.why)  # the pages read before it stopped are kept
             if e.why == Refusal.ODD:
                 odd.met(name(t), e)
+            log_unread(name(t), e.why)
             refused_by[name(t)] = pace.refused_by() | {sites.host_of(str(e))}
             if not got_through(str(e)):
                 unreached.add(name(t))
@@ -115,21 +112,80 @@ def read_sources(extra: Iterable[dict[str, str]], feeds: bool) -> tuple[list[Job
             found | ({"until": rest} if (rest := pace.rests_until(refused_by.get(name(t), ()))) else {}),
         )
 
-    # What the last run could not read goes first, so a site that stops answering partway never leaves out the same ones
-    last = load_state("source_health.json", {})
-    tasks.sort(key=lambda t: last.get(name(t), {}).get("why") not in web.FOR_NOW)
-    results = {n: (n, out, found) for n, out, found in read_all([tasks], run)}
+    tasks = unread_first(tasks)
+    of, what = say_reading([name(t) for t in tasks])
+    results = {n: (n, out, found) for n, out, found in read_all([tasks], run, of, what)}
     boards = [t for t in tasks if isinstance(t[1], dict)]
-    if again := to_ask_again(boards, {n: found for n, (_, _, found) in results.items()}, name):
+    if again := to_ask_again(boards, {n: found for n, (_, _, found) in results.items()}):
         results |= ask_again(again, results, run, set().union(*(refused_by[name(t)] for t in again)))
     health = {n: found for n, _, found in results.values()}
     odd.tell(
         [n for n, found in health.items() if found.get("why") == Refusal.ODD],
         {n: found["left_out"] for n, found in health.items() if found.get("left_out")},
     )
+    jobs = job_feeds.each_once([j for _, out, _ in results.values() for j in out])
+    tell_unread(health, whole=not network_fault(jobs, health))
     if with_feeds and unreached.issuperset(n for n in health if n.split(":")[0] in job_feeds.JOB_FEEDS):
         save_state("feeds.json", last_read)  # no feed was asked, so the run after this one reads them
-    return job_feeds.each_once([j for _, out, _ in results.values() for j in out]), health
+    return jobs, health
+
+
+def name(t: Task) -> str:
+    """What a source is called in a run's health: "greenhouse:acme", or a job feed with what it is asked for."""
+    a = t[1]
+    if isinstance(a, dict):
+        return f"{a['ats']}:{a['slug']}"
+    return f"{t[0].__name__ if hasattr(t[0], '__name__') and t[0].__name__ != '<lambda>' else 'himalayas'}:{a}"
+
+
+def unread_first(tasks: list[Task]) -> list[Task]:
+    """What the last run could not read, and then the rest. So a site that stops partway never leaves out the same ones."""
+    last = load_state("source_health.json", {})
+    return sorted(tasks, key=lambda t: last.get(name(t), {}).get("why") not in web.FOR_NOW)
+
+
+def say_reading(asked: list[str]) -> tuple[int, str]:
+    """Say how many job boards and feeds are read now, before the slow part. How many there are, and what to call them."""
+    those = set(map(source_of, asked))
+    what = "job boards" if those.isdisjoint(job_feeds.JOB_FEEDS) else "job boards and feeds"
+    said = f"Reading {len(those):,} {what}. This takes a few minutes." if len(those) != 1 else "Reading 1 job board."
+    log.info("reading %s %s", f"{len(those):,}", what, extra=on_screen(said))
+    return len(those), what
+
+
+def log_unread(source: str, why: Refusal) -> None:
+    """Log why one source was not read, with its HTTP status where there is one. The screen has their number (tell_unread)."""
+    if why in TOLD:
+        said = web.why_it_failed() if web.why_no_answer() == why else why
+        log.info("%s was not read: %s", source, said, extra=LOG_ALONE)
+
+
+NOT_PUBLIC = str(Refusal.NOT_PUBLIC)
+TOLD = web.FOR_NOW - {Refusal.ODD} | {Refusal.NOT_PUBLIC}  # sources.Unreadable tells of the odd ones
+
+
+def tell_unread(health: dict[str, dict[str, Any]], whole: bool) -> None:
+    """Say how many job boards and feeds were not read for each reason, one line for each. The log has each of them.
+
+    One alone is named, as it can be a careers page that you typed. Not `whole` is for when so few answered that what
+    follows says it (network_fault), but for the one reason that it does not know. One that is gone, or that robots.txt
+    closes, is in the run note alone, as every run is without it.
+    """
+    answered = answers(health)
+    unread: dict[str, set[str]] = {}
+    for name, h in health.items():
+        if (why := h.get("why", "")) in TOLD and not answered[source_of(name)]:
+            unread.setdefault(why, set()).add(source_of(name))
+    for why, those in sorted(unread.items(), key=lambda each: -len(each[1])):
+        if why != NOT_PUBLIC and not whole:
+            continue
+        one, feeds = len(those) == 1, not those.isdisjoint(job_feeds.JOB_FEEDS)
+        who = sources.called(*those) if one else f"{len(those):,} job boards{' and feeds' if feeds else ''}"
+        if why == NOT_PUBLIC:
+            its = "its address is not public, or is" if one else "their addresses are not public, or are"
+            log.warning("%s %s not asked, as %s on your own network", who, "was" if one else "were", its)
+        else:
+            log.info("%s %s", who, DID[why])
 
 
 def feed_tasks() -> list[Task]:
@@ -158,15 +214,20 @@ Read = tuple[str, list[Job], dict[str, Any]]  # a source's name, its adverts, an
 
 
 def read_all(
-    lanes: list[list[Task]], run: Callable[[Task], Read], threads: int = 24, ends: float = math.inf
+    lanes: list[list[Task]],
+    run: Callable[[Task], Read],
+    of: int,
+    what: str = "job boards",
+    threads: int = 24,
+    ends: float = math.inf,
 ) -> list[Read]:
-    """What each source gave, many read at once, with a line now and then to say how far it is.
+    """What each source gave, many read at once, with a line now and then to say how far it is: how many `of` them.
 
     Each lane has `threads` of its own, so none waits for another. A source whose turn comes after `ends`, by
     time.monotonic, is not asked, and is left out of the answer.
     """
     results: list[Read] = []
-    shown, total = time.monotonic(), sum(map(len, lanes))
+    shown, read_now = time.monotonic(), set[str]()
 
     def in_time(t: Task) -> Read | None:
         return run(t) if time.monotonic() < ends else None
@@ -177,16 +238,17 @@ def read_all(
             if (read := done.result()) is None:
                 continue
             results.append(read)
+            read_now.add(source_of(read[0]))
             if time.monotonic() - shown >= PROGRESS_EVERY:  # a long silence reads as a hang (clig.dev)
                 shown = time.monotonic()
-                log.info("read %s of %s job boards and feeds", f"{len(results):,}", f"{total:,}")
+                log.info("read %s of %s %s", f"{len(read_now):,}", f"{of:,}", what)
     return results
 
 
 SECOND_TRY_SECONDS = 1200  # nothing is asked in a second try after this, so a run never waits long for a few
 
 
-def to_ask_again(boards: list[Task], health: dict[str, dict[str, Any]], name: Callable[[Task], str]) -> list[Task]:
+def to_ask_again(boards: list[Task], health: dict[str, dict[str, Any]]) -> list[Task]:
     """The company job boards to ask a second time, once the sites that refused have had their rest.
 
     A site can be busy for a minute, or answer too late. Without a second try, that costs a day of its adverts. A job
@@ -202,16 +264,18 @@ def ask_again(
     again: list[Task], first: dict[str, Read], run: Callable[[Task], Read], refused_by: set[str]
 ) -> dict[str, Read]:
     """What these job boards give the second time, once the hosts that refused have had their rest."""
-    rest = pace.rest_left(refused_by)
+    rest, boards = pace.rest_left(refused_by), ui.counted(len(again), "job board")
     wait = f" in {ui.counted(math.ceil(rest / 60), 'minute')}, as some sites asked for fewer requests" if rest else ""
-    log.info("asking %s job board%s again%s", f"{len(again):,}", "s" if len(again) != 1 else "", wait)
+    them = "it" if len(again) == 1 else "them"
+    said = f"{boards} could not be read. rolecrawl asks {them} once more{wait or ' now'}."
+    log.info("asking %s again%s", boards, wait, extra=on_screen(said))
     time.sleep(rest)
     lanes: dict[str, list[Task]] = {}  # one for each platform, so a slow one never uses up the time of the others
     for t in again:
         lanes.setdefault(t[1]["ats"], []).append(t)
     second = {}
     with web.second_try(SECOND_TRY_SECONDS) as ends:
-        for n, out, found in read_all(list(lanes.values()), run, threads=6, ends=ends):
+        for n, out, found in read_all(list(lanes.values()), run, len(again), threads=6, ends=ends):
             cut = found.pop("cut", False) or time.monotonic() >= ends
             if not found["ok"]:  # what either try gave
                 if first[n][2].get("asked", True):
@@ -225,12 +289,28 @@ def ask_again(
                     found["why"] = first[n][2]["why"]
             second[n] = n, out, found
     answered = sum(found.get("why") not in web.FOR_NOW for _, _, found in second.values())
-    log.info("read %s of those %s on the second try", f"{answered:,}", f"{len(again):,}")
+    log.info(
+        "read %s of those %s on the second try",
+        f"{answered:,}",
+        f"{len(again):,}",
+        extra=on_screen(second_time(answered, len(again))),
+    )
     return second
+
+
+def second_time(answered: int, of: int) -> str:
+    """What came of asking so many job boards once more."""
+    if of == 1:
+        return "It answered this time." if answered else "It gave no answer this time either."
+    if not answered:
+        return "None of them answered this time either."
+    return f"{'All' if answered == of else f'{answered:,}'} of them answered this time."
 
 
 REACHED = {Refusal.BUSY, Refusal.REFUSED}  # the site itself said so: this computer's network is not at fault
 NOT_READ = "an answer that rolecrawl cannot read"
+# On the screen, robots.txt has no name: few people who look for a job know it
+DID = sources.BOARDS_DID | {str(Refusal.NO_RULES): "could not say whether a program may read them"}
 MAX_SOURCES_DOWN = 0.8  # above this share, assume our network failed rather than the boards
 
 
@@ -277,7 +357,7 @@ def odd_answers(health: dict[str, dict[str, Any]]) -> int:
 def network_fault(jobs: list[Job], health: dict[str, dict[str, Any]], more: str = " The log says more.") -> str:
     """What to say when so few sources answered that this computer's network is the likely cause, or "".
 
-    `more` is where the line about the answers that could not be read is, with the report of each (sources.Unreadable).
+    `more` says where the line about the answers that could not be read is (sources.Unreadable).
     """
     down, asked = sources_down(health, network=True)
     reached = jobs or any(h.get("why") in REACHED and h.get("asked", True) for h in health.values())
@@ -343,12 +423,11 @@ def main() -> None:
         [f"{files.program()} collect"],
     ).parse_args()
     wanted_jobs.load()  # a mistake in config.toml stops it before anything is printed
-    setup_logging()
-    ui.say("Reading every job board. This takes a few minutes.")
+    setup_logging(LOGS / logs.OTHERS)
     ui.say("The job feeds are not read: a feed allows only a few readings a day, and they are kept for the runs.")
     jobs, health = collect(feeds=False)
     if why := network_fault(jobs, health, more=""):
-        if names.cause(why) == names.NO_ADVERTS:  # this command has no log of its own, so the lines are on the screen
+        if names.cause(why) == names.NO_ADVERTS:  # someone waits for this command, so the lines are on the screen
             why = names.Reason(ui.and_said(why, "The lines above say more."), cause=names.NO_ADVERTS, log=why)
         sys.exit(why)
     down, _ = sources_down(health)

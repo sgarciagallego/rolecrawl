@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from functools import partial
 from typing import Any
 
-from . import listings, sources, web
+from . import listings, log_lines, sources, web
 from .listings import Job
 from .sites import host_of, is_web, never_read, without_own_port
 from .web import Refusal
@@ -188,7 +188,11 @@ def careers_page(url: str, company: str = "", max_pages: int = 30) -> list[Job]:
     """
     url = without_own_port(url)
     if never_read(url):  # run.watchlist_boards leaves one out; a row in companies.json reaches here
-        log.warning("Skipped the careers page of %s: it is on a site rolecrawl never reads", company or "a company")
+        log.warning(
+            "Skipped the careers page of %s: it is on a site rolecrawl never reads",
+            company or "a company",
+            extra=log_lines.of_one_site(),
+        )
         raise sources.SourceDownError(url, why=Refusal.ROBOTS)
     html = sources.must(url)
     answered = web.answered_at(url)

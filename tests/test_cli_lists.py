@@ -510,6 +510,8 @@ class TheMemoryOfIt(Lists):
         super().setUp()
         for module in (run, watch):
             self.enterContext(mock.patch.object(module, "setup_logging"))
+        # A start that writes the day by the real clock would be too old for the note a week after the day of these tests
+        self.enterContext(mock.patch.object(run, "datetime", wraps=datetime)).now.side_effect = lambda: self.now
         self.enterContext(mock.patch.object(status, "log"))
         self.logged = self.enterContext(mock.patch.object(run, "log"))
         self.alert = self.enterContext(mock.patch.object(notify, "post", return_value=True))

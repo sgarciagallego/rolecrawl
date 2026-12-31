@@ -409,10 +409,9 @@ class WhereABugIsTold(unittest.TestCase):
     def test_in_the_research_of_new_roles(self) -> None:
         jobs = [listing(), listing(co="Bolt")]
         with mock.patch.object(research, "research_one", side_effect=KeyError("Marisol")):
-            said = research.research_jobs(jobs, CFG)
-        self.assertEqual(len(said), 2)
-        for each in said:
-            self.names_the_report(each)
+            [said] = research.research_jobs(jobs, CFG)
+        self.assertIn("The companies of 2 new roles were not researched. ", said)
+        self.names_the_report(said)
 
     def test_the_log_has_one_line_for_it_with_its_kind_and_its_place(self) -> None:
         for _ in range(3):

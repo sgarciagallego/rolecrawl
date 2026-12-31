@@ -23,7 +23,7 @@ import time
 import urllib.parse as up
 from typing import Any
 
-from . import figures, files, places, settings
+from . import figures, files, places, settings, ui
 from .gate import Rules, advert_pay, in_your_country
 from .listings import Job
 from .saved_files import StateBusyError, load_state, update_state
@@ -138,6 +138,25 @@ def stated(said: figures.Reading, advertised: str, code: str) -> str:
     if said.converted:
         return f"{amount}, converted to {code}. The advert says {advertised}"
     return f"{amount}, for 12 months. The advert says {advertised}" if said.per == "month" else amount
+
+
+def said(found: dict[str, Any], code: str) -> str:
+    """What `pay` found, in a sentence or two for the screen, in the words of the note.
+
+    A currency that was assumed is no fact, so then the advert's own words stand, or what was assumed is said too.
+    """
+    basis, given, check = found["pay_basis"], found["pay_advertised"], found.get("check", "")
+    detail = ui.ended(re.sub(r"^(?:Up to|From)\b", lambda begins: begins[0].lower(), found["detail"]))
+    if basis == ADVERTISED:
+        return f'The advert gives the pay as "{given}".' if check and given else f"The pay is {detail} {check}".rstrip()
+    ungiven = found["detail"].startswith(NOT_GIVEN)
+    if basis == UNKNOWN:
+        return "The advert gives no pay." if ungiven else ui.ended(found["detail"])
+    none = "The advert gives no pay." if ungiven else "The pay in the advert could not be read."
+    low, high = found["pay_min"], found["pay_max"]
+    estimate = in_words(None if low == high else low, high, code)
+    of = "the company's other adverts" if basis == COMPANY else "similar adverts"
+    return f"{none} An estimate from {of} is {estimate[:1].lower()}{estimate[1:]}. {check}".rstrip()
 
 
 def market_rate(title: str, low: int, high: int) -> str:

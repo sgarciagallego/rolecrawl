@@ -426,6 +426,12 @@ def counted(n: int, thing: str) -> str:
     return f"{n:,} {thing}{'' if n == 1 else 's'}"
 
 
+def lasting(seconds: float) -> str:
+    """How long something took, as a sentence has it: in seconds up to a minute, and then in whole minutes."""
+    whole = int(seconds + 0.5)
+    return counted(whole, "second") if whole < 60 else counted((whole + 30) // 60, "minute")
+
+
 def joined(words: Sequence[str], last: str = "and") -> str:
     """Words as a sentence lists them: "a, b and c"."""
     return f" {last} ".join(filter(None, (", ".join(words[:-1]), *words[-1:])))

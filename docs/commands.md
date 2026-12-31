@@ -119,6 +119,20 @@ Only a full run looks for new companies, once your board is up to date. One with
 
 The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. With `--from`, it does not check the network first.
 
+A run says what it does as it goes, in sentences:
+
+```text
+Reading 1,318 job boards and feeds. This takes a few minutes.
+Read 24,310 adverts. 2 of them are new and pass your rules, and the AI now reviews those.
+Larkfield, Senior Frontend Engineer is rated High. The pay is £70,000 to £85,000 a year.
+Fennelbridge, Web Developer is rated Medium. The advert gives no pay.
+Added 2 roles to Shortlisted on your board, in 4 minutes.
+```
+
+Each role is named with its rating and its pay, and the last line says how many went onto your board. If a search for new companies follows, `Ctrl+C` stops only that search.
+
+Anything that went wrong on the way, such as a review that failed, stands just before that last line. Job boards that failed for the same reason share one line with their number. `pipeline.log` names each of them ([Read the end of a log](troubleshooting.md#read-the-end-of-a-log)).
+
 <a id="more-on-schedule"></a>
 
 ### schedule in detail
@@ -299,11 +313,19 @@ The schedule starts `watch`, a run starts `discover` when it is due, and `init` 
 
 It leaves whatever must wait a while first. That is a card you add, a card you moved back or into Applied or Not applying, and anything for the bin. It says which cards it left.
 
+<a id="more-on-discover"></a>
+
+### discover in detail
+
+Every five minutes it says how far it is, and at the end how many job boards it added to your list. `discover.log` has the name of each.
+
 <a id="more-on-collect"></a>
 
 ### collect in detail
 
 It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read.
+
+Every 15 seconds it says how many job boards it has read, and at the end how many failed for each reason. `commands.log` names each one that failed.
 
 When no advert came in, one such job board is enough, unless another turned rolecrawl away. When none came in for any other reason, it counts 0 and ends with exit code 0.
 

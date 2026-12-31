@@ -439,7 +439,7 @@ def tell_hung_run(cfg: Config, when: str) -> bool:
             write_status(cfg, when, problem=why)
         except (OSError, ValueError, saved_files.StateBusyError) as e:
             # publish.log, as this function was there: a line in the log keeps the name it had
-            publish.log.error("could not write in Status.md that a run goes on for too long. %s", bugs.said(e))
+            publish.log.error("it could not be written in Status.md that a run goes on for too long. %s", bugs.said(e))
     return bool(why)
 
 

@@ -29,6 +29,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,7 @@ from .collect import READING
 from .gate import Rules
 from .job_boards import NO_COMPANY, add_companies, load_companies, slug_ok
 from .listings import job
-from .log_lines import setup_logging
+from .log_lines import LOG_ALONE, many_sites, on_screen, setup_logging
 from .saved_files import LOGS, load_state, save_state, saved
 from .settings_file import Config, config
 from .sources import SourceDownError, must_list, read_each
@@ -51,6 +52,7 @@ RETRY_DOWN_DAYS = 7  # a board that didn't answer is tried again after this
 REFRESH_REGISTRY_DAYS = 7
 TIME_LIMIT = 40 * 60
 SAVE_EVERY = 60  # seconds: how much of a sweep is lost when it is cut off
+PROGRESS_EVERY = 5 * 60  # seconds between two lines that say how far it is
 # This many refusals in a row, and a platform is asked nothing more today
 REFUSED_IN_A_ROW = 3
 # This many boards in a row with no answer at all is a fault of the network or the platform, not of each board
@@ -184,6 +186,11 @@ def place(r: Row) -> str:
     return f"{r['ats']} {r['slug'].split('/')[1]}" if r["ats"] == "workday" else r["ats"]
 
 
+def platforms(places: Iterable[str]) -> str:
+    """The platforms of these places, as a sentence lists them."""
+    return ui.joined(sorted({names.PLATFORMS.get(where.split()[0], where) for where in places}))
+
+
 def had_enough() -> set[str]:
     """The places where a run in the last day left REFUSED_IN_A_ROW job boards or more, as they asked for fewer requests."""
     path = saved("source_health.json")
@@ -214,6 +221,7 @@ class Sweep:
         self.cut = False  # whether a run that started ended it
         self.lock = threading.Lock()
         self.unreadable, self.odd = sources.Unreadable(), set[str]()  # the boards whose answer could not be read
+        self.ended: dict[str, set[str]] = {}  # the places that were asked no more, by what they did
 
     def run(self, rows: list[Row]) -> None:
         """Ask every board in `rows`, in their order on each platform, until the deadline."""
@@ -224,7 +232,7 @@ class Sweep:
         threads = [threading.Thread(target=self.lane, args=(lane,), daemon=True) for lane in lanes.values()]
         for t in threads:
             t.start()
-        saved = looked = time.time()
+        saved = looked = told = time.time()
         try:
             while any(t.is_alive() for t in threads) and time.time() < self.deadline:
                 time.sleep(0.2)
@@ -237,10 +245,28 @@ class Sweep:
                 if time.time() - saved >= SAVE_EVERY:
                     self.save()
                     saved = time.time()
+                if time.time() - told >= PROGRESS_EVERY:
+                    with self.lock:
+                        asked = self.asked.total()
+                    log.info("checked %s of %s job boards", f"{asked:,}", f"{len(rows):,}")
+                    told = time.time()
         finally:  # Ctrl+C too
             self.deadline = 0  # so no thread asks another board
             self.save()
             self.unreadable.tell(sorted(self.odd.copy()))
+            self.tell_ended()
+
+    def tell_ended(self) -> None:
+        """Say of which platforms the rest was left, one line for each reason. The log has each place, as it ended."""
+        with self.lock:
+            ended = {did: sorted(where) for did, where in self.ended.items()}
+        for did, where in ended.items():
+            log.info("%s %s, so the rest of the job boards there wait for the next search", platforms(where), did)
+
+    def left(self, where: str, did: str) -> None:
+        """Keep that a place is asked no more in this search, and why."""
+        with self.lock:
+            self.ended.setdefault(did, set()).add(where)
 
     def lane(self, rows: list[Row]) -> None:
         """Ask one platform's boards, one after the other. It ends early when the platform refuses or goes silent."""
@@ -260,17 +286,29 @@ class Sweep:
                     continue
                 odd = all(name_of(each) in self.odd for each in silent)
                 gave = "an answer that rolecrawl cannot read" if odd else "no answer"
-                log.warning("%s gave %s %d times in a row, so the rest wait", place(r), gave, len(silent))
+                log.warning(
+                    "%s gave %s %d times in a row, so the rest wait", place(r), gave, len(silent), extra=LOG_ALONE
+                )
+                self.left(place(r), f"gave {gave} many times in a row")
                 break
             self.note(silent, "down")
             silent = []
             refused = refused + 1 if said == Refusal.BUSY else 0
             self.note([r], "busy" if refused else "down" if said else "ok", hits)
             if refused == REFUSED_IN_A_ROW:
-                log.warning("%s asked for fewer requests, so the rest wait for the next search", place(r))
+                log.warning(
+                    "%s asked for fewer requests, so the rest wait for the next search", place(r), extra=LOG_ALONE
+                )
+                self.left(place(r), sources.BOARDS_DID[Refusal.BUSY])
                 break
         if waiting:
-            log.warning("%s could not be asked for now. Job boards left for the next search: %d", place(r), waiting)
+            log.warning(
+                "%s could not be asked for now. Job boards left for the next search: %d",
+                place(r),
+                waiting,
+                extra=LOG_ALONE,
+            )
+            self.left(place(r), sources.BOARDS_DID[Refusal.BUSY])
         # No board answered after these, so the fault may be the platform's or the network's: they are not "down"
         self.note(silent, "busy")
 
@@ -337,7 +375,12 @@ def main() -> None:
 def search(dry: bool) -> None:
     """Look through the registry for TIME_LIMIT seconds, and add the companies with a role for you."""
     cfg, t0 = config(), time.time()
-    log.info("looking for new companies; this stops itself after %d minutes", TIME_LIMIT // 60)
+    minutes = TIME_LIMIT // 60
+    log.info(
+        "looking for new companies; this stops itself after %d minutes",
+        minutes,
+        extra=on_screen(f"Looking for companies with a role for you. This takes up to {minutes} minutes."),
+    )
     pace.unhurried(pace.discover_gap())
     have = {NO_COMPANY, *((c["ats"], c["slug"].lower()) for c in load_companies())}
     status = load_state("registry_status.json", {})
@@ -355,34 +398,53 @@ def search(dry: bool) -> None:
         log.warning(
             "%s asked the last run for fewer requests, so the job boards there wait for the next search",
             ui.joined(sorted(enough)),
+            extra=on_screen(
+                f"{platforms(enough)} asked the last run for fewer requests, so the job boards there wait for the next "
+                "search."
+            ),
         )
     # Never-checked boards first, then those checked longest ago, so a sweep cut short by the
     # time limit picks up where it stopped tomorrow instead of rechecking the same boards.
     rows.sort(key=lambda r: (status.get(name_of(r)) or {"t": 0})["t"])
+    checking = f"{ui.counted(len(rows), 'job board')} that {'is' if len(rows) == 1 else 'are'} not on your list yet"
     log.info(
         "%d registry job boards not in companies.json; checking %d (skipping %d that gave no answer this week) (%.0fs)",
         len(every),
         len(rows),
         sum(map(fresh_down, every)),
         time.time() - t0,
+        extra=on_screen(f"Checking {checking}." if rows else "There is no new job board to check for now."),
     )
     sweep = Sweep(cfg, status, t0 + TIME_LIMIT, dry)
-    sweep.run(rows)
+    with many_sites():
+        sweep.run(rows)
     asked, found = sweep.asked.total(), sweep.found
     if left := len(rows) - asked:
-        log.info("not asked, so first in the next search: %s", ui.counted(left, "job board"))
+        log.info("not asked, so first in the next search: %s", ui.counted(left, "job board"), extra=LOG_ALONE)
+    silent = sweep.asked["down"] + sweep.asked["busy"]
     log.info(
         "checked %d of %d: %d with no answer, %d with a matching role (%.0fs)",
         asked,
         len(rows),
-        sweep.asked["down"] + sweep.asked["busy"],
+        silent,
         len(found),
         time.time() - t0,
+        extra=on_screen(what_was_found(asked, len(found), silent, left)) if rows else LOG_ALONE,
     )
     if dry:  # a preview changes nothing, or the next run would think discovery had already run today
         for f in found:  # what would be added is the preview's result: one board a line, on stdout
-            ui.record(f"{f['ats']}\t{f['slug']}\t{f['why']}", f"Would add {f['slug']}, on {f['ats']}: {f['why']}")
+            on = names.PLATFORMS.get(f["ats"], f["ats"])
+            ui.record(f"{f['ats']}\t{f['slug']}\t{f['why']}", f"Would add {f['slug']}, on {on}: {f['why']}")
         return
+    if sweep.added:
+        log.info(
+            "added %s to companies.json",
+            ui.counted(sweep.added, "job board"),
+            extra=on_screen(
+                f"Added {ui.counted(sweep.added, 'job board')} to your list. The next run reads "
+                f"{'it' if sweep.added == 1 else 'them'}."
+            ),
+        )
     if sweep.cut:  # the run that cut it off looks again at its end, as this one was no whole search
         return
     save_state("discover_last.json", {"date": time.strftime("%Y-%m-%d"), "checked": len(rows), "kept": found})
@@ -391,7 +453,22 @@ def search(dry: bool) -> None:
             "your companies.json now has %d of the %d job boards",
             len(load_state("companies.json", [])),
             len(load_companies()),
+            extra=LOG_ALONE,
         )
+
+
+def what_was_found(asked: int, found: int, silent: int, left: int) -> str:
+    """What came of a search, by the job boards that it asked, those with a role for you and the others."""
+    if not asked:
+        return "No job board was checked this time."
+    of_them = f"{found:,} of them {'has' if found == 1 else 'have'}" if found else "None of them has"
+    came = f"{of_them} a role for you" + (f", and {silent:,} gave no answer" if silent else "")
+    if asked == 1:
+        came = "It gave no answer" if silent else f"It has {'a' if found else 'no'} role for you"
+    said = f"Checked {ui.counted(asked, 'job board')}. {came}."
+    if left:
+        said += f" The other {left:,} {'waits' if left == 1 else 'wait'} for the next search."
+    return said
 
 
 def cli() -> None:

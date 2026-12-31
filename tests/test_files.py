@@ -542,7 +542,8 @@ class LongPaths(unittest.TestCase):
                 with self.assertLogs("rolecrawl", "ERROR") as logs:
                     self.assertEqual(run.publish_each(jobs, errors, CFG), [written, written])
                 self.assertEqual(errors, [jobs[1]])
-                self.assertIn(f"{jobs[1]['co']}, {jobs[1]['title']}: {os.strerror(code)}", logs.output[0])
+                role = f"{jobs[1]['co']}, {jobs[1]['title']}"
+                self.assertIn(f"{role} could not be written: {os.strerror(code)}", logs.output[0])
 
     def test_a_card_too_long_for_windows_fails_at_once_with_the_reason(self) -> None:
         from rolecrawl import watch

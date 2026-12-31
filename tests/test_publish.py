@@ -64,6 +64,7 @@ from .support import (
     fixture_vault,
     listing,
     nothing_slow_under_the_lock,
+    on_a_screen,
     one_day,
     only_in_cloud,
     own_state_folder,
@@ -594,6 +595,8 @@ class Publishing(unittest.TestCase):
             with self.subTest(why), self.assertLogs("rolecrawl.publish", "INFO") as logged:
                 self.assertIsNone(publish.publish(job, self.cfg))
             self.assertIn(f"already has a role with {why}", logged.output[0])
+            [said] = on_a_screen(logged.records)
+            self.assertRegex(said, rf"^\w.*, .* was not added, as the tracker already has a role with {why}\.$")
 
     def signed(self, title: str, **more: object) -> dict[str, Any]:
         """A reviewed role of its own link with this title."""

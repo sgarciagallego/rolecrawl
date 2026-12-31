@@ -260,7 +260,7 @@ def _put_in_bin(
         with suppress(OSError):
             earlier.rmdir()
             earlier.parent.rmdir()  # only when they hold nothing else
-    log.info("%s: what you sent more than %s ago went to the bin", home.name, ui.counted(days, "day"))
+    log.info("what you sent for %s more than %s ago went to the bin", home.name, ui.counted(days, "day"))
     return aside
 
 
