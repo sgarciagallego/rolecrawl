@@ -131,7 +131,7 @@ Most files that are damaged stop what needs them, and the message says what to d
 | `logs/commands.log` | The start and the end of every other command. `status`, `doctor`, `why` and `demo` write nothing there, as they only look (`logs.NO_LOG`) |
 | `logs/<name>.log.kept` | What stays of a log, for the moment in which it is cut. One that is left was cut halfway, and the next command that writes to that log finishes it |
 | `logs/watch.alive` | The time the watcher last read the board, every 30 seconds or so, and whether it starts the runs (`runs=yes` or `runs=no`). When it could read every card, `looked=` says when that was, for the next watcher. [When the heartbeat is old](board-and-watcher.md#when-the-heartbeat-is-old) says what reads it |
-| `logs/crash-<date>-<time>.log` | The details of a crash, for a bug report: the command, the version and the traceback |
+| `logs/crash-<date>-<time>.log` | The details of a bug, for a report of it. It has the command, the names of its options, the system, the versions of rolecrawl and Python, and the traceback. A run that goes on after one writes it too, once for each place in the code (`bugs.report`). After answers of job boards that could not be read, it has one traceback for each platform (`sources.Unreadable`) |
 | `logs/ai-error.log` | Each call that failed: the time, the AI, the command, the version, the cause's name, the HTTP status and the maker's name for it. What the AI said is set in beneath. No message, note, alert or other log repeats it, as it can quote what the AI was sent |
 
 Keep this folder on a local disk. On a network file system such as NFS, the lock on `state.lock` may fail to keep two processes apart ([Shared files and the lock](#shared-files-and-the-lock)).
@@ -147,7 +147,7 @@ Each entry starts with its time and the offset from UTC, as [RFC 3339](https://w
 | The start of a command | Its name, the names of its options, and the versions of rolecrawl, Python and the system |
 | Its end | `done`, `ended`, `stopped` or `crashed`, the exit code and rolecrawl's own words. A cause that has a name is in brackets. A crash has the name of its error, the line and the file |
 
-Never log the value of a setting, a program's arguments, or anything that an AI said. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. What was typed is what the command's parser read (`ui.what_was_typed`). What the parser says of a mistake there is in no log. A mistake in the settings is logged by its `summary`, which names the setting alone.
+Never log the value of a setting, a program's arguments, or anything that an AI said. An alert or a heartbeat that did not go out is logged with the reason. Its address is left out, as whoever has that can send there. Nor what was typed: a link, a company or a path. `logs.clean` takes a setting's value and what was typed out of the words of an end. What was typed is what the command's parser read (`ui.what_was_typed`). What the parser says of a mistake there is in no log. A mistake in the settings is logged by its `summary`, which names the setting alone.
 
 - **A company or a role** is taken out as it was typed, and nothing around it.
 - **A path** is any value with a separator in it, or one for an option that takes a file. It brings the folders above it, except your home folder and rolecrawl's own. What a message names in one of them goes too, to the end of that path.

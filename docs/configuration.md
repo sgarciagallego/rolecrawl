@@ -398,7 +398,7 @@ The companies whose job boards a run reads are in two files, both called `compan
 |---|---|---|
 | `notify_url` | none | A web address that is sent [each alert](alerts.md). Whoever has it can send there, so keep it private |
 | `notify_about` | `["problems", "new roles", "drafts"]` | Which alerts you want, there and on the desktop. `[]` means none at all |
-| `heartbeat_url` | none | A monitoring address called after each run, with `/fail` added after one that stops |
+| `heartbeat_url` | none | A monitoring address called after each run. After one that stops, `/fail` is added and the reason is sent |
 | `keep_run_files_days` | `7` | Days to keep the adverts of each run, and what was dropped. The AI's verdicts stay |
 | `keep_logs_days` | `30` | Days to keep each line of [the logs](files.md#logs), and each crash report. `0` keeps everything |
 | `keep_binned_days` | `30` | Days until [the bin](undo.md#the-bin) deletes something for good. `0` keeps everything |

@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-25. It changes the words of the alerts in [0054](0054-alerts-for-good-news.md), and of the desktop notification after a run, which that note kept as it was. When an alert is sent, and to whom, stays the same.
+Accepted, 2026-12-25. It changes the words of the alerts in [0054](0054-alerts-for-good-news.md), and of the desktop notification after a run, which that note kept as it was. When an alert is sent, and to whom, stays the same. Since [issue 634](https://github.com/sgarciagallego/rolecrawl/issues/634), `heartbeat_url` gets the short reason too, as that address is often another company's.
 
 ## Context
 

@@ -152,7 +152,7 @@ The adverts of a run are in `~/.cache/rolecrawl/listings/<date>_listings.json`. 
 
 It changes nothing and asks the AI nothing. A problem that it names is the last one there was, which may be over by now. What it cannot find out is "not known", and it does not wait for a vault that takes over five seconds to answer.
 
-It names [your own lists](customising.md#lists) and rolecrawl's files that cannot be read, and any job board of yours that no run can read. While `places.toml` is one of them, `status` cannot tell whether your `country`, `currency` and `fx_to_usd` are right, so it says nothing about them.
+It names what cannot be read: [your own lists](customising.md#lists), rolecrawl's files, the notes of your roles, and any job board of yours. While `places.toml` is one of them, `status` cannot tell whether your `country`, `currency` and `fx_to_usd` are right, so it says nothing about them.
 
 Any other command stops when it needs such a list. A run or a watcher that the schedule started then says so in `Status.md` and in [one alert](alerts.md#every-alert).
 
@@ -292,7 +292,7 @@ It leaves whatever must wait a while first. That is a card you add, a card you m
 
 ### collect in detail
 
-It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer, or when their silence leaves it with no advert.
+It does not read the job feeds, which allow only a few readings a day. It stops with exit code 1 when over 80% of the job boards give no answer that it can read. It does so too when no advert came in.
 
 <a id="options-for-every-command"></a>
 
@@ -444,6 +444,8 @@ The words of a message and the lines of a log can change in any version. Never s
 | `watcher` | `"running"`, `"stopped"`, `"not set up"` or `null`. One on another computer that shares the vault counts too |
 | `board` | How many cards each status has, such as `{"Shortlisted": 4}`, without the empty ones. `null` when the vault cannot be read |
 | `ai` | The AI and its calls, below |
+
+A note that cannot be read has no status, so it is in `problems` and not in `board`.
 
 A `cause` is a short name, such as `no-network` or `ai-signed-out`. `stopped` is any stop without a name of its own, and a problem that is not a stop can have `null`.
 

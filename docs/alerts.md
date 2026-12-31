@@ -99,7 +99,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 
 | Alert | What it means | What to do |
 |---|---|---|
-| "The run stopped" | It says why, such as no network or vault, your AI assistant out of reach, or over 150 minutes gone | Put that right. The next run reads what this one left |
+| "The run stopped" | It says why, such as no network, a mistake in `config.toml`, or your AI assistant out of reach | Put that right. The next run reads what this one left |
 | "The run could not start" | On Linux, on the desktop alone: rolecrawl or its Python is not where the schedule looks for it | Run `rolecrawl schedule` again |
 | "Your settings need fixing" | `config.toml` or a list of yours has a mistake. No run starts, and the board keeps your earlier settings | Correct the settings or the file that it names |
 | "Your lists need fixing" | [Your own copy](customising.md#lists) of a list has a mistake, and a run or the watcher cannot start without it | Correct the file it names, as `Status.md` says. Then, with cron run `rolecrawl watch`, and on Windows `rolecrawl schedule` |
@@ -122,7 +122,7 @@ An alert gives the reason in a few words. The whole reason is in the card or the
 | "An advert could not be added" | The card is in Add failed. Several make one alert: "5 adverts could not be added" | Read `why_failed` on the card, and move it back into To add |
 | "A company was not researched again" | A role that you moved back into To add keeps the research it had | Read why in the Log in its `Application` |
 | "New research is waiting" | For 10 minutes, a role's notes could not be written | Close the note in other programs, or make room on the disk |
-| "A card is being skipped" | A note of that role cannot be read, or its folder needs another name. The other cards go on | Correct what it names in the note, or [rename the folder](troubleshooting.md#settings-and-files) |
+| "A card is being skipped" | A note of that role cannot be read, or its folder needs another name. It can be a bug too | Correct the note, or [rename the folder](troubleshooting.md#settings-and-files). [Report](troubleshooting.md#report-a-problem) a bug. The other cards go on |
 | "A card cannot be archived" | On Windows, another program has had the role's folder open for 2 hours | Close that program. rolecrawl goes on trying |
 | "A card is on no column" | Its status is none of the board's | Give it the status that the alert suggests |
 | "A note could not be finished" | It was cut off as it was written, and has changed since | Copy what is missing from its file in `backups/unfinished-notes/` |
@@ -139,7 +139,9 @@ rolecrawl cannot tell you then, and a monitoring service can:
 1. Make a check at a service such as [Healthchecks.io](https://healthchecks.io/docs/http_api/), which expects a message as often as your `run_days` and `run_times` say.
 2. Set `heartbeat_url` in `config.toml` to the check's address.
 
-rolecrawl fetches that address after each run that finishes, and the address with `/fail` after a scheduled run that stops. When neither comes, the service tells you. To see that it works, look at the service's page after the next run.
+rolecrawl fetches that address after each run that finishes. After a scheduled run that stops, it adds `/fail` to the address, and sends the reason in the few words of an alert.
+
+When neither comes, the service tells you. To see that it works, look at the service's page after the next run.
 
 You can also look yourself: `rolecrawl status` and `Status.md` say when the last run was, and whether one was missed.
 

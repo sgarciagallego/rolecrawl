@@ -67,6 +67,10 @@ Use this for a new command or option, and for any change to what a command print
   Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)).
 - [ ] **A missing tool, file, folder or setting is a stop that says what to do,** never a crash report.
   Source: clig.dev, "Catch errors and rewrite them for humans" ([clig.dev](https://raw.githubusercontent.com/cli-guidelines/cli-guidelines/main/content/_index.md)); project rule, [decision 0005](../decisions/0005-bring-the-project-up-to-its-standards.md).
+- [ ] **An error that nothing foresaw is told through `bugs.said`,** and a site's unreadable answer through `sources.Unreadable`. Neither is put down to the AI, a site or a note.
+  Source: project rule, [Errors and exit codes](../terminal-output.md#errors-and-exit-codes) and [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md).
+- [ ] **The name of a role, a note or a folder is shown with `ui.shown`.** A line break or an escape code in it then does nothing.
+  Source: project rule, [Output](../terminal-output.md#output) and [decision 0093](../decisions/0093-how-errors-are-said-and-logged.md).
 - [ ] **A message that says how to install a program reads it from `systems.hint`,** so it suits the system it runs on.
   Source: project rule, [Terminal output and prompts](../terminal-output.md#errors-and-exit-codes).
 - [ ] **No message uses a negative contraction, and every message names the program with `files.program()`,** never `./rolecrawl` typed out. A test checks both.
