@@ -381,7 +381,7 @@ def search(dry: bool) -> None:
     )
     if dry:  # a preview changes nothing, or the next run would think discovery had already run today
         for f in found:  # what would be added is the preview's result: one board a line, on stdout
-            ui.out(f"{f['ats']}\t{f['slug']}\t{f['why']}")
+            ui.record(f"{f['ats']}\t{f['slug']}\t{f['why']}", f"Would add {f['slug']}, on {f['ats']}: {f['why']}")
         return
     if sweep.cut:  # the run that cut it off looks again at its end, as this one was no whole search
         return

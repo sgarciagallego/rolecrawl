@@ -237,6 +237,18 @@ def out(text: str = "") -> None:
         print(_harmless(text), file=sys.stdout, flush=True)
 
 
+def record(row: str, sentence: str) -> None:
+    """One result on stdout: a sentence for a person at a terminal, and the same `row` as ever for a program.
+
+    Leave `sentence` empty when stderr has told the person already.
+    """
+    if not watched(sys.stdout):
+        out(row)
+    elif sentence:
+        with result():
+            say(sentence)
+
+
 def no_colour() -> bool:
     return bool(os.environ.get("NO_COLOR") or os.environ.get("ROLECRAWL_NO_COLOR"))
 

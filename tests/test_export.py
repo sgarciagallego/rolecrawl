@@ -112,6 +112,13 @@ class Exporting(ExportCase):
         self.assert_no_temporary_file()
         self.assert_vault_untouched()
 
+    def test_a_person_at_a_terminal_gets_one_sentence_and_no_bare_path(self) -> None:
+        target = self.out / "roles.csv"
+        with mock.patch.object(ui, "watched", return_value=True):
+            _, out, err = self.command("--output", str(target))
+        self.assertEqual(" ".join(out.decode().split()), f"Wrote 3 roles to {ui.short(target)}.")
+        self.assertEqual(err, "")
+
     def test_every_record_ends_in_crlf_including_the_last(self) -> None:
         _, out, _ = self.command()
         self.assertTrue(out.endswith(b"\r\n"))

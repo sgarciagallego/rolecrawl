@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import cards, draft, files, layout, listings, llm, research, roles, saved_files
+from rolecrawl import cards, draft, files, layout, listings, llm, research, roles, saved_files, ui
 
 from .support import (
     CFG,
@@ -715,7 +715,11 @@ class Command(unittest.TestCase):
             contextlib.redirect_stderr(err),
         ):
             research.main()
-        self.assertEqual(out.getvalue(), f"{note}\n")
+            self.assertEqual(out.getvalue(), f"{note}\n")
+            with mock.patch.object(ui, "watched", return_value=True), mock.patch.dict(os.environ, {"COLUMNS": "400"}):
+                research.main()  # at a terminal
+        said = f"Researched {note.parent.name}. What it found is in the notes in {ui.short(note.parent)}."
+        self.assertEqual(out.getvalue(), f"{note}\n{said}\n")
 
     def test_a_name_that_no_role_has_stops_before_it_says_that_it_has_started(self) -> None:
         err = io.StringIO()

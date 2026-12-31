@@ -43,6 +43,8 @@ Only the label has a colour. uv's [style guide](https://github.com/astral-sh/uv/
 
 **We will never keep two parts of a line apart by spaces alone.** A colon or a full stop does that. A real table keeps its columns, such as your settings in `init` and the adverts of `run --no-review`.
 
+**We will say a result in a sentence at a terminal,** where a script gets a bare path or columns with tabs. The script's line stays the same. [gh](https://github.com/cli/go-gh/blob/trunk/pkg/tableprinter/table.go) also prints one form for a person and one for a script.
+
 **We will leave `--help` as Python's [argparse](https://docs.python.org/3/library/argparse.html) lays it out,** with its options set in, and the list of commands in the same way. Other Python programs show their help so, and people know where to look in it.
 
 **We will wrap to the width of the window,** between words, and never inside a path, a link or a command. That holds for the lines of a run too. Where there is no window, the limit stays 88 columns.

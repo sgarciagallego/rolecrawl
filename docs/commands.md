@@ -213,7 +213,7 @@ It stops when the role has no advert, the AI is out of reach or your master CV i
 
 ### What add prints
 
-[Adding an advert](add-an-advert.md) is the guide. For each link you get one line on stdout: the outcome, a tab, then a path or the link.
+[Adding an advert](add-an-advert.md) is the guide. At a terminal it says in a sentence what became of each link. In a pipe or a file you get one line for each on stdout: the outcome, a tab, then a path or the link.
 
 | Outcome | Means | After the tab |
 |---|---|---|
@@ -399,6 +399,8 @@ Details: ~/.local/state/rolecrawl/logs/ai-error.log
 A command also gives 1, with no message, when the program that reads its output closes it early, as `head` does. A run and the watcher go on with their work, which their log keeps. [Fixing problems](troubleshooting.md) has the messages that need more than they say.
 
 ### What each command gives on stdout
+
+This is what a script gets. At a terminal, `add`, `discover --dry-run`, `export --output` and `research` say the same in a sentence.
 
 | Command | Its result |
 |---|---|

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from rolecrawl import discover, files, names, saved_files, web, work_marks
+from rolecrawl import discover, files, names, saved_files, ui, web, work_marks
 from rolecrawl.sources import SourceDownError
 from rolecrawl.web import Refusal
 from tests.support import CFG, PATIENCE, forget_sites, nested, own_state_folder, wait_for
@@ -532,7 +532,10 @@ class Preview(unittest.TestCase):
             contextlib.redirect_stderr(err),
         ):
             discover.main()
-        self.assertEqual(out.getvalue(), "ashby\tacme\tFrontend Engineer\n")
-        self.assertEqual(registry_read_after, [True])
+            self.assertEqual(out.getvalue(), "ashby\tacme\tFrontend Engineer\n")
+            with mock.patch.object(ui, "watched", return_value=True):
+                discover.main()  # at a terminal
+        self.assertEqual(out.getvalue().splitlines()[1:], ["Would add acme, on ashby: Frontend Engineer"])
+        self.assertEqual(registry_read_after, [True, True])
         saved.assert_not_called()
         added.assert_not_called()

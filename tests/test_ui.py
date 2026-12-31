@@ -368,6 +368,25 @@ class Streams(unittest.TestCase):
         self.assertIn("broken", out)
         self.assertTrue(out.endswith("/a/path\n"))
 
+    def test_a_record_is_a_sentence_at_a_terminal_and_the_same_row_for_a_program(self) -> None:
+        from rolecrawl import ui
+
+        for stdout, quiet, sentence, shown in (
+            (io.StringIO(), "", "Added Acme.", "added\t/a/path\n"),
+            (io.StringIO(), "", "", "added\t/a/path\n"),
+            (TerminalOutput.Tty(), "", "Added Acme.", "Added Acme.\n"),
+            (TerminalOutput.Tty(), "1", "Added Acme.", "Added Acme.\n"),  # --quiet never hides a result
+            (TerminalOutput.Tty(), "", "", ""),
+        ):
+            with (
+                self.subTest(shown, quiet=quiet),
+                mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": quiet, "NO_COLOR": "1"}),
+                contextlib.redirect_stdout(stdout),
+                contextlib.redirect_stderr(io.StringIO()) as err,
+            ):
+                ui.record("added\t/a/path", sentence)
+                self.assertEqual((stdout.getvalue(), err.getvalue()), (shown, ""))
+
     def test_an_item_of_a_result_read_by_a_program_is_never_split_across_lines(self) -> None:
         from rolecrawl import ui
 

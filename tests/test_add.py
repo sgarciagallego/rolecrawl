@@ -1021,6 +1021,18 @@ class TheCommand(Added):
         self.assertEqual(out, f"added\t{index}\n")
         self.assertNotIn("added\t", err)
 
+    def test_a_person_at_a_terminal_gets_a_sentence_once_and_no_column_or_colour(self) -> None:
+        wide = mock.patch.dict(os.environ, {"COLUMNS": "400", "FORCE_COLOR": "1"})
+        with wide, mock.patch.object(ui, "watched", return_value=True):
+            self.assertEqual(self.command("--dry-run", BOARD_URL)[1], "")  # stderr says it
+            code, out, _ = self.command(BOARD_URL)
+            index = self.cfg["roles_dir"] / "Acme, Frontend Engineer - UK" / "Index.md"
+            said = f"Added Acme, Frontend Engineer - UK to your board. Its note is {ui.short(index)}.\n"
+            self.assertEqual((code, out), (0, said))
+            self.assertEqual(self.command(BOARD_URL)[1], "")
+            with mock.patch.dict(os.environ, {"ROLECRAWL_QUIET": "1"}):  # what stderr leaves out then
+                self.assertEqual(self.command(BOARD_URL)[1], f"Already tracked: {ui.short(index)}.\n")
+
     def test_each_reading_failure_gives_its_message_and_exit_code_one(self) -> None:
         for outcome, problem in add.READ_PROBLEMS.items():
             with self.subTest(outcome):

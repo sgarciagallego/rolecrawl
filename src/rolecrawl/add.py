@@ -468,10 +468,18 @@ def pasted(source: str) -> str | None:
 
 
 def result_line(outcome: str, where: str) -> None:
-    """One result on stdout, tab-separated: the outcome, then the Index note's path or the link."""
-    colour = {ADDED: ui.GREEN, FAILED: ui.RED, SKIPPED: ui.YELLOW}.get(outcome)
-    shown = ui.paint(outcome, colour, stream=sys.stdout) if colour else outcome
-    ui.out(f"{shown}\t{where}")
+    """One result on stdout, tab-separated: the outcome, then the Index note's path or the link.
+
+    At a terminal it is a sentence, and only for what tell() and the stop have not said on stderr.
+    """
+    said, unseen = "", ui.quiet() or not ui.watched(sys.stderr)
+    if outcome == ADDED:
+        said = f"Added {ui.shown(Path(where).parent.name)} to your board. Its note is {ui.short(where)}."
+    elif outcome == TRACKED and unseen:
+        said = f"Already tracked: {ui.short(where)}."
+    elif outcome == WOULD_ADD and unseen:
+        said = f"Would be added: {where}"
+    ui.record(f"{outcome}\t{where}", said)
 
 
 def tell(url: str, r: Result) -> None:

@@ -601,7 +601,8 @@ def main() -> None:
         sys.exit(names.Reason(why, cause=e.cause))
     except binned.BinError as e:
         sys.exit(str(e))
-    ui.out(str(application))  # the Application note's path, on stdout
+    said = f"Researched {ui.shown(role)}. What it found is in the notes in {ui.short(application.parent)}."
+    ui.record(str(application), said)  # for a program, the Application note's path
 
 
 if __name__ == "__main__":
