@@ -71,7 +71,7 @@ An AI's failure ends with `Details:` and the path of `ai-error.log`, whenever th
 
 A crash is a fault in rolecrawl. Its traceback goes to a file, which the message names. The message also links to the bug form, with the version and the command filled in. `--debug` shows the traceback on screen too.
 
-Work that goes on after an error that nothing foresaw, such as a review among others, gives its reason with `bugs.said(e)`. That tells a bug from a full disk or a file that cannot be read, and keeps the traceback of a bug. Never put such an error down to the AI, a site or a note without asking it. Whoever reads that repairs the wrong thing.
+Work that goes on after an error that nothing foresaw, such as a review among others, gives its reason with `bugs.said(e)`. That tells a bug from a full disk or a file that cannot be read, and keeps the traceback of a bug. Log that reason, never the traceback beside it (`log.exception`), as people paste the end of a log. Never put such an error down to the AI, a site or a note without asking it. Whoever reads that repairs the wrong thing.
 
 What a site gave and rolecrawl cannot read is the fault of either, so `sources.Unreadable` says that.
 
