@@ -35,11 +35,12 @@ COPY src ./src
 # Once rolecrawl is installed, pip and the packaging tools it carries are removed: nothing runs them,
 # and their own vendored copies of libraries would otherwise ship, and need patching, with the image.
 # pip removes setuptools by its own record of what it installed, so no file of it is left to break
-# Python's start, as distutils-precedence.pth would. ensurepip is part of Python, not a package, so it is deleted by name.
+# Python's start, as distutils-precedence.pth would. ensurepip is part of Python, not a package, so Python
+# says where its folder is and deletes it. A newer base moves that folder, and a build that cannot find it stops.
 RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/image.txt \
     && pip install --no-cache-dir --no-deps --no-build-isolation . \
     && pip uninstall --yes setuptools pip \
-    && rm -rf /usr/local/lib/python3.13/ensurepip
+    && python3 -c 'import ensurepip, shutil; shutil.rmtree(ensurepip.__path__[0])'
 
 # Optional: the Claude Code CLI, for claude_backend = "claude-code" on a Claude subscription
 # (CLAUDE_CODE_OAUTH_TOKEN, made by `claude setup-token`). Left out by default, for the API backend.
