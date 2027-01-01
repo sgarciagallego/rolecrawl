@@ -7,6 +7,7 @@ import errno
 import html
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -31,6 +32,7 @@ from rolecrawl import (
     files,
     layout,
     llm,
+    logs,
     look,
     names,
     notify,
@@ -1197,6 +1199,69 @@ class DocumentsAlreadySent(DraftCase):
                     shutil.rmtree(archived)
                 self.redrafted()
                 shutil.rmtree(archived, ignore_errors=True)
+
+    def drafted_by(self, *models: str, stops_at: int = 0) -> tuple[list[str], str]:
+        """What the program's log and commands.log say of the models, for a draft by the command.
+
+        Each document's answer names the next of `models`, and none once they run out. The first try fails its checks
+        when the draft is to stop at a later answer, the one numbered `stops_at`.
+        """
+        from rolecrawl import check_docs
+
+        count: list[int] = []
+        bad = ["Cover letter: too long"] if stops_at else []
+        left, log = list(models), Path(tempfile.mkdtemp(dir=self.folder.parent.parent))
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **more: Any) -> dict[str, Any]:
+            if "heard" in more:
+                count.append(1)
+                if len(count) == stops_at:
+                    raise llm.ClaudeError("no answer")
+                if left:
+                    more["heard"](left.pop(0))
+            return self.claude(rules, prompt, schema)
+
+        self.card("Shortlisted")
+        with (
+            mock.patch.object(draft, "config", return_value=self.cfg),
+            mock.patch.object(draft, "LOGS", log),
+            mock.patch("sys.argv", ["draft", "Acme"]),
+            mock.patch.object(llm, "verdict", side_effect=claude),
+            mock.patch.object(render, "to_pdf", side_effect=lambda page, _cfg: page.with_suffix(".pdf")),
+            mock.patch.object(check_docs, "check", return_value=(bad, [])),
+            mock.patch.object(logs, "command_now", return_value="draft"),
+            self.assertLogs("rolecrawl", "INFO") as said,
+            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            logging.getLogger("rolecrawl").info("a line, as assertLogs has to see one")
+            with self.assertRaises(SystemExit) if stops_at else contextlib.nullcontext():
+                draft.main()
+        kept = log / "commands.log"
+        return [ln for ln in said.output if "written by" in ln], kept.read_text(
+            encoding="utf-8"
+        ) if kept.exists() else ""
+
+    def test_the_logs_name_each_model_that_wrote_once(self) -> None:
+        for models, named in (
+            (("claude-opus-5-5", "claude-opus-5-5"), "claude-opus-5-5"),
+            (("claude-opus-5-5", "claude-opus-5-6"), "claude-opus-5-5 and claude-opus-5-6"),
+        ):
+            with self.subTest(models):
+                [line], kept = self.drafted_by(*models)
+                for text in (line, kept.rstrip()):
+                    self.assertTrue(text.endswith(f"the draft of {self.folder.name} was written by {named}"), text)
+
+    def test_the_logs_name_the_model_of_a_try_that_is_kept_when_the_next_one_stops(self) -> None:
+        [line], kept = self.drafted_by("claude-opus-5-5", "claude-opus-5-5", stops_at=3)
+        self.assertTrue(line.endswith("was written by claude-opus-5-5"), line)
+        self.assertIn("was written by claude-opus-5-5\n", kept)
+
+    def test_the_logs_name_no_model_for_a_draft_that_stopped_before_it_was_written(self) -> None:
+        self.assertEqual(self.drafted_by("claude-opus-5-5", stops_at=2), ([], ""))
+
+    def test_the_logs_name_no_model_when_the_ai_does_not(self) -> None:
+        self.assertEqual(self.drafted_by(), ([], ""))
 
     def test_drafting_from_the_command_line_remembers_it_too(self) -> None:
         self.sent()

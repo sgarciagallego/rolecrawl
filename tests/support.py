@@ -699,6 +699,12 @@ class ServiceRules:
         self.assertGreater(answer.usage.written, 0)
         self.assertIsNone(answer.unfinished)
 
+    def test_the_model_is_the_one_the_answer_names_and_never_the_one_asked_for(self: Any) -> None:
+        named = recording(self.recordings, "verdict")
+        for said, model in (("another-model-2", "another-model-2"), (None, ""), ("two\nlines", ""), (["x"], "")):
+            with self.subTest(said), replaying(Reply({**named, "model": said})) as replay:
+                self.assertEqual(self.ask(replay).model, model)
+
     def test_a_piece_of_writing_comes_back_as_markdown(self: Any) -> None:
         with replaying(Reply(recording(self.recordings, "writing"))) as replay:
             answer = self.ask(replay, schema=None, context="")
