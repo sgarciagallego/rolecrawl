@@ -353,8 +353,10 @@ _IS = (  # what may follow "is" or "has"
     rf"(?: (?:still|now|currently))? (?:in progress\b|a work in progress\b|{_AHEAD}|(?:not|yet) (?:yet )?(?:been )?{_DONE})"
     rf"|n['\u2019]t (?:yet )?(?:been )?{_DONE}"
 )
-_ONE = rf"(?: (?:is|has)|['\u2019]s)(?:{_IS})"
-_SOME = rf"(?: (?:is|has|are|have)|['\u2019](?:s|re|ve))(?:{_IS})"
+# After a noun, "'s" may be a possessive, as in "the kitchen's in progress orders".
+_S = r"(?:(?:(?<=\bit)|(?<=\bthis)|(?<=\bthat)|(?<=\bwhich))['\u2019]s|['\u2019]s(?! in progress \w))"
+_ONE = rf"(?: (?:is|has)|{_S})(?:{_IS})"
+_SOME = rf"(?: (?:is|has|are|have)|{_S}|['\u2019](?:re|ve))(?:{_IS})"
 _AND = r"(?:and|but|though|although)"
 _SET = r"[,;(\u2013\u2014] ?"  # what sets words apart
 _SUBJECT = (  # what a clause starts with when it is about a piece of work
@@ -363,12 +365,16 @@ _SUBJECT = (  # what a clause starts with when it is about a piece of work
 )
 _NOT_WHICH = r"(?<!\bthat)(?<!\bwhich)(?<!\bwho)"  # "the orders that are still in progress" tells which orders
 _HABIT = r"(?![^,.;]*\b(?:until|unless|when|whenever|while)\b)"  # "the vans are not released until I check the load"
+# "Results are not released before a second check" is a routine. With "yet" it says where the work stands.
+_NEGATED = re.compile(r"\bnot\b|n['\u2019]t\b")
+_UNTIL_THEN = re.compile(r"(?:(?!\b(?:and|but|though|although)\b)[^,.;()\u2013\u2014])*\b(?:before|without)\b", re.I)
+_YET = re.compile(r"[^,.;]*\byet\b", re.I)
 _STANDS = re.compile(
     rf"(?:^|{_SET}(?:{_AND} )?)"
     rf"(?P<apart>(?:still |now |currently )in progress\b|(?:still )?a work in progress\b|not yet {_DONE}|{_AHEAD})(?! or\b)"
     r"|[,(] ?(?P<alone>in progress)(?=\W*$|[,;)])(?!, (?:and |or )?[\w-]+(?:\W*$|[,)]|(?: and| or) ))"
     rf"|\b(?:that|which)(?P<one>{_ONE})"
-    rf"|{_SET}(?:it|they|(?:{_AND} )?(?:(?:[\w-]+ of )?which|that)|{_AND})?(?P<which>{_SOME}){_HABIT}"
+    rf"|{_SET}(?:it|this|they|(?:{_AND} )?(?:(?:[\w-]+ of )?which|that)|{_AND})?(?P<which>{_SOME}){_HABIT}"
     rf"|^{_SUBJECT}[^,;]*?{_NOT_WHICH}(?P<start>{_SOME}){_HABIT}"
     rf"|\b{_AND} {_SUBJECT}(?: [\w'\u2019-]+){{0,4}}?{_NOT_WHICH}(?P<clause>{_SOME}){_HABIT}"
     r"|\b(?P<branch>on a (?:(?:separate|feature|side|development|test) )?branch)(?=\W*$|[,;.)]| until| for now)"
@@ -391,7 +397,10 @@ def _stands(line: str) -> list[str]:
     for m in _STANDS.finditer(line):
         kind = m.lastgroup or ""
         before = line[: m.start(kind)]
-        routine = kind in {"once", "branch", "clause"} and " new " not in m[kind] and _ROUTINE.search(before)
+        repeated = kind in {"once", "branch", "clause"} and " new " not in m[kind] and _ROUTINE.search(before)
+        routine = repeated or (
+            _NEGATED.search(m[kind]) and _UNTIL_THEN.match(line, m.end(kind)) and not _YET.match(line, m.start(kind))
+        )
         if not routine and (kind in {"once", "branch"} or not _ABOUT.search(before)):
             said.append(re.sub(r"^['\u2019]\w+", "", m[kind]).strip())  # "it's still in progress"
     return said
