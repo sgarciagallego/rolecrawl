@@ -140,6 +140,26 @@ class ClaudeBackends(unittest.TestCase):
                 out = ai_claude_code.read_answer(subprocess.CompletedProcess(["claude"], 0, printed, ""))
                 self.assertEqual(out["model"], model)
 
+    def test_the_model_of_a_claude_code_answer_reaches_whoever_asks(self) -> None:
+        wrote = {"type": "assistant", "message": {"model": "claude-opus-5-5"}}
+        for result in ({"structured_output": {"a": {"b": "x"}}}, {"result": '{"a": {"b": "x"}}'}):
+            heard: list[str] = []
+            out = SimpleNamespace(stdout=events(result, wrote), stderr="")
+            with self.subTest(result), mock.patch("rolecrawl.ai_program.finished", return_value=out):
+                llm.verdict("rules", "advert", self.SCHEMA, by=ON_YOUR_PLAN, heard=heard.append)
+            self.assertEqual(heard, ["claude-opus-5-5"])
+
+    def test_the_anthropic_api_names_the_model_that_answered(self) -> None:
+        text = SimpleNamespace(type="text", text='{"a": {}}')
+        submitted = SimpleNamespace(type="tool_use", name="submit", input={"a": {}})
+        for searches, block in ((0, text), (3, submitted)):
+            question = ai.Ask(rules="r", prompt="p", model="opus", schema=self.SCHEMA, searches=searches)
+            for given, model in (({"model": "claude-opus-5-5"}, "claude-opus-5-5"), ({}, "")):
+                resp = SimpleNamespace(stop_reason="end_turn", content=[block], **given)
+                with self.subTest(searches=searches, model=model):
+                    answer = ai_anthropic.read(resp, question, {"reminded": False}, None)
+                    self.assertEqual(answer.model, model)
+
     def test_whoever_asks_hears_the_model_of_an_answer_that_names_one(self) -> None:
         for answer, names_heard in (
             (ai.Answer(text='{"a": {}}', model="m-1"), ["m-1"]),

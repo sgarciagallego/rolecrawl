@@ -221,7 +221,6 @@ class Outcome:
     moved: str = ""
     # The vault went away while it was drafted: the card is still in Drafting, and is drafted again once it is back.
     away: roles.VaultAwayError | None = None
-    models: list[str] = field(default_factory=list)  # those that wrote the letter and the CV, where the AI says which
 
     @property
     def ok(self) -> bool:
@@ -1429,6 +1428,16 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
         )
     # Read only now: you may have written in it during the research
     role = Assignment(cfg, folder, files.note_text(folder / f"{roles.INDEX}.md"), printed)
+    try:
+        best = best_try(role, wants)
+    finally:  # also when it stopped, as an earlier try can be kept then
+        log_models(folder, role.models)
+    best.out.files = role.saved()
+    return best.out
+
+
+def best_try(role: Assignment, wants: list[str]) -> Attempt:
+    """The best of up to ATTEMPTS tries, with its files in place."""
     best = role.attempt(wants)
     for n in range(1, ATTEMPTS):
         if not (faults := best.due(first=n == 1)):
@@ -1442,22 +1451,27 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
             if best.due(first=False):
                 raise
             logger.warning(
-                "kept the first draft of %s. The second, to make it better, stopped: %s", folder.name, said(e)
+                "kept the first draft of %s. The second, to make it better, stopped: %s", role.folder.name, said(e)
             )
             break
         if tried.faults() > best.faults():
             best.keep()
         else:
             best = tried
-    best.out.files, best.out.models = role.saved(), list(dict.fromkeys(role.models))
-    if best.out.models:
-        logger.info("%s", who_wrote(folder, best.out), extra=log_lines.LOG_ALONE)
-    return best.out
+    return best
 
 
-def who_wrote(folder: Path, out: Outcome) -> str:
-    """The line for the log. A short name in your settings, such as opus, can mean another model on another computer."""
-    return f"the draft of {folder.name} was written by {' and '.join(out.models)}"
+def log_models(folder: Path, models: list[str]) -> None:
+    """Log which models answered for a draft, where the AI said.
+
+    A short name in your settings, such as opus, can mean another model on another computer.
+    """
+    if not models:
+        return
+    line = f"the draft of {folder.name} was written by {' and '.join(dict.fromkeys(models))}"
+    logger.info("%s", line, extra=log_lines.LOG_ALONE)
+    if logs.command_now() == "draft":  # which has no log open for the line above, as the watcher has
+        logs.add(LOGS / logs.OTHERS, line)
 
 
 def record(cfg: Config, folder: Path, out: Outcome) -> None:
@@ -1781,8 +1795,6 @@ def main() -> None:
             end_work(work)
             log(cfg, folder, f"the draft was stopped before it finished.{still_there(cfg, folder, before)}")
         raise
-    if out and out.models:  # the watcher logs it by itself, and this command has no log open
-        logs.add(LOGS / logs.OTHERS, who_wrote(folder, out))
     end_work(work, cut=bool(out and out.away))  # so the watcher drafts it again, once the vault is back
     if out is None:
         sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run this again.")
