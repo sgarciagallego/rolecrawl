@@ -56,7 +56,7 @@ A finding whose quotation is not there is dropped. Statements about when somethi
 - A letter over 280 words a page, or a point over 40 words.
 - A job with over nine points, or a long block of skills above the first job.
 - Words on how far a piece of work has got, such as "still in progress".
-- One figure in three places of the pair, or one kind of work twice in a sentence of the opening.
+- One figure in three places of the pair.
 - An address in the letter that stands above it already.
 - A client that the letter names and the CV does not, and a letter that ends on a stock line of thanks.
 - A run of words that opens or closes three of the last twelve letters as well.

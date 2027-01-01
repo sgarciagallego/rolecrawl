@@ -228,7 +228,7 @@ class SkillsBeforeWork(unittest.TestCase):
         self.assertEqual(draft_checks.asides(shown, paragraphs), [])
         self.assertEqual(draft_checks.three_times(paragraphs, shown), [])
         self.assertEqual(draft_checks.only_in_the_letter(paragraphs, shown, evidence, ""), [])
-        self.assertEqual(draft_checks.named_twice(letter["headline"], paragraphs), [])
+        self.assertIn("Learning Designer role", paragraphs[0])
         self.assertEqual(draft_checks.ends_on_thanks(paragraphs), [])
         self.assertEqual(draft_checks.long_letter(paragraphs, 1), [])
 
@@ -379,7 +379,7 @@ class WhereWorkStands(unittest.TestCase):
 
 
 class SaidTwice(unittest.TestCase):
-    """A fact in three places, a kind of work in one sentence twice, and a name that only one of the pair has."""
+    """A fact in three places, thanks that end every letter, and a name that only one of the pair has."""
 
     LETTER = ("I'm a nurse.", "At Quayfield Hospital I cut the wait from 50 minutes to 12, with 2,500 people a year.")
 
@@ -412,21 +412,6 @@ class SaidTwice(unittest.TestCase):
         self.assertEqual(draft_checks.summary(page), "")
         self.assertEqual(draft_checks.three_times(self.LETTER, page), [])
         self.assertEqual(draft_checks.summary(cv(("Profile", "<p>A nurse.</p>"), ("Work", SHOP))), "Profile A nurse.")
-
-    def test_the_kind_of_work_twice_in_one_sentence_of_the_opening_is_quoted(self) -> None:
-        for headline, opening, twice in (
-            ("Nurse", "I'm a nurse, applying to be your Night Nurse.", True),
-            ("Staff nurse, children's wards", "I'm a staff nurse, and I'd like to be your senior nurse.", True),
-            ("Planner for food shops", "I'm a planner. I'd like to be your Transport Planner.", False),
-            ("Nurse", "I'm a nurse, applying for this role.", False),
-            ("", "I'm a nurse, applying to be your nurse.", False),
-        ):
-            with self.subTest(opening):
-                said = draft_checks.named_twice(headline, [opening, "A nurse is a nurse."])
-                self.assertEqual(len(said), int(twice))
-                if twice:
-                    self.assertIn('says "nurse" twice', said[0])
-        self.assertEqual(draft_checks.named_twice("Nurse", []), [])
 
     def test_a_letter_ends_on_something_said_and_not_on_stock_thanks(self) -> None:
         for last in (

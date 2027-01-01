@@ -146,7 +146,6 @@ Only a new draft is checked for these. "Once more" means that the document is wr
 | Neither document says where a piece of work stands, such as "still in progress" | Once more. English only |
 | No figure is in the letter, in the CV's summary and again below it | Once more |
 | The CV names each client that the letter names | Once more. English only |
-| The letter's opening does not name your kind of work twice in one sentence | Once more |
 | The letter does not end on a stock line of thanks | Once more. English only |
 | The letter does not repeat an address that is printed above it | Once more |
 | No six words or more open or close three of your latest 12 letters too | Once more |

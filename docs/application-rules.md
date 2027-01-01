@@ -26,7 +26,7 @@ It takes the place of [your own line there](your-cv.md#the-line-under-your-name)
 The letter makes the case for meeting you, in this order:
 
 1. **Greeting:** the hiring manager by name when the advert gives one, otherwise the team, as formal as the company is.
-2. **The case in brief:** who you are at work, the role, and what your strongest proof did for somebody. It says nothing of the company.
+2. **The case in brief:** who you are at work, the title of the role, and your strongest proof. It says nothing of the company.
 3. **The lead proof,** the longest paragraph: the one piece of your work closest to the main problem of the job.
 4. **A second proof,** shorter, that shows a different strength, and a third only if it adds another.
 5. **Why this company,** in two or three calm sentences. It comes before the lead proof when it is the stronger point.

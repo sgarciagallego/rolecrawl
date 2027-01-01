@@ -194,7 +194,6 @@ Install poppler for the PDFs' own text: see [Before you begin](../applications.m
   | `asides` | "Still in progress", "on a branch", "not yet live" or "once the new shop opens", in the letter or in a point that starts with what you did. A course that is in progress stands. English only |
   | `three_times` | A figure of two digits or more that is in the letter, the CV's first section and the rest of the CV. Years do not count, nor the number in a name such as "Level 12" |
   | `only_in_the_letter` | A name after "for", or before ", a" or ", the", that your evidence has and neither the CV nor the advert does. English only |
-  | `named_twice` | The last word of your kind of work, as the headline has it, twice in one sentence of the first paragraph |
   | `ends_on_thanks` | A last sentence of up to 12 words that only thanks the reader. English only |
 
   `draft.said_above` finds an address, or the name of a private value, that is printed above the letter and stands in it too.

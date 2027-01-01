@@ -2075,7 +2075,7 @@ class Prompts(unittest.TestCase):
         body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
         self.assertIn("takes up something from the one before", body)
         self.assertIn("Connect only what the evidence connects", body)
-        self.assertIn("joined and not listed", body)
+        self.assertIn("which role they're applying for, in one natural sentence", body)
 
     def test_the_letter_holds_no_promise_or_guess_and_only_their_own_beliefs(self) -> None:
         body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
@@ -2090,7 +2090,8 @@ class Prompts(unittest.TestCase):
             "the lead proof in a few words: what it did for somebody",
             "never open on how a tool works",
             "or on work with no bearing on this job",
-            'Name the kind of work once: where the role is called the same, write "this role" for it',
+            "Name the role as the advert titles it, without a place or what stands in brackets",
+            "also when the headline has the same words",
             "Say nothing here about the employer, its plans or its advert",
             "the one place for a fact about the company",
         ):
@@ -2149,6 +2150,9 @@ class Prompts(unittest.TestCase):
             "Make one bullet, or two that stand together, of all that is about one product or client",
             "Leave out the rest, also when it is good work",
             "Tell a fact once",
+            "Each piece of work that the summary names has its bullet, under the job it belongs to",
+            'Write it in one voice, with no "I", or in the first person where the master CV\'s summary is',
+            "never in the third, as if about somebody else",
             "Name each client as the letter does, with the same few words on what it is",
             "That is a limit, not a length to reach",
             "never make two sections of it",
@@ -2297,7 +2301,7 @@ class Prompts(unittest.TestCase):
                 ("transport planner", "planning manager"),
                 ("joinery", "bench joiner"),
                 ("chemistry", "safety adviser"),
-                ("organise events", "members' programme"),
+                ("organise events", "programme coordinator"),
             ),
             strict=True,
         ):  # part 2 asks the first paragraph for who they are at work and the role
@@ -2417,7 +2421,7 @@ class Prompts(unittest.TestCase):
         self.assertIn("Write in Irish English", letter)
         cv = files.prompt("draft-cv", name="Alex", candidate="x", pages="2", language="Irish English")
         self.assertIn("at most 2 pages", cv)
-        self.assertIn("Shorten it by leaving whole facts out", cv)
+        self.assertIn("Shorten it by leaving whole facts out", " ".join(cv.split()))
         self.assertIn("translate nothing", cv)
         self.assertIn("Be strict.", files.prompt("draft-check"))
         for field in draft.LETTER_SCHEMA["required"]:
@@ -2736,7 +2740,7 @@ class TriesAndHeadlines(DraftCase):
         master.write_text(MASTER.replace("Leeds</p>", "Leeds • you.example</p>"), encoding="utf-8")
         evidence.write_text("# Evidence\n\nRebuilt signup for Harrow Books in 12 steps.\n", encoding="utf-8")
         paragraphs = [
-            "As a frontend engineer I hope to be the next frontend engineer here.",
+            "I'm a frontend engineer, applying for the console role.",
             "I rebuilt signup for Harrow Books, a shop, in 12 steps. It is at https://you.example.",
         ]
         points = "<li>Rebuilt signup in 12 steps for a shop.</li>" * 10
@@ -2755,7 +2759,6 @@ class TriesAndHeadlines(DraftCase):
             "has 10 points, and few readers",
             'the letter has it too: "12"',
             'CV: never names "Harrow Books"',
-            'Cover letter: says "engineer" twice',
             "Cover letter: gives https://you.example again",
         ):
             with self.subTest(said):

@@ -62,16 +62,17 @@ The letter, in this order:
 1. Greeting. The person the advert names, if "Who to address and tone" gives one; otherwise the
    company's team, with its name. Match the tone given there.
 2. The case in brief, in two or three plain sentences. It says who {{name}} is at work, in the
-   words of the headline, and which role they're applying for, joined and not listed. It also
-   gives the lead proof in a few words: what it did for somebody. Either may come first. Use words
-   that anyone who hires for this job knows, and never open on how a tool works, which is a riddle
-   to a stranger, or on work with no bearing on this job. Name the kind of work once: where the
-   role is called the same, write "this role" for it. Never start with {{name}}'s name, which is
-   above. Give their total experience in the field once, when the evidence states it or its dates
-   show it. If you name their latest job, name it for the work done there, never for how long it
-   lasted, which would make a longer career look that short. Someone new to the field, on a course
-   or changing career says what they do now or have just finished, with no count of years. Say
-   nothing here about the employer, its plans or its advert, which the reader knows.
+   words of the headline, and which role they're applying for, in one natural sentence. Name the
+   role as the advert titles it, without a place or what stands in brackets, also when the
+   headline has the same words. It also gives the lead proof in a few words: what it did for
+   somebody. Either may come first. Use words that anyone who hires for this job knows, and never
+   open on how a tool works, which is a riddle to a stranger, or on work with no bearing on this
+   job. Never start with {{name}}'s name, which is above. Give their total experience in the field
+   once, when the evidence states it or its dates show it. If you name their latest job, name it
+   for the work done there, never for how long it lasted, which would make a longer career look
+   that short. Someone new to the field, on a course or changing career says what they do now or
+   have just finished, with no count of years. Say nothing here about the employer, its plans or
+   its advert, which the reader knows.
 3. The lead proof, told fully, in the longest paragraph: what {{name}} did and what changed, from
    the evidence file only. Start with what was needed only where the evidence says why the work
    was done, otherwise with the work itself. Where it gives no result, say what the work made
@@ -200,8 +201,8 @@ afternoon this term.
 <example>
 Two kinds of work, with the headline "Events organiser" for the one this advert is for. Her job
 title was office manager. The fact about the company stands beside the work it is close to:
-I organise events at Calder Surveyors, and I want to run your members' programme. Last year I put
-on eleven seminars there, from the speakers to the name badges, and nine of them were full.
+I organise events at Calder Surveyors, and I'd like to be your programme coordinator. Last year I
+put on eleven seminars there, from the speakers to the name badges, and nine of them were full.
 
 Bookings are the daily side of a programme, and at first people sent theirs by email. I set up a
 page that takes them and sends the joining notes by itself, and printed the list for the door an

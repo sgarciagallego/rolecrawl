@@ -463,14 +463,6 @@ def three_times(paragraphs: Sequence[str], cv: str) -> list[str]:
     return [said] if same else []
 
 
-def named_twice(headline: str, paragraphs: Sequence[str]) -> list[str]:
-    """A finding for a sentence of the opening that names your kind of work twice, such as "a nurse ... as your nurse"."""
-    kind = words_of(re.split(r"[,;:(|]|\b(?:for|in|of|with|who|and|at)\b", headline)[0])
-    twice = [s for s in _sentences(paragraphs[0]) if kind and words_of(s).count(kind[-1]) > 1] if paragraphs else []
-    said = f'Cover letter: says "{kind[-1] if kind else ""}" twice in one sentence of its opening'
-    return [f"{said}: {_start(twice[0], 30)}. Name the kind of work once"] if twice else []
-
-
 def ends_on_thanks(paragraphs: Sequence[str]) -> list[str]:
     """A finding for a letter whose last words are a stock line of thanks. English only."""
     last = _sentences(paragraphs[-1].strip())[-1] if paragraphs else ""

@@ -1295,7 +1295,6 @@ class Assignment:
             *draft_checks.asides(cv, paragraphs),
             *draft_checks.three_times(paragraphs, cv),
             *draft_checks.only_in_the_letter(paragraphs, cv, evidence, self.advert),
-            *draft_checks.named_twice(headline, paragraphs),
             *draft_checks.ends_on_thanks(paragraphs),
             *said_above(self.letter),
             *draft_checks.long_letter(paragraphs, self.cfg["letter_pages"]),
