@@ -2,7 +2,7 @@
 # docs/deployment.md has the compose file and the folders it expects.
 # Pinned to a digest so a rebuild gets the same base until Dependabot proposes a new one. It is the digest of the
 # tag's index, which lists every architecture. One architecture's own digest would put its programs in every image.
-FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 # The licences are SPDX's: rolecrawl's own, then a LicenseRef- for the rest, as each program here keeps its own
 # licence. publish-image.yml gives each published image its label (docs/deployment.md, Licences in the image).
