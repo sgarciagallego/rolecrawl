@@ -1,9 +1,9 @@
 # Keeps every pinned dependency up to date: the actions in .github/workflows (pinned to a commit SHA
 # with the version in a comment), the Python packages in requirements/ (pinned and hashed), the
-# Dockerfile's base image and the compose file's images (pinned to digests). Dependabot updates the
-# pin and its SHA, hash or digest together. One grouped pull request a week per ecosystem, with a
-# Conventional Commits message, so the commit checker passes and release-please leaves it out of the
-# changelog. Each waits 7 days after a release before proposing it, as zizmor's dependabot-cooldown
+# Dockerfile's base image and the compose file's images (pinned to digests), and the image's Claude
+# Code (pinned and hashed). Dependabot updates the pin and its SHA, hash or digest together. One
+# grouped pull request a week per ecosystem, with a Conventional Commits message, so the commit
+# checker passes. release-please leaves each out of the changelog, but for Claude Code's. Each waits 7 days after a release before proposing it, as zizmor's dependabot-cooldown
 # audit recommends; security updates aren't delayed (docs/development/decisions/0004).
 version: 2
 updates:
@@ -59,4 +59,15 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
+      include: scope
+  # The Claude Code in the image, and the hash of its package for each platform. The prefix is fix, so that
+  # release-please makes a release: a server gets the new version only with a new image (decision 0097).
+  - package-ecosystem: npm
+    directory: /deploy/claude-code
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: fix
       include: scope

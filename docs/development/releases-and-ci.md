@@ -19,7 +19,7 @@ gate dropped them. The workplace field is now read with the advert's wording.
 - **The type** is one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` or `test`, in lowercase.
 - **The scope** is the module or area, in lowercase: `gate`, `init`, `cli`, `release`.
 - **The summary** never starts like a sentence (`add …`, not `Add …`) and has no full stop. The whole header is at most 100 characters.
-- **The body** says why, after a blank line. None of its lines is over 100 characters.
+- **The body** says why, after a blank line. None of its lines is over 100 characters, but for one with a link or a trailer with an email address. commitlint [lets both through](https://github.com/conventional-changelog/commitlint/blob/master/docs/reference/rules.md#body-max-line-length), and Dependabot writes both.
 - **A breaking change** gets `!` after the type or scope, and a `BREAKING CHANGE:` footer saying what the user must run, such as `./rolecrawl init`.
 
 A `feat` or `fix` summary becomes a line in the changelog, so write it for someone using the tool.
@@ -247,7 +247,15 @@ The images:
 | `ghcr.io/sgarciagallego/rolecrawl:<version>` | Any AI with a key, or a server of your own |
 | `ghcr.io/sgarciagallego/rolecrawl:<version>-claude-code` | A Claude plan as well. It is the same image with the Claude Code CLI (`CLAUDE_CODE=1`), installed from its pinned npm package and checked against a pinned SHA-512 |
 
-The Claude Code CLI's version and both hashes are `ARG` lines in the `Dockerfile`, which Dependabot cannot see. So the weekly dependencies audit compares the pin with npm's `time` field. It reports a pin published over 30 days before the newest version that is at least 7 days old, on both architectures. The 7 days match [Dependabot's cooldown](#workflow-security). To move it, follow the `Dockerfile`'s comment.
+The Claude Code CLI's version and its hashes are in `deploy/claude-code/package-lock.json`. `deploy/install-claude-code.py` reads them from there as the image is built, so the image needs no npm. A short model name, such as `opus`, means what that version says it means. So Dependabot proposes a newer one each week, in a commit that starts with `fix`. Once you merge it, release-please proposes a release, and a server gets the version with that release's image ([decision 0097](decisions/0097-a-current-claude-code-and-the-model-that-answered.md)).
+
+To move it by hand, run this, then commit both files in `deploy/claude-code/`:
+
+```sh
+npm install --prefix deploy/claude-code --package-lock-only --save-exact @anthropic-ai/claude-code@<version>
+```
+
+The weekly dependencies audit finds a version that stopped moving. It compares the pin with npm's `time` field. It reports a pin published over 30 days before the newest version that is at least 7 days old, on both architectures. The 7 days match [Dependabot's cooldown](#workflow-security).
 
 Each also gets `<major>.<minor>`, `<major>` and `latest` tags, for amd64 and arm64. Before anything is pushed, `scripts/check_image.sh` runs the image ([decision 0017](decisions/0017-git-in-the-image-and-a-check-that-it-runs.md)). It runs as the image's own user, with no network and no AI, and fails unless:
 
@@ -321,7 +329,7 @@ What a rename costs depends on where the name is stored:
 |---|---|---|
 | `ci.yml` | Every pull request and push to `main`, and weekly | The jobs under [CI in detail](#ci-in-detail) |
 | `change-rules.yml` | Every pull request, and each edit to one | The tier, and what it owes: tests, docs, an issue, an accepted design note, a golden run. Each area's checklist is ticked or answered. No generated file is edited by hand |
-| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `scripts/check_image.sh` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
+| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `deploy/claude-code/package-lock.json`, `scripts/check_image.sh` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
 | `codeql.yml` | Every pull request, push to `main`, and weekly | CodeQL on the Python code and the workflows |
 | `scorecard.yml` | Every push to `main`, and weekly | [OpenSSF Scorecard](https://scorecard.dev), published so anyone can read the result |
 | `ask-again.yml` | Each time a run of `ci.yml` fails | Nothing. It asks for a Mac again when want of one is all that failed the run ([When the tests fail on macOS](#when-the-tests-fail-on-macos)) |
@@ -500,7 +508,7 @@ Workflows follow [GitHub's security hardening guide](https://docs.github.com/en/
 - **Leave no token behind.** Every checkout sets `persist-credentials: false` unless the job pushes.
 - **A `workflow_run` workflow runs only what is on `main`.** It has a token that can write even when a fork's pull request started it. `ask-again.yml` is the one here, and it fetches nothing of that run ([decision 0088](decisions/0088-ask-again-for-a-mac.md)).
 - **Publish only from a tag, and only with an approval.** Whoever can start a workflow gives the version to build. So the checkout names `refs/tags/`, and the job that publishes names an environment with a required reviewer. A test checks both.
-- **Keep actions current** with [Dependabot](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/auto-update-actions): `.github/dependabot.yml` opens one grouped pull request a week, titled `ci(deps): bump …`, and updates both the SHA and the version comment. It also watches `requirements/` (`build(deps)`), the `Dockerfile` and `deploy/compose.yaml`, whose images are pinned to digests.
+- **Keep actions current** with [Dependabot](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/auto-update-actions): `.github/dependabot.yml` opens one grouped pull request a week, titled `ci(deps): bump …`, and updates both the SHA and the version comment. It also watches `requirements/` (`build(deps)`), the `Dockerfile` and `deploy/compose.yaml`, whose images are pinned to digests. The image's Claude Code in `deploy/claude-code/` has the title `fix(deps): bump …`, as it alone has to make a release.
 - **Wait a week for a new release.** Every Dependabot entry has `cooldown: default-days: 7`, as zizmor's `dependabot-cooldown` audit recommends, so a compromised release has time to be caught and pulled. Security updates are never delayed.
 - **Pass values through `env:`.** No `${{ }}` expression goes inside a `run:` script, even one GitHub sets, such as a commit SHA (zizmor: `template-injection`). Quote the variable in the script: `"$BASE_SHA"`.
 - **Schedule off the hour.** GitHub: "High load times include the start of every hour. If the load is sufficiently high enough, some queued jobs may be dropped" ([schedule](https://docs.github.com/api/article/body?pathname=/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).

@@ -22,7 +22,7 @@ A change is Ask tier when:
   - The AIs and fetching: `src/rolecrawl/prompts/*`, `src/rolecrawl/llm.py`, `src/rolecrawl/ai*.py`, `src/rolecrawl/data/hosts.toml`
   - GitHub and the hooks: `.github/**`, `.pre-commit-config.yaml`
   - the agents' setup: `.claude/settings.json`, `.claude/hooks/*`, `.claude/agents/*`, `.claude/skills/*`, `.agents/skills/*/*`
-  - releases and the image: `release-please-config.json`, `Dockerfile`, `requirements/*`
+  - releases and the image: `release-please-config.json`, `Dockerfile`, `requirements/*`, `deploy/claude-code/*`
   - the rules: `AGENTS.md`, `CONTRIBUTING.md`, `docs/development/*.md`, `docs/development/checklists/*`, `scripts/*`
   - the tests that check the checks: `tests/__init__.py`, `tests/no_network.py`, `tests/test_check_change.py`, `tests/test_documentation.py`, `tests/test_agent_setup.py`, `tests/test_code_health.py`, `tests/test_audit.py`
 

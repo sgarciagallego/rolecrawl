@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib.util
+import io
+import json
 import os
 import re
 import struct
 import subprocess
+import tarfile
 import tempfile
 import tomllib
 import unittest
@@ -509,10 +514,20 @@ class PinnedEverywhere(unittest.TestCase):
     def test_dependabot_watches_every_pin_after_a_week(self) -> None:
         text = (files.ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
         entries = re.split(r"\n  - package-ecosystem: ", text)[1:]
-        self.assertEqual(sorted(e.split()[0] for e in entries), ["docker", "docker-compose", "github-actions", "pip"])
+        watched = ["docker", "docker-compose", "github-actions", "npm", "pip"]
+        self.assertEqual(sorted(e.split()[0] for e in entries), watched)
         for entry in entries:
             with self.subTest(entry.split()[0]):
                 self.assertRegex(entry, r"cooldown:\s*\n\s+default-days: 7\b")
+
+    def test_a_newer_claude_code_is_proposed_each_week_as_a_fix_so_that_it_is_released(self) -> None:
+        text = (files.ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        [entry] = [e for e in re.split(r"\n  - package-ecosystem: ", text) if e.startswith("npm\n")]
+        for line in ("directory: /deploy/claude-code", "interval: weekly", "prefix: fix"):
+            self.assertRegex(entry, rf"(?m)^ +{line}$")
+        # Dependabot cannot read a version or a hash in the Dockerfile
+        dockerfile = (files.ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertNotRegex(dockerfile, r"ARG CLAUDE_CODE_\w+|sha512-")
 
     def test_only_a_tag_can_be_published(self) -> None:
         # Whoever may start these by hand names the version, and refs/pull/9/head would be code nobody merged.
@@ -583,6 +598,54 @@ class ImageRuns(unittest.TestCase):
         self.assertIn(built, text)
         self.assertIn(check, text)
         self.assertLess(text.index(built), text.index(check))
+
+
+class ClaudeCodeInTheImage(unittest.TestCase):
+    """The image's Claude Code is the one in the lock file, checked against its hash there (decision 0097)."""
+
+    lock = files.ROOT / "deploy" / "claude-code" / "package-lock.json"
+
+    def setUp(self) -> None:
+        spec = importlib.util.spec_from_file_location("install", files.ROOT / "deploy" / "install-claude-code.py")
+        assert spec and spec.loader
+        self.install = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.install)
+
+    def package(self, name: str = "package/claude") -> tuple[bytes, str]:
+        """A package that holds one file, and its hash as npm writes it."""
+        held = io.BytesIO()
+        with tarfile.TarFile(fileobj=held, mode="w") as tar:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(b"the program")
+            tar.addfile(entry, io.BytesIO(b"the program"))
+        data = held.getvalue()
+        return data, f"sha512-{base64.b64encode(hashlib.sha512(data).digest()).decode()}"
+
+    def test_the_lock_file_has_one_version_and_a_hash_for_each_architecture(self) -> None:
+        # So an update that left a platform's package behind fails here, and not at a release
+        whole = json.loads(self.lock.read_text(encoding="utf-8"))["packages"]["node_modules/@anthropic-ai/claude-code"]
+        for arch in self.install.ARCHITECTURES.values():
+            with self.subTest(arch):
+                version, integrity = self.install.pinned(self.lock, f"claude-code-linux-{arch}")
+                self.assertEqual(version, whole["version"])
+                self.assertEqual(len(base64.b64decode(integrity.removeprefix("sha512-"), validate=True)), 64)
+
+    def test_a_package_the_lock_file_lacks_or_has_no_sha512_for_is_not_installed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            lock = Path(folder) / "package-lock.json"
+            for entry in ({}, {"node_modules/@anthropic-ai/x": {"version": "1.0.0", "integrity": "sha1-abc"}}):
+                lock.write_text(json.dumps({"packages": entry}), encoding="utf-8")
+                with self.subTest(entry), self.assertRaisesRegex(SystemExit, "no SHA-512 for x"):
+                    self.install.pinned(lock, "x")
+
+    def test_a_package_that_matches_its_hash_gives_its_program(self) -> None:
+        data, integrity = self.package()
+        self.assertEqual(self.install.program(data, "x", "1.0.0", integrity), b"the program")
+
+    def test_a_package_that_was_changed_is_not_installed(self) -> None:
+        data, integrity = self.package()
+        with self.assertRaisesRegex(SystemExit, "does not match the SHA-512"):
+            self.install.program(data + b"x", "x", "1.0.0", integrity)
 
 
 # A stand-in for docker: `manifest inspect` gives $MANIFEST, the image says it is for arm64, and `run` runs the

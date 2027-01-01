@@ -388,6 +388,7 @@ paths = [
     "Dockerfile",
     ".dockerignore",
     "deploy/.env.example",
+    "deploy/claude-code/*.json",
     "deploy/compose.yaml",
     "deploy/documents.conf",
     "src/rolecrawl/systemd/*.service",
