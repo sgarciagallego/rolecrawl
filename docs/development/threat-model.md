@@ -116,7 +116,7 @@ What these mitigations leave in place:
 - **A folder below your home folder.** On Windows, each call's temporary folder is inside your profile. The same is true wherever `TMPDIR` is inside your home folder. The environment variables and the `managed-only` setting still keep your CLAUDE.md, AGENTS.md and rule files out. Python 3.12.4 and later make the folder readable by you alone. A folder outside the profile, such as under `C:\ProgramData`, would be readable by other users, and they could plant instruction files above it.
 - **Mods.** Claude Code's documentation does not say whether `disableAllHooks` stops the code of a mod, which a plugin can carry. Plugins themselves are off.
 
-The switches keep your own instructions out of a call. That is checked by hand on Claude Code 2.1.353, the version the `Dockerfile` pins. No test calls an AI, so check again when that version moves.
+The switches keep your own instructions out of a call. That was checked by hand on Claude Code 2.1.353. No test calls an AI, and Dependabot moves the image's version most weeks. So check again in each [quarterly review](workflow.md#keeping-the-standard), on the version in `deploy/claude-code/package-lock.json`.
 
 ### Supply chain (LLM03)
 

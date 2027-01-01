@@ -26,6 +26,13 @@ class CommitMessages(unittest.TestCase):
             "docs: add AGENTS.md\n\nWhy it helps.",
             "feat!: move settings\n\nBody.\n\nBREAKING CHANGE: run ./rolecrawl init",
             "Merge branch 'x'",
+            # Dependabot's own, which has 101 characters in its third line
+            (
+                "fix(deps): bump @anthropic-ai/claude-code from 2.1.353 to 2.1.358 in /deploy/claude-code\n\n"
+                "Bumps [@anthropic-ai/claude-code](https://github.com/anthropics/claude-code) from 2.1.353 to 2.1.358.\n\n"
+                "Signed-off-by: dependabot[bot] <support@github.com>"
+            ),
+            "fix: add x\n\nSigned-off-by: " + "y" * 100 + " <y@example.com>",
             "build: check footers\n\nBREAKING CHANGE footers need a colon.\n\nRefs: #1",
         ]:
             with self.subTest(message):

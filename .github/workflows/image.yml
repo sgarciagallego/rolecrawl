@@ -11,6 +11,7 @@ on:
       - .dockerignore
       - requirements/image.txt
       - deploy/install-claude-code.py
+      - deploy/claude-code/package-lock.json
       - scripts/check_image.sh
       - .github/workflows/image.yml
 

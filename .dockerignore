@@ -7,4 +7,5 @@
 !requirements/image.txt
 !src
 !deploy/install-claude-code.py
+!deploy/claude-code/package-lock.json
 **/__pycache__

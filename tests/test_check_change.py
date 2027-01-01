@@ -106,6 +106,7 @@ class Tiers(unittest.TestCase):
             "tests/__init__.py",
             "tests/no_network.py",
             "requirements/image.txt",
+            "deploy/claude-code/package-lock.json",
         ):
             with self.subTest(path):
                 self.assertEqual(tier_of(change("chore: tidy", path)), "Ask")
