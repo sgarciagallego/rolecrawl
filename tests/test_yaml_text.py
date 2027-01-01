@@ -142,6 +142,15 @@ body: text
                 self.assertIsNone(read(value))
 
 
+class ReadingOneNoteManyTimes(unittest.TestCase):
+    def test_a_note_is_split_into_lines_once_for_all_that_is_read_of_it(self) -> None:
+        yaml_text._lines.cache_clear()
+        note = "---\nrole: Nurse\nrole_id: 7\nnotes:\u00a0wide\ntags:\n---\n"
+        said = {key: yaml_text.read(note, key) for key in ("role", "role_id", "notes", "tags", "rol")}
+        self.assertEqual(said, {"role": "Nurse", "role_id": "7", "notes": "wide", "tags": "", "rol": ""})
+        self.assertEqual(yaml_text._lines.cache_info().misses, 1)
+
+
 class SettingAProperty(unittest.TestCase):
     """A property is replaced whole, and every other line of the note stays as it is."""
 
