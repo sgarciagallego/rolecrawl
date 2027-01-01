@@ -117,6 +117,8 @@ In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can 
 
 What is older than 30 days is removed, crash reports included. [`keep_logs_days`](configuration.md#housekeeping) changes that. [Fixing problems](troubleshooting.md#read-the-end-of-a-log) says how to read them.
 
+After a draft, `watch.log` or `commands.log` names the model that wrote it, if the AI says which.
+
 | File in `logs/` | What it is |
 |---|---|
 | `pipeline.log` | What each run did |

@@ -17,7 +17,7 @@ from functools import partial
 from typing import Any
 
 from . import ai_http
-from .ai import Answer, Ask, Failed, Fault, Provider, Signs, Usage, fault_in
+from .ai import Answer, Ask, Failed, Fault, Provider, Signs, Usage, fault_in, model_said
 from .ai_anthropic import strict
 from .ai_http import dict_in, number, rows
 
@@ -111,7 +111,7 @@ def read_answer(question: Ask, said: partial[Failed], found: Mapping[str, Any]) 
     text = "".join(str(part.get("text") or "") for part in parts)
     if not text.strip():
         raise Failed(Fault.UNREADABLE, "an empty answer", usage)
-    return Answer(text=text, usage=usage)
+    return Answer(text=text, usage=usage, model=model_said(found.get("model")))
 
 
 def usage_of(question: Ask, found: Mapping[str, Any]) -> Usage | None:

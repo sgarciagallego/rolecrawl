@@ -55,6 +55,7 @@ from . import (
     layout,
     llm,
     log_lines,
+    logs,
     look,
     master_cv,
     names,
@@ -72,6 +73,7 @@ from . import (
 from .files import disk_full
 from .index_note import Role
 from .page_text import text_of, words_of
+from .saved_files import LOGS
 from .settings_file import Config, config, keeps_settings
 from .vault_files import NoteChangedError, change_note
 from .verify_claims import Doubt, names_a_tool, sources, without_gaps, years_to_mend
@@ -219,6 +221,7 @@ class Outcome:
     moved: str = ""
     # The vault went away while it was drafted: the card is still in Drafting, and is drafted again once it is back.
     away: roles.VaultAwayError | None = None
+    models: list[str] = field(default_factory=list)  # those that wrote the letter and the CV, where the AI says which
 
     @property
     def ok(self) -> bool:
@@ -1252,6 +1255,7 @@ class Assignment:
 
     def __post_init__(self) -> None:
         cfg, self.company = self.cfg, company_of(self.folder, self.index)
+        self.models: list[str] = []  # what each answer says wrote it
         self.cv, self.letter = page_paths(cfg, self.folder, self.company)
         self.same, self.this = brief(cfg, self.folder, self.index)
         self.supported, self.advert = sources(self.folder)
@@ -1266,7 +1270,8 @@ class Assignment:
     def ask(self, rules: str, schema: dict[str, Any], said: str, **more: Any) -> dict[str, Any]:
         effort = self.cfg.get("draft_effort")
         by = llm.chosen(self.cfg, "drafts")
-        return llm.verdict(rules, said, schema, by=by, context=self.same, effort=effort, timeout=600, **more)
+        more |= {"context": self.same, "effort": effort, "timeout": 600, "heard": self.models.append}
+        return llm.verdict(rules, said, schema, by=by, **more)
 
     def write_letter(self, failed: list[str], headline: str) -> tuple[dict[str, Any], str, str]:
         """The AI's letter, its page and the headline it has. A `headline` that is given is decided already."""
@@ -1444,8 +1449,15 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
             best.keep()
         else:
             best = tried
-    best.out.files = role.saved()
+    best.out.files, best.out.models = role.saved(), list(dict.fromkeys(role.models))
+    if best.out.models:
+        logger.info("%s", who_wrote(folder, best.out), extra=log_lines.LOG_ALONE)
     return best.out
+
+
+def who_wrote(folder: Path, out: Outcome) -> str:
+    """The line for the log. A short name in your settings, such as opus, can mean another model on another computer."""
+    return f"the draft of {folder.name} was written by {' and '.join(out.models)}"
 
 
 def record(cfg: Config, folder: Path, out: Outcome) -> None:
@@ -1769,6 +1781,8 @@ def main() -> None:
             end_work(work)
             log(cfg, folder, f"the draft was stopped before it finished.{still_there(cfg, folder, before)}")
         raise
+    if out and out.models:  # the watcher logs it by itself, and this command has no log open
+        logs.add(LOGS / logs.OTHERS, who_wrote(folder, out))
     end_work(work, cut=bool(out and out.away))  # so the watcher drafts it again, once the vault is back
     if out is None:
         sys.exit(f"{ui.shown(folder)} changed while the draft was starting. Run this again.")

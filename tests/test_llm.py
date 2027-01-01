@@ -124,6 +124,32 @@ class ClaudeBackends(unittest.TestCase):
         self.assertIn("--json-schema", cmd)
         self.assertTrue(run.call_args.kwargs["input"].startswith("evidence"))
 
+    def test_claude_code_names_the_model_of_its_last_message_and_not_one_that_helped(self) -> None:
+        def said(*models: object) -> str:
+            result = {"result": "x", "modelUsage": {"claude-haiku-5-5": {}, "claude-opus-5-5": {}}}
+            return events(result, *({"type": "assistant", "message": {"model": m}} for m in models))
+
+        for printed, model in (
+            (said("claude-haiku-5-5", "claude-opus-5-5"), "claude-opus-5-5"),
+            (said("<synthetic>"), ""),  # what Claude Code itself puts in place of an answer
+            (said(None), ""),
+            (said(), ""),
+            (events({"result": "x"}, {"type": "assistant", "message": "odd"}), ""),
+        ):
+            with self.subTest(printed):
+                out = ai_claude_code.read_answer(subprocess.CompletedProcess(["claude"], 0, printed, ""))
+                self.assertEqual(out["model"], model)
+
+    def test_whoever_asks_hears_the_model_of_an_answer_that_names_one(self) -> None:
+        for answer, names_heard in (
+            (ai.Answer(text='{"a": {}}', model="m-1"), ["m-1"]),
+            (ai.Answer(text='{"a": {}}'), []),
+        ):
+            heard: list[str] = []
+            with self.subTest(names_heard), mock.patch.object(ai, "ask", return_value=answer):
+                llm.verdict("rules", "advert", self.SCHEMA, by=ON_YOUR_PLAN, heard=heard.append)
+            self.assertEqual(heard, names_heard)
+
     def test_claude_code_runs_are_marked_so_project_hooks_skip_them(self) -> None:
         from types import SimpleNamespace
         from unittest import mock

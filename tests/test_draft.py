@@ -7,6 +7,7 @@ import errno
 import html
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -1197,6 +1198,52 @@ class DocumentsAlreadySent(DraftCase):
                     shutil.rmtree(archived)
                 self.redrafted()
                 shutil.rmtree(archived, ignore_errors=True)
+
+    def drafted_by(self, *models: str) -> tuple[list[str], str]:
+        """What the program's log and commands.log say of the models, for a draft by the command.
+
+        Each document's answer names the next of `models`, and none once they run out.
+        """
+        from rolecrawl import check_docs
+
+        left, log = list(models), Path(tempfile.mkdtemp(dir=self.folder.parent.parent))
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **more: Any) -> dict[str, Any]:
+            if left and "heard" in more:
+                more["heard"](left.pop(0))
+            return self.claude(rules, prompt, schema)
+
+        self.card("Shortlisted")
+        with (
+            mock.patch.object(draft, "config", return_value=self.cfg),
+            mock.patch.object(draft, "LOGS", log),
+            mock.patch("sys.argv", ["draft", "Acme"]),
+            mock.patch.object(llm, "verdict", side_effect=claude),
+            mock.patch.object(render, "to_pdf", side_effect=lambda page, _cfg: page.with_suffix(".pdf")),
+            mock.patch.object(check_docs, "check", return_value=([], [])),
+            self.assertLogs("rolecrawl", "INFO") as said,
+            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            logging.getLogger("rolecrawl").info("a line, as assertLogs has to see one")
+            draft.main()
+        kept = log / "commands.log"
+        return [ln for ln in said.output if "written by" in ln], kept.read_text(
+            encoding="utf-8"
+        ) if kept.exists() else ""
+
+    def test_the_logs_name_each_model_that_wrote_once(self) -> None:
+        for models, named in (
+            (("claude-opus-5-5", "claude-opus-5-5"), "claude-opus-5-5"),
+            (("claude-opus-5-5", "claude-opus-5-6"), "claude-opus-5-5 and claude-opus-5-6"),
+        ):
+            with self.subTest(models):
+                [line], kept = self.drafted_by(*models)
+                for text in (line, kept.rstrip()):
+                    self.assertTrue(text.endswith(f"the draft of {self.folder.name} was written by {named}"), text)
+
+    def test_the_logs_name_no_model_when_the_ai_does_not(self) -> None:
+        self.assertEqual(self.drafted_by(), ([], ""))
 
     def test_drafting_from_the_command_line_remembers_it_too(self) -> None:
         self.sent()
