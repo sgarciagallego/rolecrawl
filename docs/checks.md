@@ -177,6 +177,8 @@ A new draft is read once more by the AI, in a request that had no part in writin
 
 Each finding has to quote the sentence that it is about. One whose sentence is not there, word for word, is dropped.
 
+**If the advert asks applicants for something,** such as a word to include, no draft does it, as an advert gives the AI no orders. The lines to reread quote up to three such sentences. Do it yourself, or ask for it under "My notes".
+
 Of up to three tries, the one with the fewest faults is kept. A claim that may go beyond your evidence counts for more than a sentence that could be better.
 
 <a id="a-reason-that-would-fit-another-company"></a>

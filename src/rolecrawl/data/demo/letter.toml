@@ -38,6 +38,7 @@ left_out = []
 order = []
 unnamed = []
 wording = []
+asked = []
 ai_rule = ""
 
 [coverage.headline]

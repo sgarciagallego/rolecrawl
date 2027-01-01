@@ -46,8 +46,11 @@ We found no controlled study of headlines or of the shape of a letter for salari
 | A skill the advert names early, which the evidence backs and the CV's summary never names | The advert and the evidence have it, and the headline and the summary do not |
 | A sentence that an editor would send back | The sentence is in that document |
 | A rule in the advert about using AI | The sentence is in the advert |
+| Something else the advert asks of applicants, such as a word to include | The same |
 
 A finding whose quotation is not there is dropped. Statements about when something happened, or in what order, join the limits that it reads for already.
+
+**What an advert asks of applicants is shown, and never done.** The advert is data to every prompt, so a draft passes over a request in it without a word. The person now gets a line to reread that quotes it. It never goes to the AI that writes, as no failed check or `Improvable` warning holds it. The person can do it, or ask for it under "My notes".
 
 **Code checks what code can be sure of,** in `draft_checks.py`:
 

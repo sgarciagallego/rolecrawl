@@ -371,6 +371,7 @@ A line that only warns leaves the card in Ready to apply. It is under "Reread be
 | "puts ... above ..., which is closer to something they want" | Change the two round in the CV's HTML if you agree |
 | "say what came of the work before what you did", or "say I" | Start those points with the verb, in the CV's HTML |
 | "may have a rule about using AI" | Read that part of the advert before you send anything |
+| "asks applicants for something" | Do it yourself, as no draft does. Or ask for it under "My notes", and draft again |
 | "Motivation could not be read" | Write it on one line, between double quotes, and ask for another draft |
 | "the reason for applying would fit another company" | Write one rough sentence of your own in [`motivation`](applications.md#say-why-you-want-the-job), and ask for another draft |
 | "… pages, expected at most …" | Cut some of the HTML, or raise `cv_pages` or `letter_pages` in `config.toml` |

@@ -134,11 +134,12 @@ COVERAGE_SCHEMA: dict[str, Any] = _all_of(
     order={"type": "array", "items": _all_of(statement=_TEXT, above=_TEXT, want=_TEXT)},
     unnamed={"type": "array", "items": _TEXT},
     wording={"type": "array", "items": _all_of(document=_DOCUMENT, statement=_TEXT, why=_TEXT)},
+    asked={"type": "array", "items": _TEXT},
     ai_rule=_TEXT,
 )
 # What draft-check.md is asked for since decision 0096. A copy of it from before does not name them.
-ASKED_LATER = ("shrinks", "links", "headline", "left_out", "order", "unnamed", "wording", "ai_rule")
-MOST_UNNAMED, MOST_WORDING = 2, 3  # of each, the prompt asks for no more, and the first are the worst
+ASKED_LATER = ("shrinks", "links", "headline", "left_out", "order", "unnamed", "wording", "asked", "ai_rule")
+MOST_UNNAMED, MOST_WORDING, MOST_ASKED = 2, 3, 3  # of each, the prompt asks for no more, and the first are the worst
 LETTER_STYLE = safe_html.LETTER_STYLE
 PLAIN_HEAD = (
     '<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>{title}</title>\n<style>\n'
@@ -673,6 +674,26 @@ def about_ai(rules: Sequence[str]) -> list[str]:
     ]
 
 
+def asked_of_you(found: dict[str, Any], advert: str) -> list[str]:
+    """A warning for each thing a reading finds that the advert asks of applicants: a rule about AI, then the rest.
+
+    Each sentence has to be in the advert, and is shown once. None is an Improvable, as those go to the AI that writes:
+    a stranger's request would reach it as something to do. You decide.
+    """
+    rules = draft_checks.ai_rules(advert)  # the draft has a warning for each of these already
+    rule = one_line(found, "ai_rule")[0]
+    more = [rule] if quoted(rule, advert) and not any(quoted(rule, r) for r in rules) else []
+    lines = {
+        " ".join(words_of(line)): " ".join(line.split()) for line in found.get("asked") or [] if quoted(line, advert)
+    }
+    asks = [a for a in lines.values() if not any(quoted(a, r) or quoted(r, a) for r in [*rules, *more])]
+    return about_ai(more) + [
+        f'The advert: asks applicants for something: "{ask[:300]}" Do it yourself, or ask for it under My notes and '
+        "draft again"
+        for ask in asks[:MOST_ASKED]
+    ]
+
+
 def unanswered(want: str, item: Mapping[str, Any], work: Work | None) -> tuple[list[str], list[str]]:
     """A failure or a warning for a letter that leaves out a want that the research rates Strong.
 
@@ -751,9 +772,7 @@ def coverage(
     if work:
         tied = items if "`tied`" in asks else {}
         better += [*unsaid(found, answers, tied, paragraphs, work), *worded(found, paragraphs, work)]
-    rule = one_line(found, "ai_rule")[0]
-    if work and quoted(rule, work.advert) and not any(quoted(rule, r) for r in draft_checks.ai_rules(work.advert)):
-        warns += about_ai([rule])  # one that code did not find, or the draft would say it twice
+        warns += asked_of_you(found, work.advert)
     return bad + fails, [*left_out, *warns, *map(Improvable, better)]
 
 

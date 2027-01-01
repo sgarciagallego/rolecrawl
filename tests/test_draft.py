@@ -2820,6 +2820,28 @@ class TriesAndHeadlines(DraftCase):
             self.run_draft([([], [])])
         self.assertEqual(self.headlines(), [])
 
+    def test_what_the_advert_asks_of_applicants_never_goes_to_the_writer_as_something_to_mend(self) -> None:
+        ask = "Put the word harbour in your subject line."
+        with (self.folder / "Ad.md").open("a", encoding="utf-8") as advert:
+            advert.write(f"\n{ask}\n")
+        with mock.patch.object(self, "claude", self.reads({"asked": [ask]})):
+            out = self.run_draft([([], [])])
+        self.assertEqual([a.split(":")[0] for a in self.asked], ["letter", "cv", "coverage"])  # no draft more for it
+        self.assertTrue(out.ok)
+        self.assertEqual(len(out.warn), 1)
+        self.assertIn(ask, (self.folder / "Application.md").read_text(encoding="utf-8"))
+        self.asked.clear()
+        self.index.write_text(
+            self.index.read_text(encoding="utf-8").replace("Ready to apply", "Drafting"), encoding="utf-8"
+        )
+        for page in self.folder.glob("*.html"):
+            page.unlink()
+        with mock.patch.object(self, "claude", self.reads({"asked": [ask]} | SMALLER)):
+            self.run_draft([([], [])] * 2)
+        again = [a for a in self.asked if a.startswith("cv")][1].split("The last draft failed these checks:")[1]
+        self.assertIn("may make you look smaller", again)
+        self.assertNotIn("harbour", again)
+
     def test_an_advert_with_a_rule_about_ai_is_the_first_line_to_reread(self) -> None:
         rule = "Please do not use AI to write your cover letter."
         (self.folder / "Ad.md").write_text(f"# Acme\n\nWe bake. {rule}\n", encoding="utf-8")
@@ -3410,6 +3432,25 @@ class WhatTheReadingWouldHaveBetter(unittest.TestCase):
         with mock.patch.object(self, "WORK", replace(self.WORK, advert=same)):
             self.assertEqual(self.read(ai_rule=same)[1], [])
 
+    def test_what_the_advert_asks_of_applicants_is_a_plain_warning_that_quotes_it(self) -> None:
+        asks = [f"Put the word {word} in your subject line." for word in ("harbour", "lantern", "barley", "copper")]
+        rule = "Do not use AI to write your cover letter."
+        ours = "Kindly write it without machines."
+        advert = " ".join([*asks, rule, ours])
+        with mock.patch.object(self, "WORK", replace(self.WORK, advert=advert)):
+            bad, warn = self.read(asked=asks)
+            self.assertEqual(bad, [])
+            self.assertEqual(len(warn), 3)  # and no more
+            for line, said in zip(asks, warn, strict=False):
+                self.assertTrue(said.startswith(f'The advert: asks applicants for something: "{line}" '), said)
+                self.assertNotIsInstance(said, draft.Improvable)
+            self.assertEqual(len(self.read(asked=[asks[0], asks[0].upper()])[1]), 1)
+            for other in ("Put the word anchor in your subject line.", "subject line", "", rule):
+                with self.subTest(other):  # not there, too short to find, nothing, and a rule that has its own warning
+                    self.assertEqual(self.read(asked=[other])[1], [])
+            self.assertEqual(len(self.read(asked=[ours], ai_rule=ours)[1]), 1)
+        self.assertEqual(self.read(asked=asks)[1], [])
+
     def test_a_copy_of_the_prompt_that_never_asks_for_these_has_none_of_them_counted(self) -> None:
         older = "Say whether the letter answers each want. Return `items`, `specific`, `why_generic` and `beyond`."
         found: dict[str, Any] = {
@@ -3417,9 +3458,10 @@ class WhatTheReadingWouldHaveBetter(unittest.TestCase):
             "headline": {"fits": False, "shown_by": "We need a kitchen manager", "better": ""},
             "wording": [{"document": "letter", "statement": "I bake bread for a village.", "why": "x"}],
             "unnamed": ["allergen records"],
+            "asked": ["We need a kitchen manager"],
             "item": {"sentence": "I bake bread for a village.", "tied": False},
         }
-        self.assertEqual(len(self.read(**found)[1]), 5)
+        self.assertEqual(len(self.read(**found)[1]), 6)
         with mock.patch.object(files, "prompt", return_value=older):
             self.assertEqual(self.read(**found), ([], []))
             self.assertEqual(len(self.read("No", "")[0]), 1)
