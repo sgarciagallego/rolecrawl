@@ -81,6 +81,7 @@ ASK_PATHS = (
     "docs/development/checklists/*",
     "scripts/*",
     "requirements/*",  # the hashed packages CI and the image install (decision 0004)
+    "deploy/claude-code/*",  # the image's Claude Code and its hashes (decision 0097)
     "tests/__init__.py",
     "tests/no_network.py",
     "tests/test_check_change.py",

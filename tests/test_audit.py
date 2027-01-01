@@ -1012,9 +1012,8 @@ class CommandLine(unittest.TestCase):
                 audit.repository_name({"GITHUB_REPOSITORY": name})
 
 
-PINNED = re.search(r"(?m)^ARG CLAUDE_CODE_VERSION=(\S+)$", (files.ROOT / "Dockerfile").read_text(encoding="utf-8"))
-assert PINNED
-PIN = PINNED[1]
+LOCKED = json.loads((files.ROOT / audit.CLAUDE_CODE_LOCK).read_text(encoding="utf-8"))["packages"]
+PIN = LOCKED[f"node_modules/{audit.CLAUDE_CODE_PACKAGES[0]}"]["version"]
 NEWER = ".".join([*PIN.split(".")[:-1], str(int(PIN.split(".")[-1]) + 1)])
 DIGESTS = {name: "sha256:" + f"{n}" * 64 for n, name in enumerate(("api_amd64", "api_arm64", "cc_amd64", "cc_arm64"))}
 ALIAS_TABLE = """This table shows which model version each alias gives you on each provider:
@@ -1150,6 +1149,12 @@ class DependenciesAudit(unittest.TestCase):
         answers = dependency_answers()
         answers[f"{audit.NPM}/{audit.CLAUDE_CODE_PACKAGES[0]}"] = npm({NEWER: 10})
         self.assertEqual(list(self.found(answers)), ["claude-code:unpublished"])
+
+    def test_a_lock_file_without_claude_code_cannot_run(self) -> None:
+        root = tree({audit.CLAUDE_CODE_LOCK: '{"packages": {}}'})
+        self.addCleanup(shutil.rmtree, root)
+        with self.assertRaisesRegex(audit.AuditError, "has no version of"):
+            audit.check_claude_code_pin(audit.Context(REPO, FakeGitHub(), NOW, root=root))
 
     def test_a_python_in_bugfix_missing_from_the_matrix_is_a_finding(self) -> None:
         answers = dependency_answers()

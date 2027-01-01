@@ -43,18 +43,14 @@ RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r requireme
 
 # Optional: the Claude Code CLI, for claude_backend = "claude-code" on a Claude subscription
 # (CLAUDE_CODE_OAUTH_TOKEN, made by `claude setup-token`). Left out by default, for the API backend.
-# It's the published npm package for this platform at a pinned version, checked against the
-# SHA-512 the npm registry publishes for it before it's unpacked. To move to a newer version, set
-# CLAUDE_CODE_VERSION and both hashes from:
-#   npm view @anthropic-ai/claude-code-linux-x64@<version> dist.integrity
-#   npm view @anthropic-ai/claude-code-linux-arm64@<version> dist.integrity
+# It's the published npm package for this platform, at the version in deploy/claude-code/package-lock.json.
+# It's checked against the SHA-512 there before it's unpacked. Dependabot keeps both current.
 ARG CLAUDE_CODE=0
-ARG CLAUDE_CODE_VERSION=2.1.353
-ARG CLAUDE_CODE_SHA512_AMD64=LLVrbo5J4D4//6I7dIgjByiWa11cKTS4Urj61LyE454PR8oa4jnp9xmDXqTihZ9qd6tvGhVaxwHvUBsM2htqcg==
-ARG CLAUDE_CODE_SHA512_ARM64=iMeS4NTdjNypoqMUR+m/trI72QFVaFtNxKO6WsOHksDU3K+YLNBc759A3dxiz5qfIAxsplElfzlqMQc+GU7qnQ==
 ARG TARGETARCH
-COPY deploy/install-claude-code.py /tmp/install-claude-code.py
-RUN if [ "$CLAUDE_CODE" = "1" ]; then python3 /tmp/install-claude-code.py; fi && rm /tmp/install-claude-code.py
+COPY deploy/install-claude-code.py deploy/claude-code/package-lock.json /tmp/claude-code/
+RUN if [ "$CLAUDE_CODE" = "1" ]; then \
+        python3 /tmp/claude-code/install-claude-code.py /tmp/claude-code/package-lock.json; \
+    fi && rm -r /tmp/claude-code
 
 USER rolecrawl
 ENV PYTHONUNBUFFERED=1 \

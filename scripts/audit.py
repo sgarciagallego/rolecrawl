@@ -148,6 +148,7 @@ class Setting:
 # The dependencies audit's rules.
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*([^\s#]+)", re.MULTILINE)
 NPM = "https://registry.npmjs.org"
+CLAUDE_CODE_LOCK = "deploy/claude-code/package-lock.json"
 CLAUDE_CODE_PACKAGES = ("@anthropic-ai/claude-code-linux-x64", "@anthropic-ai/claude-code-linux-arm64")
 RELEASE = re.compile(r"\d+\.\d+\.\d+")  # a release, not a prerelease
 PIN_DAYS = 30
@@ -973,30 +974,32 @@ def published(ctx: Context, package: str) -> dict[str, datetime]:
 
 
 def check_claude_code_pin(ctx: Context) -> list[Finding]:
-    """CLAUDE_CODE_VERSION is no more than PIN_DAYS older than the newest release past its cooldown."""
-    pinned = re.search(r"^ARG CLAUDE_CODE_VERSION=(\S+)$", (ctx.root / "Dockerfile").read_text(encoding="utf-8"), re.M)
+    """The image's Claude Code is no more than PIN_DAYS older than the newest release past its cooldown."""
+    locked = json.loads((ctx.root / CLAUDE_CODE_LOCK).read_text(encoding="utf-8"))
+    pinned = locked.get("packages", {}).get(f"node_modules/{CLAUDE_CODE_PACKAGES[0]}", {}).get("version")
     if not pinned:
-        raise AuditError("the Dockerfile has no ARG CLAUDE_CODE_VERSION")
+        raise AuditError(f"{CLAUDE_CODE_LOCK} has no version of {CLAUDE_CODE_PACKAGES[0]}")
     amd64, arm64 = (published(ctx, package) for package in CLAUDE_CODE_PACKAGES)
-    if pinned[1] not in amd64:
+    if pinned not in amd64:
         return [
             Finding(
                 key("claude-code", "unpublished"),
-                f"The Dockerfile pins Claude Code {code(pinned[1])}, which `{CLAUDE_CODE_PACKAGES[0]}` never published.",
+                f"The image's lock file pins Claude Code {code(pinned)}, which `{CLAUDE_CODE_PACKAGES[0]}` never published.",
             )
         ]
     ready = [v for v, t in amd64.items() if v in arm64 and ctx.now - t >= timedelta(days=COOLDOWN_DAYS)]
     if not ready:
         return []
     newest = max(ready, key=versions)
-    if amd64[newest] - amd64[pinned[1]] <= timedelta(days=PIN_DAYS):
+    if amd64[newest] - amd64[pinned] <= timedelta(days=PIN_DAYS):
         return []
-    behind = (amd64[newest] - amd64[pinned[1]]).days
+    behind = (amd64[newest] - amd64[pinned]).days
     return [
         Finding(
             key("claude-code", "behind"),
-            f"The Dockerfile pins Claude Code {code(pinned[1])}, published {behind} days before {code(newest)}. "
-            "Set `CLAUDE_CODE_VERSION` and both hashes to the newer one, as the Dockerfile's comment says.",
+            f"The image's lock file pins Claude Code {code(pinned)}, published {behind} days before {code(newest)}. "
+            "Merge Dependabot's pull request for it. If there is none, read why in its log, under Insights, "
+            "Dependency graph, Dependabot.",
         )
     ]
 
