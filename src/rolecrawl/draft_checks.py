@@ -19,6 +19,7 @@ HEADLINE = "Headline"  # what a sentence about the line under your name starts w
 HEADLINE_WORDS = 10  # the prompt asks for eight at most, and a line of an A4 page holds about ten
 LETTER_WORDS = 280  # for each page: what is read to its end. WORDS_A_PAGE in draft.py is what fits on one
 POINT_WORDS = 40  # the prompt asks for 30 at most, which is two printed lines
+JOB_POINTS = 9  # the prompt asks for 8 at most in the newest job
 SKILL_WORDS = 60  # four short lines of them have about 40
 
 
@@ -339,7 +340,64 @@ def turned_points(cv: str, master: str) -> list[str]:
     return found
 
 
+# What tells where a piece of work stands, which makes it smaller: "still in progress", "once the new shop opens"
+_STANDS = re.compile(
+    r"\b(?:(?:still|currently|now|is|are) in progress|work in progress"
+    r"|on (?:a|its own) (?:\w+ )?branch(?=\W*$|[,;.)]| until| for now)"
+    r"|(?:(?:is|are|was|were|has|have)(?: not|n['\u2019]t)|not yet) (?:yet )?(?:been )?"
+    r"(?:live|launched|released|finished|published|in use)|yet to (?:launch|open|go live|be \w+ed)"
+    r"|once (?:the|it|its|they|that)\b(?: [\w'\u2019-]+){0,4}? "
+    r"(?:launch(?:es)?|opens?|goes? live|(?:is|are) (?:live|ready|finished|released|done))"
+    r"|still (?:being|to be) (?:built|tested|written|finished|developed|made|designed|reviewed|rolled out))\b",
+    re.I,
+)
+_MEANWHILE = re.compile(r"\b(?:while|when|whenever)\b[^,;]*$", re.I)  # "while a match is in progress"
+
+
+def asides(cv: str, paragraphs: Sequence[str]) -> list[str]:
+    """Findings for the words that say where a piece of work stands, in the points of a CV and in a letter.
+
+    The verb says what you did, and is true however far the work is. A course that is "in progress" stands, as only a
+    point that starts with what you did counts. English only.
+    """
+    said = {
+        "CV": [p for p in _points(cv) if _STARTS_DONE.match(p)],
+        "Cover letter": [s for p in paragraphs for s in _sentences(p)],
+    }
+    found = []
+    for document, lines in said.items():
+        stands = ((line, m) for line in lines for m in _STANDS.finditer(line))
+        words = list(dict.fromkeys(m[0] for line, m in stands if not _MEANWHILE.search(line[: m.start()])))
+        if words:
+            quoted = ", ".join(f'"{w}"' for w in words[:3])
+            found.append(f"{document}: says where work stands: {quoted}. Say what you did, and leave the rest out")
+    return found
+
+
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.!?])\s+", text)
+
+
 # ---------- length ----------
+
+
+def many_points(cv: str) -> list[str]:
+    """A finding for each job of a CV with more points than people read. A list of names, such as tools, has none."""
+    jobs: list[tuple[str, list[str]]] = []
+    for section in re.split(r"(?i)(?=<h2\b)", _body(cv)):
+        jobs.append(("", []))  # what stands before a section's first dates belongs to no job
+        for i, part in enumerate(re.split(r"(?is)<li\b[^>]*>(.*?)</li\s*>", section)):
+            if i % 2:  # a point, and between two of them what may start the next job
+                jobs[-1][1].append(_text(part))
+            elif STRETCH.search(_text(part)):
+                jobs.append((_start(_text(re.split(r"(?i)(?=<h[3-6]\b)|</h2\s*>", part)[-1])), []))
+    counts = [(job, sum(not _listed(point) for point in points)) for job, points in jobs if job]
+    return [
+        f"CV: {job} has {n} points, and few readers get past {JOB_POINTS - 1}. Join those about the same work, and leave "
+        "out what does nothing for this job"
+        for job, n in counts
+        if n > JOB_POINTS
+    ]
 
 
 def long_points(cv: str) -> list[str]:
@@ -365,6 +423,88 @@ ALIKE_NEW = 3  # how many of its words must be no part of a fact about you, such
 FACT_WORDS = 4  # the shortest run that is taken from your evidence, and so is a fact and no habit
 # A sentence that says where to see your work. Each letter needs it, so it may be the same in all.
 WHERE = re.compile(r"https?://|\bwww\.|\w\.[a-z]{2,}\b|\[[a-z]", re.I)
+
+
+# ---------- what is said twice ----------
+
+# A figure of two digits or more, such as "2,500" or "64%", with the word before it when that is a name ("Level 12")
+_FIGURE = re.compile(r"(?<![\w.,])([A-Z][\w-]* )?(\d[\d.,]*\d%?|\d%)(?!\w)")
+_YEAR = re.compile(r"(?:19|20)\d\d")
+_THANKS = re.compile(
+    r"\W*(?:many |with )?(?:thanks|thank you|i (?:really )?appreciate|i(?:['\u2019]m| am) grateful)\b", re.I
+)
+THANKS_WORDS = 12  # a longer sentence says something more than thanks
+
+
+def _figures(text: str) -> list[str]:
+    """The figures in a text that are no year, nor the number in a name. A word such as "Cut" before one is no name."""
+    counts = (m for m in _FIGURE.finditer(text) if not m[1] or _STARTS_DONE.match(m[1]))
+    return [m[2] for m in counts if not _YEAR.fullmatch(m[2])]
+
+
+def _sections(cv: str) -> list[str]:
+    return [part for part in re.split(r"(?i)(?=<h2\b)", _body(cv)) if _text(part)]
+
+
+def summary(cv: str) -> str:
+    """The text of a CV's first section, or "" when that has dates in it: the jobs come first, and nothing sums up."""
+    first = _text(next(iter(_sections(cv)), ""))
+    return "" if STRETCH.search(first) else first
+
+
+def three_times(paragraphs: Sequence[str], cv: str) -> list[str]:
+    """A finding for the figures that the letter, the CV's summary and another part of the CV all have."""
+    letter, below = _figures(" ".join(paragraphs)), _figures(_text(" ".join(_sections(cv)[1:])))
+    same = [f for f in dict.fromkeys(_figures(summary(cv))) if f in letter and f in below]
+    shown = ", ".join(f'"{f}"' for f in same[:4])
+    said = (
+        f"CV: gives a figure in the summary and again below it, and the letter has it too: {shown}. Give it once here"
+    )
+    return [said] if same else []
+
+
+def named_twice(headline: str, paragraphs: Sequence[str]) -> list[str]:
+    """A finding for a sentence of the opening that names your kind of work twice, such as "a nurse ... as your nurse"."""
+    kind = words_of(re.split(r"[,;:(|]|\b(?:for|in|of|with|who|and|at)\b", headline)[0])
+    twice = [s for s in _sentences(paragraphs[0]) if kind and words_of(s).count(kind[-1]) > 1] if paragraphs else []
+    said = f'Cover letter: says "{kind[-1] if kind else ""}" twice in one sentence of its opening'
+    return [f"{said}: {_start(twice[0], 30)}. Name the kind of work once"] if twice else []
+
+
+def ends_on_thanks(paragraphs: Sequence[str]) -> list[str]:
+    """A finding for a letter whose last words are a stock line of thanks. English only."""
+    last = _sentences(paragraphs[-1].strip())[-1] if paragraphs else ""
+    said = f"Cover letter: ends on a stock line: {_start(last, 12)}. End on the offer or the question before it"
+    return [said] if _THANKS.match(last) and len(last.split()) <= THANKS_WORDS else []
+
+
+_CAPITAL = r"[A-Z][\w&'\u2019-]*"
+_NAME = rf"{_CAPITAL}(?: (?:(?:&|of|and|the) )?{_CAPITAL})*"
+_BEFORE = re.compile(
+    r"(?:At|In|On|By|For|From|With|When|While|After|Before|Since|As|And|But|The|Then|Here|There|Both|Last) "
+)
+# Whom work was for, as a letter says it: "for Calder & Co", or "Norwell Foods, a wholesaler"
+_FOR_WHOM = re.compile(rf"\b[Ff]or (?:the )?({_NAME})|\b({_NAME}), (?:an?|the|another) ")
+
+
+def only_in_the_letter(paragraphs: Sequence[str], cv: str, evidence: str, advert: str) -> list[str]:
+    """A finding for the names of clients and employers in the letter that the CV never gives.
+
+    A reader looks for the letter's work in the CV, and cannot find it under "a law firm". A name counts when your
+    evidence has it so and the advert does not.
+    """
+    page, theirs = (f" {' '.join(words_of(text))} " for text in (_text(cv), advert))
+    found = []
+    for m in _FOR_WHOM.finditer(" ".join(paragraphs)):
+        name = re.sub(r"['\u2019]s?$", "", _BEFORE.sub("", m[1] or m[2]))  # "At Norwell Foods, a wholesaler"
+        words = f" {' '.join(words_of(name))} "
+        if name not in evidence or words.strip() in {"", *MONTHS} or re.search(r"-[a-z]", name):
+            continue
+        if words not in page and words not in theirs:
+            found.append(f'"{name}"')
+    names = ", ".join(dict.fromkeys(found))
+    said = f"CV: never names {names}, as the letter does. Name it there too, with the same few words on what it is"
+    return [said] if found else []
 
 
 def _told(paragraph: str) -> list[str]:

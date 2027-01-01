@@ -29,7 +29,7 @@ We found no controlled study of headlines or of the shape of a letter for salari
 
 **The opening names no fact from the advert.** It says who the person is, the role, and their strongest true proof for it, in either order. A fact about the company belongs with the reason for applying. The example letters are new. No two of them start, give the reason and end in the same way.
 
-**A link has to hold.** Work answers a want only if it is the same kind of work, and a stranger sees why without an explanation. "Tell me more" has to lead to a real story too. Otherwise the want is left out. One left out fails a draft only when the research rated it Strong, and the reading quotes the line of evidence that answers it.
+**A link has to hold.** Work answers a want only if it is the same kind of work, and a stranger who is told what it answers agrees at once. "Tell me more" has to lead to a real story too. The letter then says in a few plain words which part of the job the work speaks to. A reader with many letters does not work that out. Otherwise the want is left out. One left out fails a draft only when the research rated it Strong, and the reading quotes the line of evidence that answers it.
 
 **A limit sets the verb.** "Co-led", "built" and "built the interface of" are true and complete. No clause about the rest is added. A limit on a figure, or on how far the work reached, stays beside it in a word or two. Without it a true figure claims more, such as one that is an estimate. Every check on claims stays as it is.
 
@@ -42,6 +42,9 @@ We found no controlled study of headlines or of the shape of a letter for salari
 | A headline that the advert or the evidence does not support | The words that show it are there |
 | Evidence closer to a want than anything on the CV | The line is in the evidence, and not on the CV |
 | A point of the CV that stands below a weaker one | The CV has both, in that order |
+| Work that answers a want, when the letter never says what in the job it speaks to | The sentence is in the letter |
+| A skill the advert names early, which the evidence backs and the CV's summary never names | The advert and the evidence have it, and the headline and the summary do not |
+| A sentence that an editor would send back | The sentence is in that document |
 | A rule in the advert about using AI | The sentence is in the advert |
 
 A finding whose quotation is not there is dropped. Statements about when something happened, or in what order, join the limits that it reads for already.
@@ -50,9 +53,18 @@ A finding whose quotation is not there is dropped. Statements about when somethi
 
 - A level in the headline that no title of the person has, or dated entries turned round from the master CV's order. Each fails the draft.
 - A point of the CV that gives the result first and the work after a colon, or that says "I".
-- A letter over 280 words a page, a point over 40 words, or a long block of skills above the first job.
+- A letter over 280 words a page, or a point over 40 words.
+- A job with over nine points, or a long block of skills above the first job.
+- Words on how far a piece of work has got, such as "still in progress".
+- One figure in three places of the pair, or one kind of work twice in a sentence of the opening.
+- An address in the letter that stands above it already.
+- A client that the letter names and the CV does not, and a letter that ends on a stock line of thanks.
 - A run of words that opens or closes three of the last twelve letters as well.
 - Sentences in the advert that read as a rule about AI, which are only lines to read.
+
+**The two documents are written as a pair.** The CV's writer is given the letter, so that both name a client in the same way and neither repeats the other. The contact details above the letter, from the master CV, count as where to see the person's work.
+
+**A reason is a note.** What the person wrote on why they want the job is put into plain sentences, without its slips. What it claims about their past work needs the evidence.
 
 **One more round at most for a matter of judgement.** What a new draft could mend, but nobody can prove, has it written once more, after the first try alone. Then it is a line to reread, and never fails the draft. The limit of three tries stays, and with it the 20 calls. The try with the fewest faults is kept, and no longer the last. Failures count first, then claims that may go beyond the evidence, then what could be better.
 
@@ -70,7 +82,7 @@ This was checked against the [CVs and cover letters](../checklists/applications.
 
 - A person who does several kinds of work is named for the one that the advert is for. Someone whose evidence backs one kind only still gets that one.
 - A letter can leave a top want unanswered. The person is told which, and has an answer to have ready.
-- A first draft with a weak link costs one more round, which is two or three calls. One that has none costs what it did. A draft that used to take three tries for a want it had no work for now takes fewer.
+- A first draft with something that could be better costs one more round, which is two or three calls. With this many things to look for, most first drafts may have one. A draft that used to take three tries for a want it had no work for now takes fewer.
 - The reading has more to judge in one call, and an AI judging prose is unsteady. That is why its opinions cannot fail a draft.
 - The checks for a level and for a rule about AI read English only. The dates are read in each language that `data/places.toml` has months for.
 - It is not breaking. A copy of a prompt from before this keeps working: it chooses no headline, and is not asked what it does not know. What could be better in its document is a line to reread, and costs no round.

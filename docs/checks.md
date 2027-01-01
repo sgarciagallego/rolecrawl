@@ -1,5 +1,5 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 10 minutes to read
+[Guides](README.md) › [Look it up](README.md#look-it-up) · Go to the part you need
 
 # What the checks look for
 
@@ -48,7 +48,7 @@ A value such as `[password]` comes from your `secrets_file` when a PDF is made (
 | A file that you alone write asks for that value | Fails, and names it |
 | The PDF has the value, and not its `[name]` | Fails. Needs poppler |
 | No `[name]` is inside a link's address | Fails, unless your master CV has that address, word for word |
-| The letter gives the address and the password that open your work, if your master CV does | Fails, for a new draft |
+| The letter's page has the address and the password that open your work, if your master CV does | Fails, for a new draft |
 
 ### Which files may ask for a value
 
@@ -68,7 +68,7 @@ The rule holds when your master CV has the address and the value on one line, as
 - `access_code`, `key`, `token`
 - `pin`, but only alone: `[nmc_pin]` is a nurse's registration number
 
-Any other value, such as `[street]` or `[phone]`, is never pushed into a letter. To send a letter without the address, take it out of the HTML yourself.
+What stands above the first `<h2>` of your master CV is printed above the letter, and counts. Any other value, such as `[street]` or `[phone]`, is never pushed into a letter. To send a letter without the address, take it out of the HTML yourself.
 
 <a id="words"></a>
 
@@ -140,9 +140,15 @@ Only a new draft is checked for these. "Once more" means that the document is wr
 | The letter shares no five words in a row with an example in the prompt | Fails |
 | The headline has at most 10 words | Once more |
 | The letter has at most 280 words for each page | Once more |
-| No point of the CV has over 40 words | Once more |
+| No point of the CV has over 40 words, and no job has over nine points | Once more |
 | Each point of the CV starts with what you did, and not with its result or "I" | Once more. English only |
 | Above the first job are at most 60 words of skills | Once more |
+| Neither document says where a piece of work stands, such as "still in progress" | Once more. English only |
+| No figure is in the letter, in the CV's summary and again below it | Once more |
+| The CV names each client that the letter names | Once more. English only |
+| The letter's opening does not name your kind of work twice in one sentence | Once more |
+| The letter does not end on a stock line of thanks | Once more. English only |
+| The letter does not repeat an address that is printed above it | Once more |
 | No six words or more open or close three of your latest 12 letters too | Once more |
 
 **If the advert may have a rule about AI,** such as "do not use AI to write your letter", the first lines to reread quote it. They show up to two sentences, and one more that the second reading finds. Either can be wrong or miss a rule, so read what the advert asks of applicants yourself.
@@ -163,8 +169,11 @@ A new draft is read once more by the AI, in a request that had no part in writin
 | Neither document goes against [a limit in your evidence](application-rules.md#the-limits-your-evidence-gives) | Fails when both sentences are really there. Otherwise warns |
 | Neither document makes you smaller than your evidence does | Once more |
 | No work is tied to the job by [a link that does not hold](application-rules.md#when-your-work-answers-the-advert) | Once more |
+| The letter says what in the job your work answers | Once more |
 | The headline fits the advert and your evidence | Once more, for both documents |
+| The CV's summary names what the advert asks for first, if you have it | Once more |
 | The CV has your closest work to what they want, and has it above weaker work | Once more |
+| No sentence is one that an editor would send back: a riddle, a pasted note, a fact told again | Once more |
 | The reading gave an answer | Fails with "Coverage check". The letter may be fine, so read it yourself |
 
 Each finding has to quote the sentence that it is about. One whose sentence is not there, word for word, is dropped.

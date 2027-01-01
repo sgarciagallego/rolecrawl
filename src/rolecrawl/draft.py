@@ -118,6 +118,7 @@ COVERAGE_SCHEMA: dict[str, Any] = _all_of(
             answered={"type": "string", "enum": ["Yes", "Partly", "No"]},
             sentence=_TEXT,
             evidence=_TEXT,
+            tied={"type": "boolean"},
         ),
     },
     specific={"type": "boolean"},
@@ -131,10 +132,13 @@ COVERAGE_SCHEMA: dict[str, Any] = _all_of(
     headline=_all_of(fits={"type": "boolean"}, shown_by=_TEXT, better=_TEXT),
     left_out={"type": "array", "items": _all_of(evidence=_TEXT, want=_TEXT, instead_of=_TEXT)},
     order={"type": "array", "items": _all_of(statement=_TEXT, above=_TEXT, want=_TEXT)},
+    unnamed={"type": "array", "items": _TEXT},
+    wording={"type": "array", "items": _all_of(document=_DOCUMENT, statement=_TEXT, why=_TEXT)},
     ai_rule=_TEXT,
 )
 # What draft-check.md is asked for since decision 0096. A copy of it from before does not name them.
-ASKED_LATER = ("shrinks", "links", "headline", "left_out", "order", "ai_rule")
+ASKED_LATER = ("shrinks", "links", "headline", "left_out", "order", "unnamed", "wording", "ai_rule")
+MOST_UNNAMED, MOST_WORDING = 2, 3  # of each, the prompt asks for no more, and the first are the worst
 LETTER_STYLE = safe_html.LETTER_STYLE
 PLAIN_HEAD = (
     '<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>{title}</title>\n<style>\n'
@@ -455,7 +459,7 @@ def cv_html(cfg: Config, company: str, body: str, headline: str = "") -> str:
 @dataclass(frozen=True)
 class Work:
     """What the reading compares the letter with: the CV's text, your evidence file, your words on the role, the advert
-    and the headline that both documents have.
+    and the headline that both documents have. The CV's `summary` is for the checks on what the reading says.
     """
 
     cv: str
@@ -463,12 +467,14 @@ class Work:
     notes: str = ""
     advert: str = ""
     headline: str = ""
+    summary: str = ""
 
     @classmethod
     def of(cls, cfg: Config, cv: Path, index: str, advert: str = "", headline: str = "") -> Work:
         """The work for one role: its drafted CV, your evidence file, and what you wrote in its Index."""
         evidence = files.read_text(Path(cfg["evidence_file"]))
-        return cls("\n".join(text_of(cv)), evidence, your_words(index), advert[:ADVERT], headline)
+        summary = draft_checks.summary(cv.read_text(encoding="utf-8"))
+        return cls("\n".join(text_of(cv)), evidence, your_words(index), advert[:ADVERT], headline, summary)
 
     def blocks(self) -> str:
         """Each as a block of data that nothing inside it can close."""
@@ -612,6 +618,54 @@ def better_choices(found: dict[str, Any], work: Work) -> list[str]:
     return said
 
 
+def has_term(term: str, text: str) -> bool:
+    """Whether a text has a skill, a tool or a language by this name: "C" is not in "C++", nor "Java" in "JavaScript"."""
+    name = r"\s+".join(map(re.escape, term.split()))
+    return bool(term.strip()) and bool(re.search(rf"(?<![\w.]){name}(?![\w+#])", text, re.I))
+
+
+def unsaid(
+    found: dict[str, Any],
+    answers: Mapping[str, str | None],
+    items: Mapping[str, Any],
+    paragraphs: list[str],
+    work: Work,
+) -> list[str]:
+    """What the two documents leave a reader to work out: what in the job some work answers, and a skill it asks for first.
+
+    The sentence has to be in the letter. A skill has to be in the advert and your evidence, and not in the headline or
+    the CV's summary, which a CV that starts with its jobs does not have.
+    """
+    said, letter = [], "\n".join(paragraphs)
+    for want, item in items.items():
+        sentence = one_line(item, "sentence")[0]
+        if answers.get(want) in {"Yes", "Partly"} and item.get("tied") is False and quoted(sentence, letter):
+            said.append(
+                f'Cover letter: leaves the reader to work out what in this job "{sentence[:200]}" answers. It is '
+                f'"{want[:120]}". Say so in a few plain words, inside a sentence about the work'
+            )
+    backed, top = without_gaps(work.evidence), f"{work.headline}\n{work.summary}"
+    for term in [" ".join(str(t).split()) for t in found.get("unnamed") or []][:MOST_UNNAMED]:
+        if work.summary and has_term(term, work.advert) and has_term(term, backed) and not has_term(term, top):
+            said.append(
+                f'CV: the summary never names "{term[:60]}", which the advert asks for early and your evidence has. Name '
+                "it there, by that word"
+            )
+    return said
+
+
+def worded(found: dict[str, Any], paragraphs: list[str], work: Work) -> list[str]:
+    """What a reading would send back for its wording, the worst first. Each sentence has to be there word for word."""
+    texts = {"letter": ("Cover letter", "\n".join(paragraphs)), "cv": ("CV", work.cv)}
+    said = []
+    for item in found.get("wording") or []:
+        statement, why = one_line(item, "statement", "why")
+        label, text = texts.get(str(item.get("document")), ("", ""))
+        if why and quoted(statement, text):
+            said.append(f'{label}: an editor might send this back: "{statement[:200]}" ({why[:160].rstrip(".")})')
+    return said[:MOST_WORDING]
+
+
 def about_ai(rules: Sequence[str]) -> list[str]:
     """A warning for each sentence of the advert that may tell applicants how they may use AI."""
     return [
@@ -694,6 +748,9 @@ def coverage(
         if answered == "No" and want in gaps
     ]
     better = [*too_small(found, paragraphs, work), *better_choices(found, work)] if work else []
+    if work:
+        tied = items if "`tied`" in asks else {}
+        better += [*unsaid(found, answers, tied, paragraphs, work), *worded(found, paragraphs, work)]
     rule = one_line(found, "ai_rule")[0]
     if work and quoted(rule, work.advert) and not any(quoted(rule, r) for r in draft_checks.ai_rules(work.advert)):
         warns += about_ai([rule])  # one that code did not find, or the draft would say it twice
@@ -806,12 +863,18 @@ def work_places(master: str, private: set[str]) -> list[tuple[str, str]]:
     return [(address, word) for (_, word), address in found.items()]
 
 
-def work_left_out(cfg: Config, letter: Path) -> list[str]:
-    """Failures for a letter that leaves out one of your `work_places`, or the private word that opens it.
+def above_and_below(letter: Path) -> tuple[str, str]:
+    """A letter's page as text: what is printed above it, from your master CV, and the letter itself."""
+    above, _, below = letter.read_text(encoding="utf-8").rpartition('<div class="letter">')
+    return shown(above), shown(below)
 
-    Only the letter's own text counts, not your contact details above it. The word is named, never its value.
+
+def work_left_out(cfg: Config, letter: Path) -> list[str]:
+    """Failures for a letter's page without one of your `work_places`, or without the private word that opens it.
+
+    Your contact details above the letter count, as they are on the page too. The word is named, never its value.
     """
-    text = shown(letter.read_text(encoding="utf-8").split('<div class="letter">', 1)[-1])
+    text = "\n".join(above_and_below(letter))
     given = {same_address(a[0]) for a in ADDRESS.finditer(text)}
     bad = []
     for address, word in work_places(master_cv.master_html(cfg), render.asked_for(cfg)):
@@ -823,6 +886,21 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
                 f"gives {address} with [{word}] beside it"
             )
     return bad
+
+
+def said_above(letter: Path) -> list[str]:
+    """A finding for the addresses and private words that a letter gives again, though they are printed above it."""
+    above, below = above_and_below(letter)
+
+    def given(text: str) -> dict[str, str]:
+        places = {same_address(a[0]): a[0].rstrip(".,;:!?") for a in ADDRESS.finditer(text) if not names_a_tool(a[0])}
+        return places | {m[0]: m[0] for m in PLACEHOLDER.finditer(text)}
+
+    again = [text for key, text in given(below).items() if key in given(above)]
+    said = (
+        f"Cover letter: gives {' and '.join(again[:3])} again, which your contact details above it have. Leave it out"
+    )
+    return [said] if again else []
 
 
 def said(e: BaseException) -> names.Reason:
@@ -1153,9 +1231,11 @@ class Assignment:
         )
         return answer, page, chosen(answer)
 
-    def write_cv(self, failed: list[str], headline: str) -> str:
-        """The page of the AI's tailored CV, under the headline that the letter has."""
-        given = f"{self.this}{headline_block(headline)}"
+    def write_cv(self, failed: list[str], headline: str, letter: str) -> str:
+        """The page of the AI's tailored CV, under the headline that the letter has. It is given that `letter`'s page."""
+        paragraphs = page_text.letter_paragraphs(letter) if "<letter>" in self.cv_rules else []
+        beside = f"\n\n{outside('letter', '\n'.join(paragraphs))}" if paragraphs else ""
+        given = f"{self.this}{headline_block(headline)}{beside}"
         return written(
             lambda note: self.ask(
                 self.cv_rules, CV_SCHEMA, f"{given}{note}\n\nTailor the CV and return the JSON.", max_tokens=24000
@@ -1175,7 +1255,8 @@ class Assignment:
             answer, new[self.letter], headline = self.write_letter(about("Cover letter", faults), headline)
             out.reasons = [str(r) for r in answer.get("reasons_used") or []]
         if not last or not self.cv.exists() or about("CV", faults):
-            new[self.cv] = self.write_cv(about("CV", faults), headline)
+            letter = new.get(self.letter) or self.letter.read_text(encoding="utf-8")
+            new[self.cv] = self.write_cv(about("CV", faults), headline, letter)
         if not last:  # only now does the earlier draft leave its place
             set_aside(self.cfg, self.folder, self.company)
             self.cv.parent.mkdir(parents=True, exist_ok=True)
@@ -1203,12 +1284,20 @@ class Assignment:
             *echoes(paragraphs, self.letter_rules, f"{self.same}\n{self.this}"),
             *work_left_out(self.cfg, self.letter),
         ]
-        facts = f"{files.read_text(Path(self.cfg['evidence_file']))}\n{master}\n{self.this}"
+        evidence = files.read_text(Path(self.cfg["evidence_file"]))
+        facts = f"{evidence}\n{master}\n{self.this}"
         better = [
             *draft_checks.long_headline(headline),
             *draft_checks.skills_first(cv),
             *draft_checks.turned_points(cv, master),
             *draft_checks.long_points(cv),
+            *draft_checks.many_points(cv),
+            *draft_checks.asides(cv, paragraphs),
+            *draft_checks.three_times(paragraphs, cv),
+            *draft_checks.only_in_the_letter(paragraphs, cv, evidence, self.advert),
+            *draft_checks.named_twice(headline, paragraphs),
+            *draft_checks.ends_on_thanks(paragraphs),
+            *said_above(self.letter),
             *draft_checks.long_letter(paragraphs, self.cfg["letter_pages"]),
             *draft_checks.moulds(paragraphs, self.others, facts),
         ]

@@ -26,11 +26,13 @@ It takes the place of [your own line there](your-cv.md#the-line-under-your-name)
 The letter makes the case for meeting you, in this order:
 
 1. **Greeting:** the hiring manager by name when the advert gives one, otherwise the team, as formal as the company is.
-2. **The case in brief:** who you are at work, the role, and your strongest proof for it. It says nothing of the company.
+2. **The case in brief:** who you are at work, the role, and what your strongest proof did for somebody. It says nothing of the company.
 3. **The lead proof,** the longest paragraph: the one piece of your work closest to the main problem of the job.
 4. **A second proof,** shorter, that shows a different strength, and a third only if it adds another.
 5. **Why this company,** in two or three calm sentences. It comes before the lead proof when it is the stronger point.
-6. **Close:** an offer, a question or the part of the job you would like to do. Then where to see your work, and thanks.
+6. **Close:** an offer, a question or the part of the job you would like to do. It does not end on thanks.
+
+Your contact details are printed above it, so it repeats no address there.
 
 ### How long it is, and how it reads
 
@@ -53,6 +55,8 @@ The letter makes the case for meeting you, in this order:
 
 Your own reason comes first, from [`motivation`](applications.md#say-why-you-want-the-job) or "My notes". Otherwise the letter sets one fact about the product, or the team's problem, beside what is close to it in your work or interests.
 
+Your reason is read as a quick note: the letter says it in plain sentences, without the slips. What it claims about your past work needs your evidence too.
+
 It never claims a feeling you did not give, praises the company or repeats its site. A value stands only beside the fact that shows it, as on its own it fits any company. If no reason holds up, the letter leaves it out.
 
 ### When your work answers the advert
@@ -60,10 +64,10 @@ It never claims a feeling you did not give, praises the company or repeats its s
 The letter ties a piece of your work to the job only when all three are true:
 
 - It is the same kind of work. A word in common, such as "quality" or "ownership", is not enough.
-- A stranger sees why it is there, without an explanation.
+- A stranger who is told what it answers agrees at once.
 - "Tell me more about that" would lead to a real story.
 
-What the employer wants and no work of yours answers is left out. A link that does not hold costs more than saying nothing.
+Then the letter says in a few plain words which part of the job the work speaks to. What the employer wants and no work of yours answers is left out. A link that does not hold costs more than saying nothing.
 
 <a id="what-the-letter-says-about-gaps"></a>
 
@@ -87,12 +91,12 @@ What was left out is in the role's `Preparation` note, where "If they ask about 
 
 A draft chooses from your master CV and puts it in order. It adds nothing that is neither there nor in `Evidence.md`:
 
-- **The summary** is written again for this job, in two to four lines: who you are, and the facts that count most here.
-- **The length** follows your master CV, cut to `cv_pages` if longer.
-- **In each role,** the lines that answer this job come first. Closer work from `Evidence.md` can take the place of the weakest.
+- **The summary** is written again, in two to four lines. It names what the advert asks for first and you have.
+- **Your newest job** has at most eight lines, and older ones fewer. The closest to this job come first, and may come from `Evidence.md`.
+- **Work for one client** takes one line or two, under the name that the letter uses.
 - **Each line** is one achievement in at most 30 words: what you did, then what came of it.
-- **Rounds of feedback, tickets and meetings** are left out, as all work has them.
-- **The skills** that this job asks for take at most four short lines above your jobs, or stand below them.
+- **Left out** are tickets, meetings and rounds of feedback.
+- **The skills** that this job asks for take at most four short lines above your jobs, or stand below.
 - **The other sections, their order, the dates and the job titles** stay as they are, with the newest first.
 
 ### What you put there yourself

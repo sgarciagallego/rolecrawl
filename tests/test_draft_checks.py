@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tomllib
 import unittest
 
 from rolecrawl import draft_checks, files
@@ -215,9 +216,21 @@ class SkillsBeforeWork(unittest.TestCase):
 
     def test_the_shipped_template_and_the_demo_s_cv_pass_every_check_of_a_cv(self) -> None:
         template = files.read_text(files.SHIPPED / "templates" / "master-cv.html")
-        for check in (draft_checks.skills_first, draft_checks.long_points):
-            with self.subTest(check.__name__):
-                self.assertEqual(check(template), [])
+        demo = files.SHIPPED / "data" / "demo"
+        shown = files.read_text(demo / "cv.html")
+        letter = tomllib.loads(files.read_text(demo / "letter.toml"))["letter"]
+        paragraphs = letter["paragraphs"]
+        for page in (template, shown):
+            for check in (draft_checks.skills_first, draft_checks.long_points, draft_checks.many_points):
+                with self.subTest(check.__name__):
+                    self.assertEqual(check(page), [])
+        evidence = files.read_text(demo / "Evidence.md")
+        self.assertEqual(draft_checks.asides(shown, paragraphs), [])
+        self.assertEqual(draft_checks.three_times(paragraphs, shown), [])
+        self.assertEqual(draft_checks.only_in_the_letter(paragraphs, shown, evidence, ""), [])
+        self.assertEqual(draft_checks.named_twice(letter["headline"], paragraphs), [])
+        self.assertEqual(draft_checks.ends_on_thanks(paragraphs), [])
+        self.assertEqual(draft_checks.long_letter(paragraphs, 1), [])
 
 
 class StartOfAPoint(unittest.TestCase):
@@ -289,6 +302,174 @@ class Length(unittest.TestCase):
         said = draft_checks.long_letter(["word " * words, "And more."], 1)
         self.assertEqual(len(said), 1)
         self.assertTrue(said[0].startswith("Cover letter: "))
+
+
+class PointsOfOneJob(unittest.TestCase):
+    """A job with a long list of points is not read to its end, whatever the job is."""
+
+    def test_a_job_with_ten_points_is_named_with_its_count(self) -> None:
+        page = cv(
+            (
+                "Work",
+                entry("Ward Nurse", "Quayfield Hospital • 2021 – now", *["Ran a clinic for two wards."] * 10) + SHOP,
+            ),
+            ("Earlier work", entry("Joiner", "Mill Lane • 2014 – 2017", *["Made oak doors for a chapel."] * 12)),
+        )
+        said = draft_checks.many_points(page)
+        self.assertEqual(len(said), 2)
+        self.assertTrue(said[0].startswith('CV: "Ward Nurse Quayfield Hospital'), said)
+        self.assertIn("has 10 points", said[0])
+        self.assertIn('"Joiner Mill Lane', said[1])
+        self.assertIn("has 12 points", said[1])
+
+    def test_nine_points_or_a_list_of_skills_stand(self) -> None:
+        nine = entry("Ward Nurse", "Quayfield Hospital • 2021 – now", *["Ran a clinic for two wards."] * 9)
+        skills = "<ul>" + "<li>Triage, Rotas, First aid</li>" * 12 + "</ul>"
+        whole = cv(("Skills", skills), ("Work", nine + SHOP), ("Interests", "<ul>" + "<li>Chess</li>" * 12 + "</ul>"))
+        self.assertEqual(draft_checks.many_points(whole), [])
+        tools = entry("Ward Nurse", "Quayfield Hospital • 2021 – now", *["Scales, Excel, hoists, pumps"] * 12)
+        groups = "<ul>" + "<li>Gave a talk to a group of parents.</li>" * 12 + "</ul>"  # no dates, so it is no job
+        self.assertEqual(draft_checks.many_points(cv(("Talks", groups), ("Work", tools))), [])
+
+    def test_a_job_written_as_plain_paragraphs_is_counted_from_its_own_dates(self) -> None:
+        flat = (
+            "<p><strong>Clerk</strong>, Harrow Council, 2019 – now</p><ul>"
+            + "<li>Filed the plans of two parishes.</li>" * 11
+            + "</ul>"
+        )
+        said = draft_checks.many_points(cv(("Work", flat)))
+        self.assertEqual(len(said), 1)
+        self.assertIn('"Clerk , Harrow Council', said[0])
+
+
+class WhereWorkStands(unittest.TestCase):
+    """That a piece of work is not finished belongs in the verb, in any kind of work."""
+
+    def said(self, *points: str, letter: str = "") -> list[str]:
+        return draft_checks.asides(cv(("Work", entry("Planner", "2019 – now", *points))), [letter])
+
+    def test_what_tells_where_work_stands_is_quoted(self) -> None:
+        for point, words in (
+            ("Wrote the new rota, still in progress, for two wards.", "still in progress"),
+            ("Built the stock list on a branch.", "on a branch"),
+            ("Planned the shop that is not yet open and has not launched.", "has not launched"),
+            ("Drew a timetable that drivers will use once the new depot opens.", "once the new depot opens"),
+            ("Made a handbook which isn't published.", "isn't published"),
+            ("Wrote the guide, which is still being tested.", "still being tested"),
+        ):
+            with self.subTest(point):
+                said = self.said(point)
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].startswith(f'CV: says where work stands: "{words}"'), said)
+                letter = self.said(letter=point)
+                self.assertTrue(letter[0].startswith("Cover letter: says where work stands"), letter)
+
+    def test_the_same_words_about_something_else_stand(self) -> None:
+        for point in (
+            "Kept the gates while the match is in progress.",
+            "Ran the counter on a branch line station.",
+            "Opened a shop that is still being used by 40 families.",
+            "Trained two managers once the stock was counted.",
+            "Found homes for people who did not live nearby.",
+            "MSc in Nursing, in progress",  # what it is, and no work that was done
+            "Diploma in Joinery, still in progress",
+        ):
+            with self.subTest(point):
+                self.assertEqual(self.said(point), [])
+
+
+class SaidTwice(unittest.TestCase):
+    """A fact in three places, a kind of work in one sentence twice, and a name that only one of the pair has."""
+
+    LETTER = ("I'm a nurse.", "At Quayfield Hospital I cut the wait from 50 minutes to 12, with 2,500 people a year.")
+
+    def pair(self, summary: str, *points: str) -> list[str]:
+        work = entry("Nurse", "Quayfield Hospital • 2021 – now", *points)
+        return draft_checks.three_times(self.LETTER, cv(("Summary", f"<p>{summary}</p>"), ("Work", work)))
+
+    def test_a_figure_in_all_three_places_is_named(self) -> None:
+        said = self.pair(
+            "Nurse who cut a wait to 12 minutes for 2,500 people.", "Cut the wait to 12 minutes.", "Saw 2,500."
+        )
+        where = "CV: gives a figure in the summary and again below it, and the letter has it too"
+        self.assertEqual(said, [f'{where}: "12", "2,500". Give it once here'])
+
+    def test_a_figure_in_two_places_a_year_and_a_name_s_number_stand(self) -> None:
+        for summary, point in (
+            ("Nurse who cut a wait to 12 minutes.", "Cut the wait by moving one desk."),
+            ("Nurse for three wards.", "Cut the wait to 12 minutes."),
+            ("Nurse since 2021.", "Joined in 2021."),
+            ("Nurse with 30 beds.", "Ran 30 beds."),
+        ):
+            with self.subTest(summary):
+                self.assertEqual(self.pair(summary, point), [])
+        letter = ["I joined in 2021, and passed Level 12."]
+        page = cv(("Summary", "<p>Nurse since 2021, Level 12.</p>"), ("Work", "<p>Level 12 in 2021</p>"))
+        self.assertEqual(draft_checks.three_times(letter, page), [])
+
+    def test_a_cv_that_starts_with_its_jobs_has_no_summary(self) -> None:
+        page = cv(("Work", entry("Nurse", "Quayfield • 2021 – now", "Cut it to 12.")), ("More", "<p>To 12 again.</p>"))
+        self.assertEqual(draft_checks.summary(page), "")
+        self.assertEqual(draft_checks.three_times(self.LETTER, page), [])
+        self.assertEqual(draft_checks.summary(cv(("Profile", "<p>A nurse.</p>"), ("Work", SHOP))), "Profile A nurse.")
+
+    def test_the_kind_of_work_twice_in_one_sentence_of_the_opening_is_quoted(self) -> None:
+        for headline, opening, twice in (
+            ("Nurse", "I'm a nurse, applying to be your Night Nurse.", True),
+            ("Staff nurse, children's wards", "I'm a staff nurse, and I'd like to be your senior nurse.", True),
+            ("Planner for food shops", "I'm a planner. I'd like to be your Transport Planner.", False),
+            ("Nurse", "I'm a nurse, applying for this role.", False),
+            ("", "I'm a nurse, applying to be your nurse.", False),
+        ):
+            with self.subTest(opening):
+                said = draft_checks.named_twice(headline, [opening, "A nurse is a nurse."])
+                self.assertEqual(len(said), int(twice))
+                if twice:
+                    self.assertIn('says "nurse" twice', said[0])
+        self.assertEqual(draft_checks.named_twice("Nurse", []), [])
+
+    def test_a_letter_ends_on_something_said_and_not_on_stock_thanks(self) -> None:
+        for last in (
+            "Could we talk? Thank you for reading.",
+            "I'd show you the plans. Many thanks.",
+            "I'm grateful for the chance.",
+            "With thanks.",
+        ):
+            with self.subTest(last):
+                said = draft_checks.ends_on_thanks(["I plan rotas.", last])
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].startswith("Cover letter: ends on a stock line: "))
+        for last in (
+            "Thank you for reading. I could bring the plans to show you.",
+            "Thank you for reading the long list of wards above, and I can bring the plans on any day.",
+            "Could I show you the plans?",
+        ):
+            with self.subTest(last):
+                self.assertEqual(draft_checks.ends_on_thanks([last]), [])
+        self.assertEqual(draft_checks.ends_on_thanks([]), [])
+
+    def test_a_client_that_only_the_letter_names_is_named(self) -> None:
+        evidence = (
+            "- Built shelves for Calder & Co, a law firm.\n- Norwell Foods: three depots.\n- Mended doors in March.\n"
+        )
+        page = cv(("Work", entry("Joiner", "Mill Lane • 2019 – now", "Built shelves for a law firm.")))
+        for said, missing in (
+            ("I built the shelves for Calder & Co.", '"Calder & Co"'),
+            (
+                "At Norwell Foods, a wholesaler, I hung doors for the Calder & Co library.",
+                '"Norwell Foods", "Calder & Co"',
+            ),
+            ("I mended doors for March, and built for Harrow House, a hotel.", ""),  # a month, and not in the evidence
+            ("I built shelves for a law firm.", ""),
+            ("At Mill Lane, a workshop, I built shelves.", ""),  # the CV has it
+        ):
+            with self.subTest(said):
+                found = draft_checks.only_in_the_letter([said], page, evidence + "- Mill Lane", "")
+                self.assertEqual(len(found), int(bool(missing)))
+                if missing:
+                    self.assertTrue(found[0].startswith(f"CV: never names {missing}, as the letter does"), found)
+        advert = "Calder & Co is hiring."
+        self.assertEqual(draft_checks.only_in_the_letter(["I'd work for Calder & Co."], page, evidence, advert), [])
 
 
 def closing(team: str) -> str:
