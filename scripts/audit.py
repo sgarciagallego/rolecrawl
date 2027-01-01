@@ -85,6 +85,8 @@ KEY_LINE = re.compile(r"<!-- key: ([^\s<>]+) -->\r?$", re.MULTILINE)  # an edit 
 # one is an Ask change that records the maintainer's decision.
 MAIN_RULESET = "Protect main"
 MAIN_RULES = ("deletion", "non_fast_forward", "pull_request", "required_status_checks")
+# What stops a merge: an error of the tool's, and a security alert that is high or critical.
+CODE_SCANNING = {"tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "high_or_higher"}
 MAIN_TARGETS = ("~DEFAULT_BRANCH", "refs/heads/main")
 MERGE_METHODS = ["squash"]
 APPROVALS = 0
@@ -554,6 +556,15 @@ def main_ruleset(ruleset: dict[str, Any], expected: list[str]) -> list[Finding]:
     if pr is not None and pr.get("required_approving_review_count") != APPROVALS:
         count = pr.get("required_approving_review_count")
         found.append(Finding(key("ruleset:approvals"), f"{MAIN_RULESET} needs {code(count)} approvals, not 0."))
+    scanning = rules.get("code_scanning") or {}
+    if CODE_SCANNING not in (scanning.get("code_scanning_tools") or []):
+        found.append(
+            Finding(
+                key("ruleset:code-scanning"),
+                f"{MAIN_RULESET} does not stop a merge on what CodeQL finds. Under Require code scanning results, "
+                "add CodeQL, with High or higher for security alerts and Errors for alerts.",
+            )
+        )
     checks = rules.get("required_status_checks")
     if checks is None:
         return found
@@ -890,8 +901,17 @@ def check_admin(ctx: Context) -> list[Finding]:
     except NotFoundError:
         found.append(Finding(key("setting", "vulnerability-alerts"), f"{DEPENDABOT_ALERTS} are off."))
     policy = f"/repos/{ctx.repo}/actions/permissions"
+    actions = ctx.gh.get(policy)
+    if actions.get("sha_pinning_required") is not True:
+        found.append(
+            Finding(
+                key("setting", "sha-pinning"),
+                f"{BLOCKED_LABEL}: an action can run without being pinned to a full commit SHA. Under Settings, "
+                "Actions, General, tick Require actions to be pinned to a full-length commit SHA.",
+            )
+        )
     # GitHub gives the list only while the policy goes by one.
-    listed = ctx.gh.get(policy).get("allowed_actions") == "selected"
+    listed = actions.get("allowed_actions") == "selected"
     patterns = ctx.gh.get(f"{policy}/selected-actions").get("patterns_allowed") or [] if listed else []
     if f"!{BLOCKED_ACTION}@*" not in patterns:
         found.append(
