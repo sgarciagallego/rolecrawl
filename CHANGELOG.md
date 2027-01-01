@@ -4,6 +4,19 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.25.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.24.0...v5.25.0) (2027-01-01)
+
+
+### Added
+
+* **draft:** name the model that wrote each draft in the log ([#666](https://github.com/sgarciagallego/rolecrawl/issues/666)) ([33cacd2](https://github.com/sgarciagallego/rolecrawl/commit/33cacd2df7d6485734a6ce037fadbd1525b9ee5a))
+
+
+### Fixed
+
+* **deps:** bump @anthropic-ai/claude-code from 2.1.353 to 2.1.358 in /deploy/claude-code ([#669](https://github.com/sgarciagallego/rolecrawl/issues/669)) ([93d583c](https://github.com/sgarciagallego/rolecrawl/commit/93d583c7dcd67624fe1eb7d201467771109f79c9))
+* **image:** keep the image's Claude Code current, so opus means the same model on a server ([#665](https://github.com/sgarciagallego/rolecrawl/issues/665)) ([fb16167](https://github.com/sgarciagallego/rolecrawl/commit/fb161678b48e02a54f19e6499e494e79b2f2aaae))
+
 ## [5.24.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.23.0...v5.24.0) (2027-01-01)
 
 

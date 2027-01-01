@@ -55,6 +55,7 @@ from . import (
     layout,
     llm,
     log_lines,
+    logs,
     look,
     master_cv,
     names,
@@ -72,6 +73,7 @@ from . import (
 from .files import disk_full
 from .index_note import Role
 from .page_text import text_of, words_of
+from .saved_files import LOGS
 from .settings_file import Config, config, keeps_settings
 from .vault_files import NoteChangedError, change_note
 from .verify_claims import Doubt, names_a_tool, sources, without_gaps, years_to_mend
@@ -1252,6 +1254,8 @@ class Assignment:
 
     def __post_init__(self) -> None:
         cfg, self.company = self.cfg, company_of(self.folder, self.index)
+        self.models: list[str] = []  # what each answer says wrote it
+        self.saved_a_try = False  # whether a try has put its pages on disk
         self.cv, self.letter = page_paths(cfg, self.folder, self.company)
         self.same, self.this = brief(cfg, self.folder, self.index)
         self.supported, self.advert = sources(self.folder)
@@ -1266,7 +1270,8 @@ class Assignment:
     def ask(self, rules: str, schema: dict[str, Any], said: str, **more: Any) -> dict[str, Any]:
         effort = self.cfg.get("draft_effort")
         by = llm.chosen(self.cfg, "drafts")
-        return llm.verdict(rules, said, schema, by=by, context=self.same, effort=effort, timeout=600, **more)
+        more |= {"context": self.same, "effort": effort, "timeout": 600, "heard": self.models.append}
+        return llm.verdict(rules, said, schema, by=by, **more)
 
     def write_letter(self, failed: list[str], headline: str) -> tuple[dict[str, Any], str, str]:
         """The AI's letter, its page and the headline it has. A `headline` that is given is decided already."""
@@ -1319,6 +1324,7 @@ class Assignment:
             self.cv.parent.mkdir(parents=True, exist_ok=True)
         for page, text in new.items():
             files.write_text(page, text)
+        self.saved_a_try = True
         out.fitted = print_both(self.cv, self.letter, self.cfg) if self.printed else []
         self.check(out, wants, headline)
         return Attempt(out, headline, {p: p.read_bytes() for p in self.saved()})
@@ -1424,6 +1430,17 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
         )
     # Read only now: you may have written in it during the research
     role = Assignment(cfg, folder, files.note_text(folder / f"{roles.INDEX}.md"), printed)
+    try:
+        best = best_try(role, wants)
+    finally:  # also when it stopped, as an earlier try can be kept then
+        if role.saved_a_try:  # a draft that stopped before it wrote a page was written by nobody
+            log_models(folder, role.models)
+    best.out.files = role.saved()
+    return best.out
+
+
+def best_try(role: Assignment, wants: list[str]) -> Attempt:
+    """The best of up to ATTEMPTS tries, with its files in place."""
     best = role.attempt(wants)
     for n in range(1, ATTEMPTS):
         if not (faults := best.due(first=n == 1)):
@@ -1437,15 +1454,27 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
             if best.due(first=False):
                 raise
             logger.warning(
-                "kept the first draft of %s. The second, to make it better, stopped: %s", folder.name, said(e)
+                "kept the first draft of %s. The second, to make it better, stopped: %s", role.folder.name, said(e)
             )
             break
         if tried.faults() > best.faults():
             best.keep()
         else:
             best = tried
-    best.out.files = role.saved()
-    return best.out
+    return best
+
+
+def log_models(folder: Path, models: list[str]) -> None:
+    """Log which models answered for a draft, where the AI said.
+
+    A short name in your settings, such as opus, can mean another model on another computer.
+    """
+    if not models:
+        return
+    line = f"the draft of {folder.name} was written by {' and '.join(dict.fromkeys(models))}"
+    logger.info("%s", line, extra=log_lines.LOG_ALONE)
+    if logs.command_now() == "draft":  # which has no log open for the line above, as the watcher has
+        logs.add(LOGS / logs.OTHERS, line)
 
 
 def record(cfg: Config, folder: Path, out: Outcome) -> None:

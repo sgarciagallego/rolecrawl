@@ -32,7 +32,7 @@ from functools import partial
 from typing import Any
 
 from . import ai_http
-from .ai import PROVIDERS, Answer, Ask, Failed, Fault, Provider, Signs, Usage
+from .ai import PROVIDERS, Answer, Ask, Failed, Fault, Provider, Signs, Usage, model_said
 from .ai_anthropic import strict
 from .ai_http import dict_in, number, rows
 from .sites import NEVER_READ, never_read
@@ -348,7 +348,7 @@ def read_answer(provider: Provider, question: Ask, found: Mapping[str, Any]) -> 
         check_research(question, found, parts, text, usage)
     if not text.strip():
         raise Failed(Fault.UNREADABLE, "an empty answer", usage)
-    return Answer(text=text, usage=usage)
+    return Answer(text=text, usage=usage, model=model_said(found.get("model")))
 
 
 def check_research(

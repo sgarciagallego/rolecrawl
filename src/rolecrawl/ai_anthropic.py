@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any
 
-from .ai import PROVIDERS, Answer, Ask, Failed, Fault, Provider, Signs, Usage, fault_in, key
+from .ai import PROVIDERS, Answer, Ask, Failed, Fault, Provider, Signs, Usage, fault_in, key, model_said
 from .ai_program import switched_off
 from .sites import NEVER_READ
 
@@ -345,7 +345,7 @@ def ask(_provider: Provider, question: Ask) -> Answer:
 
 def read(resp: Any, question: Ask, talk: Mapping[str, Any], usage: Usage | None) -> Answer:
     """The answer that one response holds, or Failed. `talk` is what was said before it."""
-    submits = bool(question.searches and question.schema)
+    submits, model = bool(question.searches and question.schema), model_said(getattr(resp, "model", None))
     if resp.stop_reason == "refusal":
         category = getattr(resp.stop_details, "category", None) if resp.stop_details else None
         raise Failed(Fault.REFUSED, f"declined by a safety classifier ({category or 'no category'})", usage)
@@ -358,10 +358,10 @@ def read(resp: Any, question: Ask, talk: Mapping[str, Any], usage: Usage | None)
         texts = [b.text for b in resp.content if b.type == "text"]
         # An answer in a form is the last text that holds anything: a sentence can come before it.
         last = next((text for text in reversed(texts) if text.strip()), "")
-        return Answer(text=last if question.schema else "".join(texts), usage=usage)
+        return Answer(text=last if question.schema else "".join(texts), usage=usage, model=model)
     submitted = [b for b in resp.content if b.type == "tool_use" and b.name == "submit"]
     if not paused and submitted:
-        return Answer(text=json.dumps(dict(submitted[0].input)), usage=usage)
+        return Answer(text=json.dumps(dict(submitted[0].input)), usage=usage, model=model)
     if not paused and talk["reminded"]:
         raise Failed(Fault.CUT_SHORT, "finished without submitting its research", usage)
     said = [{"role": "assistant", "content": resp.content}]

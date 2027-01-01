@@ -117,12 +117,14 @@ In `~/.local/state/rolecrawl/`. Keep it on a local disk, as a network drive can 
 
 What is older than 30 days is removed, crash reports included. [`keep_logs_days`](configuration.md#housekeeping) changes that. [Fixing problems](troubleshooting.md#read-the-end-of-a-log) says how to read them.
 
+After a draft, `watch.log` or `commands.log` names the model that wrote it, if the AI says which.
+
 | File in `logs/` | What it is |
 |---|---|
 | `pipeline.log` | What each run did |
 | `watch.log` | What the watcher did with your cards |
 | `discover.log` | What each search for new companies did |
-| `commands.log` | When every other command started, how it ended, and what `collect` did. Nothing for `status`, `doctor`, `why` and `demo` |
+| `commands.log` | Each other command's start and end, what `collect` did, and a draft's model. Nothing for `status`, `doctor`, `why` and `demo` |
 | `crash-<date>-<time>.log` | The details of a bug, or of a site's answer that rolecrawl could not read, for [a report](troubleshooting.md#read-a-crash-report) |
 | `ai-error.log` | What the AI said each time a call failed. Messages name it after "Details". It can quote your CV |
 | `watch.alive` | When the watcher last read the board ([When the heartbeat is old](development/board-and-watcher.md#when-the-heartbeat-is-old)) |

@@ -78,6 +78,7 @@ def ask(provider: Provider, question: Ask) -> Answer:
 - **`searches` is 0 for a review or a draft.** It then gets no tool of any kind. If the AI tried one all the same, raise `USED_TOOLS`.
 - **Give back the text of the answer as it is.** With a `schema` it has to hold the JSON and nothing round it, so take a code fence off. Never read the JSON: `llm.py` does.
 - **Pass on a cost that the AI gives.** Set `usd` in `Usage`, and it counts in place of the prices.
+- **Name the model that wrote the answer,** in `model`, when the answer itself says which it was. Read it with `ai.model_said`. Otherwise leave it empty. Never fill in the one you asked for, as the log would then hide that another one wrote it.
 - **Count each token once.** `sent` holds neither `stored` nor `cached`. Some services count cached tokens inside the ones sent, so take them out.
 - **Get the key from `ai.key(provider)`,** each time. It raises `NO_KEY` when none is set. Keep the key out of every log, message and argument.
 - **Send no evidence in an argument,** and put none in an error.
