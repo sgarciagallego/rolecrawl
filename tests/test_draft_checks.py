@@ -389,6 +389,13 @@ class WhereWorkStands(unittest.TestCase):
             ("I built a booking app; this is still being tested.", "is still being tested"),
             ("I built a booking app (this has not launched yet).", "has not launched"),
             ("The app is not yet live before the spring.", "is not yet live"),
+            ("I built a booking app (this has not launched yet) before joining Acme.", "has not launched"),
+            ("The app is not published yet without the payments part.", "is not published"),
+            ("The app is not live and I built it before joining Acme.", "is not live"),
+            ("This is not finished (I started it without a team).", "is not finished"),
+            ("The app's still being tested.", "still being tested"),
+            ("The app's not yet published.", "not yet published"),
+            ("The app's still in progress.", "still in progress"),
         ):
             with self.subTest(sentence):
                 said = self.said(letter=sentence)
