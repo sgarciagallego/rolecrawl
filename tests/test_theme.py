@@ -201,6 +201,14 @@ class TheLook(ThemeCase):
             self.assertEqual(page.count('<header class="head">'), 1)
             self.assertEqual(page.count("</header>"), 1)
 
+    def test_all_text_is_at_the_left(self) -> None:
+        shipped = [*(files.SHIPPED / "templates").rglob("*.*ml"), *(files.SHIPPED / "data" / "demo").glob("*.html")]
+        styles = {page.name: page.read_text(encoding="utf-8") for page in shipped}
+        styles |= {name: theme.Look(self.cfg(theme=name)).css() for name in theme.THEMES}
+        for name, css in styles.items():
+            with self.subTest(name):
+                self.assertNotRegex(css, r"text-align(?:-last)?\s*:\s*(?!left\b|start\b)|margin[\w-]*:[^;}]*\bauto\b")
+
     def test_the_size_the_spacing_and_the_paper_reach_the_page(self) -> None:
         for given, said in (
             ({}, "@page { size: A4; margin: 17mm 0 17mm; }"),
