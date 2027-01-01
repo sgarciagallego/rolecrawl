@@ -520,6 +520,15 @@ class PinnedEverywhere(unittest.TestCase):
             with self.subTest(entry.split()[0]):
                 self.assertRegex(entry, r"cooldown:\s*\n\s+default-days: 7\b")
 
+    def test_a_newer_claude_code_is_proposed_each_week_as_a_fix_so_that_it_is_released(self) -> None:
+        text = (files.ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        [entry] = [e for e in re.split(r"\n  - package-ecosystem: ", text) if e.startswith("npm\n")]
+        for line in ("directory: /deploy/claude-code", "interval: weekly", "prefix: fix"):
+            self.assertRegex(entry, rf"(?m)^ +{line}$")
+        # Dependabot cannot read a version or a hash in the Dockerfile
+        dockerfile = (files.ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertNotRegex(dockerfile, r"ARG CLAUDE_CODE_\w+|sha512-")
+
     def test_only_a_tag_can_be_published(self) -> None:
         # Whoever may start these by hand names the version, and refs/pull/9/head would be code nobody merged.
         for name in ("publish-image.yml", "publish-package.yml"):

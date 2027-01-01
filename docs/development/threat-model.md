@@ -124,6 +124,7 @@ The switches keep your own instructions out of a call. That was checked by hand 
 |---|---|
 | Standard library only, with `anthropic` optional | `pyproject.toml` |
 | Every Python package CI and the image install is pinned and hashed | `requirements/`, [decision 0004](decisions/0004-pinned-and-hashed-supply-chain.md) |
+| The Claude Code in the image is pinned and hashed. It is fetched from npm's registry alone, and stops the build when it does not match. Dependabot proposes a version 7 days after its release | `deploy/claude-code/package-lock.json`, `deploy/install-claude-code.py`, [decision 0097](decisions/0097-a-current-claude-code-and-the-model-that-answered.md) |
 | A change to the checks is judged by the base branch's copy of them | `scripts/check_change.py`, [Workflow](workflow.md) |
 | Feeds are parsed by an expat that refuses entity bombs | The comment on the `ElementTree` import in `sources.py` |
 | A job board's slug is used only if its applicant tracking system (ATS) could have it, so its address stays on that ATS's host. A registry row, a found job board and a watchlist page are each checked | `job_boards.slug_ok` (`SLUGS`), in `discover.registry`, `job_boards.add_companies`, `ats.board`, `one_advert._from_board`, `discover.light` and `run.watchlist_boards` |

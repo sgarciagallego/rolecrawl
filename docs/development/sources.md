@@ -585,6 +585,7 @@ What drifts with no change, and how other projects check it on a timer. Scorecar
 | Diátaxis, how to use Diátaxis (small iterations) | <https://diataxis.fr/_sources/how-to-use-diataxis.rst.txt> | <https://diataxis.fr/how-to-use-diataxis/> | 2026-12-22 |
 | Renovate, Dependency Dashboard | <https://raw.githubusercontent.com/renovatebot/renovate/main/docs/usage/key-concepts/dashboard.md> | <https://docs.renovatebot.com/key-concepts/dashboard/> | 2026-12-22 |
 | Python, release cycle as JSON | <https://peps.python.org/api/release-cycle.json> | <https://devguide.python.org/versions/> | 2026-12-22 |
+| npm, the lock file (`package-lock.json`: `version`, `integrity`) | <https://raw.githubusercontent.com/npm/cli/latest/docs/lib/content/configuring-npm/package-lock-json.md> | <https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json> | 2027-01-01 |
 | npm registry API (`dist-tags` and `time`) | <https://raw.githubusercontent.com/npm/registry/main/docs/REGISTRY-API.md> | <https://github.com/npm/registry> | 2026-12-22 |
 | Fedora package API (mdapi), which can list a build still in testing | Not looked for: the JSON was read | <https://mdapi.fedoraproject.org/> | 2026-12-22 |
 | Claude Code, model configuration (what each alias gives) | <https://code.claude.com/docs/en/model-config.md> | <https://code.claude.com/docs/en/model-config> | 2026-12-22 |
