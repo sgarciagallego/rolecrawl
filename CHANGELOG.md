@@ -4,6 +4,18 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.24.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.23.0...v5.24.0) (2027-01-01)
+
+
+### Added
+
+* **draft:** give each CV and letter a headline for its job, and tell your work in full ([#659](https://github.com/sgarciagallego/rolecrawl/issues/659)) ([bb07624](https://github.com/sgarciagallego/rolecrawl/commit/bb0762428bf980ebf4c75d0273d1af16d005a0a7))
+
+
+### Fixed
+
+* **draft:** quote unfinished work after "this", and leave a routine and a possessive alone ([#663](https://github.com/sgarciagallego/rolecrawl/issues/663)) ([52b26b2](https://github.com/sgarciagallego/rolecrawl/commit/52b26b2f24e73aacaa1e7069100c5bac57fd3f7e))
+
 ## [5.23.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.22.0...v5.23.0) (2026-12-31)
 
 
