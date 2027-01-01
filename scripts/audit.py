@@ -164,6 +164,9 @@ PICK = re.compile(r'name="claude-code",.*?\bpick="([^"]+)"', re.S)
 # whose body holds a golden run that passed on the new model.
 REVIEWED_MODELS = {"sonnet": "Sonnet 5.6"}
 REGISTRY = "https://ghcr.io"
+PYPI = "https://pypi.org/pypi/rolecrawl"
+RELEASE_TAG = re.compile(r"v(\d+\.\d+\.\d+)")
+PUBLISH_DAYS = 3  # for the maintainer to approve a release, which is on GitHub before it can be installed
 IMAGES = {"api": "latest", "claude_code": "latest-claude-code"}  # the output name and the tag
 PLATFORMS = ("amd64", "arm64")
 INDEX_TYPES = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"
@@ -1084,13 +1087,50 @@ def check_review_model(ctx: Context) -> list[Finding]:
     return found
 
 
+def registry_headers(ctx: Context) -> dict[str, str]:
+    """What the registry asks of anyone who reads an image's index: its anonymous token, and the forms wanted."""
+    token = ctx.gh.outside(f"{REGISTRY}/token?scope=repository:{ctx.repo.lower()}:pull")
+    if not isinstance(token, dict) or not isinstance(token.get("token"), str):
+        raise AuditError("the registry gave no pull token")
+    return {"Authorization": f"Bearer {token['token']}", "Accept": INDEX_TYPES}
+
+
+def check_published(ctx: Context) -> list[Finding]:
+    """The latest release can be installed: its version is on PyPI, and both its images are in the registry."""
+    release = ctx.gh.get(f"/repos/{ctx.repo}/releases/latest")
+    tag = RELEASE_TAG.fullmatch(str(release.get("tag_name")))
+    if not tag:
+        raise AuditError("the latest release has no tag of the form vX.Y.Z")
+    days = (ctx.now - when(release["published_at"])).days
+    if days < PUBLISH_DAYS:
+        return []
+    version, images = tag[1], f"{REGISTRY}/v2/{ctx.repo.lower()}/manifests"
+    headers = registry_headers(ctx)
+    found = []
+    for name, url, needs, workflow in (
+        ("pypi", f"{PYPI}/{version}/json", None, "publish package"),
+        ("image", f"{images}/{version}", headers, "publish image"),
+        ("image-claude-code", f"{images}/{version}-claude-code", headers, "publish image"),
+    ):
+        try:
+            ctx.gh.outside(url, headers=needs)
+        except NotFoundError:
+            where = "PyPI" if name == "pypi" else f"`ghcr.io/{ctx.repo.lower()}:{url.rsplit('/', 1)[1]}`"
+            found.append(
+                Finding(
+                    key("unpublished", name),
+                    f"The release {code(tag[0])} is {days} days old and is not at {where}. On the Actions page, approve "
+                    f"the run of `{workflow}` that waits for it, or read why it failed. If there is none, run it by "
+                    "hand with that tag.",
+                )
+            )
+    return found
+
+
 def image_refs(ctx: Context) -> tuple[dict[str, str], list[Finding]]:
     """Each published image and platform by its digest, read from the registry with its anonymous token."""
     repo = ctx.repo.lower()
-    token = ctx.gh.outside(f"{REGISTRY}/token?scope=repository:{repo}:pull")
-    if not isinstance(token, dict) or not isinstance(token.get("token"), str):
-        raise AuditError("the registry gave no pull token")
-    headers = {"Authorization": f"Bearer {token['token']}", "Accept": INDEX_TYPES}
+    headers = registry_headers(ctx)
     refs: dict[str, str] = {}
     found = []
     for name, tag in IMAGES.items():
@@ -1181,12 +1221,13 @@ def run_tool(argv: list[str]) -> int | None:
     "dependencies",
     "Audit: dependencies",
     "37 7 * * 1",
-    "Archived actions, the Claude Code pin, Python versions, the review's model, and the images' "
-    "vulnerabilities and provenance.",
+    "Archived actions, the Claude Code pin, Python versions, the review's model, whether the latest release was "
+    "published, and the images' vulnerabilities and provenance.",
     image_refs_option=True,
 )
 def dependencies(ctx: Context) -> list[Finding]:
     found = check_archived_actions(ctx) + check_claude_code_pin(ctx) + check_pythons(ctx) + check_review_model(ctx)
+    found += check_published(ctx)
     refs, missing = image_refs(ctx)
     return found + missing + check_vulnerabilities(ctx, refs) + check_provenance(ctx)
 

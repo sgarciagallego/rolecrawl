@@ -1065,6 +1065,10 @@ def dependency_answers() -> dict[str, Any]:
         },
         audit.MODEL_CONFIG: ALIAS_TABLE,
         f"{audit.REGISTRY}/token?scope=repository:{REPO}:pull": {"token": "anonymous"},
+        f"{R}/releases/latest": {"tag_name": "v5.1.0", "published_at": ago(3)},
+        f"{audit.PYPI}/5.1.0/json": {"info": {"version": "5.1.0"}},
+        f"{image}/5.1.0": index(DIGESTS["api_amd64"], DIGESTS["api_arm64"]),
+        f"{image}/5.1.0-claude-code": index(DIGESTS["cc_amd64"], DIGESTS["cc_arm64"]),
         f"{image}/latest": index(DIGESTS["api_amd64"], DIGESTS["api_arm64"]),
         f"{image}/latest-claude-code": index(DIGESTS["cc_amd64"], DIGESTS["cc_arm64"]),
     }
@@ -1222,6 +1226,29 @@ class DependenciesAudit(unittest.TestCase):
         ctx = self.context(dependency_answers(), env={})
         self.assertEqual(audit.dependencies(ctx), [])
         self.assertTrue([s for s in ctx.skipped if "Trivy" in s])
+
+    def test_a_release_that_was_never_published_is_a_finding_once_it_is_three_days_old(self) -> None:
+        image = f"{audit.REGISTRY}/v2/{REPO}/manifests"
+        for name, url, said in (
+            ("pypi", f"{audit.PYPI}/5.1.0/json", "`publish package`"),
+            ("image", f"{image}/5.1.0", "`publish image`"),
+            ("image-claude-code", f"{image}/5.1.0-claude-code", "`publish image`"),
+        ):
+            with self.subTest(name):
+                answers = dependency_answers()
+                answers[url] = audit.NotFoundError("404")
+                found = self.found(answers)
+                self.assertEqual(list(found), [f"unpublished:{name}"])
+                self.assertIn(said, found[f"unpublished:{name}"])
+                self.assertIn("`v5.1.0` is 3 days old", found[f"unpublished:{name}"])
+                answers[f"{R}/releases/latest"]["published_at"] = ago(2)
+                self.assertEqual(self.found(answers), {})
+
+    def test_a_latest_release_with_a_tag_of_another_form_could_not_be_checked(self) -> None:
+        answers = dependency_answers()
+        answers[f"{R}/releases/latest"]["tag_name"] = "v5/../../x"
+        with self.assertRaises(audit.AuditError):
+            self.found(answers)
 
     def test_a_platform_missing_from_an_image_is_a_finding(self) -> None:
         answers = dependency_answers()
