@@ -386,6 +386,9 @@ class WhereWorkStands(unittest.TestCase):
             ("I built two apps, but the second is not yet live.", "is not yet live"),
             ("I built three tools, two of which are not yet live.", "are not yet live"),
             ("I built an app for a clinic that's not yet live.", "not yet live"),
+            ("I built a booking app; this is still being tested.", "is still being tested"),
+            ("I built a booking app (this has not launched yet).", "has not launched"),
+            ("The app is not yet live before the spring.", "is not yet live"),
         ):
             with self.subTest(sentence):
                 said = self.said(letter=sentence)
@@ -407,6 +410,9 @@ class WhereWorkStands(unittest.TestCase):
             "I know who has not finished.",
             "The shop is not live when I start.",
             "I tell drivers that orders are not finished.",
+            "The results are not released before a second check.",
+            "My rotas are not published without the manager's approval.",
+            "The board lists the kitchen's in progress orders.",
         ):
             with self.subTest(sentence):
                 self.assertEqual(self.said(letter=sentence), [])
