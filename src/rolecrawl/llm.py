@@ -856,13 +856,14 @@ def within_budget() -> None:
         raise MonthError(names.Reason(words, told, cause=names.MONTH_BUDGET))
 
 
-def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
+def _ask(provider: ai.Provider, question: ai.Ask, heard: Callable[[str], object] | None = None) -> Any:
     """The answer to one question: Markdown, or a dict in the form of its schema.
 
     It takes one request, or as many as the AI needs to finish. An answer in another form is asked for once more, told
     what was wrong with it, which counts as another call. With no room left for it in the day, you hear of that limit.
     Each request is refused when the month's budget is spent, counted just before it is made, and its cost recorded
-    when it answers, whether or not the answer can be used.
+    when it answers, whether or not the answer can be used. `heard` is given the name of the model that wrote the
+    answer, when the AI says which it was.
     """
     if saved:
         return usable(saved(question), question.schema)
@@ -883,6 +884,8 @@ def _ask(provider: ai.Provider, question: ai.Ask) -> Any:
             if answer.unfinished is None:
                 found = usable(answer.text, question.schema)
                 last_failures.worked(last_failures.AIS, provider.name)
+                if heard and answer.model:
+                    heard(answer.model)
                 return found
         except ai.Failed as e:
             record(e.usage, provider.name)
@@ -909,6 +912,7 @@ def verdict(
     effort: str | None = None,
     max_tokens: int = 16000,
     timeout: float = 240,
+    heard: Callable[[str], object] | None = None,
 ) -> dict[str, Any]:
     """One structured answer: the response is JSON matching `schema`.
 
@@ -925,7 +929,7 @@ def verdict(
         max_tokens=max_tokens,
         timeout=timeout,
     )
-    found: dict[str, Any] = _ask(by.provider, question)
+    found: dict[str, Any] = _ask(by.provider, question, heard)
     return found
 
 

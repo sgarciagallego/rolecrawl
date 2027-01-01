@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from . import ai_program, files, systems
-from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, Signs, fault_in, named, sign_in
+from .ai import PROVIDERS, STEPS, Answer, Ask, Failed, Fault, Provider, Signs, fault_in, model_said, named, sign_in
 from .ai_anthropic import SIGNS as OF_CLAUDE
 from .ai_anthropic import fault_of
 from .sites import NEVER_READ, NEVER_READ_NAMES
@@ -215,10 +215,10 @@ def ask(provider: Provider, question: Ask) -> Answer:
         out = run()
     if question.schema and (found := out.get("structured_output")):
         try:
-            return Answer(text=json.dumps(found))
+            return Answer(text=json.dumps(found), model=out["model"])
         except RecursionError as e:  # Python reads JSON a little deeper than it writes it
             raise Failed(Fault.UNREADABLE) from e
-    return Answer(text=str(out.get("result") or ""))
+    return Answer(text=str(out.get("result") or ""), model=out["model"])
 
 
 def signed_in(provider: Provider, wait: float) -> bool | None:
@@ -261,7 +261,10 @@ def read_events(printed: str) -> tuple[list[dict[str, Any]], str, bool]:
 
 
 def read_answer(r: ai_program.Done) -> dict[str, Any]:
-    """The last `result` event, which holds the answer, or the failure it reports: the exit code says nothing more."""
+    """The last `result` event, which holds the answer, or the failure it reports: the exit code says nothing more.
+
+    `model` in it is the model that wrote the answer. The event's own `modelUsage` can name others that only helped.
+    """
     events, other, too_deep = read_events(r.stdout)
     out = next((event for event in reversed(events) if event.get("type") == "result"), None)
     if out is None:
@@ -272,7 +275,13 @@ def read_answer(r: ai_program.Done) -> dict[str, Any]:
         said = out.get("result") or "; ".join(map(str, out.get("errors") or [])) or "Claude Code reported an error"
         status = out.get("api_error_status")
         raise failure(str(said), status if isinstance(status, int) else None, name_of_failure(events))
-    return out
+    message = last_message(events).get("message")
+    return {**out, "model": model_said(message.get("model") if isinstance(message, dict) else None)}
+
+
+def last_message(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """The event with the last thing that Claude said, or an empty one."""
+    return next((event for event in reversed(events) if event.get("type") == "assistant"), {})
 
 
 def name_of_failure(events: list[dict[str, Any]]) -> str:
@@ -280,8 +289,7 @@ def name_of_failure(events: list[dict[str, Any]]) -> str:
 
     An `api_retry` event has an `error` too, for a try that may have been followed by one that worked.
     """
-    last = next((event for event in reversed(events) if event.get("type") == "assistant"), {})
-    name = str(last.get("error") or "")
+    name = str(last_message(events).get("error") or "")
     return name if NAME.fullmatch(name) else ""  # a log may hold it, so it is one of theirs or nothing
 
 

@@ -10,6 +10,7 @@ docs/development/adding-an-ai.md says what a new row needs.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -180,6 +181,15 @@ class Answer:
     text: str = ""
     usage: Usage | None = None
     unfinished: Any = None
+    model: str = ""  # the one that wrote it, as the answer itself says (`model_said`). Never the one that was asked for
+
+
+MODEL = re.compile(r"[\w.:/@\[\]+-]{1,100}")
+
+
+def model_said(value: Any) -> str:
+    """The name of a model in an answer, or "" for what cannot be one: a log gets it, and a stranger's server sends it."""
+    return value if isinstance(value, str) and MODEL.fullmatch(value) else ""
 
 
 @dataclass(frozen=True, kw_only=True)
