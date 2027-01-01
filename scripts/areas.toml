@@ -323,6 +323,7 @@ touches = "Drafting, `render.py`, the document checks"
 standards = "[The rules for CVs and cover letters](../application-rules.md), [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for the PDF"
 paths = [
     "src/rolecrawl/draft.py",
+    "src/rolecrawl/draft_checks.py",
     "src/rolecrawl/render.py",
     "src/rolecrawl/check_docs.py",
     "src/rolecrawl/check_look.py",

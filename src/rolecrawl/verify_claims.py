@@ -680,9 +680,9 @@ def years_to_mend(markup: str, supported: str, cv: bool) -> list[str]:
         # What follows the years in a warning is advice for you, on what to add to Evidence.md.
         if gives := " and ".join(w.partition(" years, and ")[0] + " years" for w in warnings):
             found.append(
-                f'"{s}" {gives}, and the evidence does not seem to. Give the count to the career, as in "six years of '
-                'experience, including work with React", or leave it out. If the evidence does give that tool or skill '
-                "that many years, leave the sentence as it is."
+                f'"{s}" {gives}, and the evidence does not seem to. Give the count to the career alone, or leave it '
+                "out. Say what was made with that tool or skill instead. If the evidence does give it that many years, "
+                "leave the sentence as it is."
             )
     return found
 

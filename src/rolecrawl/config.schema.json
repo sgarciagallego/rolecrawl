@@ -14,7 +14,7 @@
     },
     "candidate": {
       "type": "string",
-      "description": "You in a few words, for the AI, such as 'a data engineer in Lyon'."
+      "description": "You in a few words, for the AI that rates adverts, such as 'a data engineer in Lyon'; no CV or letter names you by it."
     },
     "field": {
       "type": "string",

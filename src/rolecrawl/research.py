@@ -11,8 +11,8 @@ Two depths:
   Company.md in more depth and fills its Application.md. On top of the light research it maps each
   must-have in the advert to the evidence for it, tells you what the letter leaves out about each
   gap, with an honest answer to have ready, picks out the company's own words, lists reasons to
-  want the job that you confirm before any of them go in a letter, drafts two openings that tell
-  the company why you're writing to them in particular, and says who to address and how formally.
+  want the job that you confirm before any of them go in a letter, notes what the letter could
+  open with and the headline for both documents, and says who to address and how formally.
   It reads your pitch, values and interests from config.toml, to find what you share with the
   company. It runs in two steps, so the request that reads web pages never holds your evidence: a
   web step researches the employer from the advert alone, and a writing step with no tools reads

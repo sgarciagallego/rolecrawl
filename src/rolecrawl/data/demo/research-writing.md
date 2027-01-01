@@ -45,13 +45,10 @@ Match: partial
 
 ## How the letter could open
 
-**From the work:** I'm applying to be your learning designer after nine years in training and adult learning. At Tallowmere Foods I turned a day of slides into short lessons on the scanners that warehouse staff carry, and you want to put your two-day induction on a carer's phone.
-
-[The advert](https://fennelbridge.example/jobs/learning-designer)
-
-**From the reason:** Before you changed the messages in your app, 30 carers read them aloud. I'm a learning designer with nine years in training and adult learning, and I read my last safety course through with five of the people it was for.
-
-[Their blog](https://fennelbridge.example/blog/reading-aloud)
+- **Headline:** Learning designer, short lessons for people at work. It was the job at Tallowmere Foods and at Sandlark Hotels.
+- **Lead proof:** the 14 lessons on the scanners at Tallowmere Foods, which Robin wrote and tried. New starters reach the target pick rate in 9 working days, down from 15.
+- **Second proof:** the course on cleaning chemicals that Robin rewrote at Sandlark Hotels, for plain words and an expert's check. First-time passes went from 64% to 91%.
+- **The reason:** 30 carers read the app's messages aloud before they were changed, and Robin read a course through with five of the people it was for ([blog](https://fennelbridge.example/blog/reading-aloud)).
 
 ## Questions to ask them
 

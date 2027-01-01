@@ -255,6 +255,7 @@ PROMPTS = ("draft-letter", "draft-cv")
 # Every line naming a placeholder that those prompts have shipped with, today's too (a test checks). A copy made from
 # any version may have one, and the next change to a prompt must not make it look like a line of your own.
 SHIPPED_EXAMPLES = (
+    "   [password], write it exactly so: the real value is filled in when the PDF is made, and you",
     "   for the portfolio as [password], write [password] exactly so; never write a real one.",
     "   kept private as one word in square brackets, such as [password], write it exactly so:",
     "   CV has a value kept private as one word in square brackets, such as [password], write it",

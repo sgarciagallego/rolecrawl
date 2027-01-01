@@ -17,6 +17,11 @@ Robin Example is made up. So is every employer, colleague, figure and link in th
 
 A learning designer with nine years in training and adult learning. Best at turning a day in a classroom into short lessons that people use while they work, in plain words, tried with the people they are for.
 
+## Titles I can use
+
+- Learning designer: the job at Tallowmere Foods and at Sandlark Hotels
+- Instructional designer: another name for the same work
+
 ## Tallowmere Foods, Learning Designer, April {{year - 4}} to now
 
 A grocery wholesaler with three warehouses and 900 staff. The only learning designer, in a training team of four.

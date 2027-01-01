@@ -15,6 +15,7 @@ import tempfile
 import time
 import unittest
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ from rolecrawl import (
     look,
     names,
     notify,
+    page_text,
     read_back,
     render,
     research,
@@ -68,6 +70,7 @@ WANTS = """| # | What they want | Best evidence | Strength |
 """
 LETTER = {
     "plan": "conversion, product sense, design",
+    "headline": "Frontend engineer, signup and design systems",
     "greeting": "Hi team,",
     "paragraphs": [
         "I'm a frontend engineer applying for the console role, and your open component library is close to my own work.",
@@ -93,6 +96,22 @@ class Pieces(unittest.TestCase):
         self.assertIn('<span class="todo">[password]</span>', out)
         self.assertIn("&amp; &lt;b&gt;more", out)
 
+    def test_marks_for_bold_and_code_never_reach_a_letter(self) -> None:
+        self.assertEqual(
+            draft.linked("I bake **rye** in `Mill Lane`, 2 * 3 ** 2."), "I bake rye in Mill Lane, 2 * 3 ** 2."
+        )
+
+    def test_a_headline_loses_its_marks_and_full_stop_and_keeps_what_belongs_to_a_name(self) -> None:
+        for given, kept in (
+            (' "**Baker**, rye\n and oats." ', "Baker, rye and oats"),
+            ("# Baker", "Baker"),
+            (".NET developer", ".NET developer"),
+            ("Developer, C#", "Developer, C#"),
+            ("", ""),
+        ):
+            with self.subTest(given):
+                self.assertEqual(draft.tidy(given), kept)
+
     def test_an_opening_another_letter_uses_fails(self) -> None:
         first = "I'm a frontend engineer with six years of experience building accessible websites for charities."
         self.assertEqual(len(draft.repeats([first + " I'd like to join Acme."], [first])), 1)
@@ -107,9 +126,9 @@ class Pieces(unittest.TestCase):
 
     def test_the_letter_examples_name_the_role_in_different_ways_and_never_with_the_same_words(self) -> None:
         prompt = files.prompt_file("draft-letter", shipped=True)[1]
-        shown = [draft.words_of(e.partition(":\n")[2]) for e in re.findall(r"(?s)<example>(.*?)</example>", prompt)]
+        shown = [page_text.words_of(e.partition(":\n")[2]) for e in re.findall(r"(?s)<example>(.*?)</example>", prompt)]
         runs = [{tuple(e[i : i + 4]) for i in range(len(e) - 3)} for e in shown]
-        self.assertEqual(len(runs), 3)
+        self.assertEqual(len(runs), 4)
         for i, a in enumerate(runs):
             for b in runs[i + 1 :]:
                 self.assertEqual(a & b, set())
@@ -805,7 +824,7 @@ class WholeDraft(DraftCase):
                 mock.patch.object(look, "fit") as fit,
                 mock.patch.object(look, "fitted", return_value=""),
             ):
-                self.assertTrue(self.run_draft([([], [])]).ok)
+                self.assertTrue(self.run_draft([([], [])] * 2).ok)  # so long a letter is written once more
                 pages = [call.args[0].name for call in fit.call_args_list]
                 self.assertEqual("Alex Example - Cover letter (Acme).html" in pages, fitted)
                 self.assertIn("Alex Example - Acme.html", pages)
@@ -1045,9 +1064,7 @@ class YearsBesideTools(DraftCase):
         self.assertEqual(self.order(), ["letter", "letter", "cv", "cv", "coverage"])
         told = self.asked[3]
         self.assertIn(f'change only:\n- "{self.WRONG}" gives React six years and gives Vue six years, and', told)
-        self.assertIn(
-            "If the evidence does give that tool or skill that many years, leave the sentence as it is.", told
-        )
+        self.assertIn("If the evidence does give it that many years, leave the sentence as it is.", told)
         self.assertIn(json.dumps(f"<p>{self.WRONG}</p>", ensure_ascii=False), told)  # so the rest can stay as it was
         for document in (0, 1):
             self.assertIn("including work with React", self.saved(document))
@@ -2009,40 +2026,80 @@ class Prompts(unittest.TestCase):
                 with self.subTest(path.stem, words=words):
                     self.assertNotIn(words, body)
 
-    def test_the_letter_and_the_research_leave_out_the_same_words(self) -> None:
-        banned = 'no words like "passionate", "inspired", "excited", "love" or "deeply"'
-        for prompt in ("draft-letter", "research-writing"):
-            with self.subTest(prompt):
-                body = " ".join(files.prompt_file(prompt, shipped=True)[1].split())
-                self.assertIn(banned, body)
-                self.assertIn("dashes used as punctuation", body)
+    def test_the_letter_leaves_out_words_of_feeling_and_dashes(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        self.assertIn('no words like "passionate", "inspired", "excited", "love" or "deeply"', body)
+        self.assertIn("dashes used as punctuation", body)
+
+    def test_the_research_gives_notes_for_an_opening_and_never_one_to_copy(self) -> None:
+        """Two openings written out went into letters as they were, so the letters of one person opened alike."""
+        body = files.prompt_file("research-writing", shipped=True)[1]
+        asked = body.partition(f"## {roles.OPENINGS}\n")[2].partition("\n## ")[0]
+        points = re.findall(r"(?m)^- \*\*(.+?):\*\*", asked)
+        self.assertEqual(points, ["Headline", "Lead proof", "Second proof", "The reason"])
 
     def test_an_opening_gives_the_total_and_never_the_length_of_the_last_job(self) -> None:
-        for prompt in ("draft-letter", "research-writing"):
-            with self.subTest(prompt):
-                body = " ".join(files.prompt_file(prompt, shipped=True)[1].split())
-                self.assertIn(
-                    "total experience in the field once, when the evidence states it or its dates show it", body
-                )
-                self.assertIn("for the work done there, never for how long it lasted", body)
-                self.assertIn("new to the field, on a course or changing career", body)
-                self.assertIn("what they do now or have just finished, with no count of years", body)
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        self.assertIn("total experience in the field once, when the evidence states it or its dates show it", body)
+        self.assertIn("for the work done there, never for how long it lasted", body)
+        self.assertIn("new to the field, on a course or changing career", body)
+        self.assertIn("what they do now or have just finished, with no count of years", body)
 
-    def test_the_letter_and_its_suggested_openings_are_connected_prose_that_claims_no_cause(self) -> None:
-        for prompt in ("draft-letter", "research-writing"):
-            with self.subTest(prompt):
-                body = " ".join(files.prompt_file(prompt, shipped=True)[1].split())
-                self.assertIn("takes up something from the one before", body)
-                self.assertIn("nect only what the evidence connects", body)
-                self.assertIn("joined and not listed", body)
+    def test_the_letter_is_connected_prose_that_claims_no_cause(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        self.assertIn("takes up something from the one before", body)
+        self.assertIn("Connect only what the evidence connects", body)
+        self.assertIn("joined and not listed", body)
 
-    def test_the_letter_and_its_suggested_openings_hold_no_promise_or_guess_and_only_their_own_beliefs(self) -> None:
-        for prompt in ("draft-letter", "research-writing"):
+    def test_the_letter_holds_no_promise_or_guess_and_only_their_own_beliefs(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        self.assertIn("no promise of what", body)
+        self.assertIn("no guess at what it needs or what its news means for it", body)
+        self.assertIn("is about the people the work is for. Never invent one, or make it larger", body)
+
+    def test_the_opening_makes_the_case_and_leaves_the_employer_to_the_reason(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        for rule in (
+            "in the words of the headline",
+            "the lead proof in a few words: what {{name}} did and what came of it",
+            "Say nothing here about the employer, its plans or its advert",
+            "the one place for a fact about the company",
+        ):
+            with self.subTest(rule):
+                self.assertIn(rule, body)
+
+    def test_a_link_to_the_advert_has_to_hold_and_a_want_that_only_seems_met_may_go_unanswered(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        for rule in (
+            "it is the same kind of work, with the same activity, object or constraint",
+            "a stranger sees why it is there, with no sentence to explain it",
+            '"tell me more about that" would lead to a real story',
+            "One marked Partial or Gap may go unanswered",
+        ):
+            with self.subTest(rule):
+                self.assertIn(rule, body)
+
+    def test_a_limit_sets_the_verb_and_adds_no_confession(self) -> None:
+        letter = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        cv = " ".join(files.prompt_file("draft-cv", shipped=True)[1].split())
+        for body in (letter, cv):
+            with self.subTest(body[:40]):
+                self.assertIn("A limit sets the verb", body)
+        self.assertIn("add no clause on who did the rest, what is not launched, how small it was", letter)
+
+    def test_the_headline_is_the_work_of_this_advert_and_never_a_rank_they_have_not_held(self) -> None:
+        body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        for rule in (
+            "what kind of work they do, as this advert calls it, when paid work in the evidence backs that",
+            'If the evidence has "Titles I can use", take it from there',
+            "Never add a level or a post they have not held",
+            "Their past job titles are facts, and never change",
+        ):
+            with self.subTest(rule):
+                self.assertIn(rule, body)
+        for prompt in ("draft-letter", "draft-cv", "research-writing"):  # one fixed label went into every letter
             with self.subTest(prompt):
-                body = " ".join(files.prompt_file(prompt, shipped=True)[1].split())
-                self.assertIn("no promise of what", body)
-                self.assertIn("no guess at what it needs or what its news means for it", body)
-                self.assertIn("is about the people the work is for. Never invent one, or make it larger", body)
+                self.assertNotIn("candidate", files.prompt_file(prompt, shipped=True)[0]["placeholders"])
 
     def test_the_letter_leaves_out_signs_of_ai_writing_and_names_no_colleague(self) -> None:
         letter = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
@@ -2126,7 +2183,7 @@ class Prompts(unittest.TestCase):
                 self.assertEqual(verify_claims.lacks(" ".join(text.split()).split(". ")), [])
                 self.assertNotRegex(text.lower(), "your advert|draws me|closest")
                 self.assertIn(len(text.split("\n\n")), range(3, 6))
-                self.assertRegex(text.split("\n\n")[-1], r"\b(?i:thank|appreciate)")  # part 6 asks for thanks
+                self.assertRegex(text.split("\n\n")[-1], r"\b(?i:thank|appreciate|grateful)")  # part 6 asks for thanks
                 opening, *others, _ = (" ".join(part.split()) for part in text.split("\n\n"))
                 sizes = [len(part.split()) for part in others]
                 proof = sizes.index(max(sizes))  # the lead proof is the longest paragraph, and the second follows it
@@ -2134,7 +2191,12 @@ class Prompts(unittest.TestCase):
                 self.assertGreater(len(others[proof + 1].split(". ")), 1)
         for text, (person, job) in zip(
             openings,
-            (("transport planning", "planning manager"), ("joinery", "bench joiner"), ("chemistry", "safety adviser")),
+            (
+                ("transport planner", "planning manager"),
+                ("joinery", "bench joiner"),
+                ("chemistry", "safety adviser"),
+                ("organise events", "members' programme"),
+            ),
             strict=True,
         ):  # part 2 asks the first sentence for who they are at work and the role
             first = " ".join(text.split()).split(". ")[0]
@@ -2173,7 +2235,6 @@ class Prompts(unittest.TestCase):
             "The letter never says what {{name}} lacks",
             "named as exactly what it was",
             "Never let a reader assume they have what is missing",
-            "A limit is not a gap: it stays wherever that work is used",
             "Name a gap only when the advert asks applicants to address it, when the law requires",
         ):
             with self.subTest(rule):
@@ -2355,6 +2416,160 @@ class StatusChanges(unittest.TestCase):
         generate.assert_not_called()
 
 
+# A reading that finds no fault, and one that finds the CV of DraftCase smaller than the evidence.
+READ = {
+    "items": [{"want": "x", "answered": "Yes", "sentence": "y", "evidence": ""}] * 3,
+    "specific": True,
+    "why_generic": "",
+}
+SMALLER = {"shrinks": [{"document": "cv", "statement": "Frontend engineer who improves conversion"}]}
+
+
+class TriesAndHeadlines(DraftCase):
+    """Which tries a draft takes and which of them is kept, and the one headline that both documents have."""
+
+    def reads(self, *found: dict[str, Any]) -> Callable[..., dict[str, Any]]:
+        """The stand-in, whose readings have these fields: the first has the first, and the last stays."""
+        readings, plain = list(found), self.claude
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **kw: Any) -> dict[str, Any]:
+            answer = plain(rules, prompt, schema, **kw)
+            if schema is draft.COVERAGE_SCHEMA:
+                return answer | (readings.pop(0) if len(readings) > 1 else readings[0])
+            return answer
+
+        return claude
+
+    def test_what_could_be_better_has_that_document_written_once_more_and_is_then_a_line_to_reread(self) -> None:
+        with mock.patch.object(self, "claude", self.reads(SMALLER)):
+            out = self.run_draft([([], [])] * 2)
+        self.assertEqual([a.split(":")[0] for a in self.asked], ["letter", "cv", "coverage", "cv", "coverage"])
+        self.assertIn("may make you look smaller", [a for a in self.asked if a.startswith("cv")][1])
+        self.assertTrue(out.ok)
+        self.assertEqual(len(out.warn), 1)
+        self.assertIn('status: "Ready to apply"', self.index.read_text(encoding="utf-8"))
+
+    def test_a_worse_second_try_leaves_the_first_ones_pages_and_warnings(self) -> None:
+        answers = iter(("first", "second"))
+        reads = self.reads(SMALLER)
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **kw: Any) -> dict[str, Any]:
+            answer = reads(rules, prompt, schema, **kw)
+            kept = "<p>Frontend engineer who improves conversion.</p>"
+            return {"body_html": f"<h2>{next(answers)}</h2>{kept}"} if schema is draft.CV_SCHEMA else answer
+
+        with mock.patch.object(self, "claude", claude):
+            out = self.run_draft([([], []), (["CV: has 3 pages, and may have 2"], [])])
+        self.assertTrue(out.ok, out.bad)
+        self.assertIn("<h2>first</h2>", (self.folder / "Alex Example - Acme.html").read_text(encoding="utf-8"))
+        self.assertEqual(len(out.warn), 1)
+
+    def test_a_second_try_that_cannot_be_had_leaves_a_first_one_that_passed(self) -> None:
+        for error in (llm.LimitError("The limit."), llm.ClaudeError("Not in the form asked for.")):
+            with self.subTest(type(error).__name__):
+                for page in self.folder.glob("*.html"):  # or the second draft in a second is set aside twice
+                    page.unlink()
+                first = [LETTER, {"body_html": "<p>Frontend engineer who improves conversion.</p>"}, READ | SMALLER]
+                answers = mock.Mock(side_effect=[*first, error])
+                with mock.patch.object(self, "claude", answers), self.assertLogs("rolecrawl.draft", "WARNING"):
+                    self.assertTrue(self.run_draft([([], [])]).ok)
+                text = self.index.read_text(encoding="utf-8")
+                self.assertIn('status: "Ready to apply"', text)
+                self.index.write_text(text.replace("Ready to apply", "Drafting"), encoding="utf-8")
+
+    def headlines(self) -> list[str]:
+        """The line under the name in the CV and in the letter, as saved."""
+        pages = (self.folder / f"Alex Example - {name}.html" for name in ("Acme", "Cover letter (Acme)"))
+        return re.findall(r'headline"[^>]*>([^<]+)</p>', "".join(p.read_text(encoding="utf-8") for p in pages))
+
+    def test_the_letters_headline_is_on_both_documents_and_goes_to_the_cv_and_the_reading(self) -> None:
+        self.run_draft([([], [])])
+        self.assertEqual(self.headlines(), [LETTER["headline"]] * 2)
+        for kind in ("cv", "coverage"):
+            asked = next(a for a in self.asked if a.startswith(kind))
+            self.assertIn(f"<headline>\n{LETTER['headline']}\n</headline>", asked)
+        self.assertNotIn("<headline>", self.asked[0])  # the letter is first, and chooses it
+
+    def test_a_rank_never_held_has_both_written_again_with_a_new_headline(self) -> None:
+        plain, said = self.claude, iter(("Head of **engineering**.", "Frontend engineer"))
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **kw: Any) -> dict[str, Any]:
+            answer = plain(rules, prompt, schema, **kw)
+            return answer | {"headline": next(said)} if schema is draft.LETTER_SCHEMA else answer
+
+        with mock.patch.object(self, "claude", claude):
+            self.assertTrue(self.run_draft([([], [])] * 2).ok)
+        self.assertEqual([a.split(":")[0] for a in self.asked], ["letter", "cv", "coverage"] * 2)
+        self.assertIn('"Head of engineering" gives you a rank', self.asked[3])
+        self.assertNotIn("<headline>", self.asked[3])
+        self.assertEqual(self.headlines(), ["Frontend engineer"] * 2)
+
+    def test_a_letter_written_again_for_something_else_keeps_the_headline_that_the_cv_has(self) -> None:
+        plain, said = self.claude, iter(("Frontend engineer", "Web developer"))
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **kw: Any) -> dict[str, Any]:
+            answer = plain(rules, prompt, schema, **kw)
+            return answer | {"headline": next(said)} if schema is draft.LETTER_SCHEMA else answer
+
+        with mock.patch.object(self, "claude", claude):
+            self.run_draft([(["Cover letter: asks about location"], []), ([], [])])
+        self.assertIn(
+            "<headline>\nFrontend engineer\n</headline>", [a for a in self.asked if a.startswith("letter")][1]
+        )
+        self.assertEqual(self.headlines(), ["Frontend engineer"] * 2)
+
+    def test_a_copy_of_the_letter_prompt_from_before_the_headline_gives_none(self) -> None:
+        shipped = files.prompt
+
+        def prompt(which: str, /, **values: str) -> str:
+            return shipped(which, **values).replace("`headline`", "what you call them")
+
+        with mock.patch.object(files, "prompt", prompt):
+            self.run_draft([([], [])])
+        self.assertEqual(self.headlines(), [])
+
+    def test_an_advert_with_a_rule_about_ai_is_the_first_line_to_reread(self) -> None:
+        rule = "Please do not use AI to write your cover letter."
+        (self.folder / "Ad.md").write_text(f"# Acme\n\nWe bake. {rule}\n", encoding="utf-8")
+        out = self.run_draft([([], ["Cover letter: read it again"])])
+        self.assertTrue(out.ok)
+        self.assertEqual(
+            out.warn[0], f'The advert: may have a rule about using AI: "{rule}" Read it before you send anything'
+        )
+        self.assertEqual([a.split(":")[0] for a in self.asked], ["letter", "cv", "coverage"])
+
+    def test_the_writer_is_told_how_your_latest_letters_open_and_close(self) -> None:
+        for n, name in enumerate(("Old", "New")):
+            other = self.folder.with_name(name)
+            other.mkdir()
+            page = other / f"Alex Example - Cover letter ({name}).html"
+            said = LETTER | {
+                "paragraphs": [f"{does} {name} in a way of its own." for does in ("I open", "I go on", "I close")]
+            }
+            page.write_text(draft.letter_html(self.cfg, name, said), encoding="utf-8")
+            os.utime(page, (1_000_000 + n, 1_000_000 + n))
+        self.run_draft([([], [])])
+        told = self.asked[0].partition("<other_openings>\n")[2].partition("\n</other_openings>")[0]
+        self.assertEqual(
+            told,
+            "\n".join(
+                f"- Opens: I open {n} in a way of its own.\n  Closes: I close {n} in a way of its own."
+                for n in ("New", "Old")
+            ),
+        )
+
+    def test_openings_that_an_earlier_version_wrote_out_are_not_given_to_the_writer(self) -> None:
+        note = self.folder / "Application.md"
+        for openings, given in (("**From the work:** I bake.", False), ("- **Headline:** Baker", True)):
+            with self.subTest(openings):
+                note.write_text(
+                    roles.application_note(self.cfg, self.folder.name, {roles.WANT: WANTS, roles.OPENINGS: openings}),
+                    encoding="utf-8",
+                )
+                this = draft.brief(self.cfg, self.folder, files.note_text(self.index))[1]
+                self.assertEqual(openings in this, given)
+
+
 class YourEditsAndNotes(WholeDraft):
     """What you write and change is used: your notes steer a draft, and an edited draft is printed and checked again."""
 
@@ -2490,7 +2705,8 @@ class YourEditsAndNotes(WholeDraft):
         again = [a for a in self.asked if a.startswith("letter")][1]
         self.assertIn("leaves something they want most unanswered", again)
         self.assertNotIn("another company", again)
-        self.assertIn("with 1 to reread: Cover letter: the reason for applying is your own", self.logged())
+        self.assertIn("with 2 to reread: ", self.logged())  # the other is a want that the research rates Partial
+        self.assertIn("; Cover letter: the reason for applying is your own", self.logged())
 
     def test_a_general_reason_fails_the_draft_when_no_motivation_of_yours_was_read(self) -> None:
         for line, notes in (
@@ -2716,12 +2932,12 @@ class CoverageCheck(unittest.TestCase):
             )
         self.assertEqual(bad, ['Cover letter: leaves something they want most unanswered: ""Train staff""'])
         self.assertEqual(len(warn), 1, warn)
-        self.assertIn('your evidence lacks: "Lead a crew". An answer', warn[0])
+        self.assertIn('your evidence lacks, or has in part: "Lead a crew". An answer', warn[0])
 
-    def test_only_a_want_the_research_rates_a_gap_may_be_left_out(self) -> None:
+    def test_only_a_want_the_research_rates_a_gap_or_partial_may_be_left_out(self) -> None:
         rows = '| # | What | Evidence | Strength |\n|---|---|---|---|\n| 1 | "a" | x | Gap |\n| 2 | "b" | x | Partial |\n| 3 | "c" | y | **Gap** |\n'
         note = roles.with_sections("# x\n", {roles.WANT: rows})
-        self.assertEqual(draft.lacked(note), {'"a"': "", '"c"': ""})
+        self.assertEqual(draft.lacked(note), {'"a"': "", '"b"': "", '"c"': ""})
         self.assertEqual(draft.lacked("# x\n"), {})
 
     def test_the_answer_to_have_ready_is_named_only_when_the_note_holds_one(self) -> None:
@@ -2735,6 +2951,125 @@ class CoverageCheck(unittest.TestCase):
         found = {"items": [{"want": "a", "answered": "Yes", "sentence": "s"}] * 2, "specific": True, "why_generic": ""}
         with mock.patch.object(llm, "verdict", return_value=found):
             self.assertEqual(draft.coverage(CFG, ["One", "Two"], ["Hi."]), ([], []))
+
+
+class WhatTheReadingWouldHaveBetter(unittest.TestCase):
+    """What a reading finds too small, tied to the job by nothing, or left out. Each needs words that are really there."""
+
+    WORK = draft.Work(
+        cv="Baker, Harrow Lane\nI only helped with the oven refit.\nFolded 200 boxes a day.",
+        evidence="# Evidence\n\n- Planned the days of the oven refit.\n- Kept the allergen records for two years.\n\n"
+        "## Known gaps\n\n- Never kept records of cleaning rounds.\n",
+        advert="We need a kitchen manager who keeps allergen records.",
+        headline="Baker",
+    )
+    LETTER = ("I bake bread for a village.", "I fold boxes with care, and your team cares about safety.", "Thank you.")
+
+    def read(self, answered: str = "Yes", evidence: str | None = "", **found: Any) -> tuple[list[str], list[str]]:
+        """What drafting makes of a reading with these fields, for one want that it answers so."""
+        item = {"want": "a", "answered": answered, "sentence": "s"} | (
+            {} if evidence is None else {"evidence": evidence}
+        )
+        answer = {"items": [item], "specific": True, "why_generic": "", "beyond": []} | found
+        with mock.patch.object(llm, "verdict", return_value=answer):
+            return draft.coverage(CFG, ["Keep allergen records"], list(self.LETTER), self.WORK)
+
+    def better(self, **found: Any) -> list[str]:
+        """The one kind of warning that has a draft written again."""
+        bad, warn = self.read(**found)
+        self.assertEqual(bad, [])
+        for said in warn:
+            self.assertIsInstance(said, draft.Improvable)
+        return warn
+
+    def test_a_sentence_that_makes_you_smaller_is_quoted_under_its_document(self) -> None:
+        said = self.better(shrinks=[{"document": "cv", "statement": "I only helped with the oven refit"}])
+        self.assertEqual(len(said), 1)
+        self.assertTrue(said[0].startswith("CV: "), said)
+        self.assertIn('"I only helped with the oven refit"', said[0])
+
+    def test_a_link_that_does_not_hold_is_quoted_with_why(self) -> None:
+        link = {
+            "statement": "I fold boxes with care, and your team cares about safety",
+            "why": "Boxes are not food safety.",
+        }
+        said = self.better(links=[link])
+        self.assertEqual(len(said), 1)
+        self.assertTrue(said[0].startswith("Cover letter: "), said)
+        self.assertIn("(Boxes are not food safety)", said[0])
+
+    def test_a_headline_counts_only_with_the_words_that_show_it(self) -> None:
+        for shown, whose in (
+            ("We need a kitchen manager", "the advert"),
+            ("Planned the days of the oven", "your evidence"),
+        ):
+            with self.subTest(shown):
+                said = self.better(headline={"fits": False, "shown_by": shown, "better": "Kitchen lead"})
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].startswith(f'Headline: "Baker" may not fit this job, as {whose} says'), said)
+                self.assertIn('"Kitchen lead"', said[0])
+        for other in (
+            {"fits": False, "shown_by": "We need a head chef"},
+            {"fits": True, "shown_by": "a kitchen manager who"},
+        ):
+            with self.subTest(other):
+                self.assertEqual(self.better(headline={"better": "x"} | other), [])
+
+    def test_work_left_out_of_the_cv_counts_when_your_evidence_has_it_and_the_cv_does_not(self) -> None:
+        kept = {"evidence": "Kept the allergen records for two years.", "want": "Keep allergen records"}
+        said = self.better(left_out=[kept | {"instead_of": "Folded 200 boxes a day."}])
+        self.assertEqual(len(said), 1)
+        self.assertTrue(said[0].startswith("CV: "), said)
+        self.assertIn('It could take the place of "Folded 200 boxes a day."', said[0])
+        for line in (
+            "Ran the whole bakery alone.",
+            "Never kept records of cleaning rounds.",
+            "helped with the oven refit",
+        ):
+            with self.subTest(line):
+                self.assertEqual(self.better(left_out=[kept | {"evidence": line, "instead_of": ""}]), [])
+
+    def test_what_neither_document_says_is_dropped(self) -> None:
+        for field in ("shrinks", "links"):
+            for statement in ("I swept the floor every day", "", "boxes"):
+                with self.subTest(field, statement=statement):
+                    one = {"document": "letter", "statement": statement, "why": ""}
+                    self.assertEqual(self.better(**{field: [one]}), [])
+
+    def test_a_want_left_out_fails_only_with_the_line_of_your_evidence_that_answers_it(self) -> None:
+        bad, warn = self.read("No", "Kept the allergen records for two years.")
+        self.assertEqual((len(bad), warn), (1, []))
+        self.assertIn('Your evidence has: "Kept the allergen records for two years."', bad[0])
+        for line in ("", "Kept the records of a whole hospital.", "Never kept records of cleaning rounds."):
+            with self.subTest(line):
+                bad, warn = self.read("No", line)
+                self.assertEqual((bad, len(warn)), ([], 1))
+                self.assertNotIsInstance(warn[0], draft.Improvable)  # a new draft would only stretch for it
+        self.assertEqual(len(self.read("No", None)[0]), 1)  # a reading that was never asked for the line
+
+    def test_a_rule_about_ai_is_a_warning_once_and_never_has_a_draft_written_again(self) -> None:
+        for advert, times in (
+            ("Applications are read by people. Kindly write them without machines.", 1),
+            (
+                "Do not use AI to write your cover letter. Kindly write them without machines.",
+                0,
+            ),  # code found it already
+            ("We bake.", 0),
+        ):
+            with self.subTest(advert), mock.patch.object(self, "WORK", replace(self.WORK, advert=advert)):
+                _, warn = self.read(ai_rule="Kindly write them without machines.")
+                self.assertEqual(len([w for w in warn if w.startswith("The advert: ")]), times)
+                self.assertFalse([w for w in warn if isinstance(w, draft.Improvable)])
+
+    def test_a_copy_of_the_prompt_that_never_asks_for_these_has_none_of_them_counted(self) -> None:
+        older = "Say whether the letter answers each want. Return `items`, `specific`, `why_generic` and `beyond`."
+        found: dict[str, Any] = {
+            "shrinks": [{"document": "cv", "statement": "I only helped with the oven refit"}],
+            "headline": {"fits": False, "shown_by": "We need a kitchen manager", "better": ""},
+        }
+        with mock.patch.object(files, "prompt", return_value=older):
+            self.assertEqual(self.read(**found), ([], []))
+            self.assertEqual(len(self.read("No", "")[0]), 1)
 
 
 class LimitsInTheEvidence(unittest.TestCase):
@@ -2887,7 +3222,7 @@ class WordsFromTheExamples(unittest.TestCase):
 
     def test_no_two_shipped_examples_close_alike(self) -> None:
         body = files.prompt_file("draft-letter", shipped=True)[1]
-        texts = [draft.words_of(e) for e in re.findall(r"(?s)<example>\n[^\n]+:\n(.*?)</example>", body)]
+        texts = [page_text.words_of(e) for e in re.findall(r"(?s)<example>\n[^\n]+:\n(.*?)</example>", body)]
         ends = [set(zip(t[-12:], t[-11:], t[-10:], strict=False)) for t in texts]
         for i, end in enumerate(ends):
             for other in ends[i + 1 :]:

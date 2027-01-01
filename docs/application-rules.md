@@ -1,11 +1,23 @@
 <!-- Diátaxis: reference -->
-[Guides](README.md) › [Look it up](README.md#look-it-up) · 6 minutes to read
+[Guides](README.md) › [Look it up](README.md#look-it-up) · 8 minutes to read
 
 # The rules for CVs and cover letters
 
 What a drafted letter and CV hold, and what they never say. [Drafting and checking an application](applications.md) has the steps.
 
 You can change this in [your own copy of the prompts](customising.md), except for what is checked. To have something never said, such as the name of an employer, [write a rule of your own](configuration.md#write-a-rule-of-your-own).
+
+<a id="the-line-under-your-name"></a>
+
+## The line under your name
+
+Both documents have a headline under your name: the kind of work that this advert is for, such as "Data analyst, retail and stock". It is chosen for each job, and the letter's first sentence and the CV's summary agree with it.
+
+- **Your paid work has to back it.** To say which titles do, list them under "Titles I can use" in [`Evidence.md`](evidence-and-master-cv.md#titles-you-can-use).
+- **It never gives you a rank that you have not had,** such as "senior" or "head of".
+- **Your past job titles never change,** as an employer can check them.
+
+It takes the place of [your own line there](your-cv.md#the-line-under-your-name), if your master CV has one.
 
 <a id="what-goes-in-the-letter"></a>
 
@@ -14,17 +26,18 @@ You can change this in [your own copy of the prompts](customising.md), except fo
 The letter makes the case for meeting you, in this order:
 
 1. **Greeting:** the hiring manager by name when the advert gives one, otherwise the team, as formal as the company is.
-2. **The case in brief:** who you are at work, the role you want, and the strongest thing you bring to it.
+2. **The case in brief:** who you are at work, the role, and your strongest proof for it. It says nothing of the company.
 3. **The lead proof,** the longest paragraph: the one piece of your work closest to the main problem of the job.
-4. **A second proof,** shorter, that shows a different strength, and a third only if it adds another. Together they answer what the employer wants most.
+4. **A second proof,** shorter, that shows a different strength, and a third only if it adds another.
 5. **Why this company,** in two or three calm sentences. It comes before the lead proof when it is the stronger point.
-6. **Close:** the part of the job you would like to do, a wish to talk, where to see your work, and thanks.
+6. **Close:** an offer, a question or the part of the job you would like to do. Then where to see your work, and thanks.
 
 ### How long it is, and how it reads
 
-- **One page,** in three to five short paragraphs. It has at most 330 words for each page you allow, and about 265 is better.
+- **One page,** in three to five short paragraphs. It has at most 280 words for each page you allow, and about 225 is better.
 - **Each sentence picks up from the one before.** Joining two facts never claims more than your evidence does.
 - **Your work is told by your role and what changed,** with your skills in the advert's own words.
+- **It does not open or close like your other letters.** A fact about you may be in all of them.
 - **It makes no promises,** and no guess at what the company needs.
 - **It leaves out what sounds like AI:** a third item to round off a list, corrections of nobody, lines that sum up.
 
@@ -42,6 +55,16 @@ Your own reason comes first, from [`motivation`](applications.md#say-why-you-wan
 
 It never claims a feeling you did not give, praises the company or repeats its site. A value stands only beside the fact that shows it, as on its own it fits any company. If no reason holds up, the letter leaves it out.
 
+### When your work answers the advert
+
+The letter ties a piece of your work to the job only when all three are true:
+
+- It is the same kind of work. A word in common, such as "quality" or "ownership", is not enough.
+- A stranger sees why it is there, without an explanation.
+- "Tell me more about that" would lead to a real story.
+
+What the employer wants and no work of yours answers is left out. A link that does not hold costs more than saying nothing.
+
 <a id="what-the-letter-says-about-gaps"></a>
 
 ### What the letter says about gaps
@@ -51,10 +74,10 @@ The letter never says what you lack, and never hints that you have it:
 | The employer wants | The letter |
 |---|---|
 | Something you have done | Answers it with that work |
-| Something you lack, with real work near it | Gives that work as what it was: "I trained two apprentices" for "has led a crew" |
-| Something you lack, with nothing near it | Leaves it out |
+| Something you have done in part | Gives that part as what it was, such as "I trained two apprentices", or leaves it out |
+| Something you lack | Leaves it out, and gives the space to a strength |
 
-It names a gap only when the advert or "My notes" asks, or the law requires what is missing, such as a licence. A limit on your work, such as "it isn't in use yet", stays.
+It names a gap only when the advert or "My notes" asks, or the law requires what is missing, such as a licence.
 
 What was left out is in the role's `Preparation` note, where "If they ask about a gap" has an honest answer to have ready for each. Location, remote work, visas and the office never go in a letter either. Those are under "Questions to ask them", for the interview.
 
@@ -66,8 +89,10 @@ A draft chooses from your master CV and puts it in order. It adds nothing that i
 
 - **The summary** is written again for this job, in two to four lines: who you are, what fits best, and one piece of proof.
 - **The length** follows your master CV, up to `cv_pages`. A long one is cut to fit, and a short one stays short.
-- **In each role,** the lines that answer this job come first. Those of no use to it are cut.
-- **The sections, their order, the dates and the job titles** stay as they are.
+- **In each role,** the lines that answer this job come first. Closer work from `Evidence.md` can take the place of one that is no use.
+- **Each line** is one achievement, with the result first, in at most 30 words.
+- **The skills** that this job asks for take at most four short lines above your jobs. The rest go below them.
+- **The other sections, their order, the dates and the job titles** stay as they are, with the newest first.
 
 ### What you put there yourself
 
@@ -81,12 +106,12 @@ Your contact details are copied as they stand, so give these in your master CV:
 
 ## The limits your evidence gives
 
-Both documents keep to what `Evidence.md` says of a piece of work, even where your master CV passes over it:
+Both documents keep to what `Evidence.md` says of a piece of work, even where your master CV passes over it. The limit sets the verb, and nothing else is said of it. So neither document tells a reader who did the rest, or what is not finished:
 
 | Your evidence says | The draft |
 |---|---|
-| It is not in use yet, or waits for approval | Says it was built or written, never that people use it |
-| Others did it with you, or you did part of it | Says what your part was |
+| It is not in use yet, or waits for approval | Says "built" or "wrote", never that people use it |
+| Others did it with you, or you did part of it | Says "co-led", or names your part |
 | A figure is an estimate, or something else may have caused it | Says so, or leaves the figure out |
 | Two projects are alike, with different facts | Takes each fact from the project it belongs to |
 | One skill has fewer years than your career | Gives the total as years in your field, and a skill its own count only if you gave one |

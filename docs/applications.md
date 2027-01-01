@@ -59,6 +59,8 @@ What you send is your own statement, so read both documents. In the `Application
 
 - **"comes only from the advert"** marks a number that is the employer's, so check that its sentence claims nothing for you.
 - **"may go beyond your evidence"** quotes a limit you gave. Reword the sentence if a reader would believe more than is true.
+- **"may make you look smaller"** quotes a sentence that plays your work down. Cut what no fact needs.
+- **"may have a rule about using AI"** quotes the advert. Read that part before you send anything.
 - **"The reason for wanting the job is the AI's, not yours"** is there when you gave none. Keep that reason only if it is true.
 
 Before an interview, read the `Preparation` note. "If they ask about a gap" has an answer for what the letter leaves out about you.

@@ -355,6 +355,67 @@ class TheLetter(ThemeCase):
         self.assertIn("I build calm software.", text)
 
 
+class TheHeadline(ThemeCase):
+    """The line under your name, which each job gets its own of."""
+
+    SAID = "Data analyst, retail & stock"
+    WRITTEN = "Data analyst, retail &amp; stock"
+
+    def tops(self, master: str, headline: str = SAID, **given: Any) -> list[str]:
+        """What stands above the first section in the CV, and above the letter in the letter."""
+        cfg = self.cfg(master, job_titles=["Data Analyst", "Baker"], **given)
+        pages = draft.cv_html(cfg, "Acme", CV, headline), draft.letter_html(cfg, "Acme", LETTER, "Engineer", headline)
+        return [page.partition("<body>")[2].partition("<h2>Work")[0].partition("<p>Dear Sam")[0] for page in pages]
+
+    def test_it_goes_right_under_the_name_in_both_documents(self) -> None:
+        for top in self.tops(PLAIN):
+            self.assertRegex(top, rf'</h1>\s*<p class="headline">{self.WRITTEN}</p>\s*<p class="contact">')
+
+    def test_it_takes_the_place_of_your_own_and_of_a_job_title_under_your_name(self) -> None:
+        for line in (
+            '<p class="headline">Baker</p>',
+            '<p class="big headline">Anything <b>here</b></p>',
+            "<p>Baker</p>",
+        ):
+            with self.subTest(line):
+                for top in self.tops(PLAIN.replace("</h1>", f"</h1>\n{line}")):
+                    self.assertEqual(top.count(self.WRITTEN), 1)
+                    self.assertNotIn("Baker", top)
+                    self.assertNotIn("here", top)
+                    self.assertIn(line.partition(">")[0], top)  # the element is yours still
+
+    def test_a_line_that_is_more_than_a_job_title_stays(self) -> None:
+        for line in (
+            "<p>Baker in Cork, 020 7946 0000</p>",
+            "<p>She/her</p>",
+            '<p><a href="https://a.example">Baker</a></p>',
+        ):
+            with self.subTest(line):
+                for top in self.tops(PLAIN.replace("</h1>", f"</h1>\n{line}")):
+                    self.assertIn(self.WRITTEN, top)
+                    self.assertIn(line, top)
+
+    def test_one_in_a_comment_is_no_element_of_yours(self) -> None:
+        shown = '<!-- add <p class="headline">...</p> here -->'
+        for top in self.tops(PLAIN.replace("<h1>", f"{shown}<h1>")):
+            self.assertEqual(top.count(self.WRITTEN), 1)
+            self.assertLess(top.index("</h1>"), top.index(self.WRITTEN))
+
+    def test_styles_of_your_own_that_have_none_for_it_get_it_in_the_place_of_the_line_below(self) -> None:
+        for top in self.tops(OWN):
+            self.assertRegex(top, rf'<p class="[\w ]+ headline" style="{theme.HEADLINE_STYLE}">{self.WRITTEN}</p>')
+        mine = OWN.replace("</style>", ".headline { color: red; }\n</style>", 1)
+        for top in self.tops(mine):
+            self.assertIn(f'<p class="headline">{self.WRITTEN}</p>', top)
+
+    def test_with_no_headline_or_no_name_the_page_is_as_it_was(self) -> None:
+        for top, before in zip(self.tops(PLAIN, ""), self.tops(PLAIN, ""), strict=True):
+            self.assertEqual(top, before)
+            self.assertNotIn("headline", top)
+        for top in self.tops(PLAIN.replace("<h1>Alex Example</h1>", "<p>Alex Example</p>")):
+            self.assertNotIn(self.WRITTEN, top)
+
+
 class PrintedForReal(ThemeCase):
     def test_each_theme_prints_on_its_paper_in_its_own_font(self) -> None:
         browser_or_skip(self)

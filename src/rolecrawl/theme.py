@@ -26,6 +26,7 @@ from urllib.parse import quote
 
 from . import files, fonts, master_cv, places, typefaces, ui
 from .safe_html import VOID
+from .settings import title_matcher
 from .settings_file import Config
 
 # A comment or a style block, whichever starts first: Word writes a page's styles inside a comment in the block.
@@ -350,6 +351,48 @@ def dressed(top: str, cfg: Config, master: str, letter: bool = False) -> str:
     head, inner = master_cv.parts(top)
     at = min((m.start() for m in _style_blocks(head)), default=_end_of_head(head))
     return f"{head[:at]}{style}{head[at:]}{f'\n{images(cfg)}' if images(cfg) else ''}{inner}"
+
+
+# Your own element for it, in a master CV: <p class="headline">.
+_HEADLINE = re.compile(
+    r"""(?is)(<(\w+)\b[^>]*\bclass\s*=\s*(?:"[^"]*(?<![\w-])headline(?![\w-])[^"]*"|'[^']*(?<![\w-])headline(?![\w-])[^']*')"""
+    r"""[^>]*>)(.*?)</\2\s*>"""
+)
+_AFTER_NAME = re.compile(r"(?is)\s*(<(p|div)\b[^>]*>)(.*?)</\2\s*>")
+_CLASS = re.compile(r"""(?is)\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+HEADLINE_STYLE = "font-size: 1.15em; font-weight: 600; margin: 2pt 0"  # where your own styles have none for it
+
+
+def headed(top: str, cfg: Config, master: str, headline: str) -> str:
+    """`top`, what stands above your master CV's first section, with the headline of this job under your name.
+
+    It takes the place of your own element of the class `headline`. So it does of a line right under your name that is
+    one of your `job_titles` and nothing else, or a page would name two kinds of work. Otherwise it gets a line of its
+    own there, which takes its place and colour from the one below it when your styles have none for a headline.
+    """
+    head, inner = master_cv.parts(top)
+    seen = re.sub(r"(?s)<!--.*?-->", lambda m: " " * len(m[0]), inner)  # what a comment shows is no element
+    name = re.search(r"(?i)</h1\s*>", seen)
+    if not headline or not name:
+        return top
+    said, after = html.escape(headline, quote=False), _AFTER_NAME.match(seen, name.end())
+    if own := _HEADLINE.search(seen):
+        return f"{head}{inner[: own.start(3)]}{said}{inner[own.end(3) :]}"
+    if after and _names_work(after[3], cfg):
+        return f"{head}{inner[: after.start(3)]}{said}{inner[after.end(3) :]}"
+    line = '<p class="headline">'
+    if not applies(cfg, master) and not re.search(r"\.headline\b", "".join(b[1] for b in _style_blocks(head))):
+        beside = _CLASS.search(after[1]) if after else None
+        classes = " ".join(filter(None, ((beside[1] or beside[2]) if beside else "", "headline")))
+        line = f'<p class="{html.escape(classes)}" style="{HEADLINE_STYLE}">'
+    return f"{head}{inner[: name.end()]}\n{line}{said}</p>{inner[name.end() :]}"
+
+
+def _names_work(line: str, cfg: Config) -> bool:
+    """Whether some HTML is a job title alone: one that you look for, with no link, number or address beside it."""
+    words = html.unescape(line).split()
+    plain = 0 < len(words) <= 8 and not re.search(r"[<@\d|\u2022\u00b7\[]", line)
+    return plain and bool(title_matcher(cfg.get("job_titles") or []).search(" ".join(words)))
 
 
 def _end_of_head(head: str) -> int:

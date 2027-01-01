@@ -74,6 +74,7 @@ modules = [
     "direct",
     "discover",
     "draft",
+    "draft_checks",
     "gate",
     "job_feeds",
     "liveness",

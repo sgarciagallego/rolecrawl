@@ -140,6 +140,20 @@ letter_parts = ["date", "company", "subject"]
 
 The date is the day of the draft. A check warns you once it is three days old, so that you can change it in the HTML.
 
+<a id="the-line-under-your-name"></a>
+
+### The line under your name
+
+Each CV and letter has a line under your name with [the kind of work the advert is for](application-rules.md#the-line-under-your-name). It is put there for you, so your master CV needs none.
+
+To choose its place, give your own line the class `headline`, above the first `<h2>`. Its words are replaced in each draft, and the master keeps them:
+
+```html
+<p class="headline">Learning designer</p>
+```
+
+A line right under your name that is only one of your `job_titles` is replaced too.
+
 <a id="its-fonts-images-and-layout"></a>
 <a id="write-your-own-css"></a>
 <a id="your-own-css"></a>

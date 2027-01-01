@@ -358,6 +358,10 @@ A line that only warns leaves the card in Ready to apply. It is under "Reread be
 |---|---|
 | "number … is in none of Evidence.md, the master CV or the advert" | Remove the number. If it is true, add it to `Evidence.md` with its proof, written as the draft writes it |
 | "goes against a limit in your evidence" | Reword the sentence. If [your evidence](application-rules.md#the-limits-your-evidence-gives) is out of date, correct it and ask for another draft |
+| "gives you a rank that your evidence never gives you" | If you held that post, add it to `Evidence.md`. Otherwise ask for another draft, or take the word out |
+| "may make you look smaller", or "a reader may see no link" | Shorten or cut the sentence if you agree. It was written again once already |
+| "may leave out your closest work" | Add that line to the CV's HTML if it is stronger than one that is there |
+| "may have a rule about using AI" | Read that part of the advert before you send anything |
 | "Motivation could not be read" | Write it on one line, between double quotes, and ask for another draft |
 | "the reason for applying would fit another company" | Write one rough sentence of your own in [`motivation`](applications.md#say-why-you-want-the-job), and ask for another draft |
 | "… pages, expected at most …" | Cut some of the HTML, or raise `cv_pages` or `letter_pages` in `config.toml` |

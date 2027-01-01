@@ -32,7 +32,7 @@ A font that is not installed is named, with the one printed in its place. Nothin
 
 A CV or a letter with a page too many is first set tighter, which makes room for about 15% more words. The lines and gaps get closer, then the text gets half a point smaller, and never under 10 points.
 
-If that is enough, the Log says so: "CV: fitted to 2 pages with compact spacing", or that both were set tighter. Otherwise the document is written again, and shorter, as is a letter with over 330 words for each page.
+If that is enough, the Log says so: "CV: fitted to 2 pages with compact spacing", or that both were set tighter. Otherwise the document is written again, and shorter, as is a letter with over 330 words for each page, which is all that fits.
 
 This works for [a theme](your-cv.md#pick-a-theme), and for the styles that came with rolecrawl's own `Master CV.html`. Styles that you have changed or written are never touched.
 
@@ -126,6 +126,26 @@ Numbers are read as the document's language writes them: "1.000" in a German CV 
 - **To stop a warning about years that are true,** give the skill a line of its own in `Evidence.md`, such as `- React: six years`.
 - **The tools** are in a list that [you can add to](customising.md#reference-lists).
 
+<a id="headline-order-and-length"></a>
+
+## Headline, order and length
+
+Only a new draft is checked for these. "Once more" means that the document is written again after the first try alone. What is left then is a line to read again, and never fails the draft.
+
+| Must be true | If not |
+|---|---|
+| The [headline](application-rules.md#the-line-under-your-name) gives you no rank that your evidence does not | Fails. English only |
+| Jobs and courses are not turned round from the order in your master CV | Fails |
+| No opening has a sentence that another of your letters has | Fails |
+| The letter shares no five words in a row with an example in the prompt | Fails |
+| The headline has at most 10 words | Once more |
+| The letter has at most 280 words for each page | Once more |
+| No point of the CV has over 40 words | Once more |
+| Above the first job are at most 60 words of skills | Once more |
+| No six words or more open or close three of your latest 12 letters too | Once more |
+
+**If the advert has a rule about AI,** such as "do not use AI to write your letter", the first line to reread quotes it. What you do then is up to you.
+
 <a id="what-a-second-reading-asks"></a>
 <a id="what-only-a-new-draft-is-checked-for"></a>
 
@@ -135,12 +155,18 @@ A new draft is read once more by the AI, in a request that had no part in writin
 
 | Must be true | If not |
 |---|---|
-| The letter answers each of the three things the employer wants most | Fails. One that your evidence lacks may be left out, and the note says so |
+| The letter answers each of the three things the employer wants most | Fails, if your evidence has a line that does. Otherwise it may be left out, and the note says so |
 | The reason for applying would not fit another company | Fails, unless it is [your own](#a-reason-that-would-fit-another-company) |
 | Neither document goes against [a limit in your evidence](application-rules.md#the-limits-your-evidence-gives) | Fails when both sentences are really there. Otherwise warns |
+| Neither document makes you smaller than your evidence does | Once more |
+| No work is tied to the job by [a link that does not hold](application-rules.md#when-your-work-answers-the-advert) | Once more |
+| The headline fits the advert and your evidence | Once more, for both documents |
+| The CV has your closest work to what they want | Once more |
 | The reading gave an answer | Fails with "Coverage check". The letter may be fine, so read it yourself |
 
-rolecrawl then checks two more things itself. The opening may not have a sentence that another of your letters has. Nor may the letter share five words in a row with an example in the prompt.
+Each finding has to quote the sentence that it is about. One whose sentence is not there, word for word, is dropped.
+
+Of up to three tries, the one with the fewest faults is kept.
 
 <a id="a-reason-that-would-fit-another-company"></a>
 

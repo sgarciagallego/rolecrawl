@@ -1,7 +1,7 @@
 <!-- Diátaxis: reference -->
 # Checklist: CVs and cover letters
 
-Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, the drafting prompts) or to the checks (`check_docs.py`, `pdf_pages.py`, `page_text.py`, `verify_claims.py`). The rules themselves are in [Drafting and checking an application](../../applications.md) and [The rules for CVs and cover letters](../../application-rules.md), the sources for every item here. This list is what to confirm a change keeps.
+Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, the drafting prompts) or to the checks (`check_docs.py`, `draft_checks.py`, `pdf_pages.py`, `page_text.py`, `verify_claims.py`). The rules themselves are in [Drafting and checking an application](../../applications.md) and [The rules for CVs and cover letters](../../application-rules.md), the sources for every item here. This list is what to confirm a change keeps.
 
 <a id="drafting"></a>
 
@@ -16,8 +16,12 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
   Source: those sections.
 - [ ] **The letter reads as connected prose, and joining facts claims nothing new.** No rule or check asks for short sentences, or for a set number of them in the letter as a whole. A rule may say how long one part is, such as two or three sentences.
   Source: [decision 0038](../decisions/0038-letters-as-connected-prose.md).
-- [ ] **The letter never says what the person lacks, and never hints that they have it.** A gap is named only where [What the letter says about gaps](../../application-rules.md#what-the-letter-says-about-gaps) allows it. A limit on a piece of work stays.
-  Source: that section, and [decision 0040](../decisions/0040-letters-that-make-the-case.md).
+- [ ] **The letter never says what the person lacks, and never hints that they have it.** A gap is named only where [What the letter says about gaps](../../application-rules.md#what-the-letter-says-about-gaps) allows it. A limit on a piece of work sets its verb, and adds no clause on what others did or what is unfinished.
+  Source: that section, [decision 0040](../decisions/0040-letters-that-make-the-case.md) and [decision 0096](../decisions/0096-drafts-that-claim-enough.md).
+- [ ] **A rule looks both ways.** A change that stops a claim from being too big is also tried on true work, which has to be told in full. One that asks for more is tried on a limit in the evidence.
+  Source: Anthropic, "One-sided evals create one-sided optimization" ([evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)), and [decision 0096](../decisions/0096-drafts-that-claim-enough.md).
+- [ ] **The headline names work that the evidence backs,** never a rank the person has not held. Past job titles stay as the master CV has them.
+  Source: [The line under your name](../../application-rules.md#the-line-under-your-name).
 - [ ] **The letter asks nothing about location, remote work, visas or the office.** The check fails a question that surely asks. One that only holds such a word is a warning.
   Source: [How each check decides](../drafting.md#how-each-check-decides).
 
@@ -36,7 +40,7 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
   Source: that section.
 - [ ] **The claim check fails any number or tool missing from `Evidence.md` and the master CV.** A number found only in the role's `Ad` note fails on the CV and in a letter's sentence that says "I", "me" or "my". Elsewhere in a letter it is a warning. So is a tool's name that opens a letter's sentence as an ordinary word could (`also_words` in `data/tools.toml`). That one still fails when the advert names the tool or the sentence is about the writer. A short decimal such as "1,5" is a warning too, in a language that writes a comma there. Never loosen it to make a draft pass.
   Source: [How each check decides](../drafting.md#how-each-check-decides).
-- [ ] **A statement against a limit fails only when code finds both quotations,** one in the draft and one in the evidence. Less than that is a warning. So is a count of years beside a skill, which code cannot be sure of. A true statement must never be blocked, as a failure costs the user a draft.
+- [ ] **A statement against a limit fails only when code finds both quotations,** one in the draft and one in the evidence. Less than that is a warning. So is a count of years beside a skill, which code cannot be sure of. A true statement must never be blocked, as a failure costs the user a draft. What the reading only judges, such as a weak link, is an `Improvable` warning: one more try, and never a failure.
   Source: [What only a new draft is checked for](../drafting.md#what-only-a-new-draft-is-checked-for); Anthropic, "If it can't find a quote, it must retract the claim" ([Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations.md)).
 - [ ] **`cv_pages` and `letter_pages` are the most pages a document may have.** Longer fails, shorter passes, and a last page that is nearly empty only warns.
   Source: [decision 0037](../decisions/0037-short-summaries-and-a-page-limit.md).

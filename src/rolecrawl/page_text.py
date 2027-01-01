@@ -24,6 +24,11 @@ def text_of(path: Path) -> list[str]:
     return sentences(h)
 
 
+def words_of(text: str) -> list[str]:
+    """A text's words in lower case, with every apostrophe the same, to compare two texts by."""
+    return re.findall(r"\w+(?:'\w+)*", html.unescape(text).replace("\u2019", "'").lower())
+
+
 def sentences(h: str) -> list[str]:
     """The text of some HTML, one sentence or list item per entry."""
     h = re.sub(r'(?is)<span class="todo">.*?</span>', " ", h)

@@ -68,7 +68,7 @@ This was checked against the [CVs and cover letters](../checklists/applications.
 
 - A person who does several kinds of work is named for the one that the advert is for. Someone whose evidence backs one kind only still gets that one.
 - A letter can leave a top want unanswered. The person is told which, and has an answer to have ready.
-- A first draft with a weak link costs up to three more calls. One that has none costs what it did. A draft that used to take three tries for a want it had no work for now takes fewer.
+- A first draft with a weak link costs one more round, which is two or three calls. One that has none costs what it did. A draft that used to take three tries for a want it had no work for now takes fewer.
 - The reading has more to judge in one call, and an AI judging prose is unsteady. That is why its opinions cannot fail a draft.
 - The checks for a level and for a rule about AI read English only. The dates are read in each language that `data/places.toml` has months for.
 - It is not breaking. A copy of a prompt from before this keeps working: it chooses no headline, and is not asked what it does not know.
