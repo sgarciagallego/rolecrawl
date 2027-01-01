@@ -96,7 +96,7 @@ Put a regular expression in 'single quotes'. Inside "double quotes", each backsl
 |---|---|---|
 | `applicant_name` | required | Your full name, as on your CV. The file names of your documents start with it |
 | `first_name` | first word of `applicant_name` | What the AI calls you |
-| `candidate` | required | You in one line, for the AI, such as "a data engineer in Lyon" |
+| `candidate` | required | You in one line, for rating adverts: "a data engineer in Lyon". Your CV has [another line for each job](application-rules.md#the-line-under-your-name) |
 | `field` | `software engineering` | The kind of work you do. A job in another field is rated Low |
 | `outside_field` | none | Fields near yours that you do not work in. A job that requires one is rated Low |
 

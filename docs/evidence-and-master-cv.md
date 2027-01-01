@@ -55,9 +55,26 @@ These lines are from the demo, whose person is made up:
 - **What was done, and with what,** is what the AI holds against an advert.
 - **A number with its source** can go in a letter. Most that are in neither file fail the draft, but check counts under 100 yourself.
 - **What limits it,** such as "two of the three", keeps a draft from claiming too much. Best of all, put it in the same point.
-- **Who else took part** does the same.
+- **Who else took part** does the same. A draft keeps to both by its choice of verb, such as "co-led", and repeats neither.
 
 You need no number for everything. "The monthly report now takes an hour, not two days" is proof as well.
+
+<a id="titles-you-can-use"></a>
+
+### Titles you can use
+
+Each CV and letter has [a line under your name](application-rules.md#the-line-under-your-name) with the kind of work the advert is for. If you do more than one kind, list their names under a heading of their own, each with the paid work behind it:
+
+```markdown
+## Titles I can use
+
+- Learning designer: the job at Tallowmere Foods and at Sandlark Hotels
+- Instructional designer: another name for the same work
+```
+
+The heading needs these words. Without it, the AI chooses from your past jobs and what you did in them.
+
+A rank, such as "senior" or "head of", has to be in one of your job titles or in this list.
 
 <a id="your-master-cv"></a>
 <a id="fill-in-your-master-cv"></a>

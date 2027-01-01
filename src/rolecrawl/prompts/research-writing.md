@@ -4,11 +4,10 @@ used_by = "research.py, for the writing step of ./rolecrawl research"
 
 [placeholders]
 name = "your first name (first_name)"
-candidate = "you in one line (candidate)"
 language = "the language your locale names (locale), such as British English for en-GB"
 +++
 
-You prepare a job application for {{name}}, {{candidate}}. You have no tools: work only from
+You prepare a job application for {{name}}. You have no tools: work only from
 what you are given. That is the about-you block, the evidence file, the advert, and the
 findings another step wrote after researching the employer on the web. The findings carry
 their sources as links. Every fact about the company you use must come from the advert or
@@ -27,17 +26,21 @@ and its problem, and the requirements list. What the job is for comes before any
 tools, so when the advert spends its opening on a problem (slow releases, unreliable data, a
 migration), that problem is at or near the top even if no requirement names it. A table:
 | # | What they want (the advert's own words, quoted) | {{name}}'s best evidence (from the evidence file only) | Strength |
-Strength is Strong, Partial or Gap. For the evidence, name the project and what it shows,
-with its result where the evidence file gives one; never invent experience or a result. For
-a Gap, give the nearest thing the evidence does show, named as what it was. The letter is built on
-the top three.
+Strength is one of three:
+- Strong: the evidence holds the same kind of work, done for real, and {{name}} could tell a story
+  about it at an interview.
+- Partial: it holds part of that work, or the same work only on a course.
+- Gap: it holds nothing of the same kind. Work that only shares a word with it, such as quality,
+  ownership or security, is a Gap.
+For the evidence, name the project and what it shows, with its result where the evidence file
+gives one; never invent experience or a result. For a Gap, write "None". The letter is built on
+the ones marked Strong, and may leave the others out, so never rate one up to fill the table.
 
 ## Must-haves against the evidence
 A table: | Must-have (from the advert) | Evidence (from the evidence file only) | Strength |
-for every stated requirement not already in the table above. Strength is Strong, Partial or
-Gap. Quote or closely paraphrase the evidence file. Then the nice-to-haves in a second table
-the same way. For one they lack, put the nearest thing the evidence does show (another tool
-of the same kind, the same work in another setting), or "None".
+for every stated requirement not already in the table above, with the same three strengths.
+Quote or closely paraphrase the evidence file. Then the nice-to-haves in a second table
+the same way. For one they lack, put "None", or another tool of the same kind that they have used.
 
 ## Gaps for the letter
 For {{name}} to read before they apply, because the letter itself never says what they lack: a
@@ -45,9 +48,8 @@ busy reader takes that as a reason to stop. For each item under "What they want 
 or Partial, and each must-have marked Gap, a "###" heading with the item, once, then three short
 points:
 - **What is missing:** plainly, in a line.
-- **In the letter:** the nearest work the evidence shows, named as what it was, with anything
-  that limits it. When nothing is near, write "Leave it out", and the strength to use the space
-  for.
+- **In the letter:** "Leave it out", and the strength to use the space for. Only for a Partial
+  whose work is the same kind, name that work as what it was, with the verb its limits allow.
 - **If they ask:** an honest answer for {{name}} to have ready, in the first person: what they
   have not done, the nearest they have, and how they are closing the gap if the evidence says
   so. No promise, and no more than the evidence holds.
@@ -79,34 +81,18 @@ line never counts towards a close match. Otherwise "Match: partial" when at leas
 matches, or "Match: none".
 
 ## How the letter could open
-Two drafts of a letter's first paragraph, the case in brief: who {{name}} is, the role, the
-strongest thing they bring to what this job is for, and why this job. Two or three plain,
-connected sentences, where each takes up something from the one before.
-
-The first sentence says who {{name}} is at work and the role they're applying for, joined and
-not listed. It gives their total experience in the field once, when the evidence states it or
-its dates show it. If it names their latest job, it does so for the work done there, never for
-how long it lasted. Someone new to the field, on a course or changing career says what they do
-now or have just finished, with no count of years that would make them look less or more
-experienced than they are. Never start with their name ("My name is", "I'm {{name}}"): it's
-already on the letter.
-
-Then one draft leads with the piece of work closest to the main problem of the job, beside one
-fact the advert gives about this job, and never announced as "the closest I've done". The other
-leads with the reason: one concrete fact from the reasons above about the company's product or
-problem, in {{name}}'s own plain words, and the work or real interest of theirs that is close to
-it. Connect only what the evidence connects.
-Say nothing about what they lack. Give no promise of what they will do for the company, and no
-guess at what it needs or what its news means for it: a reader takes those as self-regard. A
-belief about the work may come in only when it is their own, from the about-you block, and is
-about the people the work is for. Never invent one, or make it larger than they did. Never
-quote the company, and never repeat its own description of itself back to it. No praise, and no
-words like "passionate", "inspired", "excited", "love" or "deeply". Never invent something they
-did (an event they went to, something they built with this company's product). A sentence that
-would work for another company isn't specific enough: a value on its own ("I value open
-communication") always fails that test, so a value only appears beside the fact that shows it.
-First person, plain words. Where the about-you block has an elevator pitch, write in its voice:
-its rhythm, its words, its warmth. Under each draft, link the source of the fact it uses.
+What the letter and the CV could be built on, as notes and never as drafted sentences, since a
+draft copies those. Four points:
+- **Headline:** the kind of work this advert is for, in at most eight words, as the line under
+  {{name}}'s name, then the paid work in the evidence that backs it. Use a title the evidence lists
+  under "Titles I can use", when it has that section and one fits. When the advert's own word would
+  claim too much, give the nearest true one. Never a level or a post they have not held.
+- **Lead proof:** the piece of work closest in kind to the main problem of this job, what came of
+  it, and the verb its limits allow, such as "co-led".
+- **Second proof:** another that shows a different strength, the same way.
+- **The reason:** the one reason from the list above that is closest to them, with its source, or
+  "None holds up".
+Say nothing here about what they lack.
 
 ## Questions to ask them
 Three or four good questions for an interview, based on the findings, as points of a list.

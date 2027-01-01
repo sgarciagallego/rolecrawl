@@ -359,7 +359,7 @@ A web page or an advert can tell the AI to fetch an address built from what it k
 | Step | What it is sent | Tools | What it writes |
 |---|---|---|---|
 | Web step | The advert, its link, the job title and the employer's name. The prompts say "a candidate" where they would name you, and give the language your `locale` names | Web search and page fetching | The `Company` note's sections. Then the employer's mission, values, culture, news and own words, for the letter |
-| Writing step | Your `Evidence.md`, your `elevator_pitch`, `personal_values` and `personal_interests`, your name and `candidate`, the advert, and the web step's findings | None | The rest of `Preparation` |
+| Writing step | Your `Evidence.md`, your `elevator_pitch`, `personal_values` and `personal_interests`, your name, the advert, and the web step's findings | None | The rest of `Preparation` |
 
 - The review has read your evidence, so its summary of the employer is never sent to research that can read the web. Its name for the employer becomes the role's `company` only when the advert or its link has that name, word for word. The name its job board gives counts too, when it starts with the review's name: `acmehq` for Acme. Otherwise the role gets the name the advert was collected under, the one you typed, or the link's host. Research is sent that `company`, and any change you make to it.
 - An advert that holds several names could still steer which one the review picks. The name it is sent is the one you see on the board, so correct it there if it is wrong.
@@ -474,6 +474,7 @@ rolecrawl/                 a clone of the repository
     spent.py          takes a card you added to the bin, once its role is there
     sent.py           puts what you sent in the bin, once keep_sent_days are over
     draft.py          stage 7: the CV and cover letter; render.py prints them to PDF
+    draft_checks.py   the headline, order and length of a new draft, and what it shares with other letters
     binned.py         the bin: where what is taken away waits, and what empties it
     safe_html.py      what a draft's HTML may hold
     scratch.py        temporary folders, and removing those a stopped command left

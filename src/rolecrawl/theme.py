@@ -26,6 +26,7 @@ from urllib.parse import quote
 
 from . import files, fonts, master_cv, places, typefaces, ui
 from .safe_html import VOID
+from .settings import title_matcher
 from .settings_file import Config
 
 # A comment or a style block, whichever starts first: Word writes a page's styles inside a comment in the block.
@@ -350,6 +351,68 @@ def dressed(top: str, cfg: Config, master: str, letter: bool = False) -> str:
     head, inner = master_cv.parts(top)
     at = min((m.start() for m in _style_blocks(head)), default=_end_of_head(head))
     return f"{head[:at]}{style}{head[at:]}{f'\n{images(cfg)}' if images(cfg) else ''}{inner}"
+
+
+# Your own element for it, in a master CV: <p class="headline">.
+_HEADLINE = re.compile(
+    r"""(?is)(<(\w+)\b[^>]*\bclass\s*=\s*(?:"[^"]*(?<![\w-])headline(?![\w-])[^"]*"|'[^']*(?<![\w-])headline(?![\w-])[^']*')"""
+    r"""[^>]*>)(.*?)</\2\s*>"""
+)
+# What an element with more than a headline in it has: your name, other blocks, or a way to reach you
+_MORE = re.compile(
+    r"(?i)</?(?:h[1-6]|p|div|ul|ol|li|dl|table|header|section|address|img|a)\b|[^\s@]@[^\s@]|\d(?:[\s().-]?\d){6}"
+)
+_AFTER_NAME = re.compile(r"(?is)\s*(<(p|div)\b[^>]*>)(.*?)</\2\s*>")
+_LEVEL = re.compile(
+    r"(?i)^(?:(?:senior|sr\.?|junior|jr\.?|lead|principal|staff|chief|head|mid[- ]?level|graduate)\s+)+"
+)
+_CLASS = re.compile(r"""(?is)\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+HEADLINE_STYLE = "font-size: 1.15em; font-weight: 600; margin: 2pt 0"  # where your own styles have none for it
+
+
+def headed(top: str, cfg: Config, master: str, headline: str) -> str:
+    """`top`, what stands above your master CV's first section, with the headline of this job under your name.
+
+    It takes the place of your own element of the class `headline`, when that holds nothing but a few words. So it does
+    of a line right under your name that is one of your `job_titles` and nothing else, or a page would name two kinds of
+    work. Otherwise it gets a line of its own there, which takes its place and colour from the one below it when your
+    styles have none for a headline. With neither an <h1> nor such an element, `top` stays as it is (draft.no_place).
+    """
+    head, inner = master_cv.parts(top)
+    seen = re.sub(r"(?s)<!--.*?-->", lambda m: " " * len(m[0]), inner)  # what a comment shows is no element
+    name = re.search(r"(?i)</h1\s*>", seen)
+    if not headline:
+        return top
+    said = html.escape(headline, quote=False)
+    if own := _own_headline(seen):
+        return f"{head}{inner[: own.start(3)]}{said}{inner[own.end(3) :]}"
+    if not name:
+        return top
+    after = _AFTER_NAME.match(seen, name.end())
+    if after and _names_work(after[3], cfg):
+        return f"{head}{inner[: after.start(3)]}{said}{inner[after.end(3) :]}"
+    line = '<p class="headline">'
+    if not applies(cfg, master) and not re.search(r"\.headline\b", "".join(b[1] for b in _style_blocks(head))):
+        beside = _CLASS.search(after[1]) if after else None
+        classes = " ".join(filter(None, ((beside[1] or beside[2]) if beside else "", "headline")))
+        line = f'<p class="{html.escape(classes)}" style="{HEADLINE_STYLE}">'
+    return f"{head}{inner[: name.end()]}\n{line}{said}</p>{inner[name.end() :]}"
+
+
+def _own_headline(seen: str) -> re.Match[str] | None:
+    """The first element of the class `headline` that is free for one. Never your name, what holds it, or more than words."""
+    at = 0
+    while own := _HEADLINE.search(seen, at):
+        if own[2].lower() != "h1" and not _MORE.search(own[3]):
+            return own
+        at = own.start() + 1  # one inside it may be free
+    return None
+
+
+def _names_work(line: str, cfg: Config) -> bool:
+    """Whether some HTML is a job title alone: one that you look for, at any level, with no place or address beside it."""
+    words = _LEVEL.sub("", " ".join(html.unescape(line).split()))
+    return bool(title_matcher(cfg.get("job_titles") or []).fullmatch(words))
 
 
 def _end_of_head(head: str) -> int:

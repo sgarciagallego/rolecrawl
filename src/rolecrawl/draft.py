@@ -10,15 +10,17 @@ time, start to finish:
 1. Research the role in depth if that hasn't been done: its Application note must say what
    the employer wants most, with your evidence for each item.
 2. Draft the cover letter from the whole advert, that list, the company's profile, your
-   evidence and your own words, following prompts/draft-letter.md and your writing guides.
-3. Tailor your master CV to the role, following prompts/draft-cv.md.
+   evidence and your own words, following prompts/draft-letter.md and your writing guides. The
+   same answer has the headline of both documents: the kind of work this advert is for.
+3. Tailor your master CV to the role under that headline, following prompts/draft-cv.md.
 4. Save both as HTML in the role's documents folder and print them to PDF.
-5. Check them: the checks `./rolecrawl check` runs, then a separate reading of whether the
-   letter answers the top three things the employer wants, as far as your evidence allows,
-   and whether it or the CV goes against a limit in your evidence. Code looks for words the
-   letter shares with another of your letters or with the prompt's examples, and for the place
-   to see your work, when your master CV gives one with a private value.
-6. If a check fails, draft again with the failures listed, up to twice.
+5. Check them: the checks `./rolecrawl check` runs, those of draft_checks.py, then a separate
+   reading. It says whether the letter answers the top three things the employer wants, as far
+   as your evidence allows, and whether either document claims more or less than that does. Code
+   looks for words the letter shares with another of your letters or with the prompt's examples,
+   and for the place to see your work, when your master CV gives one with a private value.
+6. If a check fails, draft again with the failures listed, up to twice. What a new draft could
+   mend, but nobody can prove, has it drafted once more at most. The best try is kept.
 
 Every draft starts from scratch: an earlier draft for the role is never read, and goes to the bin (binned.py) once
 the AI has written both documents of the new one.
@@ -33,7 +35,7 @@ import json
 import logging
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -47,6 +49,7 @@ from . import (
     bugs,
     cards,
     check_look,
+    draft_checks,
     evidence_file,
     files,
     layout,
@@ -68,72 +71,93 @@ from . import (
 )
 from .files import disk_full
 from .index_note import Role
-from .page_text import text_of
+from .page_text import text_of, words_of
 from .settings_file import Config, config, keeps_settings
 from .vault_files import NoteChangedError, change_note
-from .verify_claims import names_a_tool, sources, years_to_mend
+from .verify_claims import Doubt, names_a_tool, sources, without_gaps, years_to_mend
 from .work_marks import end_work, start_work_soon
 from .yaml_text import frontmatter, set_field
 
 logger = logging.getLogger(__name__)
 ATTEMPTS = 3  # the first draft, then up to two more with the failed checks listed
-WORDS_A_PAGE = 330  # a one-page letter under a name and contact block, at the master CV's type size
+ADVERT = 20000  # the most characters of an advert that are sent
+WORDS_A_PAGE = (
+    330  # what fits on one page under a name and contact block. draft_checks.LETTER_WORDS is what it may have
+)
 LETTER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "plan": {"type": "string"},
+        "headline": {"type": "string"},
         "greeting": {"type": "string"},
         "paragraphs": {"type": "array", "items": {"type": "string"}},
         "sign_off": {"type": "string"},
         "reasons_used": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["plan", "greeting", "paragraphs", "sign_off", "reasons_used"],
+    "required": ["plan", "headline", "greeting", "paragraphs", "sign_off", "reasons_used"],
 }
 CV_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"body_html": {"type": "string"}},
     "required": ["body_html"],
 }
-COVERAGE_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "items": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "want": {"type": "string"},
-                    "answered": {"type": "string", "enum": ["Yes", "Partly", "No"]},
-                    "sentence": {"type": "string"},
-                },
-                "required": ["want", "answered", "sentence"],
-            },
-        },
-        "specific": {"type": "boolean"},
-        "why_generic": {"type": "string"},
-        "beyond": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "document": {"type": "string", "enum": ["letter", "cv"]},
-                    "statement": {"type": "string"},
-                    "limit": {"type": "string"},
-                    "denied": {"type": "boolean"},
-                },
-                "required": ["document", "statement", "limit", "denied"],
-            },
-        },
-    },
-    "required": ["items", "specific", "why_generic", "beyond"],
+
+
+def _all_of(**fields: dict[str, Any]) -> dict[str, Any]:
+    """An object of a schema that has to have each of its fields."""
+    return {"type": "object", "properties": fields, "required": list(fields)}
+
+
+_TEXT = {"type": "string"}
+_DOCUMENT = {"type": "string", "enum": ["letter", "cv"]}
+# What is wrong with a sentence, by the kind that the reading gives. Its own account of a fault is never asked for: it
+# has read the advert, so a stranger's request could stand in there, and reach the AI that writes as a thing to mend.
+WORDING = {
+    "opening": "a stranger cannot tell what was done, or for whom",
+    "language": "not plain, idiomatic language",
+    "told_again": "the letter has told this before",
+    "two_names": "the letter and the CV name this client in different ways",
+    "no_evidence": "neither your evidence nor your CV has this",
 }
+COVERAGE_SCHEMA: dict[str, Any] = _all_of(
+    items={
+        "type": "array",
+        "items": _all_of(
+            want=_TEXT,
+            answered={"type": "string", "enum": ["Yes", "Partly", "No"]},
+            sentence=_TEXT,
+            evidence=_TEXT,
+            tied={"type": "boolean"},
+        ),
+    },
+    specific={"type": "boolean"},
+    beyond={
+        "type": "array",
+        "items": _all_of(document=_DOCUMENT, statement=_TEXT, limit=_TEXT, denied={"type": "boolean"}),
+    },
+    shrinks={"type": "array", "items": _all_of(document=_DOCUMENT, statement=_TEXT)},
+    links={"type": "array", "items": _all_of(statement=_TEXT)},
+    headline=_all_of(fits={"type": "boolean"}, shown_by=_TEXT, better=_TEXT),
+    left_out={"type": "array", "items": _all_of(evidence=_TEXT, want=_TEXT, instead_of=_TEXT)},
+    order={"type": "array", "items": _all_of(statement=_TEXT, above=_TEXT, want=_TEXT)},
+    unnamed={"type": "array", "items": _TEXT},
+    wording={
+        "type": "array",
+        "items": _all_of(document=_DOCUMENT, statement=_TEXT, fault={"type": "string", "enum": [*WORDING]}),
+    },
+    asked={"type": "array", "items": _TEXT},
+    ai_rule=_TEXT,
+)
+# What draft-check.md is asked for since decision 0096. A copy of it from before does not name them.
+ASKED_LATER = ("shrinks", "links", "headline", "left_out", "order", "unnamed", "wording", "asked", "ai_rule")
+MOST_UNNAMED, MOST_WORDING, MOST_ASKED = 2, 3, 3  # of each, the prompt asks for no more, and the first are the worst
 LETTER_STYLE = safe_html.LETTER_STYLE
 PLAIN_HEAD = (
     '<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>{title}</title>\n<style>\n'
     "@page {{ size: A4; margin: 18mm; }}\nbody {{ font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; }}\n"
     "h1 {{ font-size: 20pt; margin: 0 0 12pt; }}\n</style>\n</head>\n<body>\n<h1>{name}</h1>\n"
 )
-UNREAD = "unread"  # Outcome.yours when `motivation` holds something in a form that cannot be read for certain
+UNREAD = layout.UNREAD
 # Above the reasons the letter used, in Application: whose they are, by what you had written (Outcome.yours).
 USED_FROM = {
     names.MOTIVATION.key: "**Used in the letter, which was given your motivation:**",
@@ -150,26 +174,22 @@ LOGGED_FROM = {
     UNREAD: f" {names.MOTIVATION.label} could not be read, so the letter did not have it. Write it on one line, "
     "between double quotes, and draft again.",
 }
-# The same in the format of decision 0067, as one more thing to reread
-REREAD_FROM = {
-    names.MOTIVATION.key: "",
-    roles.MY_NOTES: f"**The reason for wanting the job may be the AI's,** as {names.MOTIVATION.label} was empty. It is "
-    "yours only if you gave it under My notes.",
-    "": f"**The reason for wanting the job is the AI's, not yours,** as {names.MOTIVATION.label} was empty.",
-    UNREAD: f"**The letter does not have your reason,** as {names.MOTIVATION.label} could not be read. Write it on one "
-    "line, between double quotes, and draft again.",
-}
 USED = re.compile(r"(?m)^\*\*Used in the letter\b.*:\*\*$")  # any of these, or the one before decision 0039
 # A value kept out of the HTML, such as [password]: one lower-case word in square brackets, filled from secrets_file.
 PLACEHOLDER = re.compile(r"\[([a-z][a-z0-9_]*)\]")
-# A reason that would fit another company, when it is the one you wrote: a note to reread, never a failure
-YOUR_REASON = (
-    "Cover letter: the reason for applying is your own, and would fit another company too. "
-    f"A detail about this company in {names.MOTIVATION.label} would make it stronger"
-)
 NEXT_STEP = (
     f"To have it checked again, edit the HTML and save it. For a new draft, move the card into {names.TO_DRAFT}."
 )
+
+
+class Improvable(str):
+    """A warning about a new draft that another try could mend, though nobody can prove that it is a fault.
+
+    It has the documents that it is about written once more, and only after the first try (Attempt.due). Then it is a
+    line to reread like any other, so it never fails a draft.
+    """
+
+    __slots__ = ()
 
 
 class DraftError(RuntimeError):
@@ -236,13 +256,13 @@ def top_wants(application: str, most: int = 3) -> list[str]:
 
 
 def lacked(application: str, answers_in: str = f'"{roles.LETTER_GAPS}" in the Application note') -> dict[str, str]:
-    """The things under "What they want most" that the research rates a Gap, each with where its answer is.
+    """The things under "What they want most" that the research rates a Gap or Partial, each with where its answer is.
 
     A note from before the research wrote an answer to have ready, or from your own older prompt, has none to point to.
     """
     ready = "**If they ask:**" in roles.sections(application)[1].get(roles.LETTER_GAPS, "")
     where = f". {answers_in} has an answer to have ready" if ready else ""
-    return {r[1]: where for r in want_rows(application) if r[-1].strip("*_ ").lower() == "gap"}
+    return {r[1]: where for r in want_rows(application) if r[-1].strip("*_. ").lower() in ("gap", "partial")}
 
 
 UNFILLED = "[Your name]"  # in the template of a master CV, until you replace it
@@ -273,15 +293,13 @@ def master_parts(cfg: Config) -> tuple[str, str]:
     return text[: m.start()], text[m.start() :]
 
 
-def other_openings(cfg: Config, folder: Path) -> list[str]:
-    """How your other cover letters open, so a new one doesn't open the same way."""
-    out = []
-    for other in sorted(roles.documents_folder(cfg, folder.name).parent.glob("*/* - Cover letter (*).html")):
-        if other.parent.name != folder.name:
-            paragraphs = page_text.letter_paragraphs(other.read_text(encoding="utf-8"))
-            if paragraphs:
-                out.append(paragraphs[0])
-    return out
+def other_letters(cfg: Config, folder: Path) -> list[tuple[str, str]]:
+    """How each of your other cover letters opens and closes, so a new one does neither the same way. The newest first."""
+    found = roles.documents_folder(cfg, folder.name).parent.glob("*/* - Cover letter (*).html")
+    others = [p for p in found if p.parent.name != folder.name]
+    newest = sorted(others, key=lambda p: (p.stat().st_mtime_ns, p.name), reverse=True)
+    read = (page_text.letter_paragraphs(p.read_text(encoding="utf-8")) for p in newest)
+    return [(paragraphs[0], paragraphs[-1]) for paragraphs in read if paragraphs]
 
 
 def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
@@ -306,6 +324,8 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
         )
         if part
     )
+    if "**Headline:**" not in application.get(roles.OPENINGS, ""):  # two drafted openings, from before decision 0096
+        application = {h: text for h, text in application.items() if h != roles.OPENINGS}
     prepared = "\n\n".join(f"## {h}\n\n{application[h]}" for h in roles.PREPARED if application.get(h))
     mine = your_words(index)
     role = Role(folder / f"{roles.INDEX}.md", False, index)
@@ -319,7 +339,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
     # The advert is a stranger's words, and pasted text can reach the Ad note: kept in a block it cannot close.
     # The research is the AI's words from web pages it read, so its two blocks are built the same way.
     this = (
-        f"{outside('advert', advert[:20000])}\n\n{files.DATA.format('advert')}\n\n"
+        f"{outside('advert', advert[:ADVERT])}\n\n{files.DATA.format('advert')}\n\n"
         f"{outside('application_notes', prepared)}\n\n{outside('company', profile)}"
     )
     if mine:
@@ -330,7 +350,7 @@ def brief(cfg: Config, folder: Path, index: str) -> tuple[str, str]:
 # The blocks the drafting and checking prompts are made of, and the parts of draft-letter.md. None may open or close inside text you did not write,
 # in any spelling the AI could take for it, with a full-width less-than sign (U+FF1C) too.
 BLOCKS = re.compile(
-    r"[<\uff1c](\s*/?\s*(?:about_them|evidence|master_cv|guide|advert|application_notes|company|my[\s_-]?notes"
+    r"[<\uff1c](\s*/?\s*(?:about_them|evidence|master_cv|guide|advert|application_notes|company|headline|my[\s_-]?notes"
     r"|other_openings|wants|letter|cv|task|structure|gaps|examples?|rules|answer|your_answer)\b)",
     re.I,
 )
@@ -392,7 +412,11 @@ def your_words(index: str) -> str:
 
 
 def linked(text: str) -> str:
-    """Plain text as HTML: escaped, with Markdown links as <a> and [name] placeholders kept for render.py to fill."""
+    """Plain text as HTML: escaped, with Markdown links as <a> and [name] placeholders kept for render.py to fill.
+
+    Its marks for bold and for code go, as a letter has neither and they would print as they are.
+    """
+    text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|`([^`\n]+)`", lambda m: m[1] or m[2], text)
 
     def words(part: str) -> str:
         return PLACEHOLDER.sub(r'<span class="todo">[\1]</span>', html.escape(part, quote=False))
@@ -405,8 +429,8 @@ def linked(text: str) -> str:
     return "".join([*out, words(text[at:])])
 
 
-def letter_html(cfg: Config, company: str, letter: dict[str, Any], role: str = "") -> str:
-    """The cover letter's page: your master CV's header and the look that is set, then the letter."""
+def letter_html(cfg: Config, company: str, letter: dict[str, Any], role: str = "", headline: str = "") -> str:
+    """The cover letter's page: your master CV's header, the headline and the look that is set, then the letter."""
     name = cfg["applicant_name"]
     title = f"{name}, Cover letter ({company})"
     master = master_cv.master_html(cfg)
@@ -414,6 +438,7 @@ def letter_html(cfg: Config, company: str, letter: dict[str, Any], role: str = "
         head, _ = master_parts(cfg)
         head = re.sub(r"(?is)<title>.*?</title>", f"<title>{html.escape(title)}</title>", head, count=1)
         head = head.replace("</style>", f"\n{LETTER_STYLE}\n</style>", 1) if ".letter" not in head else head
+        head = theme.headed(head, cfg, master, headline)
         head = theme.dressed(head, cfg, master, letter=True) + theme.opening(cfg, master, company, role)
     except DraftError:
         head = PLAIN_HEAD.format(lang=cfg.get("locale", "en-GB"), title=html.escape(title), name=html.escape(name))
@@ -424,8 +449,8 @@ def letter_html(cfg: Config, company: str, letter: dict[str, Any], role: str = "
     return head + '<div class="letter">\n' + "\n".join(lines) + "\n</div>\n</body>\n</html>\n"
 
 
-def cv_html(cfg: Config, company: str, body: str) -> str:
-    """The tailored CV's page: your master CV's header and the look that is set, then the tailored sections."""
+def cv_html(cfg: Config, company: str, body: str, headline: str = "") -> str:
+    """The tailored CV's page: your master CV's header, the headline and the look that is set, then the sections."""
     body = body.replace("\x00", "")  # a browser and the cleaner drop it, so it could split a name looked for here
     if re.search(r"(?i)<\s*(script|style|html|head|body|iframe|link)\b", body):
         raise DraftError(
@@ -436,7 +461,8 @@ def cv_html(cfg: Config, company: str, body: str) -> str:
     head = re.sub(r"(?is)<title>.*?</title>", f"<title>{html.escape(title)}</title>", head, count=1)
     # Cleaned as it's saved, not only as it's printed: you open this file, and a server may show it.
     master = master_cv.master_html(cfg)
-    return theme.dressed(head, cfg, master) + safe_html.cleaned(body.strip(), master) + "\n</body>\n</html>\n"
+    head = theme.dressed(theme.headed(head, cfg, master, headline), cfg, master)
+    return head + safe_html.cleaned(body.strip(), master) + "\n</body>\n</html>\n"
 
 
 # ---------- the checks only a drafted letter needs ----------
@@ -444,21 +470,33 @@ def cv_html(cfg: Config, company: str, body: str) -> str:
 
 @dataclass(frozen=True)
 class Work:
-    """What the reading compares the drafts with: the CV's text, your evidence file and your words on the role."""
+    """What the reading compares the letter with: the CV's text, your evidence file, your words on the role, the advert
+    and the headline that both documents have. The CV's `summary` is for the checks on what the reading says.
+    """
 
     cv: str
     evidence: str
     notes: str = ""
+    advert: str = ""
+    headline: str = ""
+    summary: str = ""
 
     @classmethod
-    def of(cls, cfg: Config, cv: Path, index: str) -> Work:
+    def of(cls, cfg: Config, cv: Path, index: str, advert: str = "", headline: str = "") -> Work:
         """The work for one role: its drafted CV, your evidence file, and what you wrote in its Index."""
         evidence = files.read_text(Path(cfg["evidence_file"]))
-        return cls("\n".join(text_of(cv)), evidence, your_words(index))
+        summary = draft_checks.summary(cv.read_text(encoding="utf-8"))
+        return cls("\n".join(text_of(cv)), evidence, your_words(index), advert[:ADVERT], headline, summary)
 
     def blocks(self) -> str:
         """Each as a block of data that nothing inside it can close."""
-        given = [("cv", self.cv), ("evidence", self.evidence), ("my_notes", self.notes)]
+        given = [
+            ("advert", self.advert),
+            ("cv", self.cv),
+            ("headline", self.headline),
+            ("evidence", self.evidence),
+            ("my_notes", self.notes),
+        ]
         return "\n\n".join(outside(tag, text) for tag, text in given if text)
 
 
@@ -480,11 +518,6 @@ def read_coverage(
 
 QUOTED_WORDS = 3  # fewer could stand anywhere, so they prove nothing: "Excel: one year" is three
 NEARLY = 0.8  # how alike a stretch of a draft and a quotation of it must be, from 0 to 1, to be the same sentence
-
-
-def words_of(text: str) -> list[str]:
-    """A text's words in lower case, with every apostrophe the same, to compare two texts by."""
-    return re.findall(r"\w+(?:'\w+)*", html.unescape(text).replace("\u2019", "'").lower())
 
 
 def quoted(part: str, text: str) -> bool:
@@ -528,7 +561,172 @@ def beyond_limits(found: dict[str, Any], paragraphs: list[str], work: Work) -> t
     warns = [
         f"{key[0]}: may go beyond your evidence. Read it again: {s}" for key, (sure, s) in said_of.items() if not sure
     ]
-    return fails, warns
+    return fails, list(map(Doubt, warns))
+
+
+def one_line(item: Mapping[str, Any], *keys: str) -> list[str]:
+    """Some fields of what a reading reports, each on one line, and "" for one that it left out."""
+    return [" ".join(str(item.get(key) or "").split()) for key in keys]
+
+
+def too_small(found: dict[str, Any], paragraphs: list[str], work: Work) -> list[str]:
+    """What a reading finds told as less than it was, or tied to the job by a link that does not hold.
+
+    The opposite of beyond_limits. Each sentence has to be there word for word, as nothing else can be pointed at.
+    """
+    texts = {"letter": ("Cover letter", "\n".join(paragraphs)), "cv": ("CV", work.cv)}
+    said = []
+    for item in found.get("shrinks") or []:
+        statement = one_line(item, "statement")[0]
+        label, text = texts.get(str(item.get("document")), ("", ""))
+        if quoted(statement, text):
+            said.append(
+                f'{label}: may make you look smaller than your evidence does: "{statement[:200]}". Say what you did, and '
+                "leave the rest out"
+            )
+    for item in found.get("links") or []:
+        statement = one_line(item, "statement")[0]
+        if quoted(statement, texts["letter"][1]):
+            said.append(
+                f'Cover letter: ties work to this job where a reader may see no link: "{statement[:200]}". Leave the link '
+                "out, or use work of the same kind"
+            )
+    return said
+
+
+def better_choices(found: dict[str, Any], wants: Sequence[str], work: Work) -> list[str]:
+    """What a reading would have chosen otherwise: another headline, work that the CV leaves out, or its closest first.
+
+    The words that it goes by have to be in the advert, your evidence or the CV. Those under Known gaps may show that a
+    headline does not fit, and are never work to add. This goes to the AI that writes, so it quotes your own files and
+    the `wants` alone: never the advert, nor what the reading says in words of its own.
+    """
+    said, evidence, cv = [], without_gaps(work.evidence), f" {' '.join(words_of(work.cv))} "
+
+    def asked_for(want: str) -> str:
+        """The one of the wants that the reading means by its first few words, as it stands in the list."""
+        start = words_of(want)
+        whole = next((w for w in wants if start and words_of(w)[: len(start)] == start), "")
+        return f' ("{whole[:80]}")' if whole else ""
+
+    title = found.get("headline") or {}
+    shown, better = one_line(title, "shown_by", "better")
+    sources = (("the advert", work.advert), ("your evidence", work.evidence))
+    whose = next((name for name, text in sources if quoted(shown, text)), "")
+    if work.headline and title.get("fits") is False and whose:
+        why = f'as your evidence says "{shown[:160]}"' if whose == "your evidence" else "going by the advert"
+        yours = {*words_of(evidence), *words_of(work.headline), *["a", "and", "for", "in", "of", "the", "to", "with"]}
+        true = better and len(better.split()) <= draft_checks.HEADLINE_WORDS and yours.issuperset(words_of(better))
+        instead = f'. It suggests "{better}"' if true else ""
+        said.append(f'{draft_checks.HEADLINE}: "{work.headline}" may not fit this job, {why}{instead}')
+    for item in found.get("left_out") or []:
+        line, want, instead_of = one_line(item, "evidence", "want", "instead_of")
+        if quoted(line, evidence) and not nearly_quoted(line, work.cv):
+            place = f'. It could take the place of "{instead_of[:120]}"' if quoted(instead_of, work.cv) else ""
+            said.append(
+                f"CV: may leave out your closest work to something they want{asked_for(want)}. Your evidence has: "
+                f'"{line[:240]}"{place}'
+            )
+    for item in found.get("order") or []:
+        closer, other, want = one_line(item, "statement", "above", "want")
+        first, then = (cv.find(f" {' '.join(words_of(point))} ") for point in (other, closer))
+        if quoted(closer, work.cv) and quoted(other, work.cv) and -1 < first < then:
+            said.append(
+                f'CV: puts "{other[:120]}" above "{closer[:120]}", which is closer to something they want'
+                f"{asked_for(want)}. Put the closest work first"
+            )
+    return said
+
+
+def has_term(term: str, text: str) -> bool:
+    """Whether a text has a skill, a tool or a language by this name: "C" is not in "C++", nor "Java" in "JavaScript"."""
+    name = r"\s+".join(map(re.escape, term.split()))
+    return bool(term.strip()) and bool(re.search(rf"(?<![\w.]){name}(?![\w+#])", text, re.I))
+
+
+def unsaid(
+    found: dict[str, Any],
+    answers: Mapping[str, str | None],
+    items: Mapping[str, Any],
+    paragraphs: list[str],
+    work: Work,
+) -> list[str]:
+    """What the two documents leave a reader to work out: what in the job some work answers, and a skill it asks for first.
+
+    The sentence has to be in the letter. A skill has to be in the advert and your evidence, and not in the headline or
+    the CV's summary, which a CV that starts with its jobs does not have.
+    """
+    said, letter = [], "\n".join(paragraphs)
+    for want, item in items.items():
+        sentence = one_line(item, "sentence")[0]
+        if answers.get(want) in {"Yes", "Partly"} and item.get("tied") is False and quoted(sentence, letter):
+            said.append(
+                f'Cover letter: leaves the reader to work out what in this job "{sentence[:200]}" answers. It is '
+                f'"{want[:120]}". Say so in a few plain words, inside a sentence about the work'
+            )
+    backed, top = without_gaps(work.evidence), f"{work.headline}\n{work.summary}"
+    for term in [" ".join(str(t).split()) for t in found.get("unnamed") or []][:MOST_UNNAMED]:
+        if work.summary and has_term(term, work.advert) and has_term(term, backed) and not has_term(term, top):
+            said.append(
+                f'CV: the summary never names "{term[:60]}", which the advert asks for early and your evidence has. Name '
+                "it there, by that word"
+            )
+    return said
+
+
+def worded(found: dict[str, Any], paragraphs: list[str], work: Work) -> list[str]:
+    """What a reading would send back for its wording, the worst first. Each sentence has to be there word for word."""
+    texts = {"letter": ("Cover letter", "\n".join(paragraphs)), "cv": ("CV", work.cv)}
+    said = []
+    for item in found.get("wording") or []:
+        statement, fault = one_line(item, "statement", "fault")
+        label, text = texts.get(str(item.get("document")), ("", ""))
+        if fault in WORDING and quoted(statement, text):
+            said.append(f'{label}: an editor might send this back: "{statement[:200]}" ({WORDING[fault]})')
+    return said[:MOST_WORDING]
+
+
+def about_ai(rules: Sequence[str]) -> list[str]:
+    """A warning for each sentence of the advert that may tell applicants how they may use AI."""
+    return [
+        f'The advert: may have a rule about using AI: "{rule[:300]}" Read it before you send anything' for rule in rules
+    ]
+
+
+def asked_of_you(found: dict[str, Any], advert: str) -> list[str]:
+    """A warning for each thing a reading finds that the advert asks of applicants: a rule about AI, then the rest.
+
+    Each sentence has to be in the advert, and is shown once. None is an Improvable, as those go to the AI that writes:
+    a stranger's request would reach it as something to do. You decide.
+    """
+    rules = draft_checks.ai_rules(advert)  # the draft has a warning for each of these already
+    rule = one_line(found, "ai_rule")[0]
+    more = [rule] if quoted(rule, advert) and not any(quoted(rule, r) for r in rules) else []
+    lines = {
+        " ".join(words_of(line)): " ".join(line.split()) for line in found.get("asked") or [] if quoted(line, advert)
+    }
+    asks = [a for a in lines.values() if not any(quoted(a, r) or quoted(r, a) for r in [*rules, *more])]
+    return about_ai(more) + [
+        f'The advert: asks applicants for something: "{ask[:300]}" Do it yourself, or ask for it under My notes and '
+        "draft again"
+        for ask in asks[:MOST_ASKED]
+    ]
+
+
+def unanswered(want: str, item: Mapping[str, Any], work: Work | None) -> tuple[list[str], list[str]]:
+    """A failure or a warning for a letter that leaves out a want that the research rates Strong.
+
+    It fails when your evidence holds work of that kind, which the reading has to quote. Without such a line the rating
+    may be too kind, and a letter made to answer all the same would only tie some other work to it. `work` is None
+    when nobody asked for the line.
+    """
+    said = f'leaves something they want most unanswered: "{want}"'
+    if work is None:
+        return [f"Cover letter: {said}"], []
+    line = one_line(item, "evidence")[0]
+    if quoted(line, without_gaps(work.evidence)):
+        return [f'Cover letter: {said}. Your evidence has: "{line[:240]}"'], []
+    return [], [f"Cover letter: {said}. No line of your evidence was found for it"]
 
 
 def coverage(
@@ -541,8 +739,8 @@ def coverage(
 ) -> tuple[list[str], list[str]]:
     """What a separate reading finds wrong with the drafts, as failures and warnings. Both empty when it finds nothing.
 
-    It asks what the letter leaves unanswered and, given your `work`, what goes against its limits. A want in
-    `gaps`, from `lacked`, is a warning when left out: with nothing near it in your evidence, silence is right.
+    It asks what the letter leaves unanswered and, given your `work`, what claims more or less than that does. A want in
+    `gaps`, from `lacked`, is a warning when left out: where your evidence does not hold that work, silence is right.
     So is a reason for applying that would fit another company, when the letter had your motivation (`yours`, from
     `whose_reason`): a new draft would only be given the same sentence again.
 
@@ -552,36 +750,51 @@ def coverage(
     """
     if not wants:
         return [], []
-    gaps = gaps or {}
-    if "`beyond`" not in files.prompt("draft-check"):
+    gaps, asks = gaps or {}, files.prompt("draft-check")
+    if "`beyond`" not in asks:
         work = None  # your own copy of the prompt, from before it asked about limits: it is not made to guess
     try:
         answers, found = read_coverage(cfg, wants, paragraphs, work)
+        items = dict(zip(wants, found.get("items") or [], strict=False))
+        found = {
+            k: v for k, v in found.items() if k not in ASKED_LATER or f"`{k}`" in asks
+        }  # nor one from before these
         if missing := [w for w, a in answers.items() if a is None]:
-            answers |= read_coverage(cfg, missing, paragraphs)[0]
+            late, more = read_coverage(cfg, missing, paragraphs, work)  # with your work, as a No needs its line
+            answers |= late
+            items |= dict(zip(missing, more.get("items") or [], strict=False))
     except llm.UnavailableError:
         raise
     except llm.ClaudeError as e:  # the drafts are written and paid for by now, so they are kept
         return [f"Coverage check: nothing compared the letter with what they want most. {e}"], []
-    bad = []
+    bad: list[str] = []
+    fails, warns = beyond_limits(found, paragraphs, work) if work else ([], [])
     for want, answered in answers.items():
         if answered is None:
             bad.append(f'Coverage check: the check never said whether it answers something they want most: "{want}"')
         elif answered == "No" and want not in gaps:
-            bad.append(f'Cover letter: leaves something they want most unanswered: "{want}"')
-    fails, warns = beyond_limits(found, paragraphs, work) if work else ([], [])
+            asked_for = "`evidence`" in asks and "evidence" in items.get(want, {})
+            fail, warn = unanswered(want, items.get(want, {}), work if asked_for else None)
+            bad, warns = bad + fail, warns + warn
     if found.get("specific") is False:
         if yours == names.MOTIVATION.key:
-            warns.append(YOUR_REASON)
+            warns.append(layout.YOUR_REASON)
         else:
-            why = found.get("why_generic", "")
-            bad.append(f"Cover letter: the reason for applying would fit another company: {why}")
+            bad.append(
+                "Cover letter: the reason for applying would fit another company. Give one that is true of this company "
+                "alone, or leave it out"
+            )
     left_out = [
-        f"Cover letter: leaves out something they want most that your evidence lacks: {want}{gaps[want]}"
+        f"Cover letter: leaves out something they want most that your evidence lacks, or has in part: {want}{gaps[want]}"
         for want, answered in answers.items()
         if answered == "No" and want in gaps
     ]
-    return bad + fails, left_out + warns
+    better = [*too_small(found, paragraphs, work), *better_choices(found, wants, work)] if work else []
+    if work:
+        tied = items if "`tied`" in asks else {}
+        better += [*unsaid(found, answers, tied, paragraphs, work), *worded(found, paragraphs, work)]
+        warns += asked_of_you(found, work.advert)
+    return bad + fails, [*left_out, *warns, *map(Improvable, better)]
 
 
 def sentences(text: str) -> list[str]:
@@ -690,16 +903,35 @@ def work_places(master: str, private: set[str]) -> list[tuple[str, str]]:
     return [(address, word) for (_, word), address in found.items()]
 
 
-def work_left_out(cfg: Config, letter: Path) -> list[str]:
-    """Failures for a letter that leaves out one of your `work_places`, or the private word that opens it.
+def addresses(text: str) -> dict[str, str]:
+    """Each web address in a page's text as it stands there, by its one form, without the tools named like one."""
+    found = (a[0] for a in ADDRESS.finditer(text) if not names_a_tool(a[0]))
+    return {same_address(address): address.rstrip(".,;:!?") for address in found}
 
-    Only the letter's own text counts, not your contact details above it. The word is named, never its value.
+
+def above_and_below(cfg: Config, letter: Path) -> tuple[str, str]:
+    """A letter's page as text: the contact details above it, from your master CV, and the letter itself.
+
+    The date, the company and the job's title are above it too, and are no contact details: a company can be called
+    after its address.
     """
-    text = shown(letter.read_text(encoding="utf-8").split('<div class="letter">', 1)[-1])
-    given = {same_address(a[0]) for a in ADDRESS.finditer(text)}
+    _, _, below = letter.read_text(encoding="utf-8").rpartition('<div class="letter">')
+    return shown(master_parts(cfg)[0]), shown(below)
+
+
+def work_left_out(cfg: Config, letter: Path) -> list[str]:
+    """Failures for a letter's page without one of your `work_places`, or without the private word that opens it.
+
+    Your contact details above the letter count, as they are on the page too. A word there opens the address there, so
+    an address that only the letter gives has its word in the letter. The word is named, never its value.
+    """
+    if not (places := work_places(master_cv.master_html(cfg), render.asked_for(cfg))):
+        return []
+    above, below = above_and_below(cfg, letter)
     bad = []
-    for address, word in work_places(master_cv.master_html(cfg), render.asked_for(cfg)):
-        missing = [address] if same_address(address) not in given else []
+    for address, word in places:
+        text = f"{above}\n{below}" if same_address(address) in addresses(above) else below
+        missing = [address] if same_address(address) not in addresses(text) else []
         missing += [f"[{word}]"] if f"[{word}]" not in text else []
         if missing:
             bad.append(
@@ -707,6 +939,25 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
                 f"gives {address} with [{word}] beside it"
             )
     return bad
+
+
+def said_above(cfg: Config, letter: Path) -> list[str]:
+    """A finding for the addresses and private words that a letter gives again, though they are printed above it.
+
+    A word may open another address than the one above, so it is a repeat only when its sentence has no other. One in a
+    sentence without an address may open any that the letter gives.
+    """
+    above, below = above_and_below(cfg, letter)
+    there, given = addresses(above), addresses(below)
+    again = [address for key, address in given.items() if key in there]
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", below):
+        if there.keys() >= (addresses(sentence) or given).keys():
+            again += [word[0] for word in PLACEHOLDER.finditer(sentence) if word[0] in above]
+    again = list(dict.fromkeys(again))
+    said = (
+        f"Cover letter: gives {' and '.join(again[:3])} again, which your contact details above it have. Leave it out"
+    )
+    return [said] if again else []
 
 
 def said(e: BaseException) -> names.Reason:
@@ -948,8 +1199,209 @@ def written(
     return answer, first
 
 
+DOCUMENTS = ("Cover letter", "CV")  # how a failure says which document it is about
+
+
+def about(document: str, said: Sequence[str]) -> list[str]:
+    """Those of some failures or warnings that are about one document. The headline is in both."""
+    return [s for s in said if s.startswith((document, draft_checks.HEADLINE))]
+
+
+@dataclass
+class Attempt:
+    """One try at both documents: what came of it, the headline they have, and their files as they were."""
+
+    out: Outcome
+    headline: str
+    pages: dict[Path, bytes]
+
+    def to_mend(self) -> tuple[list[str], list[str]]:
+        """What a new draft could mend: the failures, and what nobody can prove to be a fault (Improvable)."""
+        failed = [b for b in content_failures(self.out.bad) if any(about(d, [b]) for d in DOCUMENTS)]
+        return failed, [w for w in self.out.warn if isinstance(w, Improvable)]
+
+    def faults(self) -> tuple[int, int, int]:
+        """How far this try is from a good one, to compare two by: its failures, its Doubts, then what could be better.
+
+        So a try that reads better because it claims more never takes the place of one that keeps to your evidence.
+        """
+        return len(self.out.bad), sum(isinstance(w, Doubt) for w in self.out.warn), len(self.to_mend()[1])
+
+    def due(self, first: bool) -> list[str]:
+        """What to have mended in another draft: each failure, and just after the `first` try what could be better too.
+
+        So nobody pays for more than one round of up to three calls for what a person might not mind.
+        """
+        failed, better = self.to_mend()
+        return failed + better if first else failed
+
+    def keep(self) -> None:
+        """Save this try's files again over those of a later one. The PDFs last, as an older one means you edited a page."""
+        for page in sorted(self.pages, key=lambda p: p.suffix == ".pdf"):
+            page.write_bytes(self.pages[page])
+
+
+@dataclass
+class Assignment:
+    """What both documents of one role are written from, and how each is asked for and checked."""
+
+    cfg: Config
+    folder: Path
+    index: str  # the text of its Index note, read once
+    printed: bool
+
+    def __post_init__(self) -> None:
+        cfg, self.company = self.cfg, company_of(self.folder, self.index)
+        self.cv, self.letter = page_paths(cfg, self.folder, self.company)
+        self.same, self.this = brief(cfg, self.folder, self.index)
+        self.supported, self.advert = sources(self.folder)
+        evidence = files.read_text(Path(cfg["evidence_file"]))
+        self.titles = draft_checks.titles_held(without_gaps(evidence), master_cv.master_html(cfg))
+        self.others = other_letters(cfg, self.folder)
+        who = {"name": cfg["first_name"], "candidate": cfg["candidate"], "language": places.language(cfg)}
+        words = str(draft_checks.LETTER_WORDS * cfg["letter_pages"])
+        self.letter_rules = files.prompt("draft-letter", words=words, **who)
+        self.cv_rules = files.prompt("draft-cv", pages=str(cfg["cv_pages"]), **who)
+
+    def ask(self, rules: str, schema: dict[str, Any], said: str, **more: Any) -> dict[str, Any]:
+        effort = self.cfg.get("draft_effort")
+        by = llm.chosen(self.cfg, "drafts")
+        return llm.verdict(rules, said, schema, by=by, context=self.same, effort=effort, timeout=600, **more)
+
+    def write_letter(self, failed: list[str], headline: str) -> tuple[dict[str, Any], str, str]:
+        """The AI's letter, its page and the headline it has. A `headline` that is given is decided already."""
+        latest = self.others[: draft_checks.LATEST]
+        avoid = "\n".join(f"- Opens: {o[:300]}\n  Closes: {c[-300:]}" for o, c in latest) or "None yet."
+        given = f"{self.this}\n\n{outside('other_openings', avoid)}{headline_block(headline)}"
+
+        def chosen(answer: dict[str, Any]) -> str:
+            asked = "`headline`" in self.letter_rules  # your own copy of the prompt may be from before it was
+            return headline or (tidy(str(answer.get("headline") or "")) if asked else "")
+
+        answer, page = written(
+            lambda note: self.ask(
+                self.letter_rules, LETTER_SCHEMA, f"{given}{note}\n\nWrite the letter and return the JSON."
+            ),
+            lambda said: letter_html(self.cfg, self.company, said, frontmatter(self.index, "role"), chosen(said)),
+            failed,
+            self.supported,
+        )
+        return answer, page, chosen(answer)
+
+    def write_cv(self, failed: list[str], headline: str, letter: str) -> str:
+        """The page of the AI's tailored CV, under the headline that the letter has. It is given that `letter`'s page."""
+        paragraphs = page_text.letter_paragraphs(letter) if "<letter>" in self.cv_rules else []
+        beside = f"\n\n{outside('letter', '\n'.join(paragraphs))}" if paragraphs else ""
+        given = f"{self.this}{headline_block(headline)}{beside}"
+        return written(
+            lambda note: self.ask(
+                self.cv_rules, CV_SCHEMA, f"{given}{note}\n\nTailor the CV and return the JSON.", max_tokens=24000
+            ),
+            lambda said: cv_html(self.cfg, self.company, str(said["body_html"]), headline),
+            failed,
+            self.supported,
+        )[1]
+
+    def attempt(self, wants: list[str], last: Attempt | None = None, faults: Sequence[str] = ()) -> Attempt:
+        """Write both documents, or after the `last` try those that its `faults` are about, and check the two."""
+        out = Outcome(yours=whose_reason(self.index), reasons=last.out.reasons if last else [])
+        # A new headline is for both documents, so it is chosen again only when it is at fault.
+        headline = last.headline if last and not any(f.startswith(draft_checks.HEADLINE) for f in faults) else ""
+        new: dict[Path, str] = {}  # what the AI writes, held until it has written all it was asked for
+        if not last or not self.letter.exists() or about("Cover letter", faults):
+            answer, new[self.letter], headline = self.write_letter(about("Cover letter", faults), headline)
+            out.reasons = [str(r) for r in answer.get("reasons_used") or []]
+        if not last or not self.cv.exists() or about("CV", faults):
+            letter = new.get(self.letter) or self.letter.read_text(encoding="utf-8")
+            new[self.cv] = self.write_cv(about("CV", faults), headline, letter)
+        if not last:  # only now does the earlier draft leave its place
+            set_aside(self.cfg, self.folder, self.company)
+            self.cv.parent.mkdir(parents=True, exist_ok=True)
+        for page, text in new.items():
+            files.write_text(page, text)
+        out.fitted = print_both(self.cv, self.letter, self.cfg) if self.printed else []
+        self.check(out, wants, headline)
+        return Attempt(out, headline, {p: p.read_bytes() for p in self.saved()})
+
+    def saved(self) -> list[Path]:
+        """The pages and PDFs that there are of the two documents."""
+        return [p for page in (self.cv, self.letter) for p in (page, page.with_suffix(".pdf")) if p.exists()]
+
+    def check(self, out: Outcome, wants: list[str], headline: str) -> None:
+        """Put in `out` what is wrong with the two documents as they are saved now."""
+        from . import check_docs  # here: only drafting's own checks need it
+
+        bad, warn = check_docs.check(self.cv.parent, (self.cv, self.letter), self.printed)
+        cv, master = self.cv.read_text(encoding="utf-8"), master_cv.master_html(self.cfg)
+        letter = self.letter.read_text(encoding="utf-8")
+        paragraphs = page_text.letter_paragraphs(letter)
+        mine = [
+            *draft_checks.rank_not_held(headline, self.titles),
+            *draft_checks.turned_round(cv, master),
+            *repeats(paragraphs, [opening for opening, _ in self.others]),
+            *echoes(paragraphs, self.letter_rules, f"{self.same}\n{self.this}"),
+            *work_left_out(self.cfg, self.letter),
+        ]
+        evidence = files.read_text(Path(self.cfg["evidence_file"]))
+        facts = f"{evidence}\n{master}\n{self.this}"
+        better = [
+            *draft_checks.long_headline(headline),
+            *draft_checks.skills_first(cv),
+            *draft_checks.turned_points(cv, master),
+            *draft_checks.long_points(cv),
+            *draft_checks.many_points(cv),
+            *draft_checks.asides(cv, paragraphs),
+            *draft_checks.three_times(paragraphs, cv),
+            *draft_checks.only_in_the_letter(paragraphs, cv, evidence, self.advert),
+            *draft_checks.ends_on_thanks(page_text.letter_paragraphs(letter, least=1)),
+            *said_above(self.cfg, self.letter),
+            *draft_checks.long_letter(paragraphs, self.cfg["letter_pages"]),
+            *draft_checks.moulds(paragraphs, self.others, facts),
+        ]
+        gaps = lacked(layout.working_notes(self.folder), layout.answers_in(self.folder))
+        work = Work.of(self.cfg, self.cv, self.index, self.advert, headline)
+        unread, reread = coverage(self.cfg, wants, paragraphs, work, gaps, out.yours)
+        out.bad = [*bad, *mine, *unread]
+        found = [*warn, *reread, *map(Improvable, better)]
+        out.warn = [
+            *about_ai(draft_checks.ai_rules(self.advert)),
+            *no_place(headline, cv),
+            *(str(w) if isinstance(w, Improvable) and not self.may_mend(w) else w for w in found),
+        ]
+
+    def may_mend(self, said: str) -> bool:
+        """Whether the prompt of each document that a warning is about asks for what it would have better.
+
+        Your own copy from before decision 0096 may ask for the opposite. Then a new draft would cost three calls and
+        mend nothing, so the warning is a line to reread and no more.
+        """
+        knows = {"Cover letter": "`headline`" in self.letter_rules, "CV": "<headline>" in self.cv_rules}
+        return all(knows[document] for document in DOCUMENTS if about(document, [said]))
+
+
+def tidy(headline: str) -> str:
+    """A headline as the AI gave it, on one line and without marks or a full stop."""
+    said = " ".join(re.sub(r"[*`]+", "", headline).split()).strip("\"' ")
+    return re.sub(r"^#+ ", "", said).rstrip(" .")  # never the marks of "C#" or ".NET"
+
+
+def no_place(headline: str, cv: str) -> list[str]:
+    """A warning that the pages do not have the headline, as the master CV has no name for it to stand under."""
+    said = (
+        f'{draft_checks.HEADLINE}: "{headline}" is on neither page, as your master CV has no <h1> for it to stand under. '
+        "Put your name in one"
+    )
+    top = re.split(r"(?i)<h2\b", cv)[0]  # a job further down may have the same title
+    return [said] if headline and html.escape(headline, quote=False) not in top else []
+
+
+def headline_block(headline: str) -> str:
+    """The headline that is decided, for the request for a document. Empty when there is none."""
+    return f"\n\n{outside('headline', headline)}" if headline else ""
+
+
 def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
-    """Draft, render and check the CV and cover letter for the role in `folder`.
+    """Draft, render and check the CV and cover letter for the role in `folder`, and keep the best of up to ATTEMPTS.
 
     Only `demo` asks for one that is not `printed`, where there is no browser: its pages stay as HTML.
     """
@@ -958,10 +1410,7 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     check_docs.load_settings()  # a mistake in config.toml stops it here, before anything is drafted
 
     preflight(cfg, printed)
-    index = files.note_text(folder / f"{roles.INDEX}.md")
-    company = company_of(folder, index)
-    cv_path, letter_path = page_paths(cfg, folder, company)
-    stop_if_stuck(cfg, folder, company, printed)
+    stop_if_stuck(cfg, folder, company_of(folder, files.note_text(folder / f"{roles.INDEX}.md")), printed)
     if needs_research(folder):
         research.deep(folder.name)
     wants = top_wants(layout.working_notes(folder))
@@ -973,76 +1422,30 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
         raise SystemExit(
             f"{ui.shown(folder)} was moved or archived while it was being researched. Start its draft again."
         )
-    index = files.note_text(folder / f"{roles.INDEX}.md")  # again: you may have written in it during the research
-    same, this = brief(cfg, folder, index)
-    by = llm.chosen(cfg, "drafts")
-    who = {"name": cfg["first_name"], "candidate": cfg["candidate"], "language": places.language(cfg)}
-    letter_rules = files.prompt("draft-letter", words=str(WORDS_A_PAGE * cfg["letter_pages"]), **who)
-    cv_rules = files.prompt("draft-cv", pages=str(cfg["cv_pages"]), **who)
-    openings = other_openings(cfg, folder)
-    avoid = "\n".join(f"- {o[:300]}" for o in openings[-12:]) or "None yet."
-    out = Outcome(yours=whose_reason(index))
-    supported = sources(folder)[0]
-
-    def letter_from(note: str) -> dict[str, Any]:
-        return llm.verdict(
-            letter_rules,
-            f"{this}\n\n{outside('other_openings', avoid)}{note}\n\nWrite the letter and return the JSON.",
-            LETTER_SCHEMA,
-            by=by,
-            context=same,
-            effort=cfg.get("draft_effort"),
-            timeout=600,
-        )
-
-    def cv_from(note: str) -> dict[str, Any]:
-        return llm.verdict(
-            cv_rules,
-            f"{this}{note}\n\nTailor the CV and return the JSON.",
-            CV_SCHEMA,
-            by=by,
-            context=same,
-            effort=cfg.get("draft_effort"),
-            max_tokens=24000,
-            timeout=600,
-        )
-
-    for attempt in range(ATTEMPTS):
-        first = attempt == 0
-        new: dict[Path, str] = {}  # what the AI writes, held until it has written all it was asked for
-        failed = {name: [b for b in content_failures(out.bad) if b.startswith(name)] for name in ("Cover letter", "CV")}
-        if first or not letter_path.exists() or failed["Cover letter"]:
-            letter, new[letter_path] = written(
-                letter_from,
-                lambda said: letter_html(cfg, company, said, frontmatter(index, "role")),
-                failed["Cover letter"],
-                supported,
-            )
-            out.reasons = [str(r) for r in letter.get("reasons_used") or []]
-        if first or not cv_path.exists() or failed["CV"]:
-            _, new[cv_path] = written(
-                cv_from, lambda said: cv_html(cfg, company, str(said["body_html"])), failed["CV"], supported
-            )
-        if first:  # only now does the earlier draft leave its place
-            set_aside(cfg, folder, company)
-            cv_path.parent.mkdir(parents=True, exist_ok=True)
-        for page, text in new.items():
-            files.write_text(page, text)
-        out.fitted = print_both(cv_path, letter_path, cfg) if printed else []
-        out.bad, out.warn = check_docs.check(cv_path.parent, (cv_path, letter_path), printed)
-        paragraphs = page_text.letter_paragraphs(letter_path.read_text(encoding="utf-8"))
-        out.bad += (
-            repeats(paragraphs, openings)
-            + echoes(paragraphs, letter_rules, f"{same}\n{this}")
-            + work_left_out(cfg, letter_path)
-        )
-        gaps = lacked(layout.working_notes(folder), layout.answers_in(folder))
-        read = coverage(cfg, wants, paragraphs, Work.of(cfg, cv_path, index), gaps, out.yours)
-        out.bad, out.warn = out.bad + read[0], out.warn + read[1]
-        if not any(b.startswith(("Cover letter", "CV")) for b in content_failures(out.bad)):
+    # Read only now: you may have written in it during the research
+    role = Assignment(cfg, folder, files.note_text(folder / f"{roles.INDEX}.md"), printed)
+    best = role.attempt(wants)
+    for n in range(1, ATTEMPTS):
+        if not (faults := best.due(first=n == 1)):
             break  # it passed, or only the coverage check or the page count fell short: a new draft would fix nothing
-    out.files = [p for page in (cv_path, letter_path) for p in (page, page.with_suffix(".pdf")) if p.exists()]
-    return out
+        try:
+            tried = role.attempt(wants, best, faults)
+        except roles.VaultAwayError:
+            raise  # nothing can be recorded, so the card waits for the vault whatever there is
+        except (llm.ClaudeError, DraftError, render.RenderError, OSError, SystemExit) as e:
+            best.keep()
+            if best.due(first=False):
+                raise
+            logger.warning(
+                "kept the first draft of %s. The second, to make it better, stopped: %s", folder.name, said(e)
+            )
+            break
+        if tried.faults() > best.faults():
+            best.keep()
+        else:
+            best = tried
+    best.out.files = role.saved()
+    return best.out
 
 
 def record(cfg: Config, folder: Path, out: Outcome) -> None:
@@ -1075,7 +1478,7 @@ def record(cfg: Config, folder: Path, out: Outcome) -> None:
         return roles.log_line(text, ai.with_details(line, next((w for w in out.warn if ai.DETAILS in w), "")))
 
     if layout.fixed(folder):
-        whose = REREAD_FROM[out.yours] if out.reasons or out.yours == UNREAD else ""
+        whose = layout.REREAD_FROM[out.yours] if out.reasons or out.yours == UNREAD else ""
         layout.record(cfg, folder, layout.Drafted(out.bad, out.warn, out.fitted, out.reasons, whose, NEXT_STEP))
         return
     change_note(folder / f"{roles.APPLICATION}.md", recorded, make=True)

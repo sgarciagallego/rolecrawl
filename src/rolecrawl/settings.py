@@ -64,7 +64,11 @@ SETTINGS: dict[str, Setting] = {
     # About you
     "applicant_name": S("text", REQUIRED, "your full name, as on your CV; CV and letter file names start with it"),
     "first_name": S("text", "", "how the prompts address you; empty means the first word of applicant_name"),
-    "candidate": S("text", REQUIRED, "you in a few words, for the AI, such as 'a data engineer in Lyon'"),
+    "candidate": S(
+        "text",
+        REQUIRED,
+        "you in a few words, for the AI that rates adverts, such as 'a data engineer in Lyon'; no CV or letter names you by it",
+    ),
     "field": S("text", "software engineering", "the kind of work you do, such as 'mobile development'"),
     "outside_field": S("list", [], "disciplines outside your field: a must-have in one of these is a hard gap"),
     # About you, in your own words: what makes a letter sound like you rather than anyone

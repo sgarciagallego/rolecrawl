@@ -107,7 +107,7 @@ A role stays on your board when you change a rule or your evidence, with the rat
 Nothing happens to it until you move a card into **To draft**. This then takes 5 to 15 minutes:
 
 1. The AI works out what the employer wants most, and finds your best evidence for each point.
-2. It writes a letter that makes one case, from the work of yours that is closest to the job.
+2. It writes a letter that makes one case, from your work closest to the job, and chooses [the line under your name](application-rules.md#the-line-under-your-name).
 3. It makes a copy of your master CV, with what matters for this job first. The master itself is never changed.
 4. rolecrawl prints both as PDFs, in the look of your CV.
 5. Both are checked. One that fails is written again, up to three times in all.
@@ -122,6 +122,7 @@ An AI can make things up, so a draft is not trusted:
 
 - **Numbers and tools** must be in `Evidence.md` or in your master CV. A program compares them, but lets [plain counts under 100](checks.md#the-claim-check) pass.
 - **The limits you gave** are held against both documents, by a second reading that had no part in writing them.
+- **True work told as less than it was** is what the same reading looks for too.
 - **What you lack** is left out of the letter, unless the advert asks. The role's notes tell you, with an answer to have ready.
 
 A claim in plain words can still get through, so read both before you send them. [What the checks look for](checks.md) lists every one.

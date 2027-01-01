@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-23. It changes part of [0038](0038-letters-as-connected-prose.md) (the opening, and gaps in the letter) and of [0034](0034-examples-and-tags-in-the-letter-prompt.md) (the examples).
+Accepted, 2026-12-23. It changes part of [0038](0038-letters-as-connected-prose.md) (the opening, and gaps in the letter) and of [0034](0034-examples-and-tags-in-the-letter-prompt.md) (the examples). Changed in part by [0096](0096-drafts-that-claim-enough.md): the opening names no fact from the advert, and the letter is shorter. Work that is only near a want is left out.
 
 ## Context
 

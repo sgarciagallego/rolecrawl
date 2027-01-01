@@ -16,7 +16,8 @@ applicant_name = "[Your full name]"
 # How the prompts address you; empty means the first word of applicant_name.
 # first_name = ""
 
-# You in a few words, for the AI, such as 'a data engineer in Lyon'.
+# You in a few words, for the AI that rates adverts, such as 'a data engineer in Lyon'; no CV or
+# letter names you by it.
 candidate = "[You in one line, such as: a data engineer in Lyon]"
 
 # The kind of work you do, such as 'mobile development'.

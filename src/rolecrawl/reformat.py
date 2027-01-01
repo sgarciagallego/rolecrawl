@@ -766,7 +766,7 @@ def _letters_reason(old: Old) -> tuple[str, str, list[str]]:
     m = draft.USED.search(text)
     if not m:
         return text, "", []
-    whose = next((draft.REREAD_FROM[key] for key, said in draft.USED_FROM.items() if said == m[0]), "")
+    whose = next((layout.REREAD_FROM[key] for key, said in draft.USED_FROM.items() if said == m[0]), "")
     return (
         text[: m.start()].strip(),
         whose,

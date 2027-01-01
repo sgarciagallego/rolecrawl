@@ -24,6 +24,11 @@ def text_of(path: Path) -> list[str]:
     return sentences(h)
 
 
+def words_of(text: str) -> list[str]:
+    """A text's words in lower case, with every apostrophe the same, to compare two texts by."""
+    return re.findall(r"\w+(?:'\w+)*", html.unescape(text).replace("\u2019", "'").lower())
+
+
 def sentences(h: str) -> list[str]:
     """The text of some HTML, one sentence or list item per entry."""
     h = re.sub(r'(?is)<span class="todo">.*?</span>', " ", h)
@@ -37,14 +42,17 @@ def sentences(h: str) -> list[str]:
     return out
 
 
-def letter_paragraphs(page: str) -> list[str]:
-    """The paragraphs of a cover letter's HTML as plain text, without the greeting and sign-off."""
+def letter_paragraphs(page: str, least: int = 7) -> list[str]:
+    """The paragraphs of a cover letter's HTML as plain text, without the sign-off.
+
+    Those under `least` words are left out, and with them the greeting. `least=1` has every one, the greeting too.
+    """
     body = page.split('<div class="letter">', 1)[-1]
     paras = [
         html.unescape(re.sub(r"<[^>]+>", "", p)).strip()
         for p in re.findall(r"(?s)<p(?![^>]*class=\"sig\")[^>]*>(.*?)</p>", body)
     ]
-    return [p for p in paras if len(p.split()) > 6]
+    return [p for p in paras if len(p.split()) >= least]
 
 
 # Inline elements, whose tags join the words either side, as a PDF shows them; any other tag breaks the line.

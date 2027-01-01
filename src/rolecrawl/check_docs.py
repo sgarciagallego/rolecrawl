@@ -50,7 +50,7 @@ from . import (
 from .names import plain
 from .settings import rule_regex
 from .settings_file import Config, config
-from .verify_claims import check_folder
+from .verify_claims import Doubt, check_folder
 from .verify_claims import load_settings as load_claim_settings
 from .yaml_text import frontmatter
 
@@ -184,9 +184,7 @@ def own_rules(label: str, text: str, right_to_work: str = "") -> tuple[list[str]
                 else:
                     warn.append(f"may ask about location or logistics. Read it again: {quote}")
     if label == "CV" and right_to_work and not states_right_to_work(text, right_to_work):
-        warn.append(
-            "may leave out your right to work: it has neither the words of right_to_work in config.toml nor a term from them"
-        )
+        warn.append(layout.NO_RIGHT_TO_WORK)
     return bad, warn
 
 
@@ -435,7 +433,7 @@ def check(folder: Path, only: Sequence[Path] | None = None, printed: bool = True
     for name, (fails, warns) in check_folder(folder, only).items():
         label = "Cover letter" if "Cover letter" in name else "CV"
         bad += [f"{label}: {f}" for f in fails]
-        warn += [f"{label}: {w}" for w in warns]
+        warn += [Doubt(f"{label}: {w}") for w in warns]
     html_letter = letter.with_suffix(".html")
     if html_letter.exists() and PROSE:
         h = html_letter.read_text(encoding="utf-8")

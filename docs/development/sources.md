@@ -35,6 +35,8 @@ For a source not listed here, look for a readable form before falling back to HT
 
 | Source | Readable form | Ordinary page | Read |
 |---|---|---|---|
+| Anthropic, evals for AI agents: "One-sided evals create one-sided optimization" | None found: HTML only | <https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents> | 2027-01-01 |
+| Kamoi and others, When Can LLMs Actually Correct Their Own Mistakes? (2024): it works with "reliable external feedback" | Not looked for: the abstract alone was read | <https://arxiv.org/abs/2406.01297> | 2027-01-01 |
 | AGENTS.md | <https://raw.githubusercontent.com/agentsmd/agents.md/main/README.md> | <https://agents.md/> | 2026-12-21 |
 | Claude Code docs index | <https://code.claude.com/docs/llms.txt> | <https://code.claude.com/docs> | 2026-12-21 |
 | Claude Code, memory, CLAUDE.md size, AGENTS.md and auto memory | <https://code.claude.com/docs/en/memory.md> | <https://code.claude.com/docs/en/memory> | 2026-12-21 |
@@ -647,6 +649,11 @@ Some of the sources for the shape of the letter and the CV. The table in [Where 
 | Reinhart and others, Do LLMs write like humans? (2025): models write in a dense, noun-heavy style | <https://arxiv.org/html/2410.16107v2> | <https://pnas.org/doi/10.1073/pnas.2422455122>, not read | 2026-12-23 |
 | Amy Gallo, How to Write a Cover Letter, Harvard Business Review, on the University of Virginia's site: start with why you want the job | None found: HTML only | <https://economics.virginia.edu/node/1791> | 2026-12-23 |
 | Lily Zhang, The Muse (2020): do not point out the experience you lack | None found: HTML only. It answers 403 to some automated readers | <https://www.themuse.com/advice/dear-job-seekers-stop-apologizing-for-the-experience-you-dont-have> | 2026-12-23 |
+| Michael Lopp, A Glimpse and a Hook: the first look at a CV takes "ten to twenty seconds" | None found: HTML only | <https://randsinrepose.com/archives/a-glimpse-and-a-hook/> | 2027-01-01 |
+| Holloway, Technical Recruiting and Hiring, how to read a resume: titles "are typically not standardized" | None found: HTML only | <https://www.holloway.com/g/technical-recruiting-hiring/sections/how-to-read-a-resume> | 2027-01-01 |
+| MIT Career Advising and Professional Development, effective cover letters: "Cite a couple of examples from your experience" | None found: HTML only | <https://capd.mit.edu/resources/how-to-write-an-effective-cover-letter/> | 2027-01-01 |
+| Checkly, how to write a cover letter: three paragraphs, and no "list of everything the job post mentions" | <https://www.checklyhq.com/blog/how-to-write-a-cover-letter.md> | <https://www.checklyhq.com/blog/how-to-write-a-cover-letter/> | 2027-01-01 |
+| PostHog, how to get a job at a startup: "Five to ten sentences is fine" | None found: HTML only | <https://newsletter.posthog.com/p/how-to-get-a-job-at-a-startup> | 2027-01-01 |
 | Adam Grant, how to acknowledge your weaknesses: the case for naming a gap | None found: HTML only | <https://adamgrant.substack.com/p/in-a-job-interview-this-is-how-to> | 2026-12-23 |
 
 <a id="not-yet-found-in-a-readable-form"></a>

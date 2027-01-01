@@ -9,6 +9,7 @@ How to fill it in:
 - Replace everything in [square brackets]. Delete any section you have nothing for.
 - Put each number next to where it comes from ("cut page load from 4s to 1.2s, measured in Lighthouse").
 - Name tools exactly as adverts spell them, so they can be matched.
+- Where others shared the work, or it is not finished, choose a verb that is true: "co-led", "wrote the first version of". The CV and the letter keep to it.
 - Anything under "Known gaps" counts as a gap, however it's worded.
 
 ## Facts for forms
@@ -25,6 +26,12 @@ How to fill it in:
 ## Summary
 
 [Two or three sentences: what you do, for whom, and what you're best at. This is the paragraph a recruiter reads first.]
+
+## Titles I can use
+
+The job titles that your paid work backs. The line under your name, on the CV and the letter, is taken from these for each job. Delete this section to leave the choice to the AI.
+
+- [Job title]: [the post that had it, or the paid work of that kind]
 
 ## [Employer], [Job title], [Month Year] to [Month Year]
 

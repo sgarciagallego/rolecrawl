@@ -210,6 +210,7 @@ class ApplicationRules(unittest.TestCase):
 
         from rolecrawl import check_docs, pdf_pages, verify_claims
         from rolecrawl.names import Plain
+        from rolecrawl.verify_claims import Doubt
 
         advert = "Our best hires have cut page load times by 47%. Join a team of 300 engineers."
         with tempfile.TemporaryDirectory() as tmp:
@@ -230,6 +231,7 @@ class ApplicationRules(unittest.TestCase):
         self.assertEqual([b.split(" comes")[0] for b in bad], ["CV: number 47"])
         self.assertIn("Remove it, or use a figure from your evidence", bad[0])
         self.assertEqual([w.split(" comes")[0] for w in warn], ["Cover letter: number 300"])
+        self.assertIsInstance(warn[0], Doubt)  # it counts when two tries are compared
         self.assertFalse(any(isinstance(x, Plain) for x in bad + warn))  # they quote the draft: never in an alert
         self.assertNotIn("best hires", " ".join(bad + warn))
 

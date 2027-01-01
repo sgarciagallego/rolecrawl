@@ -778,6 +778,27 @@ def _to_reread(text: str) -> str:
     )
 
 
+# Things to reread whose words never change, so each is known as rolecrawl's own without what cards.json keeps. That
+# file may be new, as on another computer, and a line that nobody knows would stay when a new draft has put it right.
+UNREAD = "unread"  # draft.Outcome.yours when `motivation` has something in a form that cannot be read for certain
+# What the reason in the letter rests on, as one more thing to reread. draft.USED_FROM has the same for an older note.
+REREAD_FROM = {
+    names.MOTIVATION.key: "",
+    roles.MY_NOTES: f"**The reason for wanting the job may be the AI's,** as {names.MOTIVATION.label} was empty. It is "
+    "yours only if you gave it under My notes.",
+    "": f"**The reason for wanting the job is the AI's, not yours,** as {names.MOTIVATION.label} was empty.",
+    UNREAD: f"**The letter does not have your reason,** as {names.MOTIVATION.label} could not be read. Write it on one "
+    "line, between double quotes, and draft again.",
+}
+# A reason that would fit another company, when it is the one you wrote: a note to reread, never a failure
+YOUR_REASON = (
+    "Cover letter: the reason for applying is your own, and would fit another company too. "
+    f"A detail about this company in {names.MOTIVATION.label} would make it stronger"
+)
+NO_RIGHT_TO_WORK = (
+    "may leave out your right to work: it has neither the words of right_to_work in config.toml nor a term from them"
+)
+_FIXED = frozenset((*filter(None, REREAD_FROM.values()), *map(_to_reread, (YOUR_REASON, f"CV: {NO_RIGHT_TO_WORK}"))))
 _TICK = re.compile(r"- \[(.)\] (.+)")
 _ITEMS = 40  # how many of its own lines to reread rolecrawl knows again, in one role
 
@@ -788,7 +809,9 @@ def _items(new: Drafted) -> list[str]:
 
 
 def _is_our_item(name: str, item: str) -> bool:
-    return any(cards.is_ours(name, mark(roles.APPLICATION, f"{REREAD}, {n}"), item) for n in range(_ITEMS))
+    return item in _FIXED or any(
+        cards.is_ours(name, mark(roles.APPLICATION, f"{REREAD}, {n}"), item) for n in range(_ITEMS)
+    )
 
 
 def _reread(name: str, existing: str, new: Drafted, keep: bool) -> str:

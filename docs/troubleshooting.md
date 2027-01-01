@@ -358,6 +358,20 @@ A line that only warns leaves the card in Ready to apply. It is under "Reread be
 |---|---|
 | "number … is in none of Evidence.md, the master CV or the advert" | Remove the number. If it is true, add it to `Evidence.md` with its proof, written as the draft writes it |
 | "goes against a limit in your evidence" | Reword the sentence. If [your evidence](application-rules.md#the-limits-your-evidence-gives) is out of date, correct it and ask for another draft |
+| "gives you a rank that none of your job titles has" | If you held it, add it to [your titles](evidence-and-master-cv.md#titles-you-can-use). Otherwise ask for another draft, or take it out |
+| "is on neither page" | Put your name in an `<h1>` in your master CV, as the headline stands under it |
+| "may make you look smaller", or "a reader may see no link" | Shorten or cut the sentence if you agree. It was written again once already |
+| "leaves the reader to work out what in this job" | Add a few words that say so, such as "the night shift was the hard part there too" |
+| "the summary never names" | Put that word in the CV's summary, if you would say it of yourself |
+| "an editor might send this back" | Read the sentence aloud, and say it more simply if you agree |
+| "says where work stands" | Cut those words. "Built" and "wrote" are true of work that is not finished |
+| "has … points, and few readers get past 8" | Join the points about the same work, and cut those that do nothing for this job |
+| "CV: never names" | Name that client in the CV's HTML too, or take the name out of the letter |
+| "may leave out your closest work" | Add that line to the CV's HTML if it is stronger than one that is there |
+| "puts ... above ..., which is closer to something they want" | Change the two round in the CV's HTML if you agree |
+| "say what came of the work before what you did", or "say I" | Start those points with the verb, in the CV's HTML |
+| "may have a rule about using AI" | Read that part of the advert before you send anything |
+| "asks applicants for something" | Do it yourself, as no draft does. Or ask for it under "My notes", and draft again |
 | "Motivation could not be read" | Write it on one line, between double quotes, and ask for another draft |
 | "the reason for applying would fit another company" | Write one rough sentence of your own in [`motivation`](applications.md#say-why-you-want-the-job), and ask for another draft |
 | "… pages, expected at most …" | Cut some of the HTML, or raise `cv_pages` or `letter_pages` in `config.toml` |

@@ -111,7 +111,7 @@ The `Ad` note keeps the advert word for word, because adverts get edited or take
 
 The pipeline never writes below `Index`'s "My notes" heading: that part is yours. Drafting reads it from the last line with that heading, so text above it can never pass for your notes. The daily run fills `Company` from the light research, and the research before an application replaces it with a deeper one. What it replaces and `cards.json` knows as rolecrawl's own goes. A copy is in the bin when the old text has a source that the new one lacks. Any other text may be yours, so it is folded under "Earlier research" at the end of the note ([Role notes](../board-reference.md#role-notes)).
 
-The Log says what was done, in about 20 words for each entry of a draft. What to reread, what failed and why a draft stopped are under "Reread before you send" (`draft.record` and `draft.say_stopped`).
+The Log says what was done, in about 20 words for each entry of a draft. What to reread, what failed and why a draft stopped are under "Reread before you send" (`draft.record` and `draft.say_stopped`). A new draft takes away the lines there that `cards.json` knows as rolecrawl's own. Lines whose words never change are known without that file (`layout._FIXED`), as on another computer.
 
 `layout.py` holds every heading, row and limit of words. A role from before decision 0067 has the layout of `roles.py`. Each function that changes a note asks `layout.fixed` which it is, and writes in the layout that is there.
 

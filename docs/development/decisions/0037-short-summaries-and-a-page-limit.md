@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2026-12-23. It changes part of [0021](0021-working-hours-and-language-in-the-prompts.md), which asked for exactly `cv_pages` pages.
+Accepted, 2026-12-23. It changes part of [0021](0021-working-hours-and-language-in-the-prompts.md), which asked for exactly `cv_pages` pages. Changed in part by [0096](0096-drafts-that-claim-enough.md): the master CV no longer sets the length of a CV.
 
 ## Context
 
