@@ -500,7 +500,10 @@ def what_next(application: str) -> str:
     """Index's three ways on, the same in every role. `application` is a link to its Application note."""
     return listed(
         (
-            f"**You want it:** write why in `{names.MOTIVATION.key}`, and move the card to {names.TO_DRAFT}.",
+            (
+                f"**You want it:** write why in `{names.MOTIVATION.key}`: one thing they do, and why it matters to you. "
+                f"Then move the card to {names.TO_DRAFT}."
+            ),
             f"**You do not:** write what put you off in `{names.DEALBREAKER.key}`, and move it to {names.NOT_APPLYING}.",
             f"**It is already drafted:** open {application}.",
         )
