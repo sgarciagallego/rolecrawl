@@ -110,6 +110,15 @@ def _all_of(**fields: dict[str, Any]) -> dict[str, Any]:
 
 _TEXT = {"type": "string"}
 _DOCUMENT = {"type": "string", "enum": ["letter", "cv"]}
+# What is wrong with a sentence, by the kind that the reading gives. Its own account of a fault is never asked for: it
+# has read the advert, so a stranger's request could stand in there, and reach the AI that writes as a thing to mend.
+WORDING = {
+    "opening": "a stranger cannot tell what was done, or for whom",
+    "language": "not plain, idiomatic language",
+    "told_again": "the letter has told this before",
+    "two_names": "the letter and the CV name this client in different ways",
+    "no_evidence": "neither your evidence nor your CV has this",
+}
 COVERAGE_SCHEMA: dict[str, Any] = _all_of(
     items={
         "type": "array",
@@ -122,18 +131,20 @@ COVERAGE_SCHEMA: dict[str, Any] = _all_of(
         ),
     },
     specific={"type": "boolean"},
-    why_generic=_TEXT,
     beyond={
         "type": "array",
         "items": _all_of(document=_DOCUMENT, statement=_TEXT, limit=_TEXT, denied={"type": "boolean"}),
     },
     shrinks={"type": "array", "items": _all_of(document=_DOCUMENT, statement=_TEXT)},
-    links={"type": "array", "items": _all_of(statement=_TEXT, why=_TEXT)},
+    links={"type": "array", "items": _all_of(statement=_TEXT)},
     headline=_all_of(fits={"type": "boolean"}, shown_by=_TEXT, better=_TEXT),
     left_out={"type": "array", "items": _all_of(evidence=_TEXT, want=_TEXT, instead_of=_TEXT)},
     order={"type": "array", "items": _all_of(statement=_TEXT, above=_TEXT, want=_TEXT)},
     unnamed={"type": "array", "items": _TEXT},
-    wording={"type": "array", "items": _all_of(document=_DOCUMENT, statement=_TEXT, why=_TEXT)},
+    wording={
+        "type": "array",
+        "items": _all_of(document=_DOCUMENT, statement=_TEXT, fault={"type": "string", "enum": [*WORDING]}),
+    },
     asked={"type": "array", "items": _TEXT},
     ai_rule=_TEXT,
 )
@@ -574,38 +585,46 @@ def too_small(found: dict[str, Any], paragraphs: list[str], work: Work) -> list[
                 "leave the rest out"
             )
     for item in found.get("links") or []:
-        statement, why = one_line(item, "statement", "why")
+        statement = one_line(item, "statement")[0]
         if quoted(statement, texts["letter"][1]):
-            because = f" ({why[:160].rstrip('.')})" if why else ""
             said.append(
-                f'Cover letter: ties work to this job where a reader may see no link: "{statement[:200]}"{because}. Leave '
-                "the link out, or use work of the same kind"
+                f'Cover letter: ties work to this job where a reader may see no link: "{statement[:200]}". Leave the link '
+                "out, or use work of the same kind"
             )
     return said
 
 
-def better_choices(found: dict[str, Any], work: Work) -> list[str]:
+def better_choices(found: dict[str, Any], wants: Sequence[str], work: Work) -> list[str]:
     """What a reading would have chosen otherwise: another headline, work that the CV leaves out, or its closest first.
 
     The words that it goes by have to be in the advert, your evidence or the CV. Those under Known gaps may show that a
-    headline does not fit, and are never work to add.
+    headline does not fit, and are never work to add. This goes to the AI that writes, so it quotes your own files and
+    the `wants` alone: never the advert, nor what the reading says in words of its own.
     """
     said, evidence, cv = [], without_gaps(work.evidence), f" {' '.join(words_of(work.cv))} "
+
+    def asked_for(want: str) -> str:
+        """The one of the wants that the reading means by its first few words, as it stands in the list."""
+        start = words_of(want)
+        whole = next((w for w in wants if start and words_of(w)[: len(start)] == start), "")
+        return f' ("{whole[:80]}")' if whole else ""
+
     title = found.get("headline") or {}
     shown, better = one_line(title, "shown_by", "better")
     sources = (("the advert", work.advert), ("your evidence", work.evidence))
     whose = next((name for name, text in sources if quoted(shown, text)), "")
     if work.headline and title.get("fits") is False and whose:
-        instead = f'. It suggests "{better[:80]}"' if better else ""
-        said.append(
-            f'{draft_checks.HEADLINE}: "{work.headline}" may not fit this job, as {whose} says "{shown[:160]}"{instead}'
-        )
+        why = f'as your evidence says "{shown[:160]}"' if whose == "your evidence" else "going by the advert"
+        yours = {*words_of(evidence), *words_of(work.headline), *["a", "and", "for", "in", "of", "the", "to", "with"]}
+        true = better and len(better.split()) <= draft_checks.HEADLINE_WORDS and yours.issuperset(words_of(better))
+        instead = f'. It suggests "{better}"' if true else ""
+        said.append(f'{draft_checks.HEADLINE}: "{work.headline}" may not fit this job, {why}{instead}')
     for item in found.get("left_out") or []:
         line, want, instead_of = one_line(item, "evidence", "want", "instead_of")
         if quoted(line, evidence) and not nearly_quoted(line, work.cv):
             place = f'. It could take the place of "{instead_of[:120]}"' if quoted(instead_of, work.cv) else ""
             said.append(
-                f'CV: may leave out your closest work to something they want ("{want[:80]}"). Your evidence has: '
+                f"CV: may leave out your closest work to something they want{asked_for(want)}. Your evidence has: "
                 f'"{line[:240]}"{place}'
             )
     for item in found.get("order") or []:
@@ -613,8 +632,8 @@ def better_choices(found: dict[str, Any], work: Work) -> list[str]:
         first, then = (cv.find(f" {' '.join(words_of(point))} ") for point in (other, closer))
         if quoted(closer, work.cv) and quoted(other, work.cv) and -1 < first < then:
             said.append(
-                f'CV: puts "{other[:120]}" above "{closer[:120]}", which is closer to something they want ("{want[:80]}"). '
-                "Put the closest work first"
+                f'CV: puts "{other[:120]}" above "{closer[:120]}", which is closer to something they want'
+                f"{asked_for(want)}. Put the closest work first"
             )
     return said
 
@@ -660,10 +679,10 @@ def worded(found: dict[str, Any], paragraphs: list[str], work: Work) -> list[str
     texts = {"letter": ("Cover letter", "\n".join(paragraphs)), "cv": ("CV", work.cv)}
     said = []
     for item in found.get("wording") or []:
-        statement, why = one_line(item, "statement", "why")
+        statement, fault = one_line(item, "statement", "fault")
         label, text = texts.get(str(item.get("document")), ("", ""))
-        if why and quoted(statement, text):
-            said.append(f'{label}: an editor might send this back: "{statement[:200]}" ({why[:160].rstrip(".")})')
+        if fault in WORDING and quoted(statement, text):
+            said.append(f'{label}: an editor might send this back: "{statement[:200]}" ({WORDING[fault]})')
     return said[:MOST_WORDING]
 
 
@@ -761,14 +780,16 @@ def coverage(
         if yours == names.MOTIVATION.key:
             warns.append(layout.YOUR_REASON)
         else:
-            why = found.get("why_generic", "")
-            bad.append(f"Cover letter: the reason for applying would fit another company: {why}")
+            bad.append(
+                "Cover letter: the reason for applying would fit another company. Give one that is true of this company "
+                "alone, or leave it out"
+            )
     left_out = [
         f"Cover letter: leaves out something they want most that your evidence lacks, or has in part: {want}{gaps[want]}"
         for want, answered in answers.items()
         if answered == "No" and want in gaps
     ]
-    better = [*too_small(found, paragraphs, work), *better_choices(found, work)] if work else []
+    better = [*too_small(found, paragraphs, work), *better_choices(found, wants, work)] if work else []
     if work:
         tied = items if "`tied`" in asks else {}
         better += [*unsaid(found, answers, tied, paragraphs, work), *worded(found, paragraphs, work)]
@@ -882,22 +903,35 @@ def work_places(master: str, private: set[str]) -> list[tuple[str, str]]:
     return [(address, word) for (_, word), address in found.items()]
 
 
-def above_and_below(letter: Path) -> tuple[str, str]:
-    """A letter's page as text: what is printed above it, from your master CV, and the letter itself."""
-    above, _, below = letter.read_text(encoding="utf-8").rpartition('<div class="letter">')
-    return shown(above), shown(below)
+def addresses(text: str) -> dict[str, str]:
+    """Each web address in a page's text as it stands there, by its one form, without the tools named like one."""
+    found = (a[0] for a in ADDRESS.finditer(text) if not names_a_tool(a[0]))
+    return {same_address(address): address.rstrip(".,;:!?") for address in found}
+
+
+def above_and_below(cfg: Config, letter: Path) -> tuple[str, str]:
+    """A letter's page as text: the contact details above it, from your master CV, and the letter itself.
+
+    The date, the company and the job's title are above it too, and are no contact details: a company can be called
+    after its address.
+    """
+    _, _, below = letter.read_text(encoding="utf-8").rpartition('<div class="letter">')
+    return shown(master_parts(cfg)[0]), shown(below)
 
 
 def work_left_out(cfg: Config, letter: Path) -> list[str]:
     """Failures for a letter's page without one of your `work_places`, or without the private word that opens it.
 
-    Your contact details above the letter count, as they are on the page too. The word is named, never its value.
+    Your contact details above the letter count, as they are on the page too. A word there opens the address there, so
+    an address that only the letter gives has its word in the letter. The word is named, never its value.
     """
-    text = "\n".join(above_and_below(letter))
-    given = {same_address(a[0]) for a in ADDRESS.finditer(text)}
+    if not (places := work_places(master_cv.master_html(cfg), render.asked_for(cfg))):
+        return []
+    above, below = above_and_below(cfg, letter)
     bad = []
-    for address, word in work_places(master_cv.master_html(cfg), render.asked_for(cfg)):
-        missing = [address] if same_address(address) not in given else []
+    for address, word in places:
+        text = f"{above}\n{below}" if same_address(address) in addresses(above) else below
+        missing = [address] if same_address(address) not in addresses(text) else []
         missing += [f"[{word}]"] if f"[{word}]" not in text else []
         if missing:
             bad.append(
@@ -907,15 +941,19 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
     return bad
 
 
-def said_above(letter: Path) -> list[str]:
-    """A finding for the addresses and private words that a letter gives again, though they are printed above it."""
-    above, below = above_and_below(letter)
+def said_above(cfg: Config, letter: Path) -> list[str]:
+    """A finding for the addresses and private words that a letter gives again, though they are printed above it.
 
-    def given(text: str) -> dict[str, str]:
-        places = {same_address(a[0]): a[0].rstrip(".,;:!?") for a in ADDRESS.finditer(text) if not names_a_tool(a[0])}
-        return places | {m[0]: m[0] for m in PLACEHOLDER.finditer(text)}
-
-    again = [text for key, text in given(below).items() if key in given(above)]
+    A word that opens another address is no repeat of the same word above: the nearest address says which it is.
+    """
+    above, below = above_and_below(cfg, letter)
+    there, places = addresses(above), [a for a in ADDRESS.finditer(below) if not names_a_tool(a[0])]
+    again = [address for key, address in addresses(below).items() if key in there]
+    for word in PLACEHOLDER.finditer(below):
+        nearest = min(places, key=lambda a: max(a.start() - word.end(), word.start() - a.end()), default=None)
+        if word[0] in above and (nearest is None or same_address(nearest[0]) in there):
+            again.append(word[0])
+    again = list(dict.fromkeys(again))
     said = (
         f"Cover letter: gives {' and '.join(again[:3])} again, which your contact details above it have. Leave it out"
     )
@@ -1295,7 +1333,8 @@ class Assignment:
 
         bad, warn = check_docs.check(self.cv.parent, (self.cv, self.letter), self.printed)
         cv, master = self.cv.read_text(encoding="utf-8"), master_cv.master_html(self.cfg)
-        paragraphs = page_text.letter_paragraphs(self.letter.read_text(encoding="utf-8"))
+        letter = self.letter.read_text(encoding="utf-8")
+        paragraphs = page_text.letter_paragraphs(letter)
         mine = [
             *draft_checks.rank_not_held(headline, self.titles),
             *draft_checks.turned_round(cv, master),
@@ -1314,8 +1353,8 @@ class Assignment:
             *draft_checks.asides(cv, paragraphs),
             *draft_checks.three_times(paragraphs, cv),
             *draft_checks.only_in_the_letter(paragraphs, cv, evidence, self.advert),
-            *draft_checks.ends_on_thanks(paragraphs),
-            *said_above(self.letter),
+            *draft_checks.ends_on_thanks(page_text.letter_paragraphs(letter, least=1)),
+            *said_above(self.cfg, self.letter),
             *draft_checks.long_letter(paragraphs, self.cfg["letter_pages"]),
             *draft_checks.moulds(paragraphs, self.others, facts),
         ]

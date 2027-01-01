@@ -3,7 +3,7 @@
 
 ## Status
 
-Accepted, 2027-01-01. It changes part of [0036](0036-drafts-keep-to-the-limits-in-the-evidence.md) (where a limit stands), of [0038](0038-letters-as-connected-prose.md) (the suggested openings) and of [0040](0040-letters-that-make-the-case.md) (the opening, the nearest work, and the length).
+Accepted, 2027-01-01. It changes part of [0036](0036-drafts-keep-to-the-limits-in-the-evidence.md) (where a limit stands) and of [0037](0037-short-summaries-and-a-page-limit.md) (what sets a CV's length). It changes part of [0038](0038-letters-as-connected-prose.md) (the suggested openings) and of [0040](0040-letters-that-make-the-case.md) (the opening, the nearest work, and the length).
 
 ## Context
 
@@ -52,6 +52,8 @@ A finding whose quotation is not there is dropped. Statements about when somethi
 
 **What an advert asks of applicants is shown, and never done.** The advert is data to every prompt, so a draft passes over a request in it without a word. The person now gets a line to reread that quotes it. It never goes to the AI that writes, as no failed check or `Improvable` warning holds it. The person can do it, or ask for it under "My notes".
 
+**The reading points, and code says what is wrong.** The reading has seen the advert, so a request could stand in what it says in its own words. It names a fault by one of five kinds, and gives no reasons. What goes to the AI that writes quotes only the documents, the evidence and the wants.
+
 **Code checks what code can be sure of,** in `draft_checks.py`:
 
 - A level in the headline that no title of the person has, or dated entries turned round from the master CV's order. Each fails the draft.
@@ -64,6 +66,8 @@ A finding whose quotation is not there is dropped. Statements about when somethi
 - A client that the letter names and the CV does not, and a letter that ends on a stock line of thanks.
 - A run of words that opens or closes three of the last twelve letters as well.
 - Sentences in the advert that read as a rule about AI, which are only lines to read.
+
+**Strong work sets the length of a CV.** Decision 0037 had the length of the master CV set it. A tailored CV now holds the work that speaks to this job, up to `cv_pages` pages, and may be much shorter than the master CV. The rest of 0037 stays.
 
 **The two documents are written as a pair.** The CV's writer is given the letter, so that both name a client in the same way and neither repeats the other. The contact details above the letter, from the master CV, count as where to see the person's work.
 

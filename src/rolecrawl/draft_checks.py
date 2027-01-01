@@ -340,18 +340,47 @@ def turned_points(cv: str, master: str) -> list[str]:
     return found
 
 
-# What tells where a piece of work stands, which makes it smaller: "still in progress", "once the new shop opens"
+# What tells where a piece of work stands, which makes it smaller: "still in progress", "once the new shop opens". It is
+# an aside about your own work only where it is set apart (", still in progress"), or where it says of one thing that it
+# "is" so. What the work itself was about has neither: "which orders are in progress", "once the load is done".
+_DONE = r"(?:live|launched|released|finished|published|opened|(?<=yet )(?:open|in use)|in use yet)\b"
+_AHEAD = (
+    r"yet to (?:launch|open|go live|be \w+ed)\b"
+    r"|still (?:being|to be) (?:built|tested|written|finished|developed|made|designed|reviewed|rolled out)\b"
+)
+_IS = (  # what may follow "is" or "has"
+    rf"(?: (?:still|now|currently))? (?:in progress\b|a work in progress\b|{_AHEAD}|(?:not|yet) (?:yet )?(?:been )?{_DONE})"
+    rf"|n['\u2019]t (?:yet )?(?:been )?{_DONE}"
+)
+_APART = r"[,;(\u2013\u2014] ?(?:(?:and|but|though|although) )?"
 _STANDS = re.compile(
-    r"\b(?:(?:still|currently|now|is|are) in progress|work in progress"
-    r"|on (?:a|its own) (?:\w+ )?branch(?=\W*$|[,;.)]| until| for now)"
-    r"|(?:(?:is|are|was|were|has|have)(?: not|n['\u2019]t)|not yet) (?:yet )?(?:been )?"
-    r"(?:live|launched|released|finished|published|in use)|yet to (?:launch|open|go live|be \w+ed)"
-    r"|once (?:the|it|its|they|that)\b(?: [\w'\u2019-]+){0,4}? "
-    r"(?:launch(?:es)?|opens?|goes? live|(?:is|are) (?:live|ready|finished|released|done))"
-    r"|still (?:being|to be) (?:built|tested|written|finished|developed|made|designed|reviewed|rolled out))\b",
+    rf"(?:^|{_APART})(?P<apart>(?:still |now |currently )in progress\b|(?:still )?a work in progress\b|not yet {_DONE}|{_AHEAD})(?! or\b)"
+    r"|[,(] ?(?P<alone>in progress)(?=\W*$|[,;)])(?!, (?:and |or )?[\w-]+(?:\W*$|[,)]|(?: and| or) ))"
+    rf"|(?:{_APART}(?:(?:which|that|it|this|they) )?|\bthat |\bwhich |^(?:The|My|This|That|It|Its|Our)\b[^,;]*? )"
+    rf"(?P<verb>(?:is|has|(?<=which )are|(?<=which )have)(?:{_IS}))"
+    r"|\b(?P<branch>on a (?:(?:separate|feature|side|development|test) )?branch)(?=\W*$|[,;.)]| until| for now)"
+    r"|\b(?P<once>once (?:(?:the|its|their|that)\b(?: [\w'\u2019-]+){1,4}?|it|they) "
+    r"(?:launch(?:es)?|goes live|go live|(?:is|are) (?:live|released))\b"
+    r"|once (?:it|(?:the|its|their) new(?: [\w'\u2019-]+){1,3}?) opens?\b)",
     re.I,
 )
-_MEANWHILE = re.compile(r"\b(?:while|when|whenever)\b[^,;]*$", re.I)  # "while a match is in progress"
+# Before such words, what makes them about the work's subject: "while a match is in progress", "any repair that is"
+_ABOUT = re.compile(
+    r"\b(?:while|when|whenever|who|what|where|whether|if|which(?= \w))\b[^,;]*$|\b(?:each|every|any|no)\b(?: [\w-]+){0,4} $",
+    re.I,
+)
+_ROUTINE = re.compile(r"\b(?:each|every|any|always)\b", re.I)  # "checked each page once it goes live"
+
+
+def _stands(line: str) -> list[str]:
+    """The words of a sentence that say how far a piece of the person's own work has got."""
+    said = []
+    for m in _STANDS.finditer(line):
+        kind = m.lastgroup or ""
+        about = _ROUTINE if kind in {"once", "branch"} and " new " not in m[kind] else _ABOUT
+        if not about.search(line[: m.start(kind)]):
+            said.append(m[kind])
+    return said
 
 
 def asides(cv: str, paragraphs: Sequence[str]) -> list[str]:
@@ -366,8 +395,7 @@ def asides(cv: str, paragraphs: Sequence[str]) -> list[str]:
     }
     found = []
     for document, lines in said.items():
-        stands = ((line, m) for line in lines for m in _STANDS.finditer(line))
-        words = list(dict.fromkeys(m[0] for line, m in stands if not _MEANWHILE.search(line[: m.start()])))
+        words = list(dict.fromkeys(words for line in lines for words in _stands(line)))
         if words:
             quoted = ", ".join(f'"{w}"' for w in words[:3])
             found.append(f"{document}: says where work stands: {quoted}. Say what you did, and leave the rest out")
@@ -464,7 +492,7 @@ def three_times(paragraphs: Sequence[str], cv: str) -> list[str]:
 
 
 def ends_on_thanks(paragraphs: Sequence[str]) -> list[str]:
-    """A finding for a letter whose last words are a stock line of thanks. English only."""
+    """A finding for a letter whose last words are a stock line of thanks, in a paragraph of any length. English only."""
     last = _sentences(paragraphs[-1].strip())[-1] if paragraphs else ""
     said = f"Cover letter: ends on a stock line: {_start(last, 12)}. End on the offer or the question before it"
     return [said] if _THANKS.match(last) and len(last.split()) <= THANKS_WORDS else []
@@ -474,6 +502,37 @@ _CAPITAL = r"[A-Z][\w&'\u2019-]*"
 _NAME = rf"{_CAPITAL}(?: (?:(?:&|of|and|the) )?{_CAPITAL})*"
 _BEFORE = re.compile(
     r"(?:At|In|On|By|For|From|With|When|While|After|Before|Since|As|And|But|The|Then|Here|There|Both|Last) "
+)
+# What makes such a name a time or a place instead: "Since Easter, the four labs", "In Harbourton, a farm", "Open Day"
+_WHEN = re.compile(r"\b(?:in|on|since|after|before|until|till|during|last|next)(?: the)? $", re.I)
+_DAYS = frozenset(
+    [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "day",
+        "week",
+        "weekend",
+        "eve",
+        "year",
+        "easter",
+        "christmas",
+        "lent",
+        "ramadan",
+        "eid",
+        "diwali",
+        "hanukkah",
+        "passover",
+        "halloween",
+        "spring",
+        "summer",
+        "autumn",
+        "winter",
+    ]
 )
 # Whom work was for, as a letter says it: "for Calder & Co", or "Norwell Foods, a wholesaler"
 _FOR_WHOM = re.compile(rf"\b[Ff]or (?:the )?({_NAME})|\b({_NAME}), (?:an?|the|another) ")
@@ -487,16 +546,23 @@ def only_in_the_letter(paragraphs: Sequence[str], cv: str, evidence: str, advert
     """
     page, theirs = (f" {' '.join(words_of(text))} " for text in (_text(cv), advert))
     found = []
-    for m in _FOR_WHOM.finditer(" ".join(paragraphs)):
-        name = re.sub(r"['\u2019]s?$", "", _BEFORE.sub("", m[1] or m[2]))  # "At Norwell Foods, a wholesaler"
-        words = f" {' '.join(words_of(name))} "
-        if name not in evidence or words.strip() in {"", *MONTHS} or re.search(r"-[a-z]", name):
+    said = " ".join(paragraphs)
+    for m in _FOR_WHOM.finditer(said):
+        whole = _BEFORE.sub("", m[1] or m[2])  # "At Norwell Foods, a wholesaler"
+        name = re.sub(r"['\u2019]s?$", "", whole)
+        said_as = words_of(name)
+        words = f" {' '.join(said_as)} "
+        if name not in evidence or not said_as or re.search(r"-[a-z]", name):
+            continue
+        if said_as[-1] in _DAYS or words.strip() in MONTHS:
+            continue
+        if m[2] and _WHEN.search(said[: m.end(2) - len(whole)]):
             continue
         if words not in page and words not in theirs:
             found.append(f'"{name}"')
     names = ", ".join(dict.fromkeys(found))
-    said = f"CV: never names {names}, as the letter does. Name it there too, with the same few words on what it is"
-    return [said] if found else []
+    missing = f"CV: never names {names}, as the letter does. Name it there too, with the same few words on what it is"
+    return [missing] if found else []
 
 
 def _told(paragraph: str) -> list[str]:

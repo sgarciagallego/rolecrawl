@@ -30,7 +30,6 @@ reasons_used = [
 
 [coverage]
 specific = true
-why_generic = ""
 beyond = []
 shrinks = []
 links = []

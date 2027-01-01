@@ -68,7 +68,7 @@ The rule holds when your master CV has the address and the value on one line, as
 - `access_code`, `key`, `token`
 - `pin`, but only alone: `[nmc_pin]` is a nurse's registration number
 
-What stands above the first `<h2>` of your master CV is printed above the letter, and counts. Any other value, such as `[street]` or `[phone]`, is never pushed into a letter. To send a letter without the address, take it out of the HTML yourself.
+What stands above the first `<h2>` of your master CV is printed above the letter, and counts for the address there. Any other value, such as `[street]` or `[phone]`, is never asked for. To send a letter without the address, take it out of the HTML yourself.
 
 <a id="words"></a>
 

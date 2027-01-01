@@ -80,8 +80,8 @@ unless it gives work as proof.
 6. The headline. `fits` is false when it names another kind of work than the advert is for, when no
 paid work in the evidence backs it, or when it gives a level or a post the writer has not held. Then
 copy in `shown_by` the words of the advert or the evidence that show this, and write in `better` one
-that is true and fits. A headline that is broader than the advert's title, and true, fits. So does
-one that only leaves the level out.
+that is true and fits, in words that the evidence has. A headline that is broader than the advert's
+title, and true, fits. So does one that only leaves the level out.
 
 7. Left out, or too low. List in `left_out` a line of the evidence that is closer in kind to one of
 the wants than anything the CV has for it, when the CV does not have that work at all. Give the
@@ -96,16 +96,16 @@ it has for each, when the evidence backs them and neither the headline nor the C
 them. Only a skill, a tool, a language or a licence.
 
 8. Wording. List in `wording` at most three sentences of the letter, or bullets of the CV, that a
-careful editor would surely send back, the worst first, with the fault in `why`:
+careful editor would surely send back, the worst first, with the kind of fault in `fault`:
 
-- the letter opens on how a tool works, or on work with no bearing on this job, so a stranger
-  cannot tell what was done for whom;
-- it is not plain, idiomatic language, such as a note pasted in, or "led a schedule" for leading
-  the move to one;
-- it tells again what an earlier paragraph of the letter told, or the two documents name one
-  client in different ways;
-- in the reason for wanting the job, it claims something about the writer's past work or their
-  field that neither the evidence nor the CV has.
+- `opening`: the letter opens on how a tool works, or on work with no bearing on this job, so a
+  stranger cannot tell what was done for whom;
+- `language`: it is not plain, idiomatic language, such as a note pasted in, or "led a schedule" for
+  leading the move to one;
+- `told_again`: it tells again what an earlier paragraph of the letter told;
+- `two_names`: the two documents name one client in different ways;
+- `no_evidence`: in the reason for wanting the job, it claims something about the writer's past work
+  or their field that neither the evidence nor the CV has.
 
 A matter of taste is no fault.
 
@@ -122,16 +122,16 @@ Return:
 - `items`, one for each want in the order given, with `want` (the first few words of it),
   `answered` (Yes, Partly or No), `sentence` (the sentence in the letter that answers it, quoted,
   or empty), `evidence` (empty unless it is a No with such work) and `tied` (true for a No).
-- `specific` and, when it is false, `why_generic` in one sentence.
+- `specific`, true or false.
 - `beyond`, one for each statement that goes against a limit, with `document` (letter or cv),
   `statement`, `limit` and `denied`. A headline that does is under `headline` instead.
 - `shrinks`, each with `document` and `statement`.
-- `links`, each with `statement` and `why`, which says in a few words why it does not hold.
+- `links`, each with `statement`.
 - `headline`, with `fits`, `shown_by` and `better`. Without a <headline> block, `fits` is true.
 - `left_out`, each with `evidence`, `want` and `instead_of`.
 - `order`, each with `statement`, `above` and `want`.
 - `unnamed`, each in the advert's words.
-- `wording`, each with `document`, `statement` and `why`.
+- `wording`, each with `document`, `statement` and `fault`, which is one of the five names.
 - `asked`, each copied from the advert.
 - `ai_rule`, or empty.
 What needs the evidence, the CV or the advert is empty when you were not given it.

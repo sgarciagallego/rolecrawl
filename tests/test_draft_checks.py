@@ -352,10 +352,19 @@ class WhereWorkStands(unittest.TestCase):
         for point, words in (
             ("Wrote the new rota, still in progress, for two wards.", "still in progress"),
             ("Built the stock list on a branch.", "on a branch"),
-            ("Planned the shop that is not yet open and has not launched.", "has not launched"),
+            ("Planned the shop that is not yet open, and has not launched.", "is not yet open"),
+            ("Built a stock list, which has not launched.", "has not launched"),
             ("Drew a timetable that drivers will use once the new depot opens.", "once the new depot opens"),
             ("Made a handbook which isn't published.", "isn't published"),
-            ("Wrote the guide, which is still being tested.", "still being tested"),
+            ("Wrote the guide, which is still being tested.", "is still being tested"),
+            ("Typed all 400 recipes for a handbook that is still in progress.", "is still in progress"),
+            ("Typed 400 recipes for a handbook (in progress, 90 pages so far).", "in progress"),
+            ("Typed 400 recipes for a handbook, in progress, with two cooks.", "in progress"),
+            ("Sent each old order to its new shelf once the new store opens.", "once the new store opens"),
+            ("Typed 400 recipes that cooks will use once the shop goes live.", "once the shop goes live"),
+            ("Drew a route map, not yet published, for carers.", "not yet published"),
+            ("Made a rota, a work in progress, for drivers.", "a work in progress"),
+            ("Wrote a guide that is yet to go live.", "is yet to go live"),
         ):
             with self.subTest(point):
                 said = self.said(point)
@@ -371,6 +380,24 @@ class WhereWorkStands(unittest.TestCase):
             "Opened a shop that is still being used by 40 families.",
             "Trained two managers once the stock was counted.",
             "Found homes for people who did not live nearby.",
+            "Built a board that shows which orders are in progress.",
+            "Built a board that shows which order is still in progress.",
+            "Sorted repairs into booked, in progress, done and paid.",
+            "Labelled orders as late, still in progress or done.",
+            "Tracked any repair that is in progress.",
+            "Told customers about repairs that were still in progress.",
+            "Cut work in progress by a third.",
+            "Checked each van once the load is done.",
+            "Opened the shop once the till is ready.",
+            "Checked each page once it goes live.",
+            "Checked every page of the summer and winter menus for faults once it goes live.",
+            "Listed the rooms that are not in use.",
+            "Found out why 40 orders were not finished.",
+            "Chased orders not yet finished.",
+            "Tested ovens that are still being built.",
+            "Planned menus for shops yet to open.",
+            "Kept every recipe on a branch.",
+            "Built each part on its own branch.",
             "MSc in Nursing, in progress",  # what it is, and no work that was done
             "Diploma in Joinery, still in progress",
         ):
@@ -432,6 +459,24 @@ class SaidTwice(unittest.TestCase):
             with self.subTest(last):
                 self.assertEqual(draft_checks.ends_on_thanks([last]), [])
         self.assertEqual(draft_checks.ends_on_thanks([]), [])
+
+    def test_a_time_or_a_place_is_no_client(self) -> None:
+        page, evidence = (
+            cv(("Work", "<p>Nurse</p>")),
+            "Easter, Easter Monday, Open Day, Harbourton, Harbour Fair, Calder",
+        )
+        for said in (
+            "Since Easter, the four labs have used it every day.",
+            "They have used it a lot, and since Easter, the labs have too.",
+            "I kept the shop open for Easter Monday, and ran the stall for the Open Day.",
+            "In Harbourton, a farm asked for two more.",
+            "Before the Harbour Fair, the stall had no rota.",
+        ):
+            with self.subTest(said):
+                self.assertEqual(draft_checks.only_in_the_letter([said], page, evidence, ""), [])
+        for said in ("At Calder, a farm, I kept the rota.", "I kept the rota for Calder."):
+            with self.subTest(said):
+                self.assertEqual(len(draft_checks.only_in_the_letter([said], page, evidence, "")), 1)
 
     def test_a_client_that_only_the_letter_names_is_named(self) -> None:
         evidence = (
