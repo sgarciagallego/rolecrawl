@@ -1257,6 +1257,9 @@ class DocumentsAlreadySent(DraftCase):
         self.assertTrue(line.endswith("was written by claude-opus-5-5"), line)
         self.assertIn("was written by claude-opus-5-5\n", kept)
 
+    def test_the_logs_name_no_model_for_a_draft_that_stopped_before_it_was_written(self) -> None:
+        self.assertEqual(self.drafted_by("claude-opus-5-5", stops_at=2), ([], ""))
+
     def test_the_logs_name_no_model_when_the_ai_does_not(self) -> None:
         self.assertEqual(self.drafted_by(), ([], ""))
 

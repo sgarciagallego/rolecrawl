@@ -1255,6 +1255,7 @@ class Assignment:
     def __post_init__(self) -> None:
         cfg, self.company = self.cfg, company_of(self.folder, self.index)
         self.models: list[str] = []  # what each answer says wrote it
+        self.saved_a_try = False  # whether a try has put its pages on disk
         self.cv, self.letter = page_paths(cfg, self.folder, self.company)
         self.same, self.this = brief(cfg, self.folder, self.index)
         self.supported, self.advert = sources(self.folder)
@@ -1323,6 +1324,7 @@ class Assignment:
             self.cv.parent.mkdir(parents=True, exist_ok=True)
         for page, text in new.items():
             files.write_text(page, text)
+        self.saved_a_try = True
         out.fitted = print_both(self.cv, self.letter, self.cfg) if self.printed else []
         self.check(out, wants, headline)
         return Attempt(out, headline, {p: p.read_bytes() for p in self.saved()})
@@ -1431,7 +1433,8 @@ def draft(cfg: Config, folder: Path, printed: bool = True) -> Outcome:
     try:
         best = best_try(role, wants)
     finally:  # also when it stopped, as an earlier try can be kept then
-        log_models(folder, role.models)
+        if role.saved_a_try:  # a draft that stopped before it wrote a page was written by nobody
+            log_models(folder, role.models)
     best.out.files = role.saved()
     return best.out
 
