@@ -215,7 +215,7 @@ Its properties have the document's title and your name as its author, without th
 A document in [a theme](your-cv.md#pick-a-theme) is also marked as one that a screen reader can read. These take that mark away:
 
 - A table, a drawing, or a picture other than your logo and photo.
-- Anything but `<li>` right inside a list.
+- Anything but items and other lists right inside a list.
 - A background on `body` or `html`, or words that a style adds. [Your own CSS](your-own-css.md#its-fonts-images-and-layout) says how to give the paper a colour.
 
 <a id="without-poppler"></a>
