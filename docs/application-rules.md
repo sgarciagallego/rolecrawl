@@ -87,11 +87,12 @@ What was left out is in the role's `Preparation` note, where "If they ask about 
 
 A draft chooses from your master CV and puts it in order. It adds nothing that is neither there nor in `Evidence.md`:
 
-- **The summary** is written again for this job, in two to four lines: who you are, what fits best, and one piece of proof.
-- **The length** follows your master CV, up to `cv_pages`. A long one is cut to fit, and a short one stays short.
-- **In each role,** the lines that answer this job come first. Closer work from `Evidence.md` can take the place of one that is no use.
-- **Each line** is one achievement, with the result first, in at most 30 words.
-- **The skills** that this job asks for take at most four short lines above your jobs. The rest go below them.
+- **The summary** is written again for this job, in two to four lines: who you are, and the facts that count most here.
+- **The length** follows your master CV, cut to `cv_pages` if longer.
+- **In each role,** the lines that answer this job come first. Closer work from `Evidence.md` can take the place of the weakest.
+- **Each line** is one achievement in at most 30 words: what you did, then what came of it.
+- **Rounds of feedback, tickets and meetings** are left out, as all work has them.
+- **The skills** that this job asks for take at most four short lines above your jobs, or stand below them.
 - **The other sections, their order, the dates and the job titles** stay as they are, with the newest first.
 
 ### What you put there yourself
@@ -106,13 +107,16 @@ Your contact details are copied as they stand, so give these in your master CV:
 
 ## The limits your evidence gives
 
-Both documents keep to what `Evidence.md` says of a piece of work, even where your master CV passes over it. The limit sets the verb, and nothing else is said of it. So neither document tells a reader who did the rest, or what is not finished:
+Both documents keep to what `Evidence.md` says of a piece of work, even where your master CV passes over it. The limit sets the verb. One on a figure, or on how far the work reached, stays beside it in a word or two.
+
+Nothing else is said of it, so neither document tells a reader who did the rest, or what is not finished:
 
 | Your evidence says | The draft |
 |---|---|
 | It is not in use yet, or waits for approval | Says "built" or "wrote", never that people use it |
 | Others did it with you, or you did part of it | Says "co-led", or names your part |
-| A figure is an estimate, or something else may have caused it | Says so, or leaves the figure out |
+| A figure is an estimate, or something else may have caused it | Says so beside it, as in "about 30%, by my own estimate", or leaves the figure out |
+| The work reached a part, such as two of your three shops | Says which part, or leaves out how far it went |
 | Two projects are alike, with different facts | Takes each fact from the project it belongs to |
 | One skill has fewer years than your career | Gives the total as years in your field, and a skill its own count only if you gave one |
 | The work was through an agency or on contract | Says so, and never reads as if the client employed you |

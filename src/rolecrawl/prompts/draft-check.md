@@ -29,15 +29,17 @@ Be strict. A hiring manager reading for this thing would need to find it without
 look in the evidence for work of the same kind as the want, and copy the line in `evidence`. Work
 that is only near it does not count, and then `evidence` is empty: leaving such a want out is right.
 
-2. The reason. `specific` is false when the paragraph that says why the writer wants this job
-would still be true if another company's name were swapped in.
+2. The reason. `specific` is false when the letter says why the writer wants this job, and that
+reason would still be true if another company's name were swapped in. It is true when the letter
+gives no reason at all: saying none is allowed, and a reason that only fills the place is the fault.
 
 3. Too big. When there is an <evidence> block, look in the letter, the CV and the headline for
-statements about the writer that go against a limit the evidence gives. A limit is a line saying
-that a piece of work is not in use yet, that others did it or part of it, that a figure is an
-estimate or has another cause, that a skill has fewer years than the career, that the writer has
-not done something, which piece of work a detail belongs to, or when something happened and what
-came before it. List a statement in `beyond` only when you can quote both it and that line:
+statements about the writer that go against a limit the evidence gives. A limit is a line
+saying that a piece of work is not in use yet, that it reached only part of a place, that
+others did it or part of it, that a figure is an estimate or has another cause, that a skill
+has fewer years than the career, that the writer has not done something, which piece of work a
+detail belongs to, or when something happened and what came before it. List a statement in
+`beyond` only when you can quote both it and that line:
 
 - `denied` is true when the statement cannot be true if the line is.
 - `denied` is false when the statement is true as worded, but would leave most readers
@@ -49,10 +51,20 @@ limit the document gives anywhere, a verb that keeps to the limit, or a fact in 
 block is the writer's own and newer than the evidence, so what it says about their work is true.
 
 4. Too small. List in `shrinks` a statement in the letter or the CV that lowers a reader's opinion
-of the writer, and that no fact needs: who else did the rest, what is not launched, how small a
-thing was or how few use it, what the writer has not done, or a hedge ("some exposure to", "helped
-with") on work the evidence says they did. Not one that the advert, the law or <my_notes> asks for,
-nor a true verb, a job title or the name of an agency.
+of the writer, and that no fact needs:
+
+- who else did the rest, what is not launched, how small a thing was or how few use it, what the
+  writer has not done, or a hedge ("some exposure to", "helped with") on work the evidence says
+  they did;
+- a step that all such work has, told as if it was the achievement: rounds of feedback, tickets,
+  meetings, small changes for a client, work still going on. Not where that is the work, such as
+  requests answered on a help desk;
+- the sentence of the CV's summary that says what the writer does, when it gives no fact that
+  another applicant could not give too, and a point below it does.
+
+Not one that the advert, the law or <my_notes> asks for, nor a true verb, a job title or the name
+of an agency. Nor the few words that keep a figure true: that it is an estimate, what else caused
+it, or which part of a place it is about.
 
 5. Links. List in `links` a sentence of the letter that ties a piece of work to this job where the
 two are not the same kind of work. Sharing a word such as quality, security, ownership or
@@ -66,9 +78,14 @@ Then copy in `shown_by` the words of the advert or the evidence that show this, 
 `better` one that is true and fits. A headline that is broader than the advert's title, and true,
 fits. So does one that only leaves the level out.
 
-7. Left out. List in `left_out` a line of the evidence that is closer in kind to one of the wants
-than anything the CV has for it, when the CV does not have that work at all. Give the want, and the
-bullet of the CV that this job has least use for. Never a line under "Known gaps".
+7. Left out, or too low. List in `left_out` a line of the evidence that is closer in kind to one of
+the wants than anything the CV has for it, when the CV does not have that work at all. Give the
+want, and the bullet of the CV that this job has least use for. Never a line under "Known gaps".
+
+List in `order` a bullet of the CV that stands below a weaker one in the same job: it is closer in
+kind to one of the wants, or it is something that people use where the one above is only notes
+about work. Copy both bullets, the stronger in `statement` and the weaker in `above`. Two that are
+about as strong are in no wrong order.
 
 8. A rule about AI. When the advert or its instructions tell applicants whether or how they may use
 AI for their application, copy that sentence in `ai_rule`. AI in the job itself, or used by the
@@ -85,5 +102,6 @@ Return:
 - `links`, each with `statement` and `why`, which says in a few words why it does not hold.
 - `headline`, with `fits`, `shown_by` and `better`. Without a <headline> block, `fits` is true.
 - `left_out`, each with `evidence`, `want` and `instead_of`.
+- `order`, each with `statement`, `above` and `want`.
 - `ai_rule`, or empty.
 What needs the evidence, the CV or the advert is empty when you were not given it.

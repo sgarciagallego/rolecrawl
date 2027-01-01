@@ -134,17 +134,20 @@ Only a new draft is checked for these. "Once more" means that the document is wr
 
 | Must be true | If not |
 |---|---|
-| The [headline](application-rules.md#the-line-under-your-name) gives you no rank that your evidence does not | Fails. English only |
+| The [headline](application-rules.md#the-line-under-your-name) gives you no rank that none of your job titles has | Fails. English only |
 | Jobs and courses are not turned round from the order in your master CV | Fails |
 | No opening has a sentence that another of your letters has | Fails |
 | The letter shares no five words in a row with an example in the prompt | Fails |
 | The headline has at most 10 words | Once more |
 | The letter has at most 280 words for each page | Once more |
 | No point of the CV has over 40 words | Once more |
+| Each point of the CV starts with what you did, and not with its result or "I" | Once more. English only |
 | Above the first job are at most 60 words of skills | Once more |
 | No six words or more open or close three of your latest 12 letters too | Once more |
 
-**If the advert has a rule about AI,** such as "do not use AI to write your letter", the first line to reread quotes it. What you do then is up to you.
+**If the advert may have a rule about AI,** such as "do not use AI to write your letter", the first lines to reread quote it. They show up to two sentences, and one more that the second reading finds. Either can be wrong or miss a rule, so read what the advert asks of applicants yourself.
+
+**If you have your own older copy of a prompt,** its document is never written once more. What could be better is then a line to reread ([what a copy can lack](development/prompts-and-lists.md#what-an-older-copy-can-lack)).
 
 <a id="what-a-second-reading-asks"></a>
 <a id="what-only-a-new-draft-is-checked-for"></a>
@@ -156,17 +159,17 @@ A new draft is read once more by the AI, in a request that had no part in writin
 | Must be true | If not |
 |---|---|
 | The letter answers each of the three things the employer wants most | Fails, if your evidence has a line that does. Otherwise it may be left out, and the note says so |
-| The reason for applying would not fit another company | Fails, unless it is [your own](#a-reason-that-would-fit-another-company) |
+| The reason for applying, if the letter gives one, would not fit another company | Fails, unless it is [your own](#a-reason-that-would-fit-another-company) |
 | Neither document goes against [a limit in your evidence](application-rules.md#the-limits-your-evidence-gives) | Fails when both sentences are really there. Otherwise warns |
 | Neither document makes you smaller than your evidence does | Once more |
 | No work is tied to the job by [a link that does not hold](application-rules.md#when-your-work-answers-the-advert) | Once more |
 | The headline fits the advert and your evidence | Once more, for both documents |
-| The CV has your closest work to what they want | Once more |
+| The CV has your closest work to what they want, and has it above weaker work | Once more |
 | The reading gave an answer | Fails with "Coverage check". The letter may be fine, so read it yourself |
 
 Each finding has to quote the sentence that it is about. One whose sentence is not there, word for word, is dropped.
 
-Of up to three tries, the one with the fewest faults is kept.
+Of up to three tries, the one with the fewest faults is kept. A claim that may go beyond your evidence counts for more than a sentence that could be better.
 
 <a id="a-reason-that-would-fit-another-company"></a>
 

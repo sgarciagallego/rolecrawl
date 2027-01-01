@@ -24,47 +24,87 @@ CAFE = entry("Barista", "Mill Lane Cafe • June 2017 – March 2021", "Made cof
 SCHOOL = entry("Tutor", "Quayfield School • 2014 – 2017", "Taught reading.")
 
 
+NO_TITLES = cv(("Summary", "<p>Works with people.</p>"))
+
+
 class RankInTheHeadline(unittest.TestCase):
-    """A rank is a claim about a post: it stands only when your own pages give it to you, with that work."""
+    """A rank is a claim about a post: it stands only when one of your own titles gives it to you, with that work."""
 
-    def held(self, headline: str, supported: str) -> bool:
-        return not draft_checks.rank_not_held(headline, supported)
+    EVIDENCE = (
+        "# Evidence\n\nReported to the Head of Operations.\n\n## Norwell Foods, Planner, May 2020 to now\n\n"
+        "- Trained the warehouse staff with the Senior Buyer.\n\n"
+        "## References\n\n### Dana Smith, Head of Operations, 2021\n\n- At Norwell Foods\n"
+    )
 
-    def test_a_rank_nothing_gives_fails_both_documents_and_names_the_rank(self) -> None:
-        said = draft_checks.rank_not_held("Senior nurse, children's wards", "Staff nurse at Calder Hospital.")
+    def said(self, headline: str, evidence: str, master: str = NO_TITLES) -> list[str]:
+        return draft_checks.rank_not_held(headline, draft_checks.titles_held(evidence, master))
+
+    def test_a_rank_no_title_gives_fails_both_documents_and_names_the_rank(self) -> None:
+        said = self.said("Senior nurse, children's wards", "## Calder Hospital, Staff Nurse, May 2020 to now")
         self.assertEqual(len(said), 1)
         self.assertTrue(said[0].startswith("Headline: "), said)
         self.assertIn('"senior"', said[0])
 
-    def test_a_rank_your_evidence_gives_with_that_work_passes(self) -> None:
-        for headline, supported in (
+    def test_a_rank_that_a_title_of_yours_gives_with_that_work_passes(self) -> None:
+        for headline, evidence in (
             ("Senior nurse, children's wards", "## Calder Hospital, Senior Nurse, May 2020 to now"),
-            ("Sr. data analyst", "Senior Data Analyst at Norwell"),
-            ("Head of operations", "- Head of Operations: the post at Norwell Foods"),
-            ("Shop manager", "Shop Manager at Harrow Books"),
-            ("Team leader, warehouse", "I was the warehouse team lead for two years."),
-            ("Product engineer", ""),
+            ("Sr. data analyst", "## Norwell\n\nSenior Data Analyst, 2019 to 2021"),
+            ("Head of operations", "## Titles I can use\n\n- Head of Operations: the post at Norwell Foods"),
+            ("Shop manager", "## Titles I can use\n\n| Shop Manager | For retail |"),
+            ("Team leader, warehouse", "## Norwell, Warehouse Team Lead (not full-time), 2019 to 2021"),
+            ("Head baker", "## No 5 Bakery, Head Baker, 2019 to 2021"),
+            ("CTO", "## Norwell, Chief Technology Officer, 2019 to 2021"),
+            ("Chief executive", "## Norwell, CEO, 2019 to 2021"),
+            ("Headteacher", "## Quayfield School, Head Teacher, 2019 to 2021"),
+            ("Deputy headteacher", "## Quayfield School, Deputy Head Teacher, 2019 to 2021"),
+            ("Senior buyer", "## Norwell, Buyer, 2019 to 2021\n\n- Promoted to Senior Buyer in 2020."),
+            ("Product engineer", "## Norwell, Baker, 2019 to 2021"),
         ):
             with self.subTest(headline):
-                self.assertTrue(self.held(headline, supported))
+                self.assertEqual(self.said(headline, evidence), [])
 
-    def test_a_rank_word_in_another_sense_or_of_other_work_does_not_give_it(self) -> None:
-        for headline, supported in (
-            ("Staff engineer", "Trained warehouse staff at Norwell."),
-            ("Lead designer", "The brochure brought in a lead for the sales team."),
-            ("Senior accountant", "Senior swimming coach, as a volunteer."),
+    def test_a_title_in_the_master_cv_counts_however_it_stands_beside_its_dates(self) -> None:
+        for markup in (
+            entry("Shop Manager", "Harrow Books • April 2021 – now", "Ordered stock."),
+            "<p><b>Shop Manager</b><br>Harrow Books, 2019 – now</p>",
+            "<p>Harrow Books, 2019 – now</p><p>Shop Manager</p>",
+            "<table><tr><td>Shop Manager</td><td>2019 – now</td></tr></table>",
         ):
+            with self.subTest(markup):
+                self.assertEqual(self.said("Shop manager", "", cv(("Work", markup))), [])
+        called = cv(("Work", CAFE)).replace("</h1>", "</h1><p>Shop manager</p>")
+        self.assertEqual(self.said("Shop manager", "", called), [])
+        self.assertEqual(len(self.said("Shop manager", "", cv(("Work", CAFE)))), 1)
+
+    def test_the_post_of_somebody_else_does_not_give_it(self) -> None:
+        for headline in ("Head of operations", "Senior buyer"):
             with self.subTest(headline):
-                self.assertFalse(self.held(headline, supported))
-
-    def test_a_line_that_says_what_you_never_were_does_not_give_it(self) -> None:
-        for line in (
-            "Never call me a lead designer.",
-            "I wasn't the lead designer.",
-            "Not lead designer: that was Priya.",
+                self.assertEqual(len(self.said(headline, self.EVIDENCE)), 1)
+        for title in (
+            "Assistant to the Managing Director",
+            "Planner, reporting to the Managing Director",
+            "Assistant Managing Director",
+            "Deputy Managing Director",
         ):
-            with self.subTest(line):
-                self.assertFalse(self.held("Lead designer", line))
+            with self.subTest(title):
+                self.assertEqual(len(self.said("Managing director", f"## Norwell, {title}, 2019 to 2021")), 1)
+        referee = cv(("Work", CAFE), ("References", "<h3>Dana Smith, Head Barista</h3><p>Since 2019 – now</p>"))
+        self.assertEqual(len(self.said("Head barista", "", referee)), 1)
+
+    def test_a_rank_word_of_other_work_or_that_the_list_denies_does_not_give_it(self) -> None:
+        for headline, evidence in (
+            ("Senior accountant", "## Calder Pool, Senior Swimming Coach, 2019 to 2021"),
+            ("Lead designer", "## Titles I can use\n\n- Designer, never lead designer"),
+            ("Lead designer", "## Titles I can use\n\n- Do not use lead designer\n- Designer"),
+            ("CFO", "## Norwell, Chief Technology Officer, 2019 to 2021"),
+            ("Headteacher", "## Quayfield School, Teacher, 2019 to 2021"),
+        ):
+            with self.subTest(headline, evidence=evidence):
+                self.assertEqual(len(self.said(headline, evidence)), 1)
+
+    def test_every_line_counts_when_no_title_can_be_told_from_the_rest(self) -> None:
+        self.assertEqual(self.said("Head baker", "I have been the head baker of a village for years."), [])
+        self.assertEqual(len(self.said("Head baker", "I bake.")), 1)
 
     def test_a_headline_too_long_for_one_line_is_pointed_out(self) -> None:
         self.assertEqual(draft_checks.long_headline("Data analyst, retail and stock"), [])
@@ -109,6 +149,18 @@ class OrderOfTheEntries(unittest.TestCase):
     def test_each_section_has_an_order_of_its_own(self) -> None:
         moved = cv(("Training", SCHOOL), ("Experience", SHOP + CAFE))
         self.assertEqual(draft_checks.turned_round(moved, self.MASTER), [])
+
+    def test_two_entries_are_compared_only_within_a_section_of_your_master_cv(self) -> None:
+        old = entry("Course in baking", "Calder College • 2012 – 2013")
+        new = entry("Course in bookkeeping", "Calder College • January 2018 – May 2018")
+        studies = cv(("Experience", SHOP + CAFE), ("Education", old + new))  # the oldest first, as you chose
+        self.assertEqual(draft_checks.turned_round(studies, studies), [])
+        one_list = cv(("Experience", CAFE + SHOP), ("Education", old + new))
+        self.assertEqual(len(draft_checks.turned_round(one_list, studies)), 1)
+        joined = cv(("Experience and education", old + SHOP))  # your master CV never says which goes first
+        self.assertEqual(draft_checks.turned_round(joined, studies), [])
+        both_ways = cv(("Experience", SHOP + CAFE), ("Volunteering", CAFE + SHOP))  # and here it says both
+        self.assertEqual(draft_checks.turned_round(cv(("Experience", CAFE + SHOP)), both_ways), [])
 
     def test_dates_inside_a_point_or_a_sentence_are_no_entry(self) -> None:
         busy = entry(
@@ -166,6 +218,56 @@ class SkillsBeforeWork(unittest.TestCase):
         for check in (draft_checks.skills_first, draft_checks.long_points):
             with self.subTest(check.__name__):
                 self.assertEqual(check(template), [])
+
+
+class StartOfAPoint(unittest.TestCase):
+    """A reader goes down the first words of a list of points, so each starts with what you did."""
+
+    TURNED = "Shops get their order by noon: moved the round to the night before."
+
+    def said(self, *points: str, master: str = cv(("Work", SHOP)), lang: str = "en-GB") -> list[str]:
+        page = cv(("Work", entry("Shop Manager", "2019 – now", *points))).replace("<html>", f'<html lang="{lang}">')
+        return draft_checks.turned_points(page, master)
+
+    def test_a_result_that_stands_before_the_work_is_pointed_out(self) -> None:
+        for point in (
+            self.TURNED,
+            "Opening a stall takes an hour: I drew up one list for all of them.",
+            "Two shops share one rota now: co-led the change.",
+        ):
+            with self.subTest(point):
+                said = self.said("Cut waste by a third.", point)
+                self.assertIn("CV: a point says what came of the work before what you did", said[0])
+                self.assertIn(" ".join(point.split()[:5]), said[0])
+
+    def test_a_point_that_starts_with_its_verb_or_a_label_stands(self) -> None:
+        for point in (
+            "Cut the time to open a stall to an hour, with one list for all of them.",
+            "Led the move to one rota: trained two managers, and wrote the guide.",
+            "Carefully moved the stock: counted it twice.",
+            "Languages: learned Welsh.",
+            "Ran a Phase I trial of the new till.",
+            "Tools for the till: Excel and a scanner.",
+        ):
+            with self.subTest(point):
+                self.assertEqual(self.said(point), [])
+
+    def test_i_is_pointed_out_with_its_words(self) -> None:
+        said = self.said("Opened a second shop, where I trained the staff.", "Ordered stock. I've cut waste.")
+        self.assertEqual(
+            said,
+            ['CV: 2 points say "I": "I trained the", "I\'ve cut waste". Start with the verb, and leave the word out'],
+        )
+
+    def test_how_your_master_cv_writes_its_points_stands(self) -> None:
+        mine = cv(("Work", entry("Shop Manager", "2019 – now", self.TURNED, "I ran a shop.", "I sold books.")))
+        self.assertEqual(self.said("I bought the stock.", self.TURNED, master=mine), [])
+        once = cv(("Work", entry("Shop Manager", "2019 – now", self.TURNED, "Ran a shop.", "Sold books.")))
+        self.assertEqual(self.said(self.TURNED, master=once), [])
+        self.assertEqual(len(self.said("Stalls open in an hour: wrote one list.", master=once)), 1)
+
+    def test_a_cv_in_another_language_is_left_alone(self) -> None:
+        self.assertEqual(self.said("Quando I clienti arrivano, I libri sono pronti.", lang="it"), [])
 
 
 class Length(unittest.TestCase):
@@ -243,9 +345,11 @@ class RulesAboutAi(unittest.TestCase):
             "We want to hear your own voice in your answers, so avoid AI.",
             "Not permitted: using AI during interviews.",
             "Please read our policy on how candidates can use AI during the interview process.",
+            "Candidates must not use AI to answer.",
+            "Fill in this form yourself, and try not to rely on AI.",
         ):
             with self.subTest(said):
-                self.assertEqual(draft_checks.ai_rule(f"We sell tea.\n\n- {said}\n\nWe pay well."), said)
+                self.assertEqual(draft_checks.ai_rules(f"We sell tea.\n\n- {said}\n\nWe pay well."), [said])
 
     def test_ai_in_the_job_or_in_the_employers_hands_is_no_rule(self) -> None:
         for said in (
@@ -255,12 +359,23 @@ class RulesAboutAi(unittest.TestCase):
             "Our candidates love our AI products.",
             "Experience with LLMs is welcome.",
             "You must have shipped an AI product yourself.",
+            "Candidates must have used AI tools at work.",
+            "Applicants with AI experience are welcome to apply.",
+            "Candidates without AI experience will not be considered.",
+            "Applicants who build with Claude are encouraged to apply.",
             "Please send your CV and a page on the largest system that you have built with Claude.",
             "We will use AI tools to support parts of the hiring process, such as reviewing applications.",
             "Please send a cover letter with your application.",
         ):
             with self.subTest(said):
-                self.assertEqual(draft_checks.ai_rule(f"We sell tea. {said}"), "")
+                self.assertEqual(draft_checks.ai_rules(f"We sell tea. {said}"), [])
+
+    def test_the_surest_come_first_and_no_more_than_two_are_shown(self) -> None:
+        loose = "Candidates who never use AI are rare."
+        sure = "Do not use AI in your cover letter."
+        other = "Answers written by AI in your application are rejected."
+        self.assertEqual(draft_checks.ai_rules(f"{loose} {sure}"), [sure, loose])
+        self.assertEqual(draft_checks.ai_rules(f"{loose} {sure} {other} {sure}"), [sure, other])
 
 
 if __name__ == "__main__":

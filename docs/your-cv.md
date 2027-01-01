@@ -152,7 +152,9 @@ To choose its place, give your own line the class `headline`, above the first `<
 <p class="headline">Learning designer</p>
 ```
 
-A line right under your name that is only one of your `job_titles` is replaced too.
+Give that class to a line with nothing else in it. One with your name, a link or a phone number is left as it is, and the headline gets a line of its own.
+
+A line right under your name that is only one of your `job_titles` is replaced too. Without such a line or that class, the headline goes below your name, which has to be in an `<h1>`.
 
 <a id="its-fonts-images-and-layout"></a>
 <a id="write-your-own-css"></a>

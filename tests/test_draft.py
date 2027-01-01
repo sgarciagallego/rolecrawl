@@ -27,6 +27,7 @@ from rolecrawl import (
     cards,
     check_look,
     draft,
+    draft_checks,
     files,
     layout,
     llm,
@@ -2085,7 +2086,66 @@ class Prompts(unittest.TestCase):
         for body in (letter, cv):
             with self.subTest(body[:40]):
                 self.assertIn("A limit sets the verb", body)
+                for rule in (
+                    "in part of a place, or a figure that is an estimate or has another cause",
+                    "stays beside it in a word or two",
+                    '"in two of the three shops"',
+                    "leave the figure out",
+                ):
+                    self.assertIn(rule, body)
         self.assertIn("add no clause on who did the rest, what is not launched, how small it was", letter)
+        check = " ".join(files.prompt_file("draft-check", shipped=True)[1].split())
+        self.assertIn("Nor the few words that keep a figure true", check)  # or the next draft would drop them
+
+    def test_a_step_that_all_such_work_has_is_no_achievement(self) -> None:
+        for prompt in ("draft-letter", "draft-cv"):
+            body = " ".join(files.prompt_file(prompt, shipped=True)[1].split())
+            with self.subTest(prompt):
+                self.assertIn("never the steps that all such work has", body)
+                self.assertIn("rounds of feedback, tickets, meetings", body)
+                self.assertIn("work still going on", body)
+        check = " ".join(files.prompt_file("draft-check", shipped=True)[1].split())
+        self.assertIn("a step that all such work has, told as if it was the achievement", check)
+
+    def test_a_point_of_the_cv_starts_with_its_verb_and_the_best_come_first(self) -> None:
+        cv = " ".join(files.prompt_file("draft-cv", shipped=True)[1].split())
+        for rule in (
+            "one plain sentence of at most 30 words",
+            'starts with the verb for what {{name}} did, with no "I"',
+            "Never put the result in front with a colon after it",
+            "the two or three facts that would most make this employer read on",
+            "never the place of a stronger one",
+            "read each role from its last bullet up",
+            "never make two sections of it",
+            "Don't add a section",
+        ):
+            with self.subTest(rule):
+                self.assertIn(rule, cv)
+        self.assertNotIn("what came of it first", cv)
+        for shown, turned in (
+            ("Cut the monthly count from two days to three hours by moving four lists into one", 0),
+            ("Counts take three hours: moved four lists into one", 1),
+        ):
+            self.assertIn(shown, cv)
+            page = f"<h2>Work</h2><ul><li>{shown}</li></ul>"
+            self.assertEqual(len(draft_checks.turned_points(page, "")), turned)
+
+    def test_a_letter_with_no_reason_in_it_is_not_called_general(self) -> None:
+        check = " ".join(files.prompt_file("draft-check", shipped=True)[1].split())
+        self.assertIn("It is true when the letter gives no reason at all", check)
+        letter = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        self.assertIn("leave the reason out and say less", letter)
+        self.assertNotIn("has failed", letter)
+
+    def test_the_close_and_the_reason_are_written_for_this_letter(self) -> None:
+        letter = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
+        for rule in (
+            "never pasted in as it was",
+            "no chatty invitation, no exclamation mark",
+            "A line that only leads into a fact",
+        ):
+            with self.subTest(rule):
+                self.assertIn(rule, letter)
 
     def test_the_headline_is_the_work_of_this_advert_and_never_a_rank_they_have_not_held(self) -> None:
         body = " ".join(files.prompt_file("draft-letter", shipped=True)[1].split())
@@ -2198,10 +2258,15 @@ class Prompts(unittest.TestCase):
                 ("organise events", "members' programme"),
             ),
             strict=True,
-        ):  # part 2 asks the first sentence for who they are at work and the role
-            first = " ".join(text.split()).split(". ")[0]
+        ):  # part 2 asks the first paragraph for who they are at work and the role
+            first = " ".join(text.split("\n\n")[0].split())
             self.assertIn(person, first)
             self.assertIn(job, first)
+        starts = [" ".join(text.split()).split(". ")[0] for text in openings]
+        self.assertNotIn("transport planner", starts[0])  # one starts with the work, and the rest with the person
+        ends = [text.split("\n\n")[-1] for text in openings]
+        self.assertEqual(len([end for end in ends if "?" in end]), 1, ends)  # or each letter ends on a question
+        self.assertEqual(len([t for t in openings if re.search(r"\byour\b", t.split("\n\n")[1].lower())]), 1)
         closings = [" ".join(text.split()).split(". ")[-1].split("? ")[-1] for text in openings]
         self.assertEqual(len({" ".join(c.split()[:2]) for c in closings}), len(closings), closings)
 
@@ -2449,6 +2514,21 @@ class TriesAndHeadlines(DraftCase):
         self.assertEqual(len(out.warn), 1)
         self.assertIn('status: "Ready to apply"', self.index.read_text(encoding="utf-8"))
 
+    def test_a_cv_with_its_results_first_is_written_once_more_with_those_points_named(self) -> None:
+        plain, points = (
+            self.claude,
+            iter(("Counts take an hour: moved them to one list.", "Moved the counts to one list.")),
+        )
+
+        def claude(rules: str, prompt: str, schema: dict[str, Any], **kw: Any) -> dict[str, Any]:
+            answer = plain(rules, prompt, schema, **kw)
+            return {"body_html": f"<ul><li>{next(points)}</li></ul>"} if schema is draft.CV_SCHEMA else answer
+
+        with mock.patch.object(self, "claude", claude):
+            out = self.run_draft([([], [])] * 2)
+        self.assertEqual((out.ok, out.warn), (True, []))
+        self.assertIn("Counts take an hour", [a for a in self.asked if a.startswith("cv")][1])
+
     def test_a_worse_second_try_leaves_the_first_ones_pages_and_warnings(self) -> None:
         answers = iter(("first", "second"))
         reads = self.reads(SMALLER)
@@ -2465,7 +2545,12 @@ class TriesAndHeadlines(DraftCase):
         self.assertEqual(len(out.warn), 1)
 
     def test_a_second_try_that_cannot_be_had_leaves_a_first_one_that_passed(self) -> None:
-        for error in (llm.LimitError("The limit."), llm.ClaudeError("Not in the form asked for.")):
+        for error in (
+            llm.LimitError("The limit."),
+            llm.ClaudeError("Not in the form asked for."),
+            OSError(28, "No space left on device"),
+            SystemExit("The prose check stopped."),
+        ):
             with self.subTest(type(error).__name__):
                 for page in self.folder.glob("*.html"):  # or the second draft in a second is set aside twice
                     page.unlink()
@@ -2476,6 +2561,83 @@ class TriesAndHeadlines(DraftCase):
                 text = self.index.read_text(encoding="utf-8")
                 self.assertIn('status: "Ready to apply"', text)
                 self.index.write_text(text.replace("Ready to apply", "Drafting"), encoding="utf-8")
+
+    def test_a_check_that_stops_in_the_second_try_gives_back_the_first_ones_pages(self) -> None:
+        for error in (SystemExit("The prose check stopped."), PermissionError(13, "Permission denied")):
+            with self.subTest(type(error).__name__):
+                for page in self.folder.glob("*.html"):  # or the second draft in a second is set aside twice
+                    page.unlink()
+                answers, reads = iter(("first", "second")), self.reads(SMALLER)
+
+                def claude(rules: str, prompt: str, schema: dict[str, Any], answers=answers, reads=reads, **kw: Any):  # type: ignore[no-untyped-def]
+                    if schema is draft.CV_SCHEMA:
+                        said = "<p>Frontend engineer who improves conversion.</p>"
+                        return {"body_html": f"<h2>{next(answers)}</h2>{said}"}
+                    return reads(rules, prompt, schema, **kw)
+
+                with (
+                    mock.patch.object(self, "claude", claude),
+                    mock.patch.object(draft, "print_both", side_effect=[[], error]),
+                    self.assertLogs("rolecrawl.draft", "WARNING"),
+                ):
+                    self.assertTrue(self.run_draft([([], [])]).ok)
+                saved = (self.folder / "Alex Example - Acme.html").read_text(encoding="utf-8")
+                self.assertIn("<h2>first</h2>", saved)
+
+    def test_a_try_that_reads_better_but_claims_more_is_not_kept(self) -> None:
+        doubt = verify_claims.Doubt('CV: "Maya" is a tool your evidence never mentions')
+        with mock.patch.object(self, "claude", self.reads(SMALLER, {"shrinks": []})):
+            out = self.run_draft([([], []), ([], [doubt])])
+        self.assertEqual(len(out.warn), 1)
+        self.assertIn("may make you look smaller", out.warn[0])
+        for warned in (["CV: fitted"], []):  # any other warning counts for nothing here
+            with self.subTest(warned), mock.patch.object(self, "claude", self.reads(SMALLER, {"shrinks": []})):
+                for page in self.folder.glob("*.html"):
+                    page.unlink()
+                self.index.write_text(
+                    self.index.read_text(encoding="utf-8").replace("Ready to apply", "Drafting"), encoding="utf-8"
+                )
+                self.assertEqual(self.run_draft([([], []), ([], warned)]).warn, warned)
+
+    def test_an_older_copy_of_a_prompt_is_not_asked_to_mend_what_it_never_asks_for(self) -> None:
+        shipped = files.prompt
+        link = {"statement": "At Acme I rebuilt signup", "why": "No link."}
+        for older, field, kinds in (
+            ("draft-letter", {"links": [link]}, ["letter", "cv", "coverage"]),
+            ("draft-letter", SMALLER, ["letter", "cv", "coverage", "cv", "coverage"]),  # the CV's prompt asks for it
+            ("draft-cv", SMALLER, ["letter", "cv", "coverage"]),
+        ):
+
+            def prompt(which: str, /, older: str = older, **values: str) -> str:
+                text = shipped(which, **values)
+                return text.replace("`headline`", "it").replace("<headline>", "it") if which == older else text
+
+            with (
+                self.subTest(older, field=field),
+                mock.patch.object(files, "prompt", prompt),
+                mock.patch.object(self, "claude", self.reads(field)),
+            ):
+                self.asked.clear()
+                for page in self.folder.glob("*.html"):
+                    page.unlink()
+                out = self.run_draft([([], [])] * 2)
+                self.assertEqual([a.split(":")[0] for a in self.asked], kinds)
+                self.assertEqual((out.ok, len(out.warn)), (True, 1))
+                self.index.write_text(
+                    self.index.read_text(encoding="utf-8").replace("Ready to apply", "Drafting"), encoding="utf-8"
+                )
+
+    def test_a_master_cv_with_no_name_in_a_heading_says_that_the_headline_has_no_place(self) -> None:
+        said = draft.no_place("Baker, R&D", "<p>Alex</p><h2>Work</h2>")
+        self.assertEqual(len(said), 1)
+        self.assertIn("no <h1>", said[0])
+        self.assertEqual(draft.no_place("Baker, R&D", "<h1>Alex</h1><p>Baker, R&amp;D</p>"), [])
+        self.assertEqual(draft.no_place("", "<p>Alex</p>"), [])
+        self.assertEqual(len(draft.no_place("Baker", "<p>Alex</p><h2>Work</h2><h3>Baker</h3>")), 1)
+        master = Path(self.cfg["master_cv_path"])
+        unnamed = re.sub(r"(</?)h1>", r"\1p>", master.read_text(encoding="utf-8"))
+        master.write_text(unnamed, encoding="utf-8")
+        self.assertEqual(self.run_draft([([], [])]).warn, draft.no_place(str(LETTER["headline"]), ""))
 
     def headlines(self) -> list[str]:
         """The line under the name in the CV and in the letter, as saved."""
@@ -3029,6 +3191,15 @@ class WhatTheReadingWouldHaveBetter(unittest.TestCase):
             with self.subTest(line):
                 self.assertEqual(self.better(left_out=[kept | {"evidence": line, "instead_of": ""}]), [])
 
+    def test_points_in_the_wrong_order_count_when_both_are_in_the_cv_and_so(self) -> None:
+        strong, weak = "Folded 200 boxes a day", "I only helped with the oven refit"
+        said = self.better(order=[{"statement": strong, "above": weak, "want": "Packing"}])
+        self.assertEqual(len(said), 1)
+        self.assertTrue(said[0].startswith(f'CV: puts "{weak}" above "{strong}"'), said)
+        for other in ({"statement": weak, "above": strong}, {"statement": strong, "above": "Ran the whole bakery."}):
+            with self.subTest(other):
+                self.assertEqual(self.better(order=[{"want": "Packing"} | other]), [])
+
     def test_what_neither_document_says_is_dropped(self) -> None:
         for field in ("shrinks", "links"):
             for statement in ("I swept the floor every day", "", "boxes"):
@@ -3052,14 +3223,17 @@ class WhatTheReadingWouldHaveBetter(unittest.TestCase):
             ("Applications are read by people. Kindly write them without machines.", 1),
             (
                 "Do not use AI to write your cover letter. Kindly write them without machines.",
-                0,
-            ),  # code found it already
+                1,
+            ),  # code found another, which the draft says too
             ("We bake.", 0),
         ):
             with self.subTest(advert), mock.patch.object(self, "WORK", replace(self.WORK, advert=advert)):
                 _, warn = self.read(ai_rule="Kindly write them without machines.")
                 self.assertEqual(len([w for w in warn if w.startswith("The advert: ")]), times)
                 self.assertFalse([w for w in warn if isinstance(w, draft.Improvable)])
+        same = "Do not use AI to write your cover letter."  # the one that code finds is in the draft's warnings already
+        with mock.patch.object(self, "WORK", replace(self.WORK, advert=same)):
+            self.assertEqual(self.read(ai_rule=same)[1], [])
 
     def test_a_copy_of_the_prompt_that_never_asks_for_these_has_none_of_them_counted(self) -> None:
         older = "Say whether the letter answers each want. Return `items`, `specific`, `why_generic` and `beyond`."
@@ -3116,6 +3290,7 @@ class LimitsInTheEvidence(unittest.TestCase):
     def test_a_statement_that_could_be_true_is_a_warning(self) -> None:
         bad, warn = self.read(self.found(denied=False))
         self.assertEqual((bad, len(warn)), ([], 1))
+        self.assertIsInstance(warn[0], verify_claims.Doubt)  # it counts when two tries are compared
 
     def test_a_limit_the_evidence_does_not_hold_never_fails_a_draft(self) -> None:
         bad, warn = self.read(self.found(limit="the chart was never finished"))
@@ -3165,12 +3340,15 @@ class LimitsInTheEvidence(unittest.TestCase):
                 self.assertEqual((prompt.count(f"<{tag}>"), prompt.count(f"</{tag}>")), (1, 1))
         self.assertLess(prompt.index("<evidence>"), prompt.index("<wants>"))  # the long part comes first
 
-    def test_a_want_asked_about_again_does_not_send_your_evidence_twice(self) -> None:
+    def test_a_want_asked_about_again_fails_only_with_its_line_of_your_evidence_too(self) -> None:
         silent = {"items": [], "specific": True, "why_generic": "", "beyond": []}
-        with mock.patch.object(llm, "verdict", return_value=silent) as verdict:
-            draft.coverage(CFG, ["Bread"], ["Dear team"], self.WORK)
-        self.assertIn("<evidence>", verdict.call_args_list[0].args[1])
-        self.assertNotIn("<evidence>", verdict.call_args_list[1].args[1])
+        for line, bad, warned in (("The oven refit was led by Priya", 1, 0), ("", 0, 1)):
+            item = {"want": "Bread", "answered": "No", "sentence": "", "evidence": line}
+            with mock.patch.object(llm, "verdict", side_effect=[silent, silent | {"items": [item]}]) as verdict:
+                said = draft.coverage(CFG, ["Bread"], ["Dear team"], self.WORK)
+            with self.subTest(line):
+                self.assertEqual(tuple(map(len, said)), (bad, warned))
+                self.assertIn("<evidence>", verdict.call_args_list[1].args[1])
 
     def test_a_copy_of_the_prompt_that_never_asks_about_limits_is_not_sent_your_evidence(self) -> None:
         with mock.patch.object(files, "prompt", return_value="Say whether the letter answers each want."):

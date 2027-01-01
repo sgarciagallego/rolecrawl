@@ -16,7 +16,7 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
   Source: those sections.
 - [ ] **The letter reads as connected prose, and joining facts claims nothing new.** No rule or check asks for short sentences, or for a set number of them in the letter as a whole. A rule may say how long one part is, such as two or three sentences.
   Source: [decision 0038](../decisions/0038-letters-as-connected-prose.md).
-- [ ] **The letter never says what the person lacks, and never hints that they have it.** A gap is named only where [What the letter says about gaps](../../application-rules.md#what-the-letter-says-about-gaps) allows it. A limit on a piece of work sets its verb, and adds no clause on what others did or what is unfinished.
+- [ ] **The letter never says what the person lacks, and never hints that they have it.** A gap is named only where [What the letter says about gaps](../../application-rules.md#what-the-letter-says-about-gaps) allows it. A limit on a piece of work sets its verb, and adds no clause on what others did or what is unfinished. One on a figure, or on how far the work reached, stays beside it in a word or two.
   Source: that section, [decision 0040](../decisions/0040-letters-that-make-the-case.md) and [decision 0096](../decisions/0096-drafts-that-claim-enough.md).
 - [ ] **A rule looks both ways.** A change that stops a claim from being too big is also tried on true work, which has to be told in full. One that asks for more is tried on a limit in the evidence.
   Source: Anthropic, "One-sided evals create one-sided optimization" ([evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)), and [decision 0096](../decisions/0096-drafts-that-claim-enough.md).

@@ -158,6 +158,12 @@ SPEAKER = re.compile(rf"{FIRST_PERSON.pattern}|\b(?:(?i:we|our|ours|ourselves)|[
 GREETING = re.compile(r"(?:Dear|Hello|Hi)(?: (?:Mr|Mrs|Ms|Dr|Prof)\.)?(?: [^\s,.!?:]+){1,5}\s?[,:!]?$")
 
 
+class Doubt(str):
+    """A warning about what a document says of you, such as a figure or a tool that your evidence may not hold."""
+
+    __slots__ = ()
+
+
 def without_gaps(evidence: str) -> str:
     """Your evidence without its "Known gaps" section: that heading, and all below it up to one of its level or higher.
 

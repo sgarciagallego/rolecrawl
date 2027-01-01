@@ -27,11 +27,11 @@ We found no controlled study of headlines or of the shape of a letter for salari
 
 **A headline for each job.** The AI that writes the letter also chooses a headline: the kind of work this advert is for, which paid work in the evidence backs. It uses the titles under "Titles I can use" in `Evidence.md` when that section is there. Code puts the line under the name in both documents. It takes the place of an element with the class `headline`, if the master CV has one. The CV is given the headline that was chosen, so the two agree. Past job titles never change. `candidate` is no longer in the drafting prompts.
 
-**The opening names no fact from the advert.** It says who the person is, the role, and their strongest true proof for it. A fact about the company belongs with the reason for applying. The example letters are new, and share no shape.
+**The opening names no fact from the advert.** It says who the person is, the role, and their strongest true proof for it, in either order. A fact about the company belongs with the reason for applying. The example letters are new. No two of them start, give the reason and end in the same way.
 
 **A link has to hold.** Work answers a want only if it is the same kind of work, and a stranger sees why without an explanation. "Tell me more" has to lead to a real story too. Otherwise the want is left out. One left out fails a draft only when the research rated it Strong, and the reading quotes the line of evidence that answers it.
 
-**A limit sets the verb.** "Co-led", "built" and "built the interface of" are true and complete. No clause about the rest is added. Every check on claims stays as it is.
+**A limit sets the verb.** "Co-led", "built" and "built the interface of" are true and complete. No clause about the rest is added. A limit on a figure, or on how far the work reached, stays beside it in a word or two. Without it a true figure claims more, such as one that is an estimate. Every check on claims stays as it is.
 
 **The reading looks both ways.** It is also given the advert and the headline, and reports:
 
@@ -41,18 +41,20 @@ We found no controlled study of headlines or of the shape of a letter for salari
 | A statement that makes the writer smaller than the evidence does | The statement is in that document |
 | A headline that the advert or the evidence does not support | The words that show it are there |
 | Evidence closer to a want than anything on the CV | The line is in the evidence, and not on the CV |
+| A point of the CV that stands below a weaker one | The CV has both, in that order |
 | A rule in the advert about using AI | The sentence is in the advert |
 
 A finding whose quotation is not there is dropped. Statements about when something happened, or in what order, join the limits that it reads for already.
 
 **Code checks what code can be sure of,** in `draft_checks.py`:
 
-- A level in the headline that the evidence never gives, or dated entries turned round from the master CV's order. Each fails the draft.
+- A level in the headline that no title of the person has, or dated entries turned round from the master CV's order. Each fails the draft.
+- A point of the CV that gives the result first and the work after a colon, or that says "I".
 - A letter over 280 words a page, a point over 40 words, or a long block of skills above the first job.
 - A run of words that opens or closes three of the last twelve letters as well.
-- A plain rule about AI in the advert, which is only a line to read.
+- Sentences in the advert that read as a rule about AI, which are only lines to read.
 
-**One more round at most for a matter of judgement.** What a new draft could mend, but nobody can prove, has it written once more, after the first try alone. Then it is a line to reread, and never fails the draft. The limit of three tries stays, and with it the 20 calls. The try with the fewest faults is kept, and no longer the last.
+**One more round at most for a matter of judgement.** What a new draft could mend, but nobody can prove, has it written once more, after the first try alone. Then it is a line to reread, and never fails the draft. The limit of three tries stays, and with it the 20 calls. The try with the fewest faults is kept, and no longer the last. Failures count first, then claims that may go beyond the evidence, then what could be better.
 
 We rejected:
 
@@ -71,5 +73,5 @@ This was checked against the [CVs and cover letters](../checklists/applications.
 - A first draft with a weak link costs one more round, which is two or three calls. One that has none costs what it did. A draft that used to take three tries for a want it had no work for now takes fewer.
 - The reading has more to judge in one call, and an AI judging prose is unsteady. That is why its opinions cannot fail a draft.
 - The checks for a level and for a rule about AI read English only. The dates are read in each language that `data/places.toml` has months for.
-- It is not breaking. A copy of a prompt from before this keeps working: it chooses no headline, and is not asked what it does not know.
+- It is not breaking. A copy of a prompt from before this keeps working: it chooses no headline, and is not asked what it does not know. What could be better in its document is a line to reread, and costs no round.
 - How the new wording does on real adverts is not measured here. A comparison needs calls to an AI, on people who agreed to it.

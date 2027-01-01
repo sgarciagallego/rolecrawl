@@ -46,7 +46,7 @@ Match: partial
 ## How the letter could open
 
 - **Headline:** Learning designer, short lessons for people at work. It was the job at Tallowmere Foods and at Sandlark Hotels.
-- **Lead proof:** the 14 lessons on the scanners at Tallowmere Foods, which Robin wrote and tried. New starters reach the target pick rate in 9 working days, down from 15.
+- **Lead proof:** the 14 lessons on the scanners at two of Tallowmere Foods' three warehouses, which Robin wrote and tried. New starters reach the target pick rate in 9 working days, down from 15.
 - **Second proof:** the course on cleaning chemicals that Robin rewrote at Sandlark Hotels, for plain words and an expert's check. First-time passes went from 64% to 91%.
 - **The reason:** 30 carers read the app's messages aloud before they were changed, and Robin read a course through with five of the people it was for ([blog](https://fennelbridge.example/blog/reading-aloud)).
 

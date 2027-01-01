@@ -17,6 +17,7 @@ from unittest import mock
 from rolecrawl import (
     ai,
     binned,
+    cards,
     demo,
     draft,
     files,
@@ -655,6 +656,14 @@ class WhatADraftCameTo(Tracker):
         self.change(self.folder, roles.APPLICATION, "It is long.\n", f"It is long.\n{yours}\n")
         said = self.drafted("CV: it names Go", "Cover letter: it opens flat")[layout.REREAD]
         self.assertEqual(said, f"- [x] **CV:** It names Go.\n- [ ] **Cover letter:** It opens flat.\n\n{yours}")
+
+    def test_a_line_whose_words_never_change_goes_with_its_draft_though_nothing_remembers_it(self) -> None:
+        self.drafted(f"CV: {layout.NO_RIGHT_TO_WORK}", layout.YOUR_REASON, whose=layout.REREAD_FROM[""])
+        self.assertEqual(self.body(self.folder, roles.APPLICATION)[layout.REREAD].count("- [ ]"), 3)
+        yours = "- [ ] **CV:** Ask Ana to read it."
+        self.change(self.folder, roles.APPLICATION, "- [ ] **CV:**", f"{yours}\n- [ ] **CV:**")
+        with mock.patch.object(cards, "is_ours", return_value=False):  # as on another computer, with no cards.json
+            self.assertEqual(self.drafted()[layout.REREAD], f"None.\n\n{yours}")
 
     def test_a_check_of_your_own_edit_adds_to_the_list_and_leaves_the_reason(self) -> None:
         self.drafted("CV: it names Go", reasons=["Maps save lives"], whose=self.WHOSE)

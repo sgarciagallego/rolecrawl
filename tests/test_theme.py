@@ -376,16 +376,46 @@ class TheHeadline(ThemeCase):
             '<p class="headline">Baker</p>',
             '<p class="big headline">Anything <b>here</b></p>',
             "<p>Baker</p>",
+            "<p>Senior data analyst</p>",
         ):
             with self.subTest(line):
                 for top in self.tops(PLAIN.replace("</h1>", f"</h1>\n{line}")):
                     self.assertEqual(top.count(self.WRITTEN), 1)
-                    self.assertNotIn("Baker", top)
-                    self.assertNotIn("here", top)
+                    for gone in ("Baker", "here", "Senior"):
+                        self.assertNotIn(gone, top)
                     self.assertIn(line.partition(">")[0], top)  # the element is yours still
+
+    def test_a_class_of_headline_on_your_name_or_around_more_than_a_line_keeps_what_is_there(self) -> None:
+        contact = PLAIN.partition("</h1>")[2].partition("<h2")[0]
+        for before, after in (
+            ("<h1>Alex Example</h1>", '<h1 class="headline">Alex Example</h1>'),
+            ("<h1>Alex Example</h1>", '<div class="headline"><h1>Alex Example</h1></div>'),
+            ("<h1>Alex Example</h1>", '<div class="headline"><div>Hi</div><h1>Alex Example</h1></div>'),
+            ("<h1>Alex Example</h1>", '<h1>Alex Example</h1><p class="headline">Baker, <a href="/x">my work</a></p>'),
+            ("<h1>Alex Example</h1>", '<h1>Alex Example</h1><p class="headline">Baker, 020 7946 0000</p>'),
+        ):
+            with self.subTest(after):
+                for top in self.tops(PLAIN.replace(before, after)):
+                    added = re.search(rf'\s*<p class="headline">{self.WRITTEN}</p>', top)
+                    assert added is not None
+                    self.assertIn(after, top.replace(added[0], ""))
+                    self.assertIn(contact.strip(), top)
+                    self.assertEqual(top.count(self.WRITTEN), 1)
+
+    def test_one_inside_a_block_of_that_class_is_still_taken(self) -> None:
+        mine = '<div class="headline"><h1>Alex Example</h1><p class="headline">Baker</p></div>'
+        for top in self.tops(PLAIN.replace("<h1>Alex Example</h1>", mine)):
+            self.assertIn(mine.replace("Baker", self.WRITTEN), top)
+
+    def test_with_no_name_in_a_heading_it_still_takes_the_place_of_your_own(self) -> None:
+        mine = PLAIN.replace("<h1>Alex Example</h1>", '<p>Alex Example</p><p class="headline">Baker</p>')
+        for top in self.tops(mine):
+            self.assertIn(f'<p class="headline">{self.WRITTEN}</p>', top)
+            self.assertNotIn("Baker", top)
 
     def test_a_line_that_is_more_than_a_job_title_stays(self) -> None:
         for line in (
+            "<p>Baker, Cork</p>",
             "<p>Baker in Cork, 020 7946 0000</p>",
             "<p>She/her</p>",
             '<p><a href="https://a.example">Baker</a></p>',

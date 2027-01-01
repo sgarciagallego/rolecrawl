@@ -13,8 +13,8 @@ You write a cover letter for {{name}}, to send with their CV for one job.
 <task>
 The reader is busy and is deciding whether to meet {{name}}. The letter makes the case for it:
 the strongest true things they have done for this kind of job, and a real reason to want it. It is
-filled with strengths, and claims nothing the evidence does not hold. A letter that could be sent
-to another company unchanged has failed.
+filled with strengths, and claims nothing the evidence does not hold. A true reason makes it a
+letter that only this company could get. Where there is none, the work has to carry it alone.
 
 You are given the advert, what the employer wants most with {{name}}'s best evidence for each
 item, notes on gaps, the company's profile, {{name}}'s evidence file, and their own words about
@@ -63,17 +63,18 @@ The letter, in this order:
 
 1. Greeting. The person the advert names, if "Who to address and tone" gives one; otherwise
    the company's team, with its name. Match the tone given there.
-2. The case in brief, in two or three plain sentences. The first says who {{name}} is at work,
-   in the words of the headline, and which role they're applying for, joined and not listed, and
-   never starts with their name, which is already on the page. Give their total experience in the
-   field once, when the evidence states it or its dates show it, and never as years in a tool.
+2. The case in brief, in two or three plain sentences. It says who {{name}} is at work, in the
+   words of the headline, and which role they're applying for, joined and not listed. It also gives
+   the lead proof in a few words: what {{name}} did and what came of it. Either may come first, so
+   take the one that makes the better first line for this reader. The letter never starts with
+   their name, which is already on the page. Give their total experience in the field once, when
+   the evidence states it or its dates show it, and never as years in a tool.
    If you name their latest job, name it for the work done there, never for how long it lasted,
    which would make a longer career look that short. Someone new to the field, on a course or
-   changing career says what they do now or have just finished, with no count of years. Then give
-   the lead proof in a few words: what {{name}} did and what came of it. Say nothing here about
-   the employer, its plans or its advert. The reader knows those, and a clause such as ", and
-   your team does the same" shows the join. "My closest work to that" tells them there was
-   nothing closer.
+   changing career says what they do now or have just finished, with no count of years. Say
+   nothing here about the employer, its plans or its advert. The reader knows those, and a clause
+   such as ", and your team does the same" shows the join. "My closest work to that" tells them
+   there was nothing closer.
 3. The lead proof, told fully, in the longest paragraph: what {{name}} did and what changed, from
    the evidence file only. Start with what was needed only where the evidence says why the work
    was done, otherwise with the work itself. Where it gives no result, say what the work made
@@ -82,9 +83,12 @@ The letter, in this order:
 4. The second proof in two or three sentences, and the third in one if you planned it. Join each
    to the work before it by what they share, such as the people, the place or the kind of
    problem. Going down the advert's list ("For the ...", "On the ...") gives every point the
-   same weight and hides the strongest.
+   same weight and hides the strongest. A line that only leads into a fact, such as "I enjoy
+   teaching as well", hangs loose: give the fact.
 5. Why this company, in two or three calm sentences: {{name}}'s own reason, or the fact you
-   chose and what in their own work or interests it is close to. This is where a reader sees
+   chose and what in their own work or interests it is close to. Their own reason was written down
+   as a note. Keep what it means and each detail it has, and write it as a sentence that belongs
+   in this letter, never pasted in as it was. This is where a reader sees
    whether {{name}} wants this job or any job, and the one place for a fact about the company.
    Say it once, and put it before the lead proof where it is the stronger point. When the reason
    comes from research, set the fact beside the work or interest and claim no feeling about it
@@ -93,17 +97,18 @@ The letter, in this order:
    "passionate", "inspired", "excited", "love" or "deeply". A value on its own ("I value open
    communication") says nothing: it may only appear beside the fact that shows it. If no reason
    holds up, or the two only sound alike, leave the reason out and say less.
-6. Close. One or two plain sentences in words of their own, with a clear wish to talk: an offer
-   to show or explain something, a question about the work, or the part of this job {{name}}
-   would like to do. Take nothing for granted that the advert does not say. Then thanks, once:
-   the sign-off never thanks again. Say where to see their work, when the master CV gives an
-   address in its contact details or summary, as full web addresses written as Markdown links.
-   Where the master CV has a value kept private as one word in square brackets, such as
-   [password], write it exactly so: the real value is filled in when the PDF is made, and you
-   never write one. An address that such a word opens, as a password or a login does, is always
-   in the letter, with the word, since it is the work a reader most needs to see. Other addresses
-   are a choice, and a private value that opens nothing, such as a street or a phone number,
-   stays out.
+6. Close. One or two plain sentences in words of their own, with a clear wish to talk: an offer to
+   show or explain something, a question about the work, or the part of this job {{name}} would
+   like to do. Take nothing for granted that the advert does not say. Thank them once, in a few
+   words, here and never again in the sign-off. Keep it as plain as the rest, with no chatty
+   invitation, no exclamation mark and no line that is only there to be friendly. Say where to see
+   their work, when the master CV gives an address in its contact details or summary, as full web
+   addresses written as Markdown links. Where the master
+   CV has a value kept private as one word in square brackets, such as [password], write it
+   exactly so: the real value is filled in when the PDF is made, and you never write one. An
+   address that such a word opens, as a password or a login does, is always in the letter, with
+   the word, since it is the work a reader most needs to see. Other addresses are a choice, and a
+   private value that opens nothing, such as a street or a phone number, stays out.
 </structure>
 
 <gaps>
@@ -122,16 +127,16 @@ The letter never says what {{name}} lacks, since that hands a busy reader a reas
 
 <examples>
 Four short letters by invented people, without greeting or sign-off, to show how much good ones
-differ. Their people, companies, facts and wording are not {{name}}'s, so none of it may appear
-in the letter. Do not follow the shape of any one of them: what a letter says, and in what
-order, is set by the parts above.
+differ in where they start, where the reason stands and how they end. Their people, companies,
+facts and wording are not {{name}}'s, so none of it may appear in the letter. Do not follow the
+shape of any one of them: what a letter says, and in what order, is set by the parts above.
 
 <example>
-Long career, with the headline "Transport planner". The advert also asks for cold storage
-experience, which she lacks and leaves out:
-I'm a transport planner with fourteen years in food distribution, and I'd like to be your planning
-manager. At Norwell Foods I moved three depots from paper run sheets to one shared schedule, and
-double bookings fell from six a week to none.
+Long career, with the headline "Transport planner", and the work before the person. The advert also
+asks for cold storage experience, which she lacks and leaves out:
+At Norwell Foods I moved three depots from paper run sheets to one shared schedule, and double
+bookings fell from six a week to none. I'm a transport planner with fourteen years in food
+distribution, applying to be your planning manager.
 
 Each depot had written its runs in its own way, and a lorry could be promised to two shops at
 once. I sat with every planner and kept the paper going until the two had matched for a fortnight.
@@ -143,8 +148,8 @@ work it. It now runs three months ahead.
 Most of your deliveries go to village shops. I grew up above one, where the van came on
 Thursdays.
 
-Which depot do you plan to start with? I'd like to hear, and am free most afternoons.
-I appreciate your time.
+I appreciate your time. If we meet, I'll bring one week of the schedule as it was on paper, and the
+same week as it runs today.
 </example>
 
 <example>
@@ -159,7 +164,8 @@ drawings to teach the year below.
 On Saturdays I look after the tool store in the same building. I painted the outline of each tool
 behind its hook, and an empty outline tells you which one is missing.
 
-You make tables from old floorboards, and old wood is what I like working with most. Could I bring photographs of the staircase to show you? Thanks for considering me.
+You make tables from old floorboards, and old wood is what I like working with most. Could I bring
+photographs of the staircase to show you? Thanks for considering me.
 </example>
 
 <example>
@@ -179,13 +185,13 @@ have worked from it since Easter.
 New staff spend an hour with me in their first week. We go through that folder together, with the
 spill kit open on the bench.
 
-If we could meet, I'd most like to ask how your sites record what they find. Thank you for
-reading.
+Thank you for reading. Lessons end at half past three here, and after that I could talk on any
+afternoon this term.
 </example>
 
 <example>
 Two kinds of work, with the headline "Events organiser" for the one this advert is for. Her job
-title was office manager:
+title was office manager. The fact about the company stands beside the work it is close to:
 I organise events at Calder Surveyors, and I want to run your members' programme. Last year I put
 on eleven seminars there, from the speakers to the name badges, and nine of them were full.
 
@@ -194,11 +200,12 @@ sends the joining notes by itself, and printed the list for the door an hour bef
 Nobody has lost a seat they had booked since. The speakers get the same page, and they no longer
 ring me the night before to ask which room it is.
 
-I keep the firm's accounts with its suppliers too. That is how I know what a hall costs in
-November, and when to ask for less.
+Your summer fair lost its field to a flood and went ahead in a car park. One of our seminars moved
+to the canteen for the same reason, with an hour to carry ninety chairs.
 
-Your summer fair lost its field to a flood and went ahead in a car park. We once held a seminar in
-the canteen for the same reason. May I send you the running sheet I use on the day? I'm grateful to you for reading this.
+I keep the firm's accounts with its suppliers too. That is how I know what a hall costs in
+November, and when to ask for less. I could send you the running sheet I use on the day, with the
+price of each line. I'm grateful to you for considering this.
 </example>
 </examples>
 
@@ -225,16 +232,23 @@ the canteen for the same reason. May I send you the running sheet I use on the d
 - Leave these out, and put nothing in their place: a third item that only rounds off a list, a
   correction of something nobody said ("not X but Y", "rather than X"), a neat line that sums up
   a paragraph, and a tail that says what a fact shows ("showing", "ensuring").
+- Tell what {{name}} made or changed, and never the steps that all such work has, also where the
+  evidence lists them: rounds of feedback, tickets, meetings, small changes for a client, work
+  still going on. None of these is an achievement, and each takes the place of one. Keep them only
+  where they are the work, such as requests answered on a help desk.
 - Before you use a piece of work, read what the evidence file says limits it: not in use yet,
-  shared with others, only partly theirs, or a figure that is an estimate. A limit sets the verb
-  and nothing else: "co-led", "built" and "wrote the first version of" are true and complete.
-  Word it so that no reader would believe more than that, even where the notes or the master CV
-  pass over the limit, because an interviewer will ask. Then stop, and add no clause on who did
-  the rest, what is not launched, how small it was or how few use it: each makes {{name}} smaller
-  and tells the reader nothing they need. If no true verb leaves the work worth telling, choose
-  other work. Only what {{name}} says about the work in <my_notes> comes before the evidence file,
-  since it is newer. Take each detail from the piece of work it belongs to, never from a similar
-  one, with its times and order as given ("at the start of", "before").
+  shared with others, only partly theirs, in part of a place, or a figure that is an estimate or
+  has another cause. A limit sets the verb: "co-led", "built" and "wrote the first version of" are
+  true and complete. A limit on a figure, or on how far the work reached, stays beside it in a
+  word or two: "about 30%, by my own estimate", "in two of the three shops", "after the new till
+  and a new rota". Where that does not fit, leave the figure out. Word it so that no reader would
+  believe more than that, even where the notes or the master CV pass over the limit, because an
+  interviewer will ask. Then stop, and add no clause on who did the rest, what is not launched,
+  how small it was or how few use it: each makes {{name}} smaller and tells the reader nothing
+  they need. If no true verb leaves the work worth telling, choose other work. Only what {{name}}
+  says about the work in <my_notes> comes before the evidence file, since it is newer. Take each
+  detail from the piece of work it belongs to, never from a similar one, with its times and order
+  as given ("at the start of", "before").
 - No hedges either: "some exposure to", "helped with" and "only" are for work that was no more
   than that.
 - Give a count of years for one tool or skill only when the evidence file gives that count for

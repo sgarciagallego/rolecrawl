@@ -74,6 +74,8 @@ Each CV and letter has [a line under your name](application-rules.md#the-line-un
 
 The heading needs these words. Without it, the AI chooses from your past jobs and what you did in them.
 
+A rank, such as "senior" or "head of", has to be in one of your job titles or in this list.
+
 <a id="your-master-cv"></a>
 <a id="fill-in-your-master-cv"></a>
 
