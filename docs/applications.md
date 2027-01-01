@@ -32,6 +32,8 @@ One rough sentence of your own does more for a letter than anything the AI can i
 
 ![The top of a job's Index note in Obsidian. Under Properties are lines for status, motivation, dealbreaker, applied and website. An orange line marks motivation, the second, where it says Empty.](images/note-index.png)
 
+A good shape is one thing they do, and why it matters to you. Each role's `Index` note says so under **What to do next**. Before you keep it, put another company's name in: if it still reads well, add a detail.
+
 It can be as plain as "My sister uses a braille display, and theirs is the only one she likes." Back on the board, the card shows your sentence in place of "Add motivation".
 
 You can leave it empty. The letter then gives a reason that the AI inferred, and the `Application` note says so.
