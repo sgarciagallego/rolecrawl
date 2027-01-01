@@ -944,15 +944,15 @@ def work_left_out(cfg: Config, letter: Path) -> list[str]:
 def said_above(cfg: Config, letter: Path) -> list[str]:
     """A finding for the addresses and private words that a letter gives again, though they are printed above it.
 
-    A word that opens another address is no repeat of the same word above: the nearest address says which it is.
+    A word may open another address than the one above, so it is a repeat only when its sentence has no other. One in a
+    sentence without an address may open any that the letter gives.
     """
     above, below = above_and_below(cfg, letter)
-    there, places = addresses(above), [a for a in ADDRESS.finditer(below) if not names_a_tool(a[0])]
-    again = [address for key, address in addresses(below).items() if key in there]
-    for word in PLACEHOLDER.finditer(below):
-        nearest = min(places, key=lambda a: max(a.start() - word.end(), word.start() - a.end()), default=None)
-        if word[0] in above and (nearest is None or same_address(nearest[0]) in there):
-            again.append(word[0])
+    there, given = addresses(above), addresses(below)
+    again = [address for key, address in given.items() if key in there]
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", below):
+        if there.keys() >= (addresses(sentence) or given).keys():
+            again += [word[0] for word in PLACEHOLDER.finditer(sentence) if word[0] in above]
     again = list(dict.fromkeys(again))
     said = (
         f"Cover letter: gives {' and '.join(again[:3])} again, which your contact details above it have. Leave it out"

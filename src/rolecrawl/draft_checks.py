@@ -341,8 +341,9 @@ def turned_points(cv: str, master: str) -> list[str]:
 
 
 # What tells where a piece of work stands, which makes it smaller: "still in progress", "once the new shop opens". It is
-# an aside about your own work only where it is set apart (", still in progress"), or where it says of one thing that it
-# "is" so. What the work itself was about has neither: "which orders are in progress", "once the load is done".
+# an aside about your own work only where it is set apart (", still in progress", "and it is still being tested"), where
+# it says of one thing that it "is" so, or where a clause starts with what it is about ("Two of the tools are not yet
+# live"). What the work itself was about has none of these: "which orders are in progress", "once the load is done".
 _DONE = r"(?:live|launched|released|finished|published|opened|(?<=yet )(?:open|in use)|in use yet)\b"
 _AHEAD = (
     r"yet to (?:launch|open|go live|be \w+ed)\b"
@@ -352,12 +353,24 @@ _IS = (  # what may follow "is" or "has"
     rf"(?: (?:still|now|currently))? (?:in progress\b|a work in progress\b|{_AHEAD}|(?:not|yet) (?:yet )?(?:been )?{_DONE})"
     rf"|n['\u2019]t (?:yet )?(?:been )?{_DONE}"
 )
-_APART = r"[,;(\u2013\u2014] ?(?:(?:and|but|though|although) )?"
+_ONE = rf"(?: (?:is|has)|['\u2019]s)(?:{_IS})"
+_SOME = rf"(?: (?:is|has|are|have)|['\u2019](?:s|re|ve))(?:{_IS})"
+_AND = r"(?:and|but|though|although)"
+_SET = r"[,;(\u2013\u2014] ?"  # what sets words apart
+_SUBJECT = (  # what a clause starts with when it is about a piece of work
+    r"(?:The|My|Our|Its|This|That|These|Those|It|They|Both|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|\d+"
+    r"|(?:Some|Most|Part|Half) of)\b"
+)
+_NOT_WHICH = r"(?<!\bthat)(?<!\bwhich)(?<!\bwho)"  # "the orders that are still in progress" tells which orders
+_HABIT = r"(?![^,.;]*\b(?:until|unless|when|whenever|while)\b)"  # "the vans are not released until I check the load"
 _STANDS = re.compile(
-    rf"(?:^|{_APART})(?P<apart>(?:still |now |currently )in progress\b|(?:still )?a work in progress\b|not yet {_DONE}|{_AHEAD})(?! or\b)"
+    rf"(?:^|{_SET}(?:{_AND} )?)"
+    rf"(?P<apart>(?:still |now |currently )in progress\b|(?:still )?a work in progress\b|not yet {_DONE}|{_AHEAD})(?! or\b)"
     r"|[,(] ?(?P<alone>in progress)(?=\W*$|[,;)])(?!, (?:and |or )?[\w-]+(?:\W*$|[,)]|(?: and| or) ))"
-    rf"|(?:{_APART}(?:(?:which|that|it|this|they) )?|\bthat |\bwhich |^(?:The|My|This|That|It|Its|Our)\b[^,;]*? )"
-    rf"(?P<verb>(?:is|has|(?<=which )are|(?<=which )have)(?:{_IS}))"
+    rf"|\b(?:that|which)(?P<one>{_ONE})"
+    rf"|{_SET}(?:it|they|(?:{_AND} )?(?:(?:[\w-]+ of )?which|that)|{_AND})?(?P<which>{_SOME}){_HABIT}"
+    rf"|^{_SUBJECT}[^,;]*?{_NOT_WHICH}(?P<start>{_SOME}){_HABIT}"
+    rf"|\b{_AND} {_SUBJECT}(?: [\w'\u2019-]+){{0,4}}?{_NOT_WHICH}(?P<clause>{_SOME}){_HABIT}"
     r"|\b(?P<branch>on a (?:(?:separate|feature|side|development|test) )?branch)(?=\W*$|[,;.)]| until| for now)"
     r"|\b(?P<once>once (?:(?:the|its|their|that)\b(?: [\w'\u2019-]+){1,4}?|it|they) "
     r"(?:launch(?:es)?|goes live|go live|(?:is|are) (?:live|released))\b"
@@ -366,7 +379,7 @@ _STANDS = re.compile(
 )
 # Before such words, what makes them about the work's subject: "while a match is in progress", "any repair that is"
 _ABOUT = re.compile(
-    r"\b(?:while|when|whenever|who|what|where|whether|if|which(?= \w))\b[^,;]*$|\b(?:each|every|any|no)\b(?: [\w-]+){0,4} $",
+    r"\b(?:while|when|whenever|who|what|where|whether|if|which(?= \w))\b[^,;]*$|\b(?:each|every|any|no)\b(?: [\w-]+){0,4} ?$",
     re.I,
 )
 _ROUTINE = re.compile(r"\b(?:each|every|any|always)\b", re.I)  # "checked each page once it goes live"
@@ -377,9 +390,10 @@ def _stands(line: str) -> list[str]:
     said = []
     for m in _STANDS.finditer(line):
         kind = m.lastgroup or ""
-        about = _ROUTINE if kind in {"once", "branch"} and " new " not in m[kind] else _ABOUT
-        if not about.search(line[: m.start(kind)]):
-            said.append(m[kind])
+        before = line[: m.start(kind)]
+        routine = kind in {"once", "branch", "clause"} and " new " not in m[kind] and _ROUTINE.search(before)
+        if not routine and (kind in {"once", "branch"} or not _ABOUT.search(before)):
+            said.append(re.sub(r"^['\u2019]\w+", "", m[kind]).strip())  # "it's still in progress"
     return said
 
 
@@ -390,7 +404,7 @@ def asides(cv: str, paragraphs: Sequence[str]) -> list[str]:
     point that starts with what you did counts. English only.
     """
     said = {
-        "CV": [p for p in _points(cv) if _STARTS_DONE.match(p)],
+        "CV": [s for p in _points(cv) if _STARTS_DONE.match(p) for s in _sentences(p)],
         "Cover letter": [s for p in paragraphs for s in _sentences(p)],
     }
     found = []

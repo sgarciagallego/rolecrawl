@@ -1754,7 +1754,17 @@ class WhereToSeeYourWork(unittest.TestCase):
             ("The ovens are at https://ovens.example.", 1, ""),  # the word above opens another address
             ("It opens with [password], and the ovens are in the album at https://ovens.example.", 0, ""),
             (
-                "See https://ovens.example ([password]) and https://you.example/work ([password]).",
+                "The ovens at https://ovens.example and the rest at https://you.example/work open with [password].",
+                0,
+                "https://you.example/work",  # the word stays, as the ovens need it
+            ),
+            (
+                "The ovens are at https://ovens.example, and the rest at https://you.example/work. Both open with [password].",
+                0,
+                "https://you.example/work",
+            ),
+            (
+                "The ovens are at https://ovens.example ([password]). My work is at https://you.example/work ([password]).",
                 0,
                 "https://you.example/work and [password]",
             ),

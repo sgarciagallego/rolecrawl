@@ -373,6 +373,44 @@ class WhereWorkStands(unittest.TestCase):
                 letter = self.said(letter=point)
                 self.assertTrue(letter[0].startswith("Cover letter: says where work stands"), letter)
 
+    def test_a_clause_that_starts_with_the_work_is_read_in_a_letter(self) -> None:
+        for sentence, words in (
+            ("I built a booking app for the clinic and it is still being tested.", "is still being tested"),
+            ("I built a booking app and it has not launched yet.", "has not launched"),
+            ("Two of the tools are not yet live.", "are not yet live"),
+            ("Both sites are still in progress.", "are still in progress"),
+            ("The new rotas have not been published.", "have not been published"),
+            ("It's still being tested.", "still being tested"),
+            ("I made two guides, and they\u2019re not yet published.", "not yet published"),
+            ("I built a booking app, and the app has not launched yet.", "has not launched"),
+            ("I built two apps, but the second is not yet live.", "is not yet live"),
+            ("I built three tools, two of which are not yet live.", "are not yet live"),
+            ("I built an app for a clinic that's not yet live.", "not yet live"),
+        ):
+            with self.subTest(sentence):
+                said = self.said(letter=sentence)
+                self.assertEqual(len(said), 1)
+                self.assertTrue(said[0].startswith(f'Cover letter: says where work stands: "{words}". '), said)
+        self.assertEqual(
+            len(self.said("Built a booking app. It is still being tested.")), 1
+        )  # a point's second sentence
+
+    def test_a_habit_and_a_question_about_the_work_s_subject_stand_in_a_letter(self) -> None:
+        for sentence in (
+            "The orders that are still in progress go on the board.",
+            "The vans are not released until I have checked the load.",
+            "I check each page and it is not published by then.",
+            "I read each page of the spring and autumn menus with a cook, and it is not published by then.",
+            "The board shows which vans are not finished.",
+            "I log the vans, and the board says which loads are not finished.",
+            "I answer calls about rooms which are still in progress.",
+            "I know who has not finished.",
+            "The shop is not live when I start.",
+            "I tell drivers that orders are not finished.",
+        ):
+            with self.subTest(sentence):
+                self.assertEqual(self.said(letter=sentence), [])
+
     def test_the_same_words_about_something_else_stand(self) -> None:
         for point in (
             "Kept the gates while the match is in progress.",
