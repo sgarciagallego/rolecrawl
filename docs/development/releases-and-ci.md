@@ -272,10 +272,11 @@ Each is built for amd64 and arm64. The latest release's also get the tags `<majo
 - `python3`, `git`, `node` and Claude Code are built for the image's own architecture
 - `git`, `chromium`, `pdfinfo`, `pdftotext`, `node` and `rolecrawl` are found
 - `rolecrawl --help` exits 0
+- Claude Code, where it is, starts and takes every option that rolecrawl gives it. It is given no question, so it asks no AI
 - Python prints nothing on stderr as it starts
 - `ensurepip`, which holds a copy of pip, cannot be imported
 
-Add a program to the script's list when the image needs a new one. The script only looks for each program, so try two things by hand in the container:
+Add a program to the script's list when the image needs a new one. The script downloads nothing and prints no PDF, so try two things by hand in the container:
 
 | After a change to | Try |
 |---|---|
@@ -339,7 +340,7 @@ What a rename costs depends on where the name is stored:
 |---|---|---|
 | `ci.yml` | Every pull request and push to `main`, and weekly | The jobs under [CI in detail](#ci-in-detail) |
 | `change-rules.yml` | Every pull request, and each edit to one | The tier, and what it owes: tests, docs, an issue, an accepted design note, a golden run. Each area's checklist is ticked or answered. No generated file is edited by hand |
-| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `deploy/claude-code/package-lock.json`, `scripts/check_image.sh` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
+| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `deploy/claude-code/package-lock.json`, `scripts/check_image.sh`, `src/rolecrawl/ai_claude_code.py` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
 | `codeql.yml` | Every pull request, push to `main`, and weekly | CodeQL on the Python code and the workflows |
 | `scorecard.yml` | Every push to `main`, and weekly | [OpenSSF Scorecard](https://scorecard.dev), published so anyone can read the result |
 | `ask-again.yml` | Each time a run of `ci.yml` fails | Nothing. It asks for a Mac again when want of one is all that failed the run ([When the tests fail on macOS](#when-the-tests-fail-on-macos)) |

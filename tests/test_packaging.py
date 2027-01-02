@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -575,6 +576,23 @@ class ImageRuns(unittest.TestCase):
             for deleted in re.findall(r"rm -rf ([^&]*)", ln):
                 self.assertNotIn("site-packages", deleted)
 
+    def test_the_package_names_the_licence_of_each_list_and_font_it_credits(self) -> None:
+        stated = tomllib.loads((files.ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["license"]
+        credits = (files.ROOT / "docs" / "data-sources.md").read_text(encoding="utf-8")
+        for words, identifier in (
+            ("CC BY 4.0", "CC-BY-4.0"),
+            ("CC0", "CC0-1.0"),
+            ("SIL Open Font License", "OFL-1.1"),
+            ("Open Government Licence v3.0", "OGL-UK-3.0"),
+        ):
+            with self.subTest(identifier):
+                self.assertIn(words, credits)
+                self.assertIn(identifier, stated.split(" AND "))
+        self.assertEqual(len(stated.split(" AND ")), 5, "a licence here is for rolecrawl's code, or one of those above")
+        # BY-NC-SA is the licence of a site whose figures estimates come from: none of it is in the package.
+        named = set(re.findall(r"\bCC(?:0| BY[\w-]*(?: [\d.]+\d)?)", credits))
+        self.assertLessEqual({name.removesuffix(" 4.0") for name in named}, {"CC0", "CC BY", "CC BY-NC-SA"})
+
     def test_no_path_names_the_python_of_the_image(self) -> None:
         # A newer base moves the folder. Deleting the old one then does nothing, and a mount over it runs old code.
         for name in ("Dockerfile", "scripts/check_image.sh", "deploy/compose.yaml", "docs/development/container.md"):
@@ -673,6 +691,45 @@ case "$1 $2" in
     *) while [ "$1" != -s ]; do shift; done; exec sh "$@" ;;
 esac
 """
+
+
+# Claude Code as it answers when it is given no question: an option it does not know comes first.
+FAKE_CLAUDE = """#!/bin/sh
+case " $* " in *" $REFUSED "*) echo "error: unknown option '$REFUSED'" >&2; exit 1 ;; esac
+[ "$1" = --version ] && exit 0
+echo "Error: Input must be provided either through stdin or as a prompt argument when using --print" >&2
+exit 1
+"""
+
+
+@posix_only("the script is Bash, run on GitHub's Linux runners")
+class ImageHasAClaudeCodeThatFits(unittest.TestCase):
+    """scripts/check_image.sh fails an image whose Claude Code no longer takes an option rolecrawl gives it."""
+
+    def test_an_option_that_claude_code_no_longer_takes_is_a_fault(self) -> None:
+        programs = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        python = f'#!/bin/sh\nexport PYTHONPATH="{files.ROOT / "src"}"\nexec "{sys.executable}" "$@"\n'
+        timeout = '#!/bin/sh\nshift\nexec "$@"\n'  # the image has it, and macOS has not
+        stand_ins = {"docker": FAKE_DOCKER, "claude": FAKE_CLAUDE, "python3": python, "timeout": timeout}
+        for name, text in stand_ins.items():
+            (programs / name).write_text(text, encoding="utf-8")
+            (programs / name).chmod(0o755)
+        for refused, found in (("none", False), ("--max-turns", True), ("--json-schema", True), ("--version", True)):
+            with self.subTest(refused):
+                done = subprocess.run(
+                    ["bash", str(files.ROOT / "scripts" / "check_image.sh"), "rolecrawl:test"],
+                    env=os.environ
+                    | {"PATH": f"{programs}{os.pathsep}{os.environ['PATH']}", "DOCKER": "docker"}
+                    | {"NVM_DIR": str(programs)}  # or a Claude Code that nvm installed is found first
+                    | {"MANIFEST": '{"manifests": []}', "REFUSED": refused},
+                    capture_output=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=120,
+                    check=False,
+                )
+                said = "FAIL: Claude Code does not" in done.stderr or "claude --version" in done.stderr
+                self.assertEqual(said, found, done.stderr)
 
 
 @posix_only("the script is Bash, run on GitHub's Linux runners")
