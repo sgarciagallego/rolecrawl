@@ -266,7 +266,7 @@ npm install --prefix deploy/claude-code --package-lock-only --save-exact @anthro
 
 The weekly dependencies audit finds a version that stopped moving. It compares the pin with npm's `time` field. It reports a pin published over 30 days before the newest version that is at least 7 days old, on both architectures. The 7 days match [Dependabot's cooldown](#workflow-security).
 
-Each is built for amd64 and arm64. The latest release's also get the tags `<major>.<minor>`, `<major>` and `latest`. One that is approved after a newer release gets its own version alone, so no tag goes back ([decision 0098](decisions/0098-a-late-approval-moves-no-tag-back.md)). Before anything is pushed, `scripts/check_image.sh` runs the image ([decision 0017](decisions/0017-git-in-the-image-and-a-check-that-it-runs.md)). It runs as the image's own user, with no network and no AI, and fails unless:
+Each is built for amd64 and arm64. The latest release's also get the tags `<major>.<minor>`, `<major>` and `latest`. One that is approved after a newer release gets its own version alone, so no tag goes back ([decision 0098](decisions/0099-a-late-approval-moves-no-tag-back.md)). Before anything is pushed, `scripts/check_image.sh` runs the image ([decision 0017](decisions/0017-git-in-the-image-and-a-check-that-it-runs.md)). It runs as the image's own user, with no network and no AI, and fails unless:
 
 - each digest pinned in the `Dockerfile` and `deploy/compose.yaml` is an index, which lists every architecture
 - `python3`, `git`, `node` and Claude Code are built for the image's own architecture

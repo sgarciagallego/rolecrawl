@@ -1,9 +1,9 @@
 <!-- Diátaxis: explanation -->
-# 0098. A late approval moves no tag back
+# 0099. A late approval moves no tag back
 
 ## Status
 
-Proposed
+Accepted, 2027-01-02
 
 ## Context
 
