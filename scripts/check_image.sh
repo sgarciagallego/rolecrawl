@@ -84,7 +84,7 @@ for searches in (0, 1):
     command = run.call_args.args[1]
     # Five minutes, as arm64 runs under QEMU before a release
     try:
-        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
     except subprocess.TimeoutExpired:
         sys.exit("Claude Code did not answer in five minutes")
     if "Input must be provided" not in done.stderr:
