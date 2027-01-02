@@ -107,6 +107,7 @@ def main_ruleset() -> dict[str, Any]:
                     "required_status_checks": [{"context": c} for c in audit.required_checks()],
                 },
             },
+            {"type": "code_scanning", "parameters": {"code_scanning_tools": [dict(audit.CODE_SCANNING)]}},
         ],
     }
 
@@ -316,6 +317,24 @@ class RepositoryAudit(unittest.TestCase):
         rules[2]["parameters"].update(allowed_merge_methods=["squash", "merge"], required_approving_review_count=1)
         rules[3]["parameters"]["strict_required_status_checks_policy"] = False
         self.assertEqual(sorted(findings(answers)), ["ruleset:approvals", "ruleset:merge", "ruleset:strict"])
+
+    def test_a_main_that_merges_what_codeql_found_is_a_finding(self) -> None:
+        weaker = [
+            [],
+            [{**audit.CODE_SCANNING, "tool": "Other"}],
+            [{**audit.CODE_SCANNING, "alerts_threshold": "none"}],
+            [{**audit.CODE_SCANNING, "security_alerts_threshold": "critical"}],
+        ]
+        for tools in weaker:
+            with self.subTest(tools):
+                answers = clean()
+                answers[f"{R}/rulesets/1"]["rules"][4]["parameters"]["code_scanning_tools"] = tools
+                found = findings(answers)
+                self.assertEqual(list(found), ["ruleset:code-scanning"])
+                self.assertIn("add CodeQL, with High or higher for security alerts", found["ruleset:code-scanning"])
+        answers = clean()
+        answers[f"{R}/rulesets/1"]["rules"].pop()
+        self.assertEqual(list(findings(answers)), ["ruleset:code-scanning"])
 
     def test_an_inactive_ruleset_on_the_wrong_branch_without_a_rule_is_found(self) -> None:
         answers = clean()
@@ -725,7 +744,11 @@ class AdminSettings(unittest.TestCase):
             node[last] = s.expected
         answers[R] = repo
         answers[f"{R}/vulnerability-alerts"] = None
-        answers[f"{R}/actions/permissions"] = {"enabled": True, "allowed_actions": "selected"}
+        answers[f"{R}/actions/permissions"] = {
+            "enabled": True,
+            "allowed_actions": "selected",
+            "sha_pinning_required": True,
+        }
         answers[f"{R}/actions/permissions/selected-actions"] = {"patterns_allowed": ["*", "!docker/login-action@*"]}
         return answers
 
@@ -754,6 +777,15 @@ class AdminSettings(unittest.TestCase):
                 found = audit.repository(context(FakeGitHub(answers), admin=True))
                 self.assertEqual([f.key for f in found], ["setting:blocked-action"])
                 self.assertIn("`*, !docker/login-action@*`", found[0].text)
+
+    def test_an_action_that_may_run_without_a_full_commit_sha_is_a_finding(self) -> None:
+        for required in (False, None):  # None: GitHub's answer no longer says
+            with self.subTest(required):
+                answers = self.admin_answers()
+                answers[f"{R}/actions/permissions"]["sha_pinning_required"] = required
+                found = audit.repository(context(FakeGitHub(answers), admin=True))
+                self.assertEqual([f.key for f in found], ["setting:sha-pinning"])
+                self.assertIn("tick Require actions to be pinned", found[0].text)
 
     def test_admin_with_a_token_that_is_not_an_admin_could_not_run(self) -> None:
         answers = clean()
@@ -2251,6 +2283,11 @@ class TheSettingsPageAgrees(unittest.TestCase):
         for start in audit.OPTIONAL_CHECKS:
             with self.subTest(start):
                 self.assertIn(start.rstrip(", "), row[0])
+
+    def test_the_settings_table_names_what_stops_a_merge_and_an_action(self) -> None:
+        rows = [r[0] for r in settings_rows()]
+        self.assertTrue([r for r in rows if f'"{audit.MAIN_RULESET}"' in r and audit.CODE_SCANNING["tool"] in r])
+        self.assertTrue([r for r in rows if audit.BLOCKED_LABEL in r and "full commit SHA" in r])
 
     def test_no_workflow_uses_the_action_that_is_blocked(self) -> None:
         # It would fail on GitHub. The older copies of publish-image.yml are meant to (decision 0088).

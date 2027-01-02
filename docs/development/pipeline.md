@@ -483,7 +483,7 @@ rolecrawl/                 a clone of the repository
     master_cv.py      your master CV as a page: its folder, its HTML, and where your part of a draft ends
     page_text.py      the words of a CV or letter saved as HTML, as each check reads them
     pdf_pages.py      how many pages a PDF has, what it says, and how full its last page is
-    pdf_properties.py whose a PDF is, its title and where its links go
+    pdf_properties.py whose a PDF is, its title, where its links go, and what its lists and bold words are
     pictures.py       leaves out what a camera wrote into a photo, such as its place
     look.py           a page in rolecrawl's own styles, set tighter when it runs over
     preview.py        your CV and a sample letter as they will look, before any draft

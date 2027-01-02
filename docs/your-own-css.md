@@ -56,6 +56,8 @@ A PDF is printed without the internet, from the folder of your master CV:
 | Styles | Write them in the `<style>` block | A separate `.css` file |
 | The layout | Keep to one column | A side column that opens above the first `<h2>` |
 
+Give the paper its colour with `@page { background: #fffaf0; }`. One on `body` or `html` prints as content that nothing names, and [the standard for accessible PDFs](development/drafting.md#what-a-pdf-says-of-itself) forbids that.
+
 This loads a font:
 
 ```html

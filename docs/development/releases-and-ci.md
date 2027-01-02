@@ -130,6 +130,15 @@ It prints a finding for each optional check that last failed, or that has no res
 
 Add it to the matrix and the classifiers together; a test checks they match. The test reads the first `python:` list in `ci.yml`, which is the Linux job's, so keep that job first. On Windows, move the newer of the two Pythons up to it. On macOS, do the same in the steps of `test-macos`. Add it to the `test` lock in `scripts/lock_requirements.py` too, and run the script. When a Python reaches its end of life, take it out of all three, and raise `requires-python` past it. The weekly dependencies audit reports either, from [Python's release cycle](https://peps.python.org/api/release-cycle.json). A version joins once its status is `bugfix` or `security`, and leaves at `end-of-life`.
 
+The image has one Python of its own, in the `Dockerfile`'s `FROM`. Dependabot proposes a newer one, and that pull request fails a test until the lock follows. On its branch, set the `image` line of `LOCKS` in `scripts/lock_requirements.py` and the Python of the `locks` job in `ci.yml` to the same version. Then write the lock again with that Python, as pip reads some markers from the one that runs it. `PIP_UPLOADED_PRIOR_TO` keeps out a package newer than [the week that Dependabot waits](#workflow-security), and needs the recent pip that the first line installs:
+
+```sh
+python<version> -m venv /tmp/lock && /tmp/lock/bin/pip install --upgrade pip
+PIP_UPLOADED_PRIOR_TO=P7D /tmp/lock/bin/python scripts/lock_requirements.py image
+```
+
+Nothing else may name the version in a path: the `Dockerfile` and the commands on [The container](container.md) ask Python where its folders are.
+
 ### Pinned and hashed packages
 
 Every Python package a workflow or the image installs comes from a file in `requirements/`, with every version pinned and every file of it hashed. It's installed with `pip install --require-hashes --only-binary ':all:'` ([pip's secure installs](https://pip.pypa.io/en/stable/topics/secure-installs/)). So a file that was changed or replaced on PyPI stops the build. A source distribution where a wheel was expected stops it too.
@@ -264,6 +273,7 @@ Each is built for amd64 and arm64. The latest release's also get the tags `<majo
 - `git`, `chromium`, `pdfinfo`, `pdftotext`, `node` and `rolecrawl` are found
 - `rolecrawl --help` exits 0
 - Python prints nothing on stderr as it starts
+- `ensurepip`, which holds a copy of pip, cannot be imported
 
 Add a program to the script's list when the image needs a new one. The script only looks for each program, so try two things by hand in the container:
 
@@ -482,6 +492,7 @@ The repository audit checks these. GitHub shows some of them only to an admin, w
 |---|---|---|
 | Ruleset "Protect main": no deletion, no force-push, changes only through a pull request with no approval needed. Every job in `ci.yml` and `change-rules.yml` is a required check, `What the change owes` included. The exception is `Tests on macos-latest`, which is optional (`OPTIONAL_CHECKS` in `scripts/audit.py`) | So nothing reaches `main` untested on Linux and Windows, including from the maintainer. [macOS is optional](#when-the-tests-fail-on-macos), because GitHub often has no Mac free. A macOS check that is required again is a finding. So is a required check that no job reports, because it blocks every merge | Weekly |
 | "Protect main" also requires a branch to be up to date with `main` before it merges | Two pull requests can each pass and still break `main` together. Each is tested with the other's changes before it merges | Weekly |
+| "Protect main" also requires code scanning results from CodeQL: no alert that is an error, and no security alert that is high or critical | What CodeQL finds in a pull request is fixed, or dismissed with a reason, before it merges. Without this rule, it only shows under Security | Weekly |
 | Ruleset "Protect release tags" on `v*` tags: no deletion, no force-push, no update | A published version can never be moved or deleted | Weekly |
 | Squash merging only, with the pull request's title and body as the commit | One Conventional Commit per change, which is what release-please reads | `--admin` |
 | Merged branches deleted | No stale branches | `--admin` |
@@ -489,6 +500,7 @@ The repository audit checks these. GitHub shows some of them only to an admin, w
 | Dependabot alerts and security updates | A vulnerable dependency is reported and patched | `--admin` |
 | Required reviewers on the environments `pypi` and `ghcr`: the maintainer | No package or image is published without a person, though one workflow has a token that can start others ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | Weekly |
 | Actions policy: every action is allowed but `docker/login-action`, which is blocked | The older tags' copies of `publish-image.yml` ask nobody before they publish. Each uses that action, so none of them can run ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | `--admin` |
+| Actions policy: every action has to be pinned to a full commit SHA | GitHub refuses to run one named by a tag, which can be moved. That includes an action that another action uses, so read those too before adding one ([Workflow security](#workflow-security)) | `--admin` |
 | Private vulnerability reporting | Reports reach the maintainer privately ([SECURITY.md](../../SECURITY.md)) | Weekly |
 | Issue forms in `.github/ISSUE_TEMPLATE/`, blank issues off | Reports ask people to leave out their settings and anything personal | A file in the repository |
 
