@@ -99,25 +99,23 @@ Obsidian does not tell rolecrawl of the new place, so the board goes empty and t
 
 ## Back up and restore
 
-Your vault has the board, the notes, your evidence and your master CV, so back it up as you do already. Then copy these to a safe place:
+Back up your vault as usual. Then stop rolecrawl with `rolecrawl schedule --off`, copy these at the same time, and start it again:
 
 | Copy | It has |
 |---|---|
-| `~/.config/rolecrawl/` | Your settings, your key and your own copies of prompts |
-| `~/.local/share/rolecrawl/` | The job boards that your runs found, and what your AI assistant said of each advert |
-| `~/.local/state/rolecrawl/` | The adverts already seen. Without it, the next run rates every advert again |
+| `~/.config/rolecrawl/` | Settings, your key, your prompts |
+| `~/.local/share/rolecrawl/` | Job boards, and your AI assistant's verdicts |
+| `~/.local/state/rolecrawl/` | Adverts already seen |
 
-On Windows, the first is `%APPDATA%\rolecrawl\`, and the other two are in `%LOCALAPPDATA%\rolecrawl\`. Copy what `evidence_file`, `master_cv`, `writing_guides`, `secrets_file` and `documents_dir` name too, when it is outside your vault.
+On Windows, these are in `%APPDATA%\rolecrawl\` and `%LOCALAPPDATA%\rolecrawl\`. Copy every other file or folder that `config.toml` names, and your master CV's whole folder. Keep file dates and hidden folders, as `cp -a` does.
 
 ### Restore
 
-On this computer or another:
-
-1. [Install rolecrawl](install.md), without setting it up.
-2. On a computer where it already runs, stop it with `rolecrawl schedule --off`.
-3. Copy everything back to the same places. On another computer that shares the vault, leave out `status.json`, which tells the two apart.
-4. If your vault or your files are elsewhere now, correct their paths in `config.toml`.
-5. Run `rolecrawl init`, and then `rolecrawl schedule`.
+1. [Install rolecrawl](install.md), and stop before `rolecrawl init`.
+2. Where it already runs, stop it with `rolecrawl schedule --off`.
+3. Copy everything back. With a shared vault, leave out `status.json`.
+4. Correct any moved paths in `config.toml`, or you get an empty evidence file.
+5. Run `rolecrawl init`, choose **Change nothing**, and then run `rolecrawl schedule`.
 
 <a id="uninstall"></a>
 

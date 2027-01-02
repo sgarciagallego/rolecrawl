@@ -130,7 +130,7 @@ Jobs that are on your board stay there, with the ratings they have. An advert th
 - **What you type in a note** is kept, even when the rest of the note is written again.
 - **An update** touches none of them, and neither does removing rolecrawl.
 
-To keep them safe, copy the three folders at the top of this page to somewhere else now and then. [Back up and restore](operations.md#back-up-and-restore) has the few others that are worth a copy.
+To keep them safe, follow [Back up and restore](operations.md#back-up-and-restore) now and then. It also lists the folders with what rolecrawl remembers.
 
 ---
 
