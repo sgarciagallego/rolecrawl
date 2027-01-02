@@ -66,6 +66,11 @@ said=$(python3 -c pass 2>&1 >/dev/null) || fault "python3 -c pass does not exit 
 [ -z "$said" ] || fault "python3 prints this on stderr at every start:
 $said"
 
+# It carries a copy of pip, which nothing in the image runs, and which would need patching with it
+if python3 -c 'import ensurepip' 2>/dev/null; then
+    fault "ensurepip can be imported, so the Dockerfile did not remove it"
+fi
+
 [ "$failed" -eq 0 ] && echo "The image runs: every program is there and fits its architecture, and Python starts cleanly."
 exit "$failed"
 EOF

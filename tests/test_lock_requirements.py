@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 import tempfile
 import unittest
@@ -35,6 +36,24 @@ def info(expression: str | None = None, text: str = "", classifiers: tuple[str, 
         "license": text,
         "classifiers": [f"License :: OSI Approved :: {c}" for c in classifiers] + ["Programming Language :: Python"],
     }
+
+
+class ImagePython(unittest.TestCase):
+    """The packages in the image are locked for the Python it has (releases-and-ci.md, When a new Python is released)."""
+
+    def test_the_image_is_locked_for_the_python_its_base_has(self) -> None:
+        dockerfile = (files.ROOT / "Dockerfile").read_text(encoding="utf-8")
+        bases = re.findall(r"^FROM python:(\d+\.\d+)", dockerfile, re.MULTILINE)
+        self.assertEqual(len(bases), 1, "the Dockerfile has no single FROM python:<version>")
+        again = f"Set LOCKS['image'] to Python {bases[0]}, then run scripts/lock_requirements.py image."
+        self.assertEqual(lock.LOCKS["image"].pythons, (bases[0],), again)
+        locked = (files.ROOT / "requirements" / "image.txt").read_text(encoding="utf-8")
+        self.assertEqual(
+            re.findall(r"^# Installed by the Dockerfile: Python (\S+) on ", locked, re.MULTILINE), bases, again
+        )
+        # pip reads some markers from the Python that runs it, so the job that checks the lock has the same one.
+        job = (files.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8").split("\n  locks:\n")[1]
+        self.assertEqual(re.findall(r'python-version: "([^"]+)"', job)[:1], bases, "Set the locks job's Python too.")
 
 
 class ImageLicences(unittest.TestCase):

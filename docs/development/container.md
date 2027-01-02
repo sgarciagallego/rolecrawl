@@ -13,15 +13,17 @@ Before a release is published, its images are built and started on Linux, for In
 
 ## Try a change in it
 
-The tests run on a computer, and some of what rolecrawl says is wrong only in a container. So try a changed command, question or message in the image too. This puts your code over the image's, and keeps everything in one new folder:
+The tests run on a computer, and some of what rolecrawl says is wrong only in a container. So try a changed command, question or message in the image too. This asks the image where its code is, puts yours over it, and keeps everything in one new folder:
 
 ```sh
+image=ghcr.io/sgarciagallego/rolecrawl:latest
+code=$(docker run --rm --network none --entrypoint python3 "$image" -c 'import rolecrawl; print(rolecrawl.__path__[0])')
 mkdir -p /tmp/try/{config,profile,data,documents,vault}
 docker run --rm -it --user "$(id -u):$(id -g)" --network none \
-  -v "$PWD/src/rolecrawl:/usr/local/lib/python3.13/site-packages/rolecrawl:ro" \
+  -v "$PWD/src/rolecrawl:${code}:ro" \
   -v /tmp/try/config:/config -v /tmp/try/profile:/profile -v /tmp/try/data:/data \
   -v /tmp/try/documents:/documents -v /tmp/try/vault:/vault \
-  ghcr.io/sgarciagallego/rolecrawl:latest init
+  "$image" init
 ```
 
 Try it on a setup from an older version as well, as most people who meet a change have one. In the container, look for these four:
