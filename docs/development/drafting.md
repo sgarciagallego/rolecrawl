@@ -134,7 +134,23 @@ Many employers have a program put your CV into a form. So `pdftotext` reads each
 
 A PDF has properties, which most PDF readers show. Yours have the document's title, and your name as its author. The name of the browser that printed it is left out. Each link says where it goes, such as "example.org/work", as a screen reader needs that to name it.
 
-A document in a theme is also marked as one that follows PDF/UA, the standard for PDFs that a screen reader can read. Prints of all three themes passed [veraPDF](https://verapdf.org/), which checks what a program can. A document with a table or a drawing in it gets no mark, as those were not tried. Nor does one with a picture other than your logo and photo, or in styles of your own.
+Inside, a PDF has a tree of elements that says what each part is. Chromium writes two things there that the standard does not allow, so `pdf_properties.py` puts them right in every PDF, whatever its styles:
+
+| Chromium writes | The PDF has | veraPDF's rule |
+|---|---|---|
+| The words and links of a list item right beside its bullet | Them in a body of their own, `LBody` | 7.2, test 20 |
+| `<strong>` and `<em>` as `Strong` and `Em`, which PDF 1.7 does not have | The same names, and a role map that says each is a `Span` | 7.1, test 5 |
+
+Only the elements change. What is painted on a page, and the table that leads from there to the tree, stay as Chromium wrote them.
+
+A document in a theme is also marked as one that follows PDF/UA, the standard for PDFs that a screen reader can read. Prints of all three themes passed [veraPDF](https://verapdf.org/), which checks what a program can. These get no mark:
+
+- **A document in styles of your own.** rolecrawl cannot tell whether its colours can be read, or whether what looks like a heading is one. It may still pass.
+- **One with an element that was not tried,** such as a table or a drawing, or with a picture other than your logo and photo.
+- **One with a list that holds more than items,** such as a `<p>` right inside a `<ul>` (7.2, test 19).
+- **One that paints something outside its tree of elements** (7.1, test 3). `_all_tagged` reads each page for that. It finds a background on `body` or `html`, and words that a style adds with `content`. The background of `@page` is not painted that way, so it passes.
+
+All text in the themes starts at the left, and a test checks it. GOV.UK's advice for readers with dyslexia is to ["align text to the left and keep a consistent layout"](https://accessibility.blog.gov.uk/2016/09/02/dos-and-donts-on-designing-for-accessibility/).
 
 ### When a document runs over
 

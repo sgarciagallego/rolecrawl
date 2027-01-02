@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date
+from functools import lru_cache
 from itertools import dropwhile, takewhile
 
 NULLS = ("null", "Null", "NULL", "~")
@@ -39,8 +40,9 @@ def read(text: str, key: str) -> str | None:
     "" when it is missing, empty, null or ~. None when it is there and cannot be read for certain: a map, a list
     on one line, a quote never closed, the property given twice, or a line of it that is not indented.
     """
-    lines = [line.rstrip() for line in text.split("\n---", 1)[0].split("\n")]
-    at = [i for i, line in enumerate(lines) if re.match(rf"{re.escape(key)}:(?:\s|$)", line)]
+    lines = _lines(text)
+    start, end = f"{key}:", len(key) + 1  # no pattern, as the watcher reads many properties of every note
+    at = [i for i, line in enumerate(lines) if line.startswith(start) and (len(line) == end or line[end].isspace())]
     if len(at) != 1:
         return None if at else ""
     first, below = lines[at[0]][len(key) + 1 :].strip(), lines[at[0] + 1 :]
@@ -51,6 +53,12 @@ def read(text: str, key: str) -> str | None:
         # The end of a sentence wrapped without an indent, which YAML refuses, or more of a list below a comment: yours
         return None
     return _node(first, under)
+
+
+@lru_cache(maxsize=4)  # the watcher reads many properties of one note, one after another
+def _lines(text: str) -> tuple[str, ...]:
+    """The lines of a note's properties, without the spaces that end them."""
+    return tuple(line.rstrip() for line in text.split("\n---", 1)[0].split("\n"))
 
 
 def keys(text: str) -> list[str]:

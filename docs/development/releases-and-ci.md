@@ -492,6 +492,7 @@ The repository audit checks these. GitHub shows some of them only to an admin, w
 |---|---|---|
 | Ruleset "Protect main": no deletion, no force-push, changes only through a pull request with no approval needed. Every job in `ci.yml` and `change-rules.yml` is a required check, `What the change owes` included. The exception is `Tests on macos-latest`, which is optional (`OPTIONAL_CHECKS` in `scripts/audit.py`) | So nothing reaches `main` untested on Linux and Windows, including from the maintainer. [macOS is optional](#when-the-tests-fail-on-macos), because GitHub often has no Mac free. A macOS check that is required again is a finding. So is a required check that no job reports, because it blocks every merge | Weekly |
 | "Protect main" also requires a branch to be up to date with `main` before it merges | Two pull requests can each pass and still break `main` together. Each is tested with the other's changes before it merges | Weekly |
+| "Protect main" also requires code scanning results from CodeQL: no alert that is an error, and no security alert that is high or critical | What CodeQL finds in a pull request is fixed, or dismissed with a reason, before it merges. Without this rule, it only shows under Security | Weekly |
 | Ruleset "Protect release tags" on `v*` tags: no deletion, no force-push, no update | A published version can never be moved or deleted | Weekly |
 | Squash merging only, with the pull request's title and body as the commit | One Conventional Commit per change, which is what release-please reads | `--admin` |
 | Merged branches deleted | No stale branches | `--admin` |
@@ -499,6 +500,7 @@ The repository audit checks these. GitHub shows some of them only to an admin, w
 | Dependabot alerts and security updates | A vulnerable dependency is reported and patched | `--admin` |
 | Required reviewers on the environments `pypi` and `ghcr`: the maintainer | No package or image is published without a person, though one workflow has a token that can start others ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | Weekly |
 | Actions policy: every action is allowed but `docker/login-action`, which is blocked | The older tags' copies of `publish-image.yml` ask nobody before they publish. Each uses that action, so none of them can run ([decision 0088](decisions/0088-ask-again-for-a-mac.md)) | `--admin` |
+| Actions policy: every action has to be pinned to a full commit SHA | GitHub refuses to run one named by a tag, which can be moved. That includes an action that another action uses, so read those too before adding one ([Workflow security](#workflow-security)) | `--admin` |
 | Private vulnerability reporting | Reports reach the maintainer privately ([SECURITY.md](../../SECURITY.md)) | Weekly |
 | Issue forms in `.github/ISSUE_TEMPLATE/`, blank issues off | Reports ask people to leave out their settings and anything personal | A file in the repository |
 
