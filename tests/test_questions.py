@@ -632,6 +632,19 @@ class VaultList(unittest.TestCase):
                     self.assertEqual([p.name for p in questions.vaults()], found)
 
 
+class RelativeConfigFolder(unittest.TestCase):
+    def test_obsidians_list_is_read_from_the_usual_folder_when_the_variable_is_relative(self) -> None:
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = home / ".config" / "obsidian"
+        folder.mkdir(parents=True)
+        (home / "notes").mkdir()
+        listed = json.dumps({"vaults": {"0": {"path": str(home / "notes"), "ts": 1}}})
+        (folder / "obsidian.json").write_text(listed, encoding="utf-8")
+        named = {"XDG_CONFIG_HOME": "relative", "HOME": str(home), "USERPROFILE": str(home)}
+        with mock.patch("sys.platform", "linux"), mock.patch.dict("os.environ", named):
+            self.assertEqual(questions.vaults(), [home / "notes"])
+
+
 class OneQuestion(unittest.TestCase):
     """asking.ask, apart from what is asked."""
 

@@ -794,7 +794,7 @@ def vaults() -> list[Path]:
     """
     home = Path.home()
     kept = [
-        Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config"),
+        files.xdg(*files.KINDS["config"]),
         home / ".var/app/md.obsidian.Obsidian/config",
         home / "snap/obsidian/current/.config",
     ]

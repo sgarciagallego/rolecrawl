@@ -1,11 +1,13 @@
-"""What a PDF says of itself: whose it is, its title, and where each link goes.
+"""What a PDF says of itself: whose it is, its title, where each link goes, and what its lists and bold words are.
 
 A browser writes its own name and version where a program looks for what made the document, no author, and links
-that a screen reader can only read out as "link". This writes the file again with those put right, and every page as
-it was. It reads only the plain PDF that Chromium writes. Any other, or one it does not follow, is left as it is.
+that a screen reader can only read out as "link". Its lists and bold words are not tagged as the standard has them.
+This writes the file again with those put right, and every page as it was. It reads only the plain PDF that Chromium
+writes. Any other, or one it does not follow, is left as it is.
 
-The parts are named in PDF 32000-1:2008: 14.3.3 has the author and the title, 14.3.2 the same as metadata, and
-12.5.2 a link's `Contents`. PDF/UA-1 (ISO 14289-1) asks for the last two, and for a mark that the document follows it.
+The parts are named in PDF 32000-1:2008: 14.3.3 has the author and the title, 14.3.2 the same as metadata, 12.5.2 a
+link's `Contents`, 14.8.4.3.3 the parts of a list, and 14.7.3 the map of roles. PDF/UA-1 (ISO 14289-1) asks for all
+but the author, and for a mark that the document follows it.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import html
 import itertools
 import re
+import zlib
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -25,6 +28,15 @@ MADE_BY = re.compile(rb"\s*/(?:Creator|Author)\s*" + STRING, re.DOTALL)
 TITLE = re.compile(rb"/Title\s*" + STRING, re.DOTALL)
 ADDRESS = re.compile(rb"/URI\s*(\((?:\\.|[^\\()])*+\))", re.DOTALL)
 LINK = re.compile(rb"\d+ 0 obj\s*<<\s*/Type /Annot\s*/Subtype /Link\b")
+KIND = re.compile(rb"\d+ 0 obj\s*<<\s*/Type /StructElem\s*/S /([^\s/<>\[\]()]+)")
+CHILDREN = re.compile(rb"/K\s*(\[.*?\]|\d+ 0 R\b)", re.DOTALL)
+CHILD = re.compile(rb"<<.*?>>|(\d+) 0 R\b|\d+", re.DOTALL)  # another element, by its number, or something on the page
+TREE = re.compile(rb"/StructTreeRoot\s+(\d+) 0 R\b")
+# The names that Chromium gives to elements and PDF 1.7 does not have, each with the standard one that it stands for.
+ROLES = {b"Em": b"Span", b"Strong": b"Span"}
+PAGE = re.compile(rb"\d+ 0 obj\s*<<\s*/Type /Page\b")
+# In a page's content: where a tagged part starts and ends, and each operator that paints something
+PAINTING = re.compile(rb"(?<![\w/*])(?:(BDC|BMC)|(EMC)|[fbB]\*?|[FSs'\"]|sh|Do|BI|T[jJ])(?![\w*])")
 ESCAPE = re.compile(rb"\\([0-7]{1,3}|\r\n|.)", re.DOTALL)
 ESCAPED = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f", b"\n": b"", b"\r": b"", b"\r\n": b""}
 UNREADABLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")  # what XML cannot hold
@@ -112,10 +124,105 @@ def _objects(data: bytes) -> tuple[dict[int, bytes], bytes]:
     return objects, table[3]
 
 
-def finished(data: bytes, author: str, accessible: bool = False) -> bytes:
-    """A PDF from Chromium with its author, its title as metadata and what each link goes to.
+def _without_strings(thing: bytes) -> bytes:
+    """An object with each of its strings blank and as long as it was, so that no word in one is taken for a key."""
+    return re.sub(STRING, lambda m: b" " * len(m[0]), thing)
 
-    `accessible` marks it as a PDF/UA-1 document, when each of its links could be described. A ValueError when it cannot be read, or has metadata already.
+
+def _kind(thing: bytes) -> bytes:
+    """What an element of the structure is, such as LI, or b"" for any other object."""
+    found = KIND.match(thing)
+    return found[1] if found else b""
+
+
+def _give_lists_bodies(objects: dict[int, bytes]) -> None:
+    """Put what each list item says in an element of its own, LBody, as the standard has it beside the bullet, Lbl.
+
+    Chromium has the two side by side in the item. Only elements move. What is painted for the item itself, such as its
+    background, stays in it, so the table that leads from the page to the structure stays right.
+    """
+    for n, item in list(objects.items()):
+        children = CHILDREN.search(_without_strings(item)) if _kind(item) == b"LI" else None
+        if not children:
+            continue
+        parts = list(CHILD.finditer(children[1]))
+        moved = [int(p[1]) for p in parts if p[1] and _kind(objects[int(p[1])]) not in (b"Lbl", b"LBody")]
+        if not moved:
+            continue
+        body = max(objects) + 1
+        for child in moved:
+            above = list(re.finditer(rb"/P %d 0 R\b" % n, _without_strings(objects[child])))
+            if len(above) != 1:
+                raise ValueError("an element of a list does not say which item it is in")
+            start, end = above[0].span()
+            objects[child] = b"%s/P %d 0 R%s" % (objects[child][:start], body, objects[child][end:])
+        kept = [p[0] for p in parts if not p[1] or int(p[1]) not in moved]
+        kept.insert(parts.index(next(p for p in parts if p[1] and int(p[1]) == moved[0])), b"%d 0 R" % body)
+        start, end = children.span()
+        objects[n] = b"%s/K [%s]%s" % (item[:start], b" ".join(kept), item[end:])
+        objects[body] = b"%d 0 obj\n<</Type /StructElem\n/S /LBody\n/P %d 0 R\n/K [%s]>>\nendobj\n" % (
+            body,
+            n,
+            b" ".join(b"%d 0 R" % child for child in moved),
+        )
+
+
+def _only_items_in_lists(objects: dict[int, bytes]) -> bool:
+    """Whether each list holds nothing but items, as the standard asks. A <p> right inside a <ul> is no item."""
+    for thing in objects.values():
+        held = CHILDREN.search(_without_strings(thing)) if _kind(thing) == b"L" else None
+        inside = [int(p[1]) for p in CHILD.finditer(held[1]) if p[1]] if held else []
+        if any(_kind(objects[n]) not in (b"L", b"LI", b"Caption") for n in inside):
+            return False
+    return True
+
+
+def _name_roles(objects: dict[int, bytes], tree: int) -> bool:
+    """Say which standard element each of Chromium's own names stands for. Returns whether each now has one."""
+    used = sorted(ROLES.keys() & {_kind(thing) for thing in objects.values()})
+    if b"/RoleMap" in objects[tree]:
+        return not used  # what another map says of them is not read
+    if used:
+        roles = b"\n".join(b"/%s /%s" % (name, ROLES[name]) for name in used)
+        objects[tree] = _with(objects[tree], b"/RoleMap <<" + roles + b">>")
+    return True
+
+
+def _painted(objects: dict[int, bytes], page: bytes) -> bytes | None:
+    """What a page paints, without the letters, or None when it is not as Chromium writes it."""
+    content = re.search(rb"/Contents (\d+) 0 R\b", page)
+    thing = objects[int(content[1])] if content else b""
+    packed = re.search(rb"/FlateDecode\b.*?\bstream\r?\n(.*)endstream", thing, re.DOTALL)
+    unpack = zlib.decompressobj()
+    try:
+        said = unpack.decompress(packed[1]) if packed else b""
+    except zlib.error:  # None says so to who asked, and the PDF gets no mark
+        return None
+    return _without_strings(said) if unpack.eof else None
+
+
+def _all_tagged(objects: dict[int, bytes]) -> bool:
+    """Whether all that the pages paint is in their structure. The background of a whole page, for one, is not.
+
+    False as well when that cannot be told.
+    """
+    pages = [_painted(objects, thing) for thing in objects.values() if PAGE.match(thing)]
+    for painted in pages:
+        inside = 0  # how many tagged parts are open
+        for part in PAINTING.finditer(painted or b""):
+            inside += bool(part[1]) - bool(part[2])
+            if inside < 0 or not (part[1] or part[2] or inside):
+                return False
+        if painted is None or inside:
+            return False
+    return bool(pages)
+
+
+def finished(data: bytes, author: str, accessible: bool = False) -> bytes:
+    """A PDF from Chromium with its author, its title as metadata, what each link goes to, and its lists put right.
+
+    `accessible` marks it as a PDF/UA-1 document, when each of its links could be described, its lists hold only
+    items, and all that it paints is in its structure. A ValueError when it cannot be read, or has metadata already.
     """
     objects, trailer = _objects(data)
     number = {name: re.search(rb"/%s\s+(\d+) 0 R" % name, trailer) for name in (b"Root", b"Info")}
@@ -124,6 +231,13 @@ def finished(data: bytes, author: str, accessible: bool = False) -> bytes:
     about, catalogue = int(info[1]), int(root[1])
     if b"/Metadata" in objects[catalogue]:
         raise ValueError("it has metadata already")
+    head = data[: data.index(b"%d 0 obj" % next(iter(objects)))]
+    if tree := TREE.search(objects[catalogue]):
+        _give_lists_bodies(objects)
+        named_all = _name_roles(objects, int(tree[1]))
+        accessible = accessible and named_all and _only_items_in_lists(objects) and _all_tagged(objects)
+    else:
+        accessible = False
     named = TITLE.search(objects[about])
     title = UNREADABLE.sub("", _text(named[1])) if named else ""
     objects[about] = MADE_BY.sub(b"", objects[about])
@@ -149,7 +263,7 @@ def finished(data: bytes, author: str, accessible: bool = False) -> bytes:
         len(xmp),
         xmp,
     )
-    return _file(data[: min(data.index(b"%d 0 obj" % n) for n in objects if n != new)], objects, trailer)
+    return _file(head, objects, trailer)
 
 
 def _file(head: bytes, objects: dict[int, bytes], trailer: bytes) -> bytes:

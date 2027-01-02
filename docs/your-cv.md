@@ -3,7 +3,7 @@
 
 # Your CV in your own look
 
-![The same CV in three themes, side by side. Clear has the name at the left, over a blue line. Classic has the name in the middle, and headings in small capitals between fine lines. Banner has the name in white on a dark green band across the top.](images/themes.png)
+![The same CV in three themes, side by side. Clear has the name at the left, over a blue line. Classic has the name at the left in a serif font, over a dark red line, and headings in small capitals between fine lines. Banner has the name in white on a dark green band across the top.](images/themes.png)
 
 Choose a theme, your colour, your font, a logo and the paper, for your CV and your letters alike. Each is one line in your settings, and you can leave them all out.
 
@@ -67,7 +67,7 @@ A setting counts from the next draft. One that you have already keeps its look a
    spacing = "roomy"
    ```
 
-The themes are `clear`, `classic` and `banner`. Each has one column and real headings, so that an employer's program can read it. Four such programs gave back every word of all three, in the right order.
+The themes are `clear`, `classic` and `banner`. All text starts at the left, in one column with real headings, so that people and an employer's program can read it. Four such programs gave back every word of all three, in the right order.
 
 A CV has two pages at most, and a letter one, unless you change `cv_pages` or `letter_pages` in `config.toml`. A document that runs a few lines over its pages is [set a little tighter](checks.md#when-a-document-runs-over).
 
