@@ -386,12 +386,13 @@ class StandardFolders(unittest.TestCase):
                     self.assertEqual(tags, [(files.app_dir("cache") / "CACHEDIR.TAG").relative_to(root)])
 
     def test_no_caller_adds_rolecrawl_to_a_folder_app_dir_gives(self) -> None:
-        # files.xdg stays for the old XDG places only: folders from before the rename, and the old logs.
+        # files.xdg stays for the old XDG places (folders from before the rename, and the old logs), and for what other
+        # programs keep there: the desktop's user-dirs.dirs in find_cv.py, and Obsidian's list of vaults in questions.py.
         for path in sorted(files.SHIPPED.glob("*.py")):
             text = path.read_text(encoding="utf-8")
             with self.subTest(path.name):
                 self.assertNotRegex(text, r"app_dir\([^)]*\)\s*/\s*(files\.)?APP\b")
-                if path.name not in ("files.py", "relocate.py", "schedule.py"):
+                if path.name not in ("files.py", "relocate.py", "schedule.py", "find_cv.py", "questions.py"):
                     self.assertNotIn("xdg(", text)
         self.assertEqual(saved_files.DATA, files.app_dir("data"))
         self.assertEqual((saved_files.STATE, saved_files.CACHE), (files.app_dir("state"), files.app_dir("cache")))
