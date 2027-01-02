@@ -29,8 +29,10 @@ Use this for any change to drafting (`draft.py`, `render.py`, `master_cv.py`, th
   Source: [What a draft may hold](../drafting.md#what-a-draft-may-hold), and OWASP LLM05, in the [threat model](../threat-model.md#improper-output-handling-llm05).
 - [ ] **The page a PDF is made from can be read by a screen reader.** It has a title, its language in `lang`, real headings and lists, and text in the order it is read. An image that says something has alt text.
   Source: WCAG 2.2, 1.3.1, 1.3.2, 2.4.2 and 3.1.1: "The default human language of each web page can be programmatically determined" ([WCAG 2.2 data](https://raw.githubusercontent.com/w3c/wai-wcag-quickref/gh-pages/_data/wcag22.json)); WCAG2ICT, on 2.4.2: a document "has a title that describes the name, topic, or purpose" ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/)).
-- [ ] **A PDF is marked as PDF/UA only when its page is like those a checker passed.** After a change to a theme, print each one and run [veraPDF](https://verapdf.org/) on it. Only then does a new kind of element in a theme's pages go in `pdf_properties.TRIED`, which lists those that may be marked.
-  Source: veraPDF's rules for PDF/UA-1, clause 5 for the mark and 7.18.5 for links ([veraPDF](https://github.com/veraPDF/veraPDF-validation-profiles/wiki/PDFUA-Part-1-rules)). A program checks only a part of the standard.
+- [ ] **A PDF is marked as PDF/UA only when its page is like those a checker passed.** After a change to a theme, print each one and run [veraPDF](https://verapdf.org/) on it. Try a list with links and bold words in it, and a logo and a photo. Only then does a new kind of element in a theme's pages go in `pdf_properties.TRIED`, which lists those that may be marked.
+  Source: veraPDF's rules for PDF/UA-1, clause 5 for the mark, 7.1 for what is painted, 7.2 for lists and 7.18.5 for links ([veraPDF](https://github.com/veraPDF/veraPDF-validation-profiles/wiki/PDFUA-Part-1-rules)). A program checks only a part of the standard.
+- [ ] **All text in a theme starts at the left.** None is centred or justified.
+  Source: GOV.UK, "align text to the left and keep a consistent layout" ([GOV.UK's accessibility blog](https://accessibility.blog.gov.uk/2016/09/02/dos-and-donts-on-designing-for-accessibility/)).
 
 <a id="checking"></a>
 
