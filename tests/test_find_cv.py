@@ -154,6 +154,14 @@ class WhereItLooks(Home):
         )
         self.assertEqual(find_cv.folders(), [self.home / "Dokumente", Path('/srv/d"l'), self.home / "Desktop"])
 
+    def test_a_relative_config_folder_does_not_count(self) -> None:
+        config = self.home / ".config" / "user-dirs.dirs"
+        config.parent.mkdir()
+        config.write_text('XDG_DOCUMENTS_DIR="$HOME/Dokumente"\n', encoding="utf-8")
+        named = {"XDG_CONFIG_HOME": "relative", "HOME": str(self.home), "USERPROFILE": str(self.home)}
+        with mock.patch.dict(os.environ, named):
+            self.assertEqual(find_cv.folders()[0], self.home / "Dokumente")
+
     def test_a_folder_that_is_the_whole_home_folder_is_left_out(self) -> None:
         config = self.home / ".config" / "user-dirs.dirs"
         config.parent.mkdir()

@@ -122,7 +122,8 @@ LOCKS = {
         "ci.yml, both Install the wheel jobs, and publish-package.yml",
         ("linux", "windows"),
     ),
-    "image": Lock(("anthropic>=2", "setuptools>=77"), ("3.13",), ("amd64", "arm64"), "the Dockerfile"),
+    # The Python of the Dockerfile's FROM. A test compares the two.
+    "image": Lock(("anthropic>=2", "setuptools>=77"), ("3.15",), ("amd64", "arm64"), "the Dockerfile"),
 }
 
 # The licences a package in the image may have: permissive ones that can ship beside MIT, by SPDX identifier.

@@ -18,7 +18,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import screen, systems, ui
+from . import files, screen, systems, ui
 
 # The kinds that a CV comes in. A Pages file and a Google Docs link are listed too: picking one says how to export it.
 KINDS = (".docx", ".doc", ".pdf", ".odt", ".rtf", ".md", ".txt", ".html", ".htm", ".xhtml", ".pages", ".gdoc")
@@ -108,7 +108,7 @@ def folders() -> list[Path]:
 
 def _user_dirs() -> dict[str, Path]:
     """The folders that user-dirs.dirs names, read as data and never run as the script it looks like."""
-    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    config = files.xdg(*files.KINDS["config"])
     out: dict[str, Path] = {}
     with suppress(OSError):
         for line in (config / "user-dirs.dirs").read_text(encoding="utf-8", errors="replace").splitlines():
