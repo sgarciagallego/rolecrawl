@@ -4,6 +4,24 @@ Notable changes to rolecrawl (agentic-job-scout before version 3), newest first.
 
 After 2.0.0, [release-please](https://github.com/googleapis/release-please) writes each entry from the commit messages, under the headings [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) uses, and the release pull request is where an entry gets tidied before it's published. What's changed since the last release is in the open release pull request.
 
+## [5.26.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.25.0...v5.26.0) (2027-01-02)
+
+
+### Added
+
+* **notes:** say what to write as a motivation, beside where you write it ([#672](https://github.com/sgarciagallego/rolecrawl/issues/672)) ([014bd8e](https://github.com/sgarciagallego/rolecrawl/commit/014bd8e3709991038cf6aa1c16ef6992da444ab9))
+
+
+### Fixed
+
+* **draft:** make PDFs with links or bold in lists accessible, and start all text at the left ([#679](https://github.com/sgarciagallego/rolecrawl/issues/679)) ([0ade228](https://github.com/sgarciagallego/rolecrawl/commit/0ade228d1d1f2aea5771b941b1c707b0aefccea1))
+* **init:** find your vaults and CV when XDG_CONFIG_HOME is not a full path ([#683](https://github.com/sgarciagallego/rolecrawl/issues/683)) ([90b7c03](https://github.com/sgarciagallego/rolecrawl/commit/90b7c0358fa9995d51726ea57079de162360dc79))
+
+
+### Changed
+
+* **watch:** read a note's properties with less work ([#687](https://github.com/sgarciagallego/rolecrawl/issues/687)) ([ed1d37b](https://github.com/sgarciagallego/rolecrawl/commit/ed1d37b7b873a0490282c31dc222ccc3eeeb153c))
+
 ## [5.25.0](https://github.com/sgarciagallego/rolecrawl/compare/v5.24.0...v5.25.0) (2027-01-01)
 
 
