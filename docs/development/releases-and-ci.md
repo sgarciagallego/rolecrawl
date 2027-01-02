@@ -130,6 +130,15 @@ It prints a finding for each optional check that last failed, or that has no res
 
 Add it to the matrix and the classifiers together; a test checks they match. The test reads the first `python:` list in `ci.yml`, which is the Linux job's, so keep that job first. On Windows, move the newer of the two Pythons up to it. On macOS, do the same in the steps of `test-macos`. Add it to the `test` lock in `scripts/lock_requirements.py` too, and run the script. When a Python reaches its end of life, take it out of all three, and raise `requires-python` past it. The weekly dependencies audit reports either, from [Python's release cycle](https://peps.python.org/api/release-cycle.json). A version joins once its status is `bugfix` or `security`, and leaves at `end-of-life`.
 
+The image has one Python of its own, in the `Dockerfile`'s `FROM`. Dependabot proposes a newer one, and that pull request fails a test until the lock follows. On its branch, set the `image` line of `LOCKS` in `scripts/lock_requirements.py` and the Python of the `locks` job in `ci.yml` to the same version. Then write the lock again with that Python, as pip reads some markers from the one that runs it. `PIP_UPLOADED_PRIOR_TO` keeps out a package newer than [the week that Dependabot waits](#workflow-security), and needs the recent pip that the first line installs:
+
+```sh
+python<version> -m venv /tmp/lock && /tmp/lock/bin/pip install --upgrade pip
+PIP_UPLOADED_PRIOR_TO=P7D /tmp/lock/bin/python scripts/lock_requirements.py image
+```
+
+Nothing else may name the version in a path: the `Dockerfile` and the commands on [The container](container.md) ask Python where its folders are.
+
 ### Pinned and hashed packages
 
 Every Python package a workflow or the image installs comes from a file in `requirements/`, with every version pinned and every file of it hashed. It's installed with `pip install --require-hashes --only-binary ':all:'` ([pip's secure installs](https://pip.pypa.io/en/stable/topics/secure-installs/)). So a file that was changed or replaced on PyPI stops the build. A source distribution where a wheel was expected stops it too.
@@ -257,15 +266,17 @@ npm install --prefix deploy/claude-code --package-lock-only --save-exact @anthro
 
 The weekly dependencies audit finds a version that stopped moving. It compares the pin with npm's `time` field. It reports a pin published over 30 days before the newest version that is at least 7 days old, on both architectures. The 7 days match [Dependabot's cooldown](#workflow-security).
 
-Each also gets `<major>.<minor>`, `<major>` and `latest` tags, for amd64 and arm64. Before anything is pushed, `scripts/check_image.sh` runs the image ([decision 0017](decisions/0017-git-in-the-image-and-a-check-that-it-runs.md)). It runs as the image's own user, with no network and no AI, and fails unless:
+Each is built for amd64 and arm64. The latest release's also get the tags `<major>.<minor>`, `<major>` and `latest`. One that is approved after a newer release gets its own version alone, so no tag goes back ([decision 0098](decisions/0099-a-late-approval-moves-no-tag-back.md)). Before anything is pushed, `scripts/check_image.sh` runs the image ([decision 0017](decisions/0017-git-in-the-image-and-a-check-that-it-runs.md)). It runs as the image's own user, with no network and no AI, and fails unless:
 
 - each digest pinned in the `Dockerfile` and `deploy/compose.yaml` is an index, which lists every architecture
 - `python3`, `git`, `node` and Claude Code are built for the image's own architecture
 - `git`, `chromium`, `pdfinfo`, `pdftotext`, `node` and `rolecrawl` are found
 - `rolecrawl --help` exits 0
+- Claude Code, where it is, starts and takes every option that rolecrawl gives it. It is given no question, so it asks no AI
 - Python prints nothing on stderr as it starts
+- `ensurepip`, which holds a copy of pip, cannot be imported
 
-Add a program to the script's list when the image needs a new one. The script only looks for each program, so try two things by hand in the container:
+Add a program to the script's list when the image needs a new one. The script downloads nothing and prints no PDF, so try two things by hand in the container:
 
 | After a change to | Try |
 |---|---|
@@ -329,7 +340,7 @@ What a rename costs depends on where the name is stored:
 |---|---|---|
 | `ci.yml` | Every pull request and push to `main`, and weekly | The jobs under [CI in detail](#ci-in-detail) |
 | `change-rules.yml` | Every pull request, and each edit to one | The tier, and what it owes: tests, docs, an issue, an accepted design note, a golden run. Each area's checklist is ticked or answered. No generated file is edited by hand |
-| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `deploy/claude-code/package-lock.json`, `scripts/check_image.sh` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
+| `image.yml` | A pull request that changes the `Dockerfile`, `.dockerignore`, `requirements/image.txt`, `deploy/install-claude-code.py`, `deploy/claude-code/package-lock.json`, `scripts/check_image.sh`, `src/rolecrawl/ai_claude_code.py` or this workflow | Both images build for amd64 and pass `scripts/check_image.sh`. It is not a required check: one that a path filter skips would block every other pull request |
 | `codeql.yml` | Every pull request, push to `main`, and weekly | CodeQL on the Python code and the workflows |
 | `scorecard.yml` | Every push to `main`, and weekly | [OpenSSF Scorecard](https://scorecard.dev), published so anyone can read the result |
 | `ask-again.yml` | Each time a run of `ci.yml` fails | Nothing. It asks for a Mac again when want of one is all that failed the run ([When the tests fail on macOS](#when-the-tests-fail-on-macos)) |
@@ -346,7 +357,7 @@ Some drift needs no commit: a setting changed in GitHub's interface, a workflow 
 | Audit | When (UTC) | Checks |
 |---|---|---|
 | `repository` | Mondays at 07:23 | The two rulesets against [the settings below](#the-repositorys-settings), private vulnerability reporting, and that a release waits for approval. Every workflow is active, and the scheduled runs of `ci.yml`, `codeql.yml` and `scorecard.yml` passed in the last 15 days. So did the tests on macOS, the last time they ran on `main`. Each audit job passed last time. No CodeQL alert is open, no Scorecard score is under its floor, and no Dependabot pull request has waited over 14 days. The `fedora-tools` group is left out, as it waits for Fedora |
-| `dependencies` | Mondays at 07:37 | No action a workflow uses is archived. The Claude Code pin is under 30 days behind, and CI tests every supported Python. The alias the review uses gives the model in `REVIEWED_MODELS`. The published images have no fixed critical or high vulnerability, and their provenance verifies |
+| `dependencies` | Mondays at 07:37 | No action a workflow uses is archived. The Claude Code pin is under 30 days behind, and CI tests every supported Python. The alias the review uses gives the model in `REVIEWED_MODELS`. The published images have no fixed critical or high vulnerability, and their provenance verifies. The latest release, once it is 3 days old, is on PyPI and has both its images |
 | `links` | The 2nd of each month at 07:41 | Every outside link in the written pages, apart from the decisions, answers and has not moved for good. A decision's sources are listed in [Sources](sources.md), which is checked. A quotation of 12 characters or more in the development pages and checklists is in the words of the next outside link on its line. Some sites refuse the audit (401, 403 or 429), fail after three tries or disallow it in robots.txt. The run's log lists them, and they are not reported |
 | `platforms` | Every day at 05:17 | A few real job boards on every platform, every job feed and the registry of companies can still be read. They give adverts, and on most job boards at least half of those have a title, a link, a place, a date and a text. On three platforms the search for new companies still finds them |
 | `ratchets` | The 2nd of each month at 07:47 | Each of Ruff's five complexity limits fails one lower, so it sits at the worst function. The coverage floor is less than 2 points under the total |

@@ -9,7 +9,7 @@ description = "Personal job search pipeline: collect adverts, filter, review wit
 dynamic = ["readme"]  # setup.py makes it from README.md, with links that work on PyPI
 requires-python = ">=3.12"
 # The code, then lists in data/ (README.md, Data sources and terms), then the fonts in templates/fonts/.
-license = "MIT AND CC-BY-4.0 AND CC0-1.0 AND OFL-1.1"
+license = "MIT AND CC-BY-4.0 AND CC0-1.0 AND OGL-UK-3.0 AND OFL-1.1"
 license-files = ["LICENCE", "src/rolecrawl/templates/fonts/*-OFL.txt"]
 authors = [{ name = "Sergio Garcia Gallego" }]
 keywords = ["job search", "job board", "ai", "claude", "openai", "ollama", "obsidian", "cover letter", "cv", "cli"]

@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -536,6 +537,16 @@ class PinnedEverywhere(unittest.TestCase):
                 checked_out = re.findall(r"(?m)^ +ref: (.+?)(?: #.*)?$", (WORKFLOWS / name).read_text(encoding="utf-8"))
                 self.assertEqual(checked_out, ["refs/tags/${{ github.event.release.tag_name || inputs.tag }}"])
 
+    def test_only_the_latest_release_moves_a_tag_that_is_not_its_own_version(self) -> None:
+        text = (WORKFLOWS / "publish-image.yml").read_text(encoding="utf-8")
+        newest = "${{ steps.release.outputs.newest }}"
+        self.assertLess(text.index("id: release\n"), text.index("id: meta\n"))
+        self.assertIn(f"latest={newest}\n", text)
+        moving = [ln for ln in text.splitlines() if "type=semver" in ln and "pattern={{version}}" not in ln]
+        self.assertEqual(len(moving), 2)
+        for line in moving:
+            self.assertTrue(line.endswith(f",enable={newest}"), line)
+
     def test_each_architecture_pushed_is_scanned_first(self) -> None:
         text = (WORKFLOWS / "publish-image.yml").read_text(encoding="utf-8")
         push = text.index("push: true")
@@ -564,6 +575,29 @@ class ImageRuns(unittest.TestCase):
         for ln in self.steps:
             for deleted in re.findall(r"rm -rf ([^&]*)", ln):
                 self.assertNotIn("site-packages", deleted)
+
+    def test_the_package_names_the_licence_of_each_list_and_font_it_credits(self) -> None:
+        stated = tomllib.loads((files.ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["license"]
+        credits = (files.ROOT / "docs" / "data-sources.md").read_text(encoding="utf-8")
+        for words, identifier in (
+            ("CC BY 4.0", "CC-BY-4.0"),
+            ("CC0", "CC0-1.0"),
+            ("SIL Open Font License", "OFL-1.1"),
+            ("Open Government Licence v3.0", "OGL-UK-3.0"),
+        ):
+            with self.subTest(identifier):
+                self.assertIn(words, credits)
+                self.assertIn(identifier, stated.split(" AND "))
+        self.assertEqual(len(stated.split(" AND ")), 5, "a licence here is for rolecrawl's code, or one of those above")
+        # BY-NC-SA is the licence of a site whose figures estimates come from: none of it is in the package.
+        named = set(re.findall(r"\bCC(?:0| BY[\w-]*(?: [\d.]+\d)?)", credits))
+        self.assertLessEqual({name.removesuffix(" 4.0") for name in named}, {"CC0", "CC BY", "CC BY-NC-SA"})
+
+    def test_no_path_names_the_python_of_the_image(self) -> None:
+        # A newer base moves the folder. Deleting the old one then does nothing, and a mount over it runs old code.
+        for name in ("Dockerfile", "scripts/check_image.sh", "deploy/compose.yaml", "docs/development/container.md"):
+            with self.subTest(name):
+                self.assertNotRegex((files.ROOT / name).read_text(encoding="utf-8"), r"lib/python\d")
 
     def test_a_limit_on_processes_comes_with_an_init_that_clears_ended_ones_away(self) -> None:
         compose = (files.ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
@@ -659,16 +693,57 @@ esac
 """
 
 
+# Claude Code as it answers when it is given no question: an option it does not know comes first.
+FAKE_CLAUDE = """#!/bin/sh
+case " $* " in *" $REFUSED "*) echo "error: unknown option '$REFUSED'" >&2; exit 1 ;; esac
+[ "$1" = --version ] && exit 0
+echo "Error: Input must be provided either through stdin or as a prompt argument when using --print" >&2
+exit 1
+"""
+
+
+@posix_only("the script is Bash, run on GitHub's Linux runners")
+class ImageHasAClaudeCodeThatFits(unittest.TestCase):
+    """scripts/check_image.sh fails an image whose Claude Code no longer takes an option rolecrawl gives it."""
+
+    def test_an_option_that_claude_code_no_longer_takes_is_a_fault(self) -> None:
+        programs = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        python = f'#!/bin/sh\nexport PYTHONPATH="{files.ROOT / "src"}"\nexec "{sys.executable}" "$@"\n'
+        timeout = '#!/bin/sh\nshift\nexec "$@"\n'  # the image has it, and macOS has not
+        stand_ins = {"docker": FAKE_DOCKER, "claude": FAKE_CLAUDE, "python3": python, "timeout": timeout}
+        for name, text in stand_ins.items():
+            (programs / name).write_text(text, encoding="utf-8")
+            (programs / name).chmod(0o755)
+        for refused, found in (("none", False), ("--max-turns", True), ("--json-schema", True), ("--version", True)):
+            with self.subTest(refused):
+                done = subprocess.run(
+                    ["bash", str(files.ROOT / "scripts" / "check_image.sh"), "rolecrawl:test"],
+                    env=os.environ
+                    | {"PATH": f"{programs}{os.pathsep}{os.environ['PATH']}", "DOCKER": "docker"}
+                    | {"NVM_DIR": str(programs)}  # or a Claude Code that nvm installed is found first
+                    | {"MANIFEST": '{"manifests": []}', "REFUSED": refused},
+                    capture_output=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=120,
+                    check=False,
+                )
+                said = "FAIL: Claude Code does not" in done.stderr or "claude --version" in done.stderr
+                self.assertEqual(said, found, done.stderr)
+
+
 @posix_only("the script is Bash, run on GitHub's Linux runners")
 class ImageFitsItsArchitecture(unittest.TestCase):
     """scripts/check_image.sh fails an image made of another architecture's programs, and a pin that would make one."""
 
-    def check(self, manifest: str) -> subprocess.CompletedProcess[str]:
+    def check(self, manifest: str, python: str = "") -> subprocess.CompletedProcess[str]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         programs = Path(tmp.name)
         for name, machine in (("python3", 62), ("git", 183), ("node", 183), ("claude", 62)):
             (programs / name).write_bytes(b"\x7fELF".ljust(18, b"\0") + struct.pack("<H", machine))
+        if python:
+            (programs / "python3").write_text(python, encoding="utf-8")
         (programs / "docker").write_text(FAKE_DOCKER, encoding="utf-8")
         for program in programs.iterdir():
             program.chmod(0o755)
@@ -689,6 +764,13 @@ class ImageFitsItsArchitecture(unittest.TestCase):
         self.assertIn("python3 is built for ELF machine 62, not for arm64", done.stderr)
         self.assertIn("claude is built for ELF machine 62, not for arm64", done.stderr)
         self.assertNotIn("git is built", done.stderr)
+
+    def test_an_ensurepip_that_can_still_be_imported_is_a_fault(self) -> None:
+        for code, found in ((0, True), (1, False)):
+            with self.subTest(code):
+                python = f'#!/bin/sh\ncase "$*" in *"import ensurepip"*) exit {code} ;; esac\n'
+                done = self.check('{"manifests": []}', python)
+                self.assertEqual("FAIL: ensurepip can be imported" in done.stderr, found)
 
     def test_a_pin_that_is_one_architectures_image_is_a_fault(self) -> None:
         done = self.check('{"config": {}, "layers": []}')
