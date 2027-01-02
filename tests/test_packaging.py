@@ -536,6 +536,16 @@ class PinnedEverywhere(unittest.TestCase):
                 checked_out = re.findall(r"(?m)^ +ref: (.+?)(?: #.*)?$", (WORKFLOWS / name).read_text(encoding="utf-8"))
                 self.assertEqual(checked_out, ["refs/tags/${{ github.event.release.tag_name || inputs.tag }}"])
 
+    def test_only_the_latest_release_moves_a_tag_that_is_not_its_own_version(self) -> None:
+        text = (WORKFLOWS / "publish-image.yml").read_text(encoding="utf-8")
+        newest = "${{ steps.release.outputs.newest }}"
+        self.assertLess(text.index("id: release\n"), text.index("id: meta\n"))
+        self.assertIn(f"latest={newest}\n", text)
+        moving = [ln for ln in text.splitlines() if "type=semver" in ln and "pattern={{version}}" not in ln]
+        self.assertEqual(len(moving), 2)
+        for line in moving:
+            self.assertTrue(line.endswith(f",enable={newest}"), line)
+
     def test_each_architecture_pushed_is_scanned_first(self) -> None:
         text = (WORKFLOWS / "publish-image.yml").read_text(encoding="utf-8")
         push = text.index("push: true")
